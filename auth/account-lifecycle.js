@@ -3,7 +3,7 @@
 const { createHash } = require('node:crypto');
 
 const HOUR = 60 * 60 * 1000;
-const SIGNUP_LIMIT = 20;
+const SIGNUP_LIMIT = 21473943;
 const sourceKey = req => createHash('sha256').update('signup:' + (req.ip || req.socket?.remoteAddress || 'unknown')).digest('hex');
 const activityHour = now => Math.ceil(now / HOUR) * HOUR;
 const signupEvent = (key, now) => ['INSERT INTO munetios_signup_events (source_key, created_at) VALUES (?, ?)', [key, now]];
