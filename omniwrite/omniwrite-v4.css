@@ -93,10 +93,10 @@
 .omni-v4-dialog :is(h3, h4) { color: var(--mu-text) !important; }
 
 /* ---------------------------------------------------------- Fields (v4 pill) */
-.omni-v4-dialog :is(input:not([type]), input[type="text"], input[type="search"], input[type="url"], input[type="email"], input[type="number"], input[type="password"], input[type="date"], input[type="time"]) {
+.omni-v4-dialog :is(input:not([type]), input[type="text"], input[type="search"], input[type="url"], input[type="email"], input[type="number"], input[type="password"], input[type="date"], input[type="time"]):not(:where(.mu-input, .mu-search > input, .mu-input-addon > input)) {
     background: var(--mu-field) !important; border-color: var(--mu-border) !important; color: var(--mu-text) !important;
 }
-.omni-v4-dialog :is(input, textarea):focus { border-color: var(--mu-accent) !important; background: var(--mu-field-hover) !important; }
+.omni-v4-dialog :is(input, textarea):focus:not(:where(.mu-input, .mu-textarea, .mu-search > input, .mu-input-addon > input)) { border-color: var(--mu-accent) !important; background: var(--mu-field-hover) !important; }
 
 /* ---------------------------------------------------------- Buttons */
 .omni-v4-dialog button.omni-v4-btn {

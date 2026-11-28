@@ -270,8 +270,8 @@
                         <button type="button" class="omni-icon-close" aria-label="${escapeHtml(t('close', 'Close'))}"><span aria-hidden="true">&times;</span></button>
                     </div>
                     <div class="omni-icon-controls">
-                        <label class="omni-icon-search">
-                            <icon aria-hidden="true">search</icon>
+                        <label class="mu-search omni-icon-search">
+                            <span class="mu-icon" aria-hidden="true">search</span>
                             <input type="search" class="omni-icon-search-input" autocomplete="off" spellcheck="false" autofocus
                                    placeholder="${escapeHtml(t('icon_search_placeholder', 'Search icons'))}"
                                    aria-label="${escapeHtml(t('icon_search_placeholder', 'Search icons'))}">

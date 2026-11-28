@@ -1035,7 +1035,7 @@
             background: rgba(29, 36, 51, 0.10) !important;
         }
         /* Text fields */
-        .modal .modal-content :is(input:not([type]), input[type="text"], input[type="search"], input[type="url"], input[type="email"], input[type="number"], input[type="password"], input[type="date"], input[type="time"], .custom-font-input, .link-insert-input) {
+        .modal .modal-content :is(input:not([type]), input[type="text"], input[type="search"], input[type="url"], input[type="email"], input[type="number"], input[type="password"], input[type="date"], input[type="time"], .custom-font-input, .link-insert-input):not(:where(.mu-input, .mu-search > input, .mu-input-addon > input)) {
             min-height: 50px;
             padding: 0 18px !important;
             box-sizing: border-box;
@@ -1046,7 +1046,7 @@
             box-shadow: none !important;
             outline: none;
         }
-        .modal .modal-content textarea {
+        .modal .modal-content textarea:not(:where(.mu-textarea)) {
             padding: 14px 18px !important;
             box-sizing: border-box;
             border-radius: 22px !important;
@@ -1056,7 +1056,7 @@
             line-height: 1.5;
             outline: none;
         }
-        .modal .modal-content :is(input, textarea):focus {
+        .modal .modal-content :is(input, textarea):focus:not(:where(.mu-input, .mu-textarea, .mu-search > input, .mu-input-addon > input)) {
             border-color: var(--ow-accent) !important;
             box-shadow: 0 0 0 3px color-mix(in srgb, var(--ow-accent) 25%, transparent) !important;
         }

@@ -6763,36 +6763,17 @@
         }
         .omni-icon-search {
             flex: 1 1 320px;
-            display: flex;
-            align-items: center;
+            min-inline-size: 0;
             gap: 12px;
             min-height: 60px;
             padding: 0 22px;
-            border-radius: var(--ow-radius-pill);
-            border: 1px solid var(--ow-border);
-            background: var(--ow-field);
             box-sizing: border-box;
         }
-        .omni-icon-search:focus-within {
-            border-color: var(--ow-accent);
-            box-shadow: 0 0 0 3px color-mix(in srgb, var(--ow-accent) 25%, transparent);
-        }
-        .omni-icon-search icon {
+        .omni-icon-search > .mu-icon {
             font-size: 26px;
-            color: var(--ow-icon);
-            cursor: default;
         }
-        .omni-icon-dialog .omni-icon-search-input {
-            flex: 1 1 auto;
-            min-width: 0;
+        .omni-icon-search > input {
             height: 56px;
-            padding: 0 !important;
-            border: 0 !important;
-            outline: none;
-            background: transparent !important;
-            color: var(--ow-text) !important;
-            font-size: var(--ow-fs-label) !important;
-            box-shadow: none !important;
         }
         .omni-icon-fill {
             display: inline-flex;

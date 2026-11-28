@@ -70,6 +70,7 @@
     --mu-tile-glass: rgba(26, 10, 62, 0.44);
     --mu-field: rgba(255, 255, 255, 0.07);
     --mu-field-hover: rgba(255, 255, 255, 0.12);
+    --mu-field-focus: rgba(255, 255, 255, 0.12);
     --mu-border: rgba(255, 255, 255, 0.12);
     --mu-divider: rgba(255, 255, 255, 0.08);
     --mu-text: #f6f3ff;
@@ -97,6 +98,7 @@
     --mu-tile-glass: rgba(255, 255, 255, 0.46);
     --mu-field: rgba(255, 255, 255, 0.50);
     --mu-field-hover: rgba(255, 255, 255, 0.50);
+    --mu-field-focus: rgba(109, 74, 255, 0.08);
     --mu-border: rgba(29, 36, 51, 0.11);
     --mu-divider: rgba(29, 36, 51, 0.08);
     --mu-text: #1d2433;
@@ -290,11 +292,16 @@
     color: var(--mu-text);
     font-size: var(--mu-fs-body);
     outline: none;
-    transition: border-color 0.14s ease, box-shadow 0.14s ease;
+    transition: background-color 0.14s ease;
 }
 .mu-textarea { min-height: 120px; padding: 14px 18px; border-radius: 22px; line-height: 1.5; resize: vertical; }
 .mu-input::placeholder, .mu-textarea::placeholder { color: var(--mu-text-muted); }
-.mu-input:focus, .mu-textarea:focus { border-color: var(--mu-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--mu-accent) 25%, transparent); }
+.mu-input:focus, .mu-textarea:focus {
+    border-color: var(--mu-border);
+    background: var(--mu-field-focus);
+    outline: none;
+    box-shadow: none;
+}
 .mu-input.is-invalid { border-color: var(--mu-danger); }
 .mu-input-action { position: relative; min-width: 0; }
 .mu-input-action > .mu-input { width: 100%; padding-inline-end: 62px; }
@@ -312,15 +319,12 @@
     color: var(--mu-text-muted);
     font-size: var(--mu-fs-body);
 }
-.mu-input-addon:focus-within { background: var(--mu-field-focus); border-color: var(--mu-accent); }
 .mu-input-addon:has(input[aria-invalid="true"]) { border-color: var(--mu-danger); }
-.mu-input-addon input {
+.mu-input-addon > input {
     flex: 1;
     min-inline-size: 0;
     min-block-size: calc(var(--mu-control) - 2px);
     padding: 0;
-    border: 0;
-    background: transparent;
     color: var(--mu-text);
     font: inherit;
 }
@@ -334,9 +338,19 @@
     border: 1px solid var(--mu-border);
     background: var(--mu-field);
 }
-.mu-search:focus-within { border-color: var(--mu-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--mu-accent) 25%, transparent); }
+:is(.mu-input-addon, .mu-search):focus-within { background: var(--mu-field-focus); }
+.mu-input-addon > input,
+.mu-input-addon > input:focus,
+.mu-search input,
+.mu-search input:focus {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    outline: none;
+    box-shadow: none;
+}
 .mu-search .mu-icon, .mu-search icon { color: var(--mu-icon); font-size: 22px; }
-.mu-search input { flex: 1 1 auto; min-width: 0; height: 44px; padding: 0; border: 0; outline: none; background: transparent; color: var(--mu-text); font-size: var(--mu-fs-body); }
+.mu-search input { flex: 1 1 auto; min-width: 0; height: 44px; padding: 0; color: var(--mu-text); font-size: var(--mu-fs-body); }
 
 /* Custom select (munetios-ui-v4.js upgrades <select class="mu-select">) */
 select.mu-select-native {
