@@ -121,7 +121,7 @@
   /* ---------------------------------------------------------- api */
   // While the session is invalid the account still shows as signed in, but account and sync
   // requests fail. Only the requests that check the session or sign in/out again are sent.
-  const SIGNED_OUT_ALLOWED = new Set(["/session", "/signin", "/signup", "/signout", "/email-code", "/password-reset/request", "/password-reset/complete", "/forgot-email"]);
+  const SIGNED_OUT_ALLOWED = new Set(["/session", "/signin", "/signup", "/signup/challenge", "/signup/challenge/google", "/signout", "/email-code", "/password-reset/request", "/password-reset/complete", "/forgot-email"]);
   const signedOutError = () => Object.assign(new Error("signedOut"), { status: 401, code: "signedOut", data: { error: "signedOut" } });
   async function api(path, body, { signal } = {}) {
     if (state.revocation && !SIGNED_OUT_ALLOWED.has(path.split("?")[0])) throw signedOutError();
@@ -476,11 +476,12 @@
     await refresh({ deliberate: true, enableSyncFor: result.account.id });
     return result.account;
   }
-  async function signUp({ email, password, emailCode, add = false, displayName = "", birthday = null, signupProfile }) {
+  async function signUp({ email, password, emailCode, add = false, displayName = "", birthday = null, signupProfile, signupProof = {} }) {
     await syncBeforeAdding(add);
     const secret = await authSecret(password, email);
     const { material, dataKey } = await createKeys(password);
-    const result = await api("/signup", { email, password: secret, keys: material, emailCode, add, displayName, birthday: birthday || undefined, signupProfile });
+    const { signupToken, signupWork, captchaAnswer, companyWebsite } = signupProof;
+    const result = await api("/signup", { email, password: secret, keys: material, emailCode, add, displayName, birthday: birthday || undefined, signupProfile, signupToken, signupWork, captchaAnswer, companyWebsite });
     await keys.put(result.account.id, dataKey);
     await refresh({ deliberate: true, enableSyncFor: result.account.id });
     return result.account;
@@ -1087,6 +1088,8 @@
       return new Set(Object.entries(store.json(syncStateKey(owner), { items: {} }).items)
         .filter(([key, item]) => key.startsWith(prefix) && item.h !== null).map(([key]) => key.slice(prefix.length)));
     },
+    getSignupChallenge: captcha => api(captcha ? "/signup/challenge?captcha=1" : "/signup/challenge"),
+    authorizeGoogleSignup: proof => api("/signup/challenge/google", proof),
     requestPasswordReset: email => api("/password-reset/request", { email }),
     requestForgotEmail: email => api('/forgot-email', { email }),
     async requestEmailChangeCode(email, password) {

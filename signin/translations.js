@@ -647,6 +647,26 @@
     "fr-CA": ["Vous êtes connectée", "Vous êtes connecté", "Connexion réussie"],
     co: ["Site cunnessa", "Site cunnessu", "Cunnessione riesciuta"],
   };
+  const challengeKeys = ["signupCaptchaPrompt", "signupCaptchaImage", "signupCaptchaRefresh", "signupCaptchaRequired", "signupCaptchaInvalid", "signupChallengeInvalid"];
+  const challengeMessages = {
+    "en-US": ["Enter the five letters in the image.", "Verification letters", "New verification letters", "Complete the letter CAPTCHA to continue.", "The letters didn’t match. Try the new image.", "The sign-up check expired or was rejected. Try again."],
+    "en-GB": ["Enter the five letters in the image.", "Verification letters", "New verification letters", "Complete the letter CAPTCHA to continue.", "The letters didn’t match. Try the new image.", "The sign-up check expired or was rejected. Try again."],
+    "es-419": ["Ingresa las cinco letras de la imagen.", "Letras de verificación", "Nuevas letras de verificación", "Completa el CAPTCHA de letras para continuar.", "Las letras no coinciden. Intenta con la nueva imagen.", "La comprobación del registro venció o se rechazó. Inténtalo de nuevo."],
+    "es-ES": ["Introduce las cinco letras de la imagen.", "Letras de verificación", "Nuevas letras de verificación", "Completa el CAPTCHA de letras para continuar.", "Las letras no coinciden. Prueba con la nueva imagen.", "La comprobación del registro ha caducado o se ha rechazado. Inténtalo de nuevo."],
+    "fr-FR": ["Saisissez les cinq lettres de l’image.", "Lettres de vérification", "Nouvelles lettres de vérification", "Complétez le CAPTCHA à lettres pour continuer.", "Les lettres ne correspondent pas. Essayez avec la nouvelle image.", "La vérification de l’inscription a expiré ou a été refusée. Réessayez."],
+    "fr-CA": ["Entrez les cinq lettres de l’image.", "Lettres de vérification", "Nouvelles lettres de vérification", "Remplissez le CAPTCHA à lettres pour continuer.", "Les lettres ne correspondent pas. Essayez avec la nouvelle image.", "La vérification de l’inscription a expiré ou a été refusée. Réessayez."],
+    de: ["Gib die fünf Buchstaben im Bild ein.", "Buchstaben zur Überprüfung", "Neue Buchstaben anzeigen", "Löse das Buchstaben-CAPTCHA, um fortzufahren.", "Die Buchstaben stimmen nicht überein. Versuche es mit dem neuen Bild.", "Die Registrierungsprüfung ist abgelaufen oder wurde abgelehnt. Versuche es erneut."],
+    it: ["Inserisci le cinque lettere nell’immagine.", "Lettere di verifica", "Nuove lettere di verifica", "Completa il CAPTCHA con le lettere per continuare.", "Le lettere non corrispondono. Prova con la nuova immagine.", "La verifica della registrazione è scaduta o è stata rifiutata. Riprova."],
+    "pt-BR": ["Digite as cinco letras da imagem.", "Letras de verificação", "Novas letras de verificação", "Preencha o CAPTCHA de letras para continuar.", "As letras não correspondem. Tente com a nova imagem.", "A verificação do cadastro expirou ou foi recusada. Tente novamente."],
+    "pt-PT": ["Introduza as cinco letras da imagem.", "Letras de verificação", "Novas letras de verificação", "Preencha o CAPTCHA de letras para continuar.", "As letras não coincidem. Experimente com a nova imagem.", "A verificação do registo expirou ou foi recusada. Tente novamente."],
+    "zh-CN": ["请输入图片中的五个字母。", "验证字母", "换一组验证字母", "请完成字母验证码后继续。", "字母不匹配，请使用新图片重试。", "注册验证已过期或被拒绝，请重试。"],
+    "zh-TW": ["請輸入圖片中的五個字母。", "驗證字母", "換一組驗證字母", "請完成字母驗證碼後繼續。", "字母不符，請使用新圖片再試一次。", "註冊驗證已過期或遭拒，請再試一次。"],
+    ko: ["이미지에 있는 글자 다섯 개를 입력하세요.", "확인용 글자", "새 확인용 글자", "계속하려면 문자 CAPTCHA를 완료하세요.", "글자가 일치하지 않습니다. 새 이미지로 다시 시도하세요.", "가입 확인이 만료되었거나 거부되었습니다. 다시 시도하세요."],
+    ar: ["أدخل الأحرف الخمسة الظاهرة في الصورة.", "أحرف التحقق", "أحرف تحقق جديدة", "أكمل اختبار الأحرف للمتابعة.", "الأحرف غير مطابقة. حاول مجددًا باستخدام الصورة الجديدة.", "انتهت صلاحية التحقق من التسجيل أو رُفض. حاول مرة أخرى."],
+    hi: ["चित्र में दिए गए पाँच अक्षर दर्ज करें।", "पुष्टि के लिए अक्षर", "पुष्टि के लिए नए अक्षर", "जारी रखने के लिए अक्षरों वाला CAPTCHA पूरा करें।", "अक्षर मेल नहीं खाते। नए चित्र के साथ फिर कोशिश करें।", "साइन-अप की जाँच की समय-सीमा खत्म हो गई या जाँच अस्वीकार कर दी गई। फिर कोशिश करें।"],
+    co: ["Scrivite e cinque lettere di l’imagine.", "Lettere di verificazione", "Lettere nove di verificazione", "Cumpletate u CAPTCHA di lettere per cuntinuà.", "E lettere ùn currispondenu micca. Pruvate cù l’imagine nova.", "A verificazione di l’iscrizzione hè scaduta o hè stata ricusata. Pruvate torna."],
+  };
+  challengeMessages["es-US"] = challengeMessages["es-419"];
   const codes = ["en-US", "en-GB", "es-419", "es-ES", "es-US", "fr-FR", "fr-CA", "de", "it", "pt-BR", "pt-PT", "zh-CN", "zh-TW", "ko", "ar", "hi", "co"];
   const renamed = { "en-US": built.en, "fr-FR": built.fr };
   const translations = {};
@@ -659,6 +679,7 @@
     translations[code] = Object.freeze({
       ...catalog,
       ...Object.fromEntries(signupKeys.map((key, index) => [key, signup[index]])),
+      ...Object.fromEntries(challengeKeys.map((key, index) => [key, challengeMessages[code][index]])),
       signedInWoman, signedInMan, signedInNeutral, signupRateLimited: signupRateMessage[code],
     });
   }

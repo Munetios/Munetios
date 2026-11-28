@@ -1,7 +1,8 @@
 'use strict';
 
 const { createHash, createHmac, createPublicKey, randomBytes, verify } = require('node:crypto');
-const { sourceKey, signupEvent, recordMysqlSignup, accountActivityWrite } = require('./account-lifecycle');
+const { sourceKey, signupEvent, signupCaptchaRequired, recordMysqlSignup, accountActivityWrite } = require('./account-lifecycle');
+const { GOOGLE_SIGNUP_COOKIE, challengeWrite, usedChallenge } = require('./signup-challenge');
 const { normalizeEmail, validEmail, isInternalEmail, secureEqual } = require('./mail');
 const { sharedDomain, isSharedOrigin, requestOrigin, usesSharedSession } = require('./public-hosts');
 const authEndpoint = 'https://accounts.google.com/o/oauth2/v2/auth';
@@ -92,7 +93,7 @@ async function avatar(source) {
     } catch { return null; }
 }
 
-function googleAuth({ router, env, db, small, fail, throttle, requireSession, reauthenticate, readCookie, startSession, writeCookies, consumeSecondFactor }) {
+function googleAuth({ router, env, db, small, fail, throttle, requireSession, reauthenticate, readCookie, startSession, writeCookies, consumeSecondFactor, signupGuard }) {
     const config = configuration(env);
     const shared = env.GOOGLE_SHARED_CLIENT_URL ? configuration({ ...env, GOOGLE_CLIENT_URL: env.GOOGLE_SHARED_CLIENT_URL }) : config;
     const cookieOptions = { httpOnly: true, sameSite: 'lax', secure: config?.redirect.protocol === 'https:', path: '/api/auth/google' };
@@ -143,6 +144,7 @@ function googleAuth({ router, env, db, small, fail, throttle, requireSession, re
     router.get('/google/callback', async (req, res) => {
         if (!config) return res.redirect(failLocation);
         res.set('Referrer-Policy', 'no-referrer');
+        let captchaLocation = failLocation;
         try {
             const state = [cookie, sharedCookie].map(name => {
                 const [value, signature] = (readCookie(req, name) || '').split('.');
@@ -163,22 +165,33 @@ function googleAuth({ router, env, db, small, fail, throttle, requireSession, re
             if (!linked) {
                 const [[existing]] = await connection.execute('SELECT id FROM munetios_accounts WHERE email = ?', [identity.email]);
                 if (existing) return res.redirect(failLocation);
+                const origin = state.share ? state.origin : requestOrigin(req);
+                const redirect = new URL('/signin/', origin);
+                const target = new URL(state.continueTo, origin);
+                redirect.search = new URLSearchParams({
+                    google: 'signup-captcha', add: state.add ? '1' : '0',
+                    continue: target.origin === origin ? target.pathname + target.search + target.hash : '',
+                });
+                captchaLocation = redirect.href;
+                const key = sourceKey(req);
+                const proof = signupGuard.readGoogle(readCookie(req, GOOGLE_SIGNUP_COOKIE), key);
+                if (!proof && await signupCaptchaRequired(connection, key)) return res.redirect(captchaLocation);
                 const picture = await avatar(identity.picture);
                 const lookup = '(SELECT id FROM munetios_accounts WHERE email = ?)';
-                const key = sourceKey(req);
                 const writes = [
                     ['INSERT INTO munetios_accounts (email, password_hash) VALUES (?, ?)', [identity.email, 'google-only']],
                     accountActivityWrite(lookup, identity.email),
                     [`INSERT INTO munetios_google_identities (account_id, subject) VALUES (${lookup}, ?)`, [identity.email, identity.subject]],
                     [`INSERT INTO munetios_profiles (account_id, display_name) VALUES (${lookup}, ?)`, [identity.email, identity.name]],
                 ];
+                if (proof) writes.push(challengeWrite(proof));
                 if (picture) writes.push([`INSERT INTO munetios_profile_pictures (account_id, picture) VALUES (${lookup}, ?)`, [identity.email, picture]]);
-                if (connection.atomic) await connection.atomic([signupEvent(key, Date.now()), ...writes]);
+                if (connection.atomic) await connection.atomic([signupEvent(key, Date.now(), Boolean(proof)), ...writes]);
                 else {
                     const transaction = await connection.getConnection();
                     try {
                         await transaction.beginTransaction();
-                        await recordMysqlSignup(transaction, key, Date.now());
+                        await recordMysqlSignup(transaction, key, Date.now(), Boolean(proof));
                         for (const statement of writes) await transaction.execute(...statement);
                         await transaction.commit();
                     } catch (error) { await transaction.rollback(); throw error; }
@@ -186,6 +199,7 @@ function googleAuth({ router, env, db, small, fail, throttle, requireSession, re
                 }
                 const [[created]] = await connection.execute('SELECT account_id FROM munetios_google_identities WHERE subject = ?', [identity.subject]);
                 accountId = created.account_id;
+                if (proof) res.clearCookie(GOOGLE_SIGNUP_COOKIE, { path: '/', ...(state.share ? { domain: sharedDomain, secure: true } : {}) });
             }
             const [[security]] = await connection.execute('SELECT totp_enabled FROM munetios_account_security WHERE account_id = ?', [accountId]);
             if (security?.totp_enabled) {
@@ -196,7 +210,10 @@ function googleAuth({ router, env, db, small, fail, throttle, requireSession, re
                 return res.redirect('/signin/?google=factor');
             }
             res.redirect(await complete(connection, req, res, accountId, state));
-        } catch (error) { res.redirect(error.code === 'signupRateLimited' ? '/signin/?google=signup-rate' : failLocation); }
+        } catch (error) {
+            if (error.code === 'signupCaptchaRequired' || usedChallenge(error)) return res.redirect(captchaLocation);
+            res.redirect(error.code === 'signupRateLimited' ? '/signin/?google=signup-rate' : failLocation);
+        }
     });
 
     router.get('/google/connection', requireSession, async (req, res) => {

@@ -133,6 +133,19 @@
                 <span class="mu-field-help signin-error" id="signupTermsError" hidden></span>
               </div>
             </fieldset>
+            <div class="signin-challenge-trap" aria-hidden="true">
+              <input id="signupCompanyWebsite" name="companyWebsite" type="text" tabindex="-1" autocomplete="off">
+            </div>
+            <div class="mu-field" id="signupCaptchaField" hidden>
+              <label class="mu-field-label" for="signupCaptchaAnswer" data-i18n="signupCaptchaPrompt">Enter the five letters in the image.</label>
+              <div class="signin-captcha-image">
+                <img id="signupCaptchaImage" width="170" height="56" alt="Verification letters">
+                <button class="mu-icon-btn mu-icon-btn-soft" id="signupCaptchaRefresh" type="button" aria-label="New verification letters">
+                  <span class="mu-icon" aria-hidden="true">refresh</span>
+                </button>
+              </div>
+              <input class="mu-input" id="signupCaptchaAnswer" type="text" maxlength="5" dir="ltr" autocomplete="off" autocapitalize="characters" spellcheck="false">
+            </div>
             <div class="mu-field" id="emailCodeField" hidden>
               <label class="mu-field-label" for="emailCode" data-i18n="emailCodeLabel">Email verification code</label>
               <input class="mu-input" id="emailCode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code">

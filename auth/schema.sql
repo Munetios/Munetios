@@ -137,8 +137,15 @@ CREATE TABLE IF NOT EXISTS munetios_signup_events (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   source_key CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   created_at BIGINT UNSIGNED NOT NULL,
+  captcha_passed TINYINT UNSIGNED NOT NULL DEFAULT 0,
   INDEX munetios_signup_events_source (source_key, created_at),
   INDEX munetios_signup_events_expiry (created_at)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS munetios_signup_challenges (
+  nonce CHAR(32) CHARACTER SET ascii COLLATE ascii_bin NOT NULL PRIMARY KEY,
+  expires_at BIGINT UNSIGNED NOT NULL,
+  INDEX munetios_signup_challenges_expiry (expires_at)
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS munetios_signup_sources (

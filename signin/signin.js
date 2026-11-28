@@ -44,6 +44,7 @@
     let googleEnabled = false;
     const params = new URLSearchParams(location.search);
     const googleFactor = params.get('google') === 'factor';
+    let googleSignupCaptcha = params.get('google') === 'signup-captcha';
     const adding = params.get('add') === '1';
     // Only same-site paths are allowed as a return destination.
     const rawContinue = params.get('continue') || '';
@@ -53,6 +54,12 @@
         ? rawContinue + (rawContinue.includes('#') ? '' : location.hash) : '';
     let locale = 'en', creating = false, verifying = false, busy = false, statusKey = '';
     let useExistingEmail = false, sessionGender = null;
+    const captchaField = document.getElementById('signupCaptchaField');
+    const captchaAnswer = document.getElementById('signupCaptchaAnswer');
+    const captchaImage = document.getElementById('signupCaptchaImage');
+    const captchaRefresh = document.getElementById('signupCaptchaRefresh');
+    const companyWebsite = document.getElementById('signupCompanyWebsite');
+    let signupChallenge = null, challengeRequest = null;
     const firstName = document.getElementById('firstName');
     const lastName = document.getElementById('lastName');
     const birthdayButton = document.getElementById('birthdayButton');
@@ -97,6 +104,8 @@
         root.lang = locale;
         root.dir = locale === 'ar' ? 'rtl' : 'ltr';
         document.querySelectorAll('[data-i18n]').forEach(element => { element.textContent = t(element.dataset.i18n); });
+        captchaImage.alt = t('signupCaptchaImage');
+        captchaRefresh.setAttribute('aria-label', t('signupCaptchaRefresh'));
         termsLabel.replaceChildren(...t('termsAgreement').split(/\{(terms|privacyPolicy)\}/).map(part => termsLinks[part] || part));
         window.MunetiosUI.refreshSelect(signupGender);
         signupGender._mu?.button.setAttribute('aria-describedby', 'genderHint');
@@ -114,7 +123,7 @@
             resetError.textContent = resetErrorKey === 'twoFactorRequired' ? Account.t('factorOrRecovery') : t(resetErrorKey) || '';
             document.querySelector('label[for="resetFactor"]').textContent = Account.t('factorOrRecovery');
         }
-        submit.querySelector('[data-i18n]').textContent = t(busy ? 'working' : verifying ? 'continue' : creating ? 'createAccount' : 'signIn');
+        submit.querySelector('[data-i18n]').textContent = t(busy ? 'working' : verifying || googleSignupCaptcha ? 'continue' : creating ? 'createAccount' : 'signIn');
         submit.querySelector('.signin-spinner').hidden = !busy;
         modeButton.setAttribute('aria-pressed', String(creating));
         signinModeButton.setAttribute('aria-pressed', String(!creating));
@@ -165,7 +174,7 @@
         message('');
         renderLanguage();
     }
-    const KNOWN_ERRORS = ['invalidCredentials', 'passwordWeak', 'createFailed', 'tooManyAttempts', 'signupRateLimited', 'emailCodeRequired', 'emailCodeInvalid', 'emailCodeCooldown', 'emailDeliveryUnavailable', 'birthdayInvalid', 'termsRequired'];
+    const KNOWN_ERRORS = ['invalidCredentials', 'passwordWeak', 'createFailed', 'tooManyAttempts', 'signupRateLimited', 'emailCodeRequired', 'emailCodeInvalid', 'emailCodeCooldown', 'emailDeliveryUnavailable', 'birthdayInvalid', 'termsRequired', 'signupChallengeInvalid', 'signupCaptchaRequired', 'signupCaptchaInvalid', 'signupCaptchaPrompt'];
     const errorKey = failure => (KNOWN_ERRORS.includes(failure?.code) ? failure.code : 'unavailable');
     function resetView(step, focus = true) {
         resetStep = step;
@@ -270,10 +279,50 @@
     });
     function updateVerificationFields() {
         signinFields.disabled = signinFields.hidden = creating || googleFactor;
-        signupFields.disabled = signupFields.hidden = !creating || verifying;
+        signupFields.disabled = signupFields.hidden = !creating || verifying || googleSignupCaptcha;
+        captchaField.hidden = !creating || !signupChallenge?.image;
         document.getElementById('emailCodeField').hidden = !verifying;
         document.getElementById('backToSignup').hidden = !verifying;
     }
+    function loadSignupChallenge(forceCaptcha = googleSignupCaptcha) {
+        const request = Account.getSignupChallenge(forceCaptcha).then(data => {
+            if (challengeRequest !== request) return signupChallenge;
+            signupChallenge = { ...data, ready: performance.now() + data.wait };
+            captchaAnswer.value = '';
+            if (data.image) captchaImage.src = data.image;
+            else captchaImage.removeAttribute('src');
+            updateVerificationFields();
+            return signupChallenge;
+        }).finally(() => { if (challengeRequest === request) challengeRequest = null; });
+        challengeRequest = request;
+        return request;
+    }
+    async function activeSignupChallenge() {
+        if (challengeRequest) return challengeRequest;
+        if (signupChallenge?.expires > Date.now()) return signupChallenge;
+        return loadSignupChallenge();
+    }
+    const validCaptchaEntry = () => /^[a-z]{5}$/i.test(captchaAnswer.value.trim());
+    async function solveSignupChallenge(token) {
+        const encoder = new TextEncoder();
+        for (let work = 0; work < 1000000; work++) {
+            const hash = new Uint8Array(await crypto.subtle.digest('SHA-256', encoder.encode(token + ':' + work)));
+            if (hash[0] === 0 && hash[1] <= 15) return work;
+        }
+        throw Object.assign(new Error('signupChallengeInvalid'), { code: 'signupChallengeInvalid' });
+    }
+    async function signupProof() {
+        const challenge = await activeSignupChallenge();
+        if (challenge.image && !validCaptchaEntry()) throw Object.assign(new Error('signupCaptchaPrompt'), { code: 'signupCaptchaPrompt' });
+        challenge.work ??= await solveSignupChallenge(challenge.token);
+        await new Promise(resolve => setTimeout(resolve, Math.max(0, challenge.ready - performance.now())));
+        return { signupToken: challenge.token, signupWork: challenge.work, captchaAnswer: captchaAnswer.value.trim(), companyWebsite: companyWebsite.value };
+    }
+    captchaRefresh.addEventListener('click', async () => {
+        if (busy || challengeRequest) return;
+        try { await loadSignupChallenge(true); message(''); captchaAnswer.focus(); }
+        catch (failure) { message(errorKey(failure)); }
+    });
     document.getElementById('backToSignup').addEventListener('click', () => {
         if (busy) return;
         verifying = false;
@@ -322,6 +371,11 @@
     const setMode = next => {
         if (busy || creating === next) return;
         creating = next;
+        if (!next && googleSignupCaptcha) {
+            googleSignupCaptcha = false;
+            signupChallenge = null;
+            challengeRequest = null;
+        }
         verifying = false;
         forgot.hidden = creating;
         forgotEmail.hidden = creating;
@@ -334,6 +388,7 @@
         validatedInputs.forEach(input => error(input, ''));
         message('');
         renderLanguage();
+        if (creating) void activeSignupChallenge().catch(failure => { if (creating) message(errorKey(failure)); });
     };
     birthdayButton.addEventListener('click', () => {
         if (!window.MunetiosUI?.pickDate) return;
@@ -356,7 +411,7 @@
     form.addEventListener('submit', async event => {
         event.preventDefault();
         if (busy) return;
-        const fields = googleFactor || verifying ? [] : creating ? [signupAddressInput(), signupPassword, signupTerms] : [email, password];
+        const fields = googleFactor || verifying || googleSignupCaptcha ? [] : creating ? [signupAddressInput(), signupPassword, signupTerms] : [email, password];
         const valid = fields.map(validate);
         if (valid.includes(false)) { fields[valid.indexOf(false)].focus(); return; }
         if (verifying && !/^\d{6}$/.test(emailCode.value.trim())) { message('emailCodeRequired'); emailCode.focus(); return; }
@@ -375,7 +430,14 @@
                 location.assign(continueTo);
                 return;
             }
+            if (googleSignupCaptcha) {
+                await Account.authorizeGoogleSignup(await signupProof());
+                location.assign(google.href);
+                return;
+            }
             if (creating && !internal && !verifying) {
+                const challenge = await activeSignupChallenge();
+                if (challenge.image && !validCaptchaEntry()) throw Object.assign(new Error('signupCaptchaPrompt'), { code: 'signupCaptchaPrompt' });
                 try { await Account.requestEmailCode(address); }
                 catch (failure) { if (failure.code !== 'emailCodeCooldown') throw failure; }
                 verifying = true;
@@ -390,6 +452,7 @@
                 emailCode: internal ? undefined : emailCode.value.trim(), add: adding,
                 signupProfile: { firstName: firstName.value, lastName: lastName.value, gender: signupGender.value, termsAccepted: signupTerms.checked },
                 birthday: birthday || null,
+                signupProof: await signupProof(),
             }) : await Account.signIn({
                 email: address, password: password.value, code: document.getElementById('authCode').value.trim(), add: adding,
             });
@@ -397,6 +460,13 @@
             finish(account);
         } catch (failure) {
             if (failure.code === 'twoFactorRequired') { document.getElementById('authCodeField').hidden = false; document.getElementById('authCode').focus(); message('twoFactorRequired'); }
+            else if (failure.code === 'signupCaptchaPrompt') { message(failure.code); captchaAnswer.focus(); }
+            else if (creating && ['signupChallengeInvalid', 'signupCaptchaRequired', 'signupCaptchaInvalid'].includes(failure.code)) {
+                try { await loadSignupChallenge(googleSignupCaptcha || Boolean(signupChallenge?.image) || failure.code === 'signupCaptchaRequired'); }
+                catch (error) { message(errorKey(error)); status.focus(); return; }
+                message(failure.code);
+                (captchaField.hidden ? status : captchaAnswer).focus();
+            }
             else { message(errorKey(failure)); status.focus(); }
         }
         finally { busy = false; addressInput.readOnly = false; signupFields.inert = false; submit.disabled = modeButton.disabled = signinModeButton.disabled = false; form.removeAttribute('aria-busy'); renderLanguage(); }
@@ -523,6 +593,7 @@
     }).catch(() => {});
     if (params.get('google') === 'failed') message('googleSignInFailed');
     if (params.get('google') === 'signup-rate') message('signupRateLimited');
+    if (googleSignupCaptcha && !resetStep) setMode(true);
     if (googleFactor) {
         updateVerificationFields();
         for (const element of [document.getElementById('modeGroup'), forgot, forgotEmail]) element.hidden = true;

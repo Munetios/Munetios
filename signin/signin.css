@@ -101,6 +101,9 @@
 .signin-consent { align-items: flex-start; }
 .signin-consent input { flex: none; }
 .signin-consent a { color: var(--mu-current-text); text-decoration: underline; text-underline-offset: 0.16em; }
+.signin-challenge-trap { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); pointer-events: none; }
+.signin-captcha-image { display: flex; align-items: center; gap: 8px; }
+.signin-captcha-image img { max-inline-size: 100%; border-radius: 8px; }
 .signin-actions h1 { overflow-wrap: anywhere; }
 .signin-actions .mu-btn-primary { --mu-accent: var(--mu-account-accent, #7540e8); }
 .signin-mode { display: flex; }

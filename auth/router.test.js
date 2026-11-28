@@ -11,6 +11,7 @@ const { createWebFilterRouter } = require('../webfilter-api/router');
 const sha = value => createHash('sha256').update(value).digest('hex');
 const KEYS = { salt: 'a'.repeat(32), iv: 'b'.repeat(24), wrapped: 'Q'.repeat(64) };
 const acceptedFixtureCode = { consume: async (_db, _email, code) => code === '123456' };
+const acceptedSignupChallenge = { verify: async () => ({ nonce: 'fixture', expires: Date.now() + 600000, captchaPassed: true }) };
 
 // In-memory stand-in for the MySQL tables the router uses.
 function fixtureDatabase() {
@@ -47,6 +48,7 @@ function fixtureDatabase() {
                 return [event ? [{ created_at: event.time }] : []];
             }
             if (sql.startsWith('INSERT INTO munetios_signup_sources')) return [{}];
+            if (sql.startsWith('INSERT INTO munetios_signup_challenges')) return [{}];
             if (sql.startsWith('INSERT INTO munetios_signup_events')) { state.signupEvents.push({ key: args[0], time: args[1] }); return [{}]; }
             if (sql.startsWith('INSERT INTO munetios_account_activity')) {
                 const account = id(args[0]);
@@ -213,7 +215,7 @@ async function serve(t, options) {
         app.set('trust proxy', 'loopback');
         app.use((req, res, next) => { req.headers.host = req.get('X-Fixture-Host') || req.headers.host; next(); });
     }
-    app.use('/api/auth', createAuthRouter({ emailVerification: acceptedFixtureCode, ...options }));
+    app.use('/api/auth', createAuthRouter({ emailVerification: acceptedFixtureCode, signupGuard: acceptedSignupChallenge, ...options }));
     const server = app.listen(0, '127.0.0.1');
     await new Promise(resolve => server.once('listening', resolve));
     t.after(() => new Promise(resolve => server.close(resolve)));
@@ -290,6 +292,7 @@ test('external signup consumes a code and new Munetios personal accounts can sig
     const database = fixtureDatabase();
     const env = { MAIL_BRIDGE_SECRET: 'test-bridge-secret', MUNETIOS_RESERVED_MAILBOXES: 'team@munetios.com' };
     const auth = createAuthRouter({
+        signupGuard: acceptedSignupChallenge,
         database, env,
         async mailTransport(action, data) { sent.push({ action, data }); return { id: 'fixture-message' }; },
     });
@@ -357,7 +360,7 @@ test('external signup consumes a code and new Munetios personal accounts can sig
 
 test('the WebFilter dashboard and its admin requests require a valid Munetios session', async t => {
     const app = express();
-    const auth = createAuthRouter({ database: fixtureDatabase(), env: {}, emailVerification: acceptedFixtureCode });
+    const auth = createAuthRouter({ database: fixtureDatabase(), env: {}, emailVerification: acceptedFixtureCode, signupGuard: acceptedSignupChallenge });
     app.use('/api/auth', auth);
     app.use('/api/webfilter', createWebFilterRouter({ requireDashboardSession: auth.requireBrowserSession }));
     app.get(['/webfilter/', '/webfilter/index.html'], auth.requireBrowserPage('/webfilter/'), (req, res) => res.send('dashboard'));
@@ -394,7 +397,7 @@ test('the WebFilter dashboard and its admin requests require a valid Munetios se
 
 test('WebFilter assigns permissions to signed-in accounts and enforces teacher classroom scope', async t => {
     const app = express();
-    const auth = createAuthRouter({ database: fixtureDatabase(), env: {}, emailVerification: acceptedFixtureCode });
+    const auth = createAuthRouter({ database: fixtureDatabase(), env: {}, emailVerification: acceptedFixtureCode, signupGuard: acceptedSignupChallenge });
     app.use('/api/auth', auth);
     app.use('/api/webfilter', createWebFilterRouter({ requireDashboardSession: auth.requireBrowserSession, lookupAccountByEmail: auth.lookupAccountByEmail }));
     const server = app.listen(0, '127.0.0.1');
@@ -649,19 +652,17 @@ test('limits repeated authentication attempts', async t => {
     assert.equal((await request('signin', { email: 'a@example.com', password: 'incorrect' })).status, 429);
 });
 
-test('sign-up allows 20 successful creations per IP in a rolling hour', async t => {
-    const now = Math.max(Date.now(), Date.parse('2026-11-29T05:00:00Z'));
-    t.mock.method(Date, 'now', () => now);
+test('sign-up allows 30 successful creations per IP in a rolling hour', async t => {
     const database = fixtureDatabase();
     const request = await serve(t, { database, trustFixtureProxy: true, env: {} });
     const ip = '192.0.2.20';
     const key = sourceKey({ ip });
     const signup = (email, address = ip) => request('signup', { email, password: 'fixture account password' }, { 'X-Forwarded-For': address });
     assert.equal((await signup('first-rate-test@munetios.com')).status, 201);
-    for (let count = 1; count < 19; count++) database.signupEvents.push({ key, time: Date.now() - 60000 });
+    for (let count = 1; count < 29; count++) database.signupEvents.push({ key, time: Date.now() - 60000 });
     assert.equal((await signup('first-rate-test@munetios.com')).status, 409);
-    assert.equal(database.signupEvents.length, 19);
-    assert.equal((await signup('twentieth-rate-test@munetios.com')).status, 201);
+    assert.equal(database.signupEvents.length, 29);
+    assert.equal((await signup('thirtieth-rate-test@munetios.com')).status, 201);
     const limited = await signup('next-rate-test@munetios.com');
     assert.equal(limited.status, 429);
     assert.equal(limited.body.error, 'signupRateLimited');

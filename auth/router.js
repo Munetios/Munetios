@@ -3,7 +3,8 @@ const express = require('express');
 const mysql = require('mysql2/promise');
 const qrcode = require('qrcode-generator');
 const { randomBytes, scrypt, timingSafeEqual, createHash } = require('node:crypto');
-const { sourceKey, activityHour, accountActivityWrite, signupEvent, signupRetryAfter, recordMysqlSignup, sweepAccounts } = require('./account-lifecycle');
+const { sourceKey, activityHour, accountActivityWrite, signupEvent, signupRetryAfter, signupCaptchaRequired, recordMysqlSignup, sweepAccounts } = require('./account-lifecycle');
+const { GOOGLE_SIGNUP_COOKIE, createSignupGuard, challengeWrite, usedChallenge } = require('./signup-challenge');
 const { promisify } = require('node:util');
 const { readFileSync } = require('node:fs');
 const path = require('node:path');
@@ -56,9 +57,10 @@ function validKeys(keys) {
 }
 const keysOf = row => row && row.kdf_salt ? { salt: row.kdf_salt, iv: row.wrap_iv, wrapped: row.wrapped_key } : null;
 
-function createAuthRouter({ env = process.env, database, syncObjects, onBrowserSessionChange, mailTransport = createMailTransport(env), emailVerification = createEmailVerification(env, mailTransport) } = {}) {
+function createAuthRouter({ env = process.env, database, syncObjects, onBrowserSessionChange, signupGuard, mailTransport = createMailTransport(env), emailVerification = createEmailVerification(env, mailTransport) } = {}) {
     const router = express.Router();
     const vault = securityVault(env);
+    const guard = signupGuard || createSignupGuard(vault);
     const reservedMailboxes = reservedPersonalMailboxes(env);
     const reserved = email => isReservedMailbox(email, reservedMailboxes);
     let pool = database;
@@ -122,6 +124,11 @@ function createAuthRouter({ env = process.env, database, syncObjects, onBrowserS
                 for (const sql of statements) await pool.query(sql);
                 if (pool.pool) {
                     await pool.query('INSERT IGNORE INTO munetios_account_activity (account_id, last_active_at) SELECT id, ? FROM munetios_accounts', [Date.now()]);
+                    const [captchaColumns] = await pool.query("SHOW COLUMNS FROM munetios_signup_events WHERE Field = 'captcha_passed'");
+                    if (!captchaColumns.length) {
+                        try { await pool.query('ALTER TABLE munetios_signup_events ADD COLUMN captcha_passed TINYINT UNSIGNED NOT NULL DEFAULT 0'); }
+                        catch (error) { if (error.code !== 'ER_DUP_FIELDNAME') throw error; }
+                    }
                     const [columns] = await pool.query("SHOW COLUMNS FROM munetios_account_security WHERE Field = 'recovery_codes'");
                     if (!columns.length) {
                         try { await pool.query('ALTER TABLE munetios_account_security ADD COLUMN recovery_codes VARCHAR(1024) CHARACTER SET ascii COLLATE ascii_bin NULL'); }
@@ -248,7 +255,7 @@ function createAuthRouter({ env = process.env, database, syncObjects, onBrowserS
         }
         return { token, others: keep.map(item => item.token) };
     }
-    async function createD1Account(database, req, email, passwordHash, keys, internal, profile, key) {
+    async function createD1Account(database, req, email, passwordHash, keys, internal, profile, key, challenge) {
         const token = randomBytes(32).toString('hex');
         const previous = sessionToken(req);
         let others = await resolveOthers(database, otherTokens(req));
@@ -258,7 +265,7 @@ function createAuthRouter({ env = process.env, database, syncObjects, onBrowserS
         }
         const account = '(SELECT id FROM munetios_accounts WHERE email = ?)';
         const statements = [['INSERT INTO munetios_accounts (email, password_hash) VALUES (?, ?)', [email, passwordHash]]];
-        statements.push(signupEvent(key, Date.now()), accountActivityWrite(account, email));
+        statements.push(signupEvent(key, Date.now(), challenge.captchaPassed), challengeWrite(challenge), accountActivityWrite(account, email));
         if (internal) statements.push(
             ['INSERT INTO munetios_write_check (value) SELECT NOT EXISTS(SELECT 1 FROM munetios_retired_addresses WHERE email = ?)', [email]],
             ['DELETE FROM munetios_write_check'],
@@ -429,7 +436,7 @@ function createAuthRouter({ env = process.env, database, syncObjects, onBrowserS
             hashes: JSON.stringify(raw.map(code => vault.recoveryHash(code, id))),
         };
     }
-    googleAuth({ router, env, db, small, fail, throttle, requireSession, reauthenticate, readCookie, startSession, writeCookies, consumeSecondFactor });
+    googleAuth({ router, env, db, small, fail, throttle, requireSession, reauthenticate, readCookie, startSession, writeCookies, consumeSecondFactor, signupGuard: guard });
     emailSettings({ router, env, db, small, throttle, fail, requireSession, reauthenticate, verifyPassword, hashPassword, tokenHash, vault, mailTransport, reserved });
     passwordReset({ router, env, db, small, throttle, fail, hashPassword, mailTransport,
         async verifySecondFactor(connection, id, factor) {
@@ -476,6 +483,25 @@ function createAuthRouter({ env = process.env, database, syncObjects, onBrowserS
         res.set('Retry-After', String(retryAfter || 1));
         return fail(res, 429, 'signupRateLimited');
     }
+    router.get('/signup/challenge', async (req, res) => {
+        const connection = await db();
+        const key = sourceKey(req);
+        const retryAfter = await signupRetryAfter(connection, key, Date.now());
+        if (retryAfter) return signupRateResponse(res, retryAfter);
+        res.json(guard.issue(key, req.query.captcha === '1' || await signupCaptchaRequired(connection, key)));
+    });
+    router.post('/signup/challenge/google', small, async (req, res) => {
+        const connection = await db();
+        const key = sourceKey(req);
+        const challenge = await guard.verify(connection, key, req.body, true);
+        if (challenge.error) return fail(res, 400, challenge.error);
+        const share = usesSharedSession(req, env);
+        res.cookie(GOOGLE_SIGNUP_COOKIE, guard.googleProof(challenge, key), {
+            ...cookieOptions, maxAge: Math.max(0, challenge.expires - Date.now()),
+            ...(share ? { domain: sharedDomain, secure: true } : {}),
+        });
+        res.json({ ok: true });
+    });
     router.post('/signup', small, credentials, async (req, res) => {
         const { email, password } = req.accountCredentials;
         if (!validEmail(email)) return fail(res, 400, 'invalidCredentials');
@@ -503,15 +529,19 @@ function createAuthRouter({ env = process.env, database, syncObjects, onBrowserS
         const key = sourceKey(req);
         const retryAfter = await signupRetryAfter(pooled, key, Date.now());
         if (retryAfter) return signupRateResponse(res, retryAfter);
+        const challenge = await guard.verify(pooled, key, req.body, await signupCaptchaRequired(pooled, key));
+        if (challenge.error) return fail(res, 400, challenge.error);
         if (!internal && !await emailVerification.consume(pooled, email, req.body.emailCode)) return fail(res, 400, 'emailCodeInvalid');
         const passwordHash = await hashPassword(password);
         if (pooled.atomic) {
             try {
-                const { id, token, others } = await createD1Account(pooled, req, email, passwordHash, keys, internal, { displayName, birthday, signupProfile }, key);
+                const { id, token, others } = await createD1Account(pooled, req, email, passwordHash, keys, internal, { displayName, birthday, signupProfile }, key, challenge);
                 writeCookies(res, token, others);
                 return res.status(201).json({ account: { id, email, displayName, birthday, gender: signupProfile?.gender ?? null, hasKeys: Boolean(keys) }, keys });
             } catch (error) {
                 if (error.code === 'signupRateLimited') return signupRateResponse(res, await signupRetryAfter(pooled, key, Date.now()));
+                if (error.code === 'signupCaptchaRequired') return fail(res, 400, error.code);
+                if (usedChallenge(error)) return fail(res, 400, 'signupChallengeInvalid');
                 if (error.code === 'ER_DUP_ENTRY' || error.code === 'D1_WRITE_CONFLICT') return fail(res, 409, 'createFailed');
                 throw error;
             }
@@ -519,7 +549,8 @@ function createAuthRouter({ env = process.env, database, syncObjects, onBrowserS
         const connection = await pooled.getConnection();
         try {
             await connection.beginTransaction();
-            await recordMysqlSignup(connection, key, Date.now());
+            await recordMysqlSignup(connection, key, Date.now(), challenge.captchaPassed);
+            await connection.execute(...challengeWrite(challenge));
             if (internal) {
                 const [[retired]] = await connection.execute('SELECT email FROM munetios_retired_addresses WHERE email = ? FOR UPDATE', [email]);
                 if (retired) { await connection.rollback(); return fail(res, 409, 'createFailed'); }
@@ -537,6 +568,8 @@ function createAuthRouter({ env = process.env, database, syncObjects, onBrowserS
         } catch (error) {
             await connection.rollback();
             if (error.code === 'signupRateLimited') return signupRateResponse(res, await signupRetryAfter(connection, key, Date.now()));
+            if (error.code === 'signupCaptchaRequired') return fail(res, 400, error.code);
+            if (usedChallenge(error)) return fail(res, 400, 'signupChallengeInvalid');
             if (error.code === 'ER_DUP_ENTRY') return fail(res, 409, 'createFailed');
             throw error;
         } finally { connection.release(); }
