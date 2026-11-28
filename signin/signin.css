@@ -81,6 +81,26 @@
 .signin-context .mu-alert { overflow-wrap: anywhere; }
 
 .signin-body, .signin-form, .signin-session { display: grid; gap: 20px; min-width: 0; }
+.signin-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+.signin-fields .mu-field { grid-template-columns: minmax(0, 1fr); min-inline-size: 0; }
+.signin-name-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+    gap: 16px;
+}
+.signin-name-row .mu-input { width: 100%; }
+.signin-email-mode { justify-self: start; white-space: normal; text-align: start; }
+.signin-consent { align-items: flex-start; }
+.signin-consent input { flex: none; }
+.signin-consent a { color: var(--mu-current-text); text-decoration: underline; text-underline-offset: 0.16em; }
 .signin-actions h1 { overflow-wrap: anywhere; }
 .signin-actions .mu-btn-primary { --mu-accent: var(--mu-account-accent, #7540e8); }
 .signin-mode { display: flex; }
@@ -140,6 +160,3 @@
 /* Sign out confirmation: "Signing out of this account. Please wait…" */
 .signin-signing-out { display: flex; align-items: center; gap: 14px; margin: 4px 0; font-size: 18px; font-weight: 400; }
 .signin-signing-out[hidden] { display: none; }
-/* "Use name@munetios.com" suggestion under the email field while creating an account. */
-.signin-email-suggest { justify-self: start; max-width: 100%; margin-top: 2px; cursor: pointer; }
-.signin-email-suggest span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

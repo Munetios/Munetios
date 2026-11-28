@@ -300,6 +300,30 @@
 .mu-input-action > .mu-input { width: 100%; padding-inline-end: 62px; }
 .mu-input-action > .mu-icon-btn { position: absolute; inset-inline-end: 4px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; }
 .mu-input-action > .mu-icon-btn:active { transform: translateY(-50%) scale(.94); }
+.mu-input-addon {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-block-size: var(--mu-control);
+    padding-inline: 16px;
+    border: 1px solid var(--mu-border);
+    border-radius: var(--mu-radius-pill);
+    background: var(--mu-field);
+    color: var(--mu-text-muted);
+    font-size: var(--mu-fs-body);
+}
+.mu-input-addon:focus-within { background: var(--mu-field-focus); border-color: var(--mu-accent); }
+.mu-input-addon:has(input[aria-invalid="true"]) { border-color: var(--mu-danger); }
+.mu-input-addon input {
+    flex: 1;
+    min-inline-size: 0;
+    min-block-size: calc(var(--mu-control) - 2px);
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--mu-text);
+    font: inherit;
+}
 .mu-search {
     display: flex;
     align-items: center;

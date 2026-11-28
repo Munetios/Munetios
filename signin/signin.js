@@ -6,11 +6,20 @@
     const language = document.getElementById('language');
     const email = document.getElementById('email');
     const password = document.getElementById('password');
-    const confirmation = document.getElementById('confirmPassword');
+    const signinFields = document.getElementById('signinFields');
+    const signupFields = document.getElementById('signupFields');
+    const signupUsername = document.getElementById('signupUsername');
+    const signupEmail = document.getElementById('signupEmail');
+    const signupPassword = document.getElementById('signupPassword');
+    const signupGender = document.getElementById('signupGender');
+    const signupTerms = document.getElementById('signupTerms');
+    const emailMode = document.getElementById('emailMode');
+    const termsLabel = document.getElementById('signupTermsLabel');
+    const termsLinks = Object.fromEntries(Array.from(termsLabel.querySelectorAll('a'), link => [link.dataset.i18n, link]));
     const emailCode = document.getElementById('emailCode');
     const emailCodeButton = document.getElementById('sendEmailCode');
     const emailCodeNotice = document.getElementById('emailCodeNotice');
-    const toggle = document.getElementById('passwordToggle');
+    const passwordToggles = [[password, document.getElementById('passwordToggle')], [signupPassword, document.getElementById('signupPasswordToggle')]];
     const submit = document.getElementById('signinSubmit');
     const modeButton = document.getElementById('modeButton');
     const signinModeButton = document.getElementById('signinModeButton');
@@ -43,8 +52,9 @@
     const continueTo = /^\/(?!\/)[^\s\\]*$/.test(rawContinue) && !rawContinue.startsWith('/signin')
         ? rawContinue + (rawContinue.includes('#') ? '' : location.hash) : '';
     let locale = 'en', creating = false, verifying = false, busy = false, statusKey = '';
-    // New accounts: a display name (required) and an optional birthday for Munetios Calendar.
-    const displayName = document.getElementById('displayName');
+    let useExistingEmail = false, sessionGender = null;
+    const firstName = document.getElementById('firstName');
+    const lastName = document.getElementById('lastName');
     const birthdayButton = document.getElementById('birthdayButton');
     const birthdayValue = document.getElementById('birthdayValue');
     const birthdayClear = document.getElementById('birthdayClear');
@@ -59,15 +69,13 @@
         try { birthdayValue.textContent = new Intl.DateTimeFormat(locale, { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(y, m - 1, d))); }
         catch { birthdayValue.textContent = birthday; }
     }
-    function showProfileFields() {
-        document.getElementById('displayNameField').hidden = !creating;
-        document.getElementById('birthdayField').hidden = !creating;
-        displayName.disabled = !creating;
-        displayName.required = creating;
-        birthdayButton.disabled = !creating;
-    }
     let resetStep = '', resetProof = '', resetErrorKey = '';
-    const isInternal = () => email.value.trim().toLowerCase().endsWith('@munetios.com');
+    const signupAddressInput = () => useExistingEmail ? signupEmail : signupUsername;
+    const signupAddress = () => {
+        const address = signupAddressInput().value.trim().toLowerCase();
+        return useExistingEmail ? address : `${address}@munetios.com`;
+    };
+    const isInternal = address => address.endsWith('@munetios.com');
     const get = key => { try { return localStorage.getItem(key); } catch { return null; } };
     const set = (key, value) => { try { localStorage.setItem(key, value); } catch {} };
     const t = key => catalog[locale][key] ?? window.MunetiosAccountStrings.catalog[locale]?.[key];
@@ -83,14 +91,19 @@
         root.style.colorScheme = light ? 'light' : 'dark';
     }
     function renderLanguage() {
-        google.hidden = googleFactor || !googleEnabled || Boolean(resetStep) || verifying;
+        google.hidden = googleFactor || !googleEnabled || Boolean(resetStep) || creating;
         if (googleDivider) googleDivider.hidden = google.hidden;
         document.querySelector("#authCodeField label").textContent = Account.t("factorOrRecovery");
         root.lang = locale;
         root.dir = locale === 'ar' ? 'rtl' : 'ltr';
         document.querySelectorAll('[data-i18n]').forEach(element => { element.textContent = t(element.dataset.i18n); });
+        termsLabel.replaceChildren(...t('termsAgreement').split(/\{(terms|privacyPolicy)\}/).map(part => termsLinks[part] || part));
+        window.MunetiosUI.refreshSelect(signupGender);
+        signupGender._mu?.button.setAttribute('aria-describedby', 'genderHint');
+        emailMode.textContent = t(useExistingEmail ? 'useMunetiosEmail' : 'useExistingEmail');
+        const genderedStatus = sessionGender === 'woman' ? t('signedInWoman') : sessionGender === 'man' ? t('signedInMan') : t('signedInNeutral');
+        document.getElementById('sessionTitle').textContent = genderedStatus || t('signedIn');
         paintBirthday();
-        updateEmailSuggestion();
         document.title = `${t(creating ? 'createAccount' : 'signIn')} · ${omniWriteHost ? 'OmniWrite' : 'Munetios'}`;
         document.getElementById('signinTitle').textContent = t(verifying ? 'emailVerificationTitle' : creating ? 'createAccount' : 'signIn');
         if (resetStep) {
@@ -106,7 +119,7 @@
         modeButton.setAttribute('aria-pressed', String(creating));
         signinModeButton.setAttribute('aria-pressed', String(!creating));
         document.getElementById('modeGroup').setAttribute('aria-label', t('modeLabel'));
-        toggle.setAttribute('aria-label', t(password.type === 'password' ? 'showPassword' : 'hidePassword'));
+        passwordToggles.forEach(([input, toggle]) => toggle.setAttribute('aria-label', t(input.type === 'password' ? 'showPassword' : 'hidePassword')));
         if (statusKey) document.getElementById('statusMessage').textContent = statusKey === 'twoFactorRequired' ? Account.t('factorOrRecovery') : t(statusKey);
         document.querySelectorAll('.signin-error[data-error-key]').forEach(element => { element.textContent = t(element.dataset.errorKey); });
         document.getElementById('backLink').setAttribute('aria-label', t('back'));
@@ -122,10 +135,10 @@
     }
     function validate(input) {
         let key = '';
-        if (input === email) key = !email.value.trim() ? 'emailRequired' : email.validity.typeMismatch || email.value.length > 254 || /[^\x00-\x7f]/.test(email.value) ? 'emailInvalid' : '';
-        if (input === password) key = !password.value ? 'passwordRequired' : creating && [...password.value].length < 12 ? 'passwordWeak' : '';
-        if (input === confirmation && creating) key = confirmation.value !== password.value ? 'passwordMismatch' : '';
-        if (input === displayName && creating) key = !displayName.value.replace(/[\u0000-\u001f\u007f]/g, '').trim() ? 'displayNameRequired' : '';
+        if (input === email || input === signupEmail) key = !input.value.trim() ? 'emailRequired' : input.validity.typeMismatch || input.value.length > 254 || /[^\x00-\x7f]/.test(input.value) || (input === signupEmail && !/@[^@]+\.[^@]+$/.test(input.value)) ? 'emailInvalid' : '';
+        if (input === signupUsername) key = !input.value.trim() ? 'emailRequired' : !/^[a-z0-9][a-z0-9._-]{0,63}$/i.test(input.value.trim()) ? 'emailInvalid' : '';
+        if (input === password || input === signupPassword) key = !input.value ? 'passwordRequired' : input === signupPassword && [...input.value].length < 12 ? 'passwordWeak' : '';
+        if (input === signupTerms && !input.checked) key = 'termsRequired';
         error(input, key);
         return !key;
     }
@@ -135,28 +148,22 @@
         status.hidden = !key;
     }
     function showSession(account) {
-        if (!account) {
-            document.getElementById('confirmField').hidden = !creating;
-            confirmation.disabled = !creating;
-            confirmation.required = creating;
-            password.autocomplete = creating ? 'new-password' : 'current-password';
-            showProfileFields();
-        }
+        sessionGender = account?.gender || null;
+        if (!account) updateVerificationFields();
         signinBody.hidden = Boolean(account);
         sessionPanel.hidden = !account;
         document.getElementById('accountEmail').textContent = account?.email || '';
         if (account) {
+            verifying = false;
             password.value = '';
-            confirmation.value = '';
-            emailCode.value = '';
-            password.type = 'password';
-            toggle.setAttribute('aria-pressed', 'false');
-            toggle.querySelector('.mu-icon').textContent = 'visibility';
+            signupPassword.value = '';
+            clearEmailCode();
+            passwordToggles.forEach(([input, toggle]) => setPasswordVisibility(input, toggle, false));
         }
         message('');
         renderLanguage();
     }
-    const KNOWN_ERRORS = ['invalidCredentials', 'passwordWeak', 'createFailed', 'tooManyAttempts', 'emailCodeRequired', 'emailCodeInvalid', 'emailCodeCooldown', 'emailDeliveryUnavailable', 'displayNameRequired', 'birthdayInvalid'];
+    const KNOWN_ERRORS = ['invalidCredentials', 'passwordWeak', 'createFailed', 'tooManyAttempts', 'emailCodeRequired', 'emailCodeInvalid', 'emailCodeCooldown', 'emailDeliveryUnavailable', 'birthdayInvalid', 'termsRequired'];
     const errorKey = failure => (KNOWN_ERRORS.includes(failure?.code) ? failure.code : 'unavailable');
     function resetView(step, focus = true) {
         resetStep = step;
@@ -238,23 +245,31 @@
         showSession(account);
         document.getElementById('continueLink').focus();
     }
-    toggle.addEventListener('click', () => {
-        const show = password.type === 'password';
-        const start = password.selectionStart, end = password.selectionEnd;
-        password.type = show ? 'text' : 'password';
+    function setPasswordVisibility(input, toggle, show) {
+        input.type = show ? 'text' : 'password';
         toggle.setAttribute('aria-pressed', String(show));
         toggle.setAttribute('aria-label', t(show ? 'hidePassword' : 'showPassword'));
         toggle.querySelector('.mu-icon').textContent = show ? 'visibility_off' : 'visibility';
-        password.focus({ preventScroll: true });
-        if (start !== null) password.setSelectionRange(start, end);
+    }
+    passwordToggles.forEach(([input, toggle]) => {
+        toggle.addEventListener('click', () => {
+            const start = input.selectionStart, end = input.selectionEnd;
+            setPasswordVisibility(input, toggle, input.type === 'password');
+            input.focus({ preventScroll: true });
+            if (start !== null) input.setSelectionRange(start, end);
+        });
     });
-    [email, password, confirmation].forEach(input => {
-        input.addEventListener('blur', () => { if (input.value || input.getAttribute('aria-invalid') === 'true') validate(input); });
+    const validatedInputs = [email, password, signupUsername, signupEmail, signupPassword, signupTerms];
+    validatedInputs.forEach(input => {
+        input.addEventListener('blur', () => {
+            if ((input.type !== 'checkbox' && input.value) || input.getAttribute('aria-invalid') === 'true') validate(input);
+        });
         input.addEventListener('input', () => { if (input.getAttribute('aria-invalid') === 'true') validate(input); message(''); });
     });
     function updateVerificationFields() {
+        signinFields.disabled = signinFields.hidden = creating || googleFactor;
+        signupFields.disabled = signupFields.hidden = !creating || verifying;
         document.getElementById('emailCodeField').hidden = !verifying;
-        for (const input of [email, password, confirmation]) input.closest('.mu-field').hidden = verifying || (input === confirmation && !creating);
         document.getElementById('backToSignup').hidden = !verifying;
     }
     document.getElementById('backToSignup').addEventListener('click', () => {
@@ -263,59 +278,43 @@
         message('');
         updateVerificationFields();
         renderLanguage();
-        email.focus();
+        signupAddressInput().focus();
     });
-    // Creating an account: typing a name (or "name@mun…") offers name@munetios.com, the address that comes with a mailbox.
-    const emailSuggest = document.getElementById('emailSuggest');
-    const emailSuggestText = document.getElementById('emailSuggestText');
-    function munetiosSuggestion() {
-        if (!creating) return '';
-        const value = email.value.trim().toLowerCase();
-        const [local, domain = null] = value.split('@');
-        if (!/^[a-z0-9][a-z0-9._-]{0,63}$/.test(local || '')) return '';
-        if (domain === null || (domain !== 'munetios.com' && 'munetios.com'.startsWith(domain))) return `${local}@munetios.com`;
-        return '';
-    }
-    function updateEmailSuggestion() {
-        const emailSuggest = document.getElementById('emailSuggest'), emailSuggestText = document.getElementById('emailSuggestText');
-        if (!emailSuggest) return;
-        const suggestion = munetiosSuggestion();
-        emailSuggest.hidden = !suggestion;
-        if (suggestion) emailSuggestText.textContent = t('emailSuggestMunetios').replace('{address}', suggestion);
-        emailSuggest.dataset.address = suggestion;
-    }
-    emailSuggest.addEventListener('click', () => {
-        if (!emailSuggest.dataset.address) return;
-        email.value = emailSuggest.dataset.address;
-        email.dispatchEvent(new Event('input', { bubbles: true }));
-        email.focus();
-    });
-    // Accepting is always deliberate (click, or Enter/Space on the suggestion): typing and Tab never fill in a half-typed name.
-    // ArrowDown moves focus to the suggestion; ArrowUp or Escape there goes back to the email field.
-    email.addEventListener('keydown', event => {
-        if (!emailSuggest.hidden && event.key === 'ArrowDown') { event.preventDefault(); emailSuggest.focus(); }
-    });
-    emailSuggest.addEventListener('keydown', event => {
-        if (event.key === 'ArrowUp' || event.key === 'Escape') { event.preventDefault(); email.focus(); }
-    });
-    email.addEventListener('input', () => {
+    function clearEmailCode() {
         emailCode.value = '';
         emailCodeNotice.hidden = true;
-        updateVerificationFields();
-        updateEmailSuggestion();
+    }
+    [signupUsername, signupEmail].forEach(input => input.addEventListener('input', clearEmailCode));
+    signupUsername.addEventListener('paste', event => {
+        const fullAddress = event.clipboardData?.getData('text').trim();
+        const localPart = /^([a-z0-9][a-z0-9._-]{0,63})@munetios\.com$/i.exec(fullAddress || '');
+        if (!localPart) return;
+        event.preventDefault();
+        signupUsername.value = localPart[1];
+        signupUsername.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    emailMode.addEventListener('click', () => {
+        if (busy) return;
+        useExistingEmail = !useExistingEmail;
+        document.getElementById('munetiosEmailField').hidden = signupUsername.disabled = useExistingEmail;
+        document.getElementById('existingEmailField').hidden = signupEmail.disabled = !useExistingEmail;
+        clearEmailCode();
+        message('');
+        renderLanguage();
+        signupAddressInput().focus();
     });
     emailCodeButton.addEventListener('click', async () => {
-        if (!creating || isInternal() || !validate(email)) { email.focus(); return; }
-        const address = email.value.trim();
+        if (!verifying || busy) return;
+        const address = signupAddress();
         emailCodeButton.disabled = true;
         try {
             await Account.requestEmailCode(address);
-            if (creating && email.value.trim() === address) {
+            if (verifying && signupAddress() === address) {
                 message('');
                 emailCodeNotice.hidden = false;
                 emailCode.focus();
             }
-        } catch (failure) { if (email.value.trim() === address) message(errorKey(failure)); }
+        } catch (failure) { if (verifying && signupAddress() === address) message(errorKey(failure)); }
         finally { emailCodeButton.disabled = false; }
     });
     const setMode = next => {
@@ -327,19 +326,13 @@
         forgotEmailResult.hidden = true;
         document.getElementById("authCodeField").hidden = true;
         document.getElementById("authCode").value = "";
-        document.getElementById('confirmField').hidden = !creating;
-        confirmation.disabled = !creating;
-        confirmation.required = creating;
-        confirmation.value = '';
-        showProfileFields();
+        clearEmailCode();
         updateVerificationFields();
-        updateEmailSuggestion();
-        password.autocomplete = creating ? 'new-password' : 'current-password';
-        [email, password, confirmation, displayName].forEach(input => error(input, ''));
+        passwordToggles.forEach(([input, toggle]) => setPasswordVisibility(input, toggle, false));
+        validatedInputs.forEach(input => error(input, ''));
         message('');
         renderLanguage();
     };
-    displayName.addEventListener('blur', () => { if (creating && displayName.value) validate(displayName); });
     birthdayButton.addEventListener('click', () => {
         if (!window.MunetiosUI?.pickDate) return;
         const today = new Date();
@@ -352,7 +345,7 @@
             locale,
             allowClear: Boolean(birthday),
             labels: { previous: t('pickerPrevious'), next: t('pickerNext'), today: t('pickerToday'), clear: t('birthdayClear'), date: t('birthday'), chooseYear: t('pickerChooseYear'), chooseMonth: t('pickerChooseMonth') },
-            onPick: (iso) => { birthday = iso && iso <= max ? iso : ''; paintBirthday(); birthdayButton.focus(); },
+            onPick: (iso) => { if (iso === undefined) return; birthday = iso && iso <= max ? iso : ''; paintBirthday(); birthdayButton.focus(); },
         });
     });
     birthdayClear.addEventListener('click', () => { birthday = ''; paintBirthday(); birthdayButton.focus(); });
@@ -361,13 +354,17 @@
     form.addEventListener('submit', async event => {
         event.preventDefault();
         if (busy) return;
-        const fields = googleFactor ? [] : creating ? [email, password, confirmation, displayName] : [email, password];
+        const fields = googleFactor || verifying ? [] : creating ? [signupAddressInput(), signupPassword, signupTerms] : [email, password];
         const valid = fields.map(validate);
         if (valid.includes(false)) { fields[valid.indexOf(false)].focus(); return; }
         if (verifying && !/^\d{6}$/.test(emailCode.value.trim())) { message('emailCodeRequired'); emailCode.focus(); return; }
         busy = true;
         submit.disabled = modeButton.disabled = signinModeButton.disabled = true;
-        email.readOnly = true;
+        const address = creating ? signupAddress() : email.value.trim();
+        const internal = creating && isInternal(address);
+        const addressInput = creating ? signupAddressInput() : email;
+        addressInput.readOnly = true;
+        if (creating) signupFields.inert = true;
         form.setAttribute('aria-busy', 'true');
         message(''); renderLanguage();
         try {
@@ -376,8 +373,8 @@
                 location.assign(continueTo);
                 return;
             }
-            if (creating && !isInternal() && !verifying) {
-                try { await Account.requestEmailCode(email.value.trim()); }
+            if (creating && !internal && !verifying) {
+                try { await Account.requestEmailCode(address); }
                 catch (failure) { if (failure.code !== 'emailCodeCooldown') throw failure; }
                 verifying = true;
                 emailCodeNotice.hidden = false;
@@ -386,19 +383,21 @@
                 return;
             }
             // The password stays in this browser: Account derives the login secret and the encryption key from it.
-            const details = {
-                email: email.value.trim(), password: password.value, code: document.getElementById('authCode').value.trim(),
-                emailCode: isInternal() ? undefined : emailCode.value.trim(), add: adding,
-                ...(creating ? { displayName: displayName.value.replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim(), birthday: birthday || null } : {}),
-            };
-            const account = creating ? await Account.signUp(details) : await Account.signIn(details);
+            const account = creating ? await Account.signUp({
+                email: address, password: signupPassword.value,
+                emailCode: internal ? undefined : emailCode.value.trim(), add: adding,
+                signupProfile: { firstName: firstName.value, lastName: lastName.value, gender: signupGender.value, termsAccepted: signupTerms.checked },
+                birthday: birthday || null,
+            }) : await Account.signIn({
+                email: address, password: password.value, code: document.getElementById('authCode').value.trim(), add: adding,
+            });
             if (!account?.email) throw new Error('unavailable');
             finish(account);
         } catch (failure) {
             if (failure.code === 'twoFactorRequired') { document.getElementById('authCodeField').hidden = false; document.getElementById('authCode').focus(); message('twoFactorRequired'); }
             else { message(errorKey(failure)); status.focus(); }
         }
-        finally { busy = false; email.readOnly = false; submit.disabled = modeButton.disabled = signinModeButton.disabled = false; form.removeAttribute('aria-busy'); renderLanguage(); }
+        finally { busy = false; addressInput.readOnly = false; signupFields.inert = false; submit.disabled = modeButton.disabled = signinModeButton.disabled = false; form.removeAttribute('aria-busy'); renderLanguage(); }
     });
     // Sign out asks first, then shows "Signing out of this account. Please wait…". If the server fails or is
     // too slow, the session is marked invalid on this device (still shown as signed in elsewhere), so this
@@ -518,7 +517,7 @@
     }).catch(() => {});
     if (params.get('google') === 'failed') message('googleSignInFailed');
     if (googleFactor) {
-        for (const field of [email, password]) field.closest('.mu-field').hidden = true;
+        updateVerificationFields();
         for (const element of [document.getElementById('modeGroup'), forgot, forgotEmail]) element.hidden = true;
         document.getElementById('authCodeField').hidden = false;
         document.getElementById('authCode').focus();
@@ -528,6 +527,6 @@
     Account.refresh().then(state => {
         if (state.account && params.get('forgot') === '1' && resetStep === 'email' && !resetEmail.value) resetEmail.value = state.account.email;
         if (state.account && state.revocation && !adding && !busy && !email.value) email.value = state.account.email || '';
-        if (state.account && !state.revocation && !googleFactor && !adding && !busy && !resetStep && !email.value && !password.value) showSession(state.account);
+        if (state.account && !state.revocation && !googleFactor && !adding && !busy && !resetStep && !creating && !email.value && !password.value) showSession(state.account);
     }).catch(() => {});
 })();

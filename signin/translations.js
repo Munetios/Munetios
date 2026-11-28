@@ -603,13 +603,45 @@
     "emailVerificationTitle": "Verificazione di l’indirizzu elettronicu",
     "signInOr": "o"
   };
+  const signupKeys = ["firstName", "lastName", "useExistingEmail", "useMunetiosEmail", "gender", "genderUnspecified", "genderWoman", "genderMan", "genderNonbinary", "genderHint", "termsAgreement", "terms", "privacyPolicy", "termsRequired"];
+  const signupMessages = {
+    "en-US": ["First name (optional)", "Last name (optional)", "Use an existing email address", "Create a Munetios email address", "Gender (optional)", "Not specified", "Woman", "Man", "Nonbinary", "Used to personalize wording in your language.", "I agree to the {terms} and {privacyPolicy}.", "Terms", "Privacy Policy", "Agree to the Terms and Privacy Policy to continue."],
+    "en-GB": ["First name (optional)", "Last name (optional)", "Use an existing email address", "Create a Munetios email address", "Gender (optional)", "Not specified", "Woman", "Man", "Non-binary", "Used to personalise wording in your language.", "I agree to the {terms} and {privacyPolicy}.", "Terms", "Privacy Policy", "Agree to the Terms and Privacy Policy to continue."],
+    "es-419": ["Nombre (opcional)", "Apellido (opcional)", "Usar un correo electrónico existente", "Crear un correo electrónico de Munetios", "Género (opcional)", "Sin especificar", "Mujer", "Hombre", "No binario", "Se usa para personalizar la redacción en tu idioma.", "Acepto los {terms} y la {privacyPolicy}.", "Términos", "Política de Privacidad", "Acepta los Términos y la Política de Privacidad para continuar."],
+    "es-ES": ["Nombre (opcional)", "Apellidos (opcionales)", "Usar una dirección de correo electrónico existente", "Crear una dirección de correo de Munetios", "Género (opcional)", "Sin especificar", "Mujer", "Hombre", "No binario", "Se utiliza para adaptar la redacción en tu idioma.", "Acepto los {terms} y la {privacyPolicy}.", "Términos", "Política de privacidad", "Acepta los Términos y la Política de privacidad para continuar."],
+    "fr-FR": ["Prénom (facultatif)", "Nom de famille (facultatif)", "Utiliser une adresse e-mail existante", "Créer une adresse e-mail Munetios", "Genre (facultatif)", "Non renseigné", "Femme", "Homme", "Non binaire", "Permet d’adapter les formulations dans votre langue.", "J’accepte les {terms} et la {privacyPolicy}.", "Conditions d’utilisation", "Politique de confidentialité", "Acceptez les conditions d’utilisation et la politique de confidentialité pour continuer."],
+    "fr-CA": ["Prénom (facultatif)", "Nom de famille (facultatif)", "Utiliser une adresse de courriel existante", "Créer une adresse de courriel Munetios", "Genre (facultatif)", "Non précisé", "Femme", "Homme", "Non binaire", "Permet d’adapter les formulations dans votre langue.", "J’accepte les {terms} et la {privacyPolicy}.", "Conditions d’utilisation", "Politique de confidentialité", "Acceptez les conditions d’utilisation et la politique de confidentialité pour continuer."],
+    de: ["Vorname (optional)", "Nachname (optional)", "Vorhandene E-Mail-Adresse verwenden", "Munetios-E-Mail-Adresse erstellen", "Geschlecht (optional)", "Keine Angabe", "Frau", "Mann", "Nichtbinär", "Passt Formulierungen in deiner Sprache an.", "Ich akzeptiere die {terms} und die {privacyPolicy}.", "Nutzungsbedingungen", "Datenschutzerklärung", "Akzeptiere die Nutzungsbedingungen und die Datenschutzerklärung, um fortzufahren."],
+    it: ["Nome (facoltativo)", "Cognome (facoltativo)", "Usa un indirizzo email esistente", "Crea un indirizzo email Munetios", "Genere (facoltativo)", "Non specificato", "Donna", "Uomo", "Non binario", "Serve ad adattare il testo nella tua lingua.", "Accetto i {terms} e l’{privacyPolicy}.", "Termini di utilizzo", "Informativa sulla privacy", "Accetta i Termini di utilizzo e l’Informativa sulla privacy per continuare."],
+    "pt-BR": ["Nome (opcional)", "Sobrenome (opcional)", "Usar um e-mail existente", "Criar um e-mail do Munetios", "Gênero (opcional)", "Não informado", "Mulher", "Homem", "Não binário", "Usado para personalizar o texto no seu idioma.", "Concordo com os {terms} e com a {privacyPolicy}.", "Termos de Uso", "Política de Privacidade", "Aceite os Termos de Uso e a Política de Privacidade para continuar."],
+    "pt-PT": ["Nome próprio (opcional)", "Apelido (opcional)", "Utilizar um endereço de e-mail existente", "Criar um endereço de e-mail Munetios", "Género (opcional)", "Não indicado", "Mulher", "Homem", "Não binário", "Permite adaptar o texto no seu idioma.", "Aceito os {terms} e a {privacyPolicy}.", "Termos de Utilização", "Política de Privacidade", "Aceite os Termos de Utilização e a Política de Privacidade para continuar."],
+    "zh-CN": ["名（选填）", "姓（选填）", "使用现有邮箱地址", "创建 Munetios 邮箱地址", "性别（选填）", "未指定", "女性", "男性", "非二元性别", "用于调整所选语言中的措辞。", "我同意{terms}和{privacyPolicy}。", "使用条款", "隐私政策", "请同意使用条款和隐私政策后继续。"],
+    "zh-TW": ["名（選填）", "姓氏（選填）", "使用現有電子郵件地址", "建立 Munetios 電子郵件地址", "性別（選填）", "未指定", "女性", "男性", "非二元性別", "用於調整所選語言的用詞。", "我同意{terms}和{privacyPolicy}。", "使用條款", "隱私權政策", "請同意使用條款和隱私權政策後繼續。"],
+    ko: ["이름(선택 사항)", "성(선택 사항)", "기존 이메일 주소 사용", "Munetios 이메일 주소 만들기", "성별(선택 사항)", "지정하지 않음", "여성", "남성", "논바이너리", "선택한 언어의 표현을 조정하는 데 사용됩니다.", "{terms} 및 {privacyPolicy}에 동의합니다.", "이용약관", "개인정보 처리방침", "계속하려면 이용약관 및 개인정보 처리방침에 동의하세요."],
+    ar: ["الاسم الأول (اختياري)", "اسم العائلة (اختياري)", "استخدام عنوان بريد إلكتروني حالي", "إنشاء عنوان بريد إلكتروني على Munetios", "النوع الاجتماعي (اختياري)", "غير محدد", "امرأة", "رجل", "غير ثنائي", "يُستخدم لتكييف الصياغة في لغتك.", "أوافق على {terms} و{privacyPolicy}.", "شروط الاستخدام", "سياسة الخصوصية", "وافق على شروط الاستخدام وسياسة الخصوصية للمتابعة."],
+    hi: ["पहला नाम (ज़रूरी नहीं)", "उपनाम (ज़रूरी नहीं)", "मौजूदा ईमेल पते का इस्तेमाल करें", "Munetios का ईमेल पता बनाएँ", "लिंग (ज़रूरी नहीं)", "नहीं बताया गया", "महिला", "पुरुष", "नॉन-बाइनरी", "आपकी भाषा में शब्दों के चयन को अनुकूलित करने के लिए।", "मैं {terms} और {privacyPolicy} से सहमत हूँ।", "इस्तेमाल की शर्तों", "निजता नीति", "जारी रखने के लिए इस्तेमाल की शर्तों और निजता नीति से सहमत हों।"],
+    co: ["Nome (facultativu)", "Cugnome (facultativu)", "Aduprà un indirizzu elettronicu esistente", "Creà un indirizzu elettronicu Munetios", "Genere (facultativu)", "Micca specificatu", "Donna", "Omu", "Non binariu", "Serve à adattà e parolle in a vostra lingua.", "Accettu e {terms} è a {privacyPolicy}.", "Cundizioni d’usu", "Pulitica di cunfidenzialità", "Accettate e cundizioni d’usu è a pulitica di cunfidenzialità per cuntinuà."],
+  };
+  signupMessages["es-US"] = signupMessages["es-419"];
+  const genderedSession = {
+    "fr-FR": ["Vous êtes connectée", "Vous êtes connecté", "Connexion réussie"],
+    "fr-CA": ["Vous êtes connectée", "Vous êtes connecté", "Connexion réussie"],
+    co: ["Site cunnessa", "Site cunnessu", "Cunnessione riesciuta"],
+  };
   const codes = ["en-US", "en-GB", "es-419", "es-ES", "es-US", "fr-FR", "fr-CA", "de", "it", "pt-BR", "pt-PT", "zh-CN", "zh-TW", "ko", "ar", "hi", "co"];
   const renamed = { "en-US": built.en, "fr-FR": built.fr };
   const translations = {};
   for (const code of codes) {
     const catalog = renamed[code] || built[code];
     if (!catalog || Object.keys(catalog).length !== Object.keys(built.en).length) throw new Error(`Incomplete sign-in translations: ${code}`);
-    translations[code] = Object.freeze(catalog);
+    const signup = signupMessages[code];
+    if (signup?.length !== signupKeys.length) throw new Error(`Incomplete sign-up translations: ${code}`);
+    const [signedInWoman, signedInMan, signedInNeutral] = genderedSession[code] || Array(3).fill(catalog.signedIn);
+    translations[code] = Object.freeze({
+      ...catalog,
+      ...Object.fromEntries(signupKeys.map((key, index) => [key, signup[index]])),
+      signedInWoman, signedInMan, signedInNeutral,
+    });
   }
   // Older saved languages ("en", "fr") and callers still find their catalogs.
   Object.defineProperties(translations, { en: { value: translations["en-US"], enumerable: false }, fr: { value: translations["fr-FR"], enumerable: false } });

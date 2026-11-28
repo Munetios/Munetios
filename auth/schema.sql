@@ -117,6 +117,15 @@ CREATE TABLE IF NOT EXISTS munetios_profile_pictures (
   CONSTRAINT pictures_account FOREIGN KEY (account_id) REFERENCES munetios_accounts(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS munetios_signup_profiles (
+  account_id BIGINT UNSIGNED NOT NULL PRIMARY KEY,
+  first_name VARCHAR(80) CHARACTER SET utf8mb4 NOT NULL DEFAULT '',
+  last_name VARCHAR(80) CHARACTER SET utf8mb4 NOT NULL DEFAULT '',
+  gender ENUM('woman', 'man', 'nonbinary') DEFAULT NULL,
+  terms_accepted_at TIMESTAMP NOT NULL,
+  CONSTRAINT signup_profiles_account FOREIGN KEY (account_id) REFERENCES munetios_accounts(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
 CREATE TABLE IF NOT EXISTS munetios_profile_picture_privacy (
   account_id BIGINT UNSIGNED NOT NULL PRIMARY KEY,
   show_to_everyone BOOLEAN NOT NULL,

@@ -170,14 +170,21 @@ function createAuthRouter({ env = process.env, database, syncObjects, onBrowserS
     async function accountFor(connection, token) {
         if (!token) return null;
         const [rows] = await connection.execute(
-            'SELECT a.id, a.email, a.created_at, p.display_name, b.birthday, v.picture, k.account_id AS key_owner, COALESCE(q.show_to_everyone, 1) AS show_picture ' +
+            'SELECT a.id, a.email, a.created_at, p.display_name, b.birthday, n.gender, v.picture, k.account_id AS key_owner, COALESCE(q.show_to_everyone, 1) AS show_picture ' +
             'FROM munetios_accounts a JOIN munetios_sessions s ON s.account_id = a.id LEFT JOIN munetios_profiles p ON p.account_id = a.id ' +
             'LEFT JOIN munetios_profile_birthdays b ON b.account_id = a.id ' +
+            'LEFT JOIN munetios_signup_profiles n ON n.account_id = a.id ' +
             'LEFT JOIN munetios_profile_pictures v ON v.account_id = a.id LEFT JOIN munetios_account_keys k ON k.account_id = a.id ' +
             'LEFT JOIN munetios_profile_picture_privacy q ON q.account_id = a.id WHERE s.token_hash = ? AND s.expires_at > UTC_TIMESTAMP()',
             [tokenHash(token)]);
         const row = rows[0];
-        return row ? { id: String(row.id), email: row.email, displayName: row.display_name || '', birthday: row.birthday || null, picture: row.picture || null, showProfilePictureToEveryone: Boolean(row.show_picture), createdAt: row.created_at, hasKeys: Boolean(row.key_owner) } : null;
+        return row ? { id: String(row.id), email: row.email, displayName: row.display_name || '', birthday: row.birthday || null, gender: row.gender || null, picture: row.picture || null, showProfilePictureToEveryone: Boolean(row.show_picture), createdAt: row.created_at, hasKeys: Boolean(row.key_owner) } : null;
+    }
+    function signupProfileWrite(account, accountId, { firstName, lastName, gender }) {
+        return [
+            'INSERT INTO munetios_signup_profiles (account_id, first_name, last_name, gender, terms_accepted_at) VALUES (' + account + ', ?, ?, ?, UTC_TIMESTAMP())',
+            [accountId, firstName, lastName, gender],
+        ];
     }
     async function issueSession(connection, accountId, req) {
         const token = randomBytes(32).toString('hex');
@@ -255,6 +262,7 @@ function createAuthRouter({ env = process.env, database, syncObjects, onBrowserS
         if (internal) statements.push(['INSERT INTO munetios_mailboxes (account_id) VALUES (' + account + ')', [email]]);
         if (profile.displayName) statements.push(['INSERT INTO munetios_profiles (account_id, display_name) VALUES (' + account + ', ?)', [email, profile.displayName]]);
         if (profile.birthday) statements.push(['INSERT INTO munetios_profile_birthdays (account_id, birthday) VALUES (' + account + ', ?)', [email, profile.birthday]]);
+        if (profile.signupProfile) statements.push(signupProfileWrite(account, email, profile.signupProfile));
         statements.push(
             newSessionStatement(token, account, email, req),
             ['INSERT INTO munetios_session_devices (token_hash, device) VALUES (?, ?)', [tokenHash(token), deviceLabel(req.get('user-agent'))]],
@@ -457,9 +465,18 @@ function createAuthRouter({ env = process.env, database, syncObjects, onBrowserS
         const { email, password } = req.accountCredentials;
         if (!validEmail(email)) return fail(res, 400, 'invalidCredentials');
         if ([...password].length < 12) return fail(res, 400, 'passwordWeak');
-        // New accounts need a display name so nobody appears without a name; earlier accounts keep theirs.
-        const displayName = cleanDisplayName(req.body.displayName);
-        if (!displayName) return fail(res, 400, 'displayNameRequired');
+        let signupProfile = null;
+        let displayName = cleanDisplayName(req.body.displayName);
+        if (req.body.signupProfile !== undefined) {
+            const { firstName = '', lastName = '', gender = '', termsAccepted } = req.body.signupProfile || {};
+            if (termsAccepted !== true) return fail(res, 400, 'termsRequired');
+            if (typeof firstName !== 'string' || typeof lastName !== 'string' ||
+                [...firstName].length > 80 || [...lastName].length > 80 ||
+                !['', 'woman', 'man', 'nonbinary'].includes(gender)) return fail(res, 400, 'invalidRequest');
+            signupProfile = { firstName: cleanDisplayName(firstName), lastName: cleanDisplayName(lastName), gender: gender || null };
+            const name = [signupProfile.firstName, signupProfile.lastName].filter(Boolean).join(' ');
+            displayName = [...name].slice(0, 80).join('').trimEnd();
+        } else if (!displayName) return fail(res, 400, 'displayNameRequired');
         const birthday = req.body.birthday === undefined || req.body.birthday === null || req.body.birthday === '' ? null : validBirthday(req.body.birthday);
         if (birthday === false) return fail(res, 400, 'birthdayInvalid');
         const keys = req.body.keys === undefined ? null : validKeys(req.body.keys);
@@ -472,9 +489,9 @@ function createAuthRouter({ env = process.env, database, syncObjects, onBrowserS
         const passwordHash = await hashPassword(password);
         if (pooled.atomic) {
             try {
-                const { id, token, others } = await createD1Account(pooled, req, email, passwordHash, keys, internal, { displayName, birthday });
+                const { id, token, others } = await createD1Account(pooled, req, email, passwordHash, keys, internal, { displayName, birthday, signupProfile });
                 writeCookies(res, token, others);
-                return res.status(201).json({ account: { id, email, displayName, birthday, hasKeys: Boolean(keys) }, keys });
+                return res.status(201).json({ account: { id, email, displayName, birthday, gender: signupProfile?.gender ?? null, hasKeys: Boolean(keys) }, keys });
             } catch (error) {
                 if (error.code === 'ER_DUP_ENTRY' || error.code === 'D1_WRITE_CONFLICT') return fail(res, 409, 'createFailed');
                 throw error;
@@ -490,12 +507,13 @@ function createAuthRouter({ env = process.env, database, syncObjects, onBrowserS
             const [result] = await connection.execute('INSERT INTO munetios_accounts (email, password_hash) VALUES (?, ?)', [email, passwordHash]);
             if (keys) await connection.execute('INSERT INTO munetios_account_keys (account_id, kdf_salt, wrap_iv, wrapped_key) VALUES (?, ?, ?, ?)', [result.insertId, keys.salt, keys.iv, keys.wrapped]);
             if (internal) await connection.execute('INSERT INTO munetios_mailboxes (account_id) VALUES (?)', [result.insertId]);
-            await connection.execute('INSERT INTO munetios_profiles (account_id, display_name) VALUES (?, ?)', [result.insertId, displayName]);
+            if (displayName) await connection.execute('INSERT INTO munetios_profiles (account_id, display_name) VALUES (?, ?)', [result.insertId, displayName]);
             if (birthday) await connection.execute('INSERT INTO munetios_profile_birthdays (account_id, birthday) VALUES (?, ?)', [result.insertId, birthday]);
+            if (signupProfile) await connection.execute(...signupProfileWrite('?', result.insertId, signupProfile));
             const { token, others } = await startSession(connection, req, result.insertId, req.body.add === true);
             await connection.commit();
             writeCookies(res, token, others);
-            res.status(201).json({ account: { id: String(result.insertId), email, displayName, birthday, hasKeys: Boolean(keys) }, keys });
+            res.status(201).json({ account: { id: String(result.insertId), email, displayName, birthday, gender: signupProfile?.gender ?? null, hasKeys: Boolean(keys) }, keys });
         } catch (error) {
             await connection.rollback();
             if (error.code === 'ER_DUP_ENTRY') return fail(res, 409, 'createFailed');

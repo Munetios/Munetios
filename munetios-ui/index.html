@@ -403,6 +403,12 @@
 <div class="mu-field"><label class="mu-field-label" for="demoPasswordAction">Password</label><div class="mu-input-action"><input class="mu-input" id="demoPasswordAction" type="password" autocomplete="current-password"><button type="button" class="mu-icon-btn" aria-label="Show password" aria-controls="demoPasswordAction" aria-pressed="false" onclick="const input=document.getElementById('demoPasswordAction'); const shown=input.type==='password'; input.type=shown?'text':'password'; this.setAttribute('aria-pressed',String(shown)); this.setAttribute('aria-label',shown?'Hide password':'Show password'); this.querySelector('.mu-icon').textContent=shown?'visibility_off':'visibility';"><span class="mu-icon" aria-hidden="true">visibility</span></button></div></div>
             </div>
         </section>
+        <section class="doc-section mu-glass" data-title="Input with suffix" data-icon="alternate_email" id="input-addon">
+            <header><span class="mu-icon-circle"><span class="mu-icon" aria-hidden="true">alternate_email</span></span><div><h2>Input with suffix</h2><p>Show a fixed domain or unit beside the editable value.</p></div></header>
+            <div class="doc-demo" data-demo>
+<div class="mu-field"><label class="mu-field-label" for="demoEmailUsername">Email address</label><div class="mu-input-addon" dir="ltr"><input id="demoEmailUsername" type="text" inputmode="email" aria-describedby="demoEmailDomain"><span id="demoEmailDomain">@munetios.com</span></div></div>
+            </div>
+        </section>
         <section class="doc-section mu-glass" data-title="YouTube" data-icon="smart_display" id="youtube">
             <header><span class="mu-icon-circle"><span class="mu-icon" aria-hidden="true">smart_display</span></span><div><h2>YouTube player</h2><p>Consent-gated nocookie embeds with YouTube's own controls and captions. The warning stays visible below the video. Application API requests use the same-origin Express proxy; playback connects to YouTube.</p></div></header>
             <div class="doc-demo" data-demo>

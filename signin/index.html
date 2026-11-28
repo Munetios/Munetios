@@ -41,52 +41,98 @@
         <section class="signin-body" id="signinBody" aria-labelledby="signinTitle">
           <h1 id="signinTitle" class="mu-h-display">Sign in</h1>
           <div class="mu-segmented signin-mode" role="group" id="modeGroup" aria-label="Sign in or create an account">
-            <button type="button" id="signinModeButton" aria-pressed="true" data-i18n="signIn">Sign in</button>
-            <button type="button" id="modeButton" aria-pressed="false" data-i18n="createAccount">Create account</button>
+            <button type="button" id="signinModeButton" aria-pressed="true" aria-controls="signinFields" data-i18n="signIn">Sign in</button>
+            <button type="button" id="modeButton" aria-pressed="false" aria-controls="signupFields" data-i18n="createAccount">Create account</button>
           </div>
 
           <form id="signinForm" class="signin-form" method="post" action="/signin" novalidate>
-            <div class="mu-field">
-              <label class="mu-field-label" for="email" data-i18n="email">Email address</label>
-              <input class="mu-input" id="email" name="email" type="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" required aria-describedby="emailError" dir="auto">
-              <button type="button" class="mu-chip signin-email-suggest" id="emailSuggest" tabindex="-1" hidden><span class="mu-icon" aria-hidden="true">alternate_email</span><span id="emailSuggestText"></span></button>
-              <span class="mu-field-help signin-error" id="emailError" hidden></span>
-            </div>
-            <div class="mu-field">
-              <label class="mu-field-label" for="password" data-i18n="password">Password</label>
-              <div class="mu-input-action">
-                <input class="mu-input" id="password" name="password" type="password" autocomplete="current-password" required aria-describedby="passwordError" dir="auto">
-                <button type="button" class="mu-icon-btn" id="passwordToggle" aria-label="Show password" aria-controls="password" aria-pressed="false">
-                  <span class="mu-icon" aria-hidden="true">visibility</span>
-                </button>
+            <fieldset class="signin-fields" id="signinFields" aria-labelledby="signinModeButton">
+              <div class="mu-field">
+                <label class="mu-field-label" for="email" data-i18n="email">Email address</label>
+                <input class="mu-input" id="email" name="email" type="email" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" required aria-describedby="emailError" dir="auto">
+                <span class="mu-field-help signin-error" id="emailError" hidden></span>
               </div>
-              <span class="mu-field-help signin-error" id="passwordError" hidden></span>
-            </div>
+              <div class="mu-field">
+                <label class="mu-field-label" for="password" data-i18n="password">Password</label>
+                <div class="mu-input-action">
+                  <input class="mu-input" id="password" name="password" type="password" autocomplete="current-password" required aria-describedby="passwordError" dir="auto">
+                  <button type="button" class="mu-icon-btn" id="passwordToggle" aria-label="Show password" aria-controls="password" aria-pressed="false">
+                    <span class="mu-icon" aria-hidden="true">visibility</span>
+                  </button>
+                </div>
+                <span class="mu-field-help signin-error" id="passwordError" hidden></span>
+              </div>
+            </fieldset>
             <div class="mu-field" id="authCodeField" hidden>
               <label class="mu-field-label" for="authCode"></label>
               <input class="mu-input" id="authCode" autocomplete="one-time-code" maxlength="17" autocapitalize="none" spellcheck="false" dir="ltr">
             </div>
-            <div class="mu-field" id="confirmField" hidden>
-              <label class="mu-field-label" for="confirmPassword" data-i18n="confirmPassword">Confirm password</label>
-              <input class="mu-input" id="confirmPassword" type="password" autocomplete="new-password" aria-describedby="confirmPasswordError" disabled>
-              <span class="mu-field-help signin-error" id="confirmPasswordError" hidden></span>
-            </div>
-            <div class="mu-field" id="displayNameField" hidden>
-              <label class="mu-field-label" for="displayName" data-i18n="displayName">Display name</label>
-              <input class="mu-input" id="displayName" name="displayName" type="text" autocomplete="name" maxlength="80" aria-describedby="displayNameError" dir="auto" disabled>
-              <span class="mu-field-help signin-error" id="displayNameError" hidden></span>
-            </div>
-            <div class="mu-field" id="birthdayField" hidden>
-              <span class="mu-field-label" id="birthdayLabel" data-i18n="birthday">Birthday (optional)</span>
-              <div class="signin-birthday">
-                <button type="button" class="mu-picker-field" id="birthdayButton" aria-labelledby="birthdayLabel birthdayValue" aria-describedby="birthdayHint">
-                  <span class="mu-icon" aria-hidden="true">cake</span>
-                  <span class="mu-picker-value" id="birthdayValue" data-placeholder="Choose a date"></span>
-                </button>
-                <button type="button" class="mu-icon-btn mu-icon-btn-soft" id="birthdayClear" hidden><span class="mu-icon" aria-hidden="true">close</span></button>
+            <fieldset class="signin-fields" id="signupFields" aria-labelledby="modeButton" hidden disabled>
+              <div class="signin-name-row">
+                <div class="mu-field">
+                  <label class="mu-field-label" for="firstName" data-i18n="firstName">First name (optional)</label>
+                  <input class="mu-input" id="firstName" name="firstName" type="text" autocomplete="given-name" maxlength="80" dir="auto">
+                </div>
+                <div class="mu-field">
+                  <label class="mu-field-label" for="lastName" data-i18n="lastName">Last name (optional)</label>
+                  <input class="mu-input" id="lastName" name="lastName" type="text" autocomplete="family-name" maxlength="80" dir="auto">
+                </div>
               </div>
-              <span class="mu-field-help" id="birthdayHint" data-i18n="birthdayHint">Shown on your birthday in Munetios Calendar</span>
-            </div>
+              <div class="mu-field">
+                <div class="mu-field" id="munetiosEmailField">
+                  <label class="mu-field-label" for="signupUsername" data-i18n="email">Email address</label>
+                  <div class="mu-input-addon" dir="ltr">
+                    <input id="signupUsername" name="signupUsername" type="text" autocomplete="username" inputmode="email" autocapitalize="none" spellcheck="false" maxlength="64" required aria-describedby="munetiosDomain signupUsernameError">
+                    <span id="munetiosDomain" translate="no">@munetios.com</span>
+                  </div>
+                  <span class="mu-field-help signin-error" id="signupUsernameError" hidden></span>
+                </div>
+                <div class="mu-field" id="existingEmailField" hidden>
+                  <label class="mu-field-label" for="signupEmail" data-i18n="email">Email address</label>
+                  <input class="mu-input" id="signupEmail" name="signupEmail" type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" required disabled aria-describedby="signupEmailError" dir="auto">
+                  <span class="mu-field-help signin-error" id="signupEmailError" hidden></span>
+                </div>
+                <button type="button" class="mu-btn mu-btn-ghost signin-email-mode" id="emailMode" data-i18n="useExistingEmail">Use an existing email address</button>
+              </div>
+              <div class="mu-field" id="birthdayField">
+                <span class="mu-field-label" id="birthdayLabel" data-i18n="birthday">Birthday (optional)</span>
+                <div class="signin-birthday">
+                  <button type="button" class="mu-picker-field" id="birthdayButton" aria-labelledby="birthdayLabel birthdayValue" aria-describedby="birthdayHint">
+                    <span class="mu-icon" aria-hidden="true">cake</span>
+                    <span class="mu-picker-value" id="birthdayValue" data-placeholder="Choose a date"></span>
+                  </button>
+                  <button type="button" class="mu-icon-btn mu-icon-btn-soft" id="birthdayClear" hidden><span class="mu-icon" aria-hidden="true">close</span></button>
+                </div>
+                <span class="mu-field-help" id="birthdayHint" data-i18n="birthdayHint">Shown on your birthday in Munetios Calendar</span>
+              </div>
+              <div class="mu-field">
+                <label class="mu-field-label" for="signupGender" data-i18n="gender">Gender (optional)</label>
+                <select class="mu-select" id="signupGender" name="gender" aria-describedby="genderHint">
+                  <option value="" data-i18n="genderUnspecified">Not specified</option>
+                  <option value="woman" data-i18n="genderWoman">Woman</option>
+                  <option value="man" data-i18n="genderMan">Man</option>
+                  <option value="nonbinary" data-i18n="genderNonbinary">Nonbinary</option>
+                </select>
+                <span class="mu-field-help" id="genderHint" data-i18n="genderHint">Used to personalize wording in your language.</span>
+              </div>
+              <div class="mu-field">
+                <label class="mu-field-label" for="signupPassword" data-i18n="password">Password</label>
+                <div class="mu-input-action">
+                  <input class="mu-input" id="signupPassword" name="signupPassword" type="password" autocomplete="new-password" required aria-describedby="signupPasswordError" dir="auto">
+                  <button type="button" class="mu-icon-btn" id="signupPasswordToggle" aria-label="Show password" aria-controls="signupPassword" aria-pressed="false">
+                    <span class="mu-icon" aria-hidden="true">visibility</span>
+                  </button>
+                </div>
+                <span class="mu-field-help signin-error" id="signupPasswordError" hidden></span>
+              </div>
+              <div class="mu-field">
+                <label class="mu-check signin-consent">
+                  <input id="signupTerms" name="termsAccepted" type="checkbox" required aria-labelledby="signupTermsLabel" aria-describedby="signupTermsError">
+                  <span id="signupTermsLabel">I agree to the <a href="https://munetios.com/policies/#terms" target="_blank" rel="noopener noreferrer" data-i18n="terms">Terms</a> and <a href="https://munetios.com/policies/#privacy" target="_blank" rel="noopener noreferrer" data-i18n="privacyPolicy">Privacy Policy</a>.</span>
+                </label>
+                <span class="mu-field-help signin-error" id="signupTermsError" hidden></span>
+              </div>
+            </fieldset>
             <div class="mu-field" id="emailCodeField" hidden>
               <label class="mu-field-label" for="emailCode" data-i18n="emailCodeLabel">Email verification code</label>
               <input class="mu-input" id="emailCode" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code">

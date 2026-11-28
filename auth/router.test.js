@@ -14,14 +14,14 @@ const acceptedFixtureCode = { consume: async (_db, _email, code) => code === '12
 // In-memory stand-in for the MySQL tables the router uses.
 function fixtureDatabase() {
     const emailCodes = new Map(), mailboxes = new Set(), messages = [], aliases = new Map();
-    const state = { parts: new Map(), security: new Map(), accounts: [], sessions: new Map(), keys: new Map(), profiles: new Map(), pictures: new Map(), picturePrivacy: new Map(), devices: new Map(), items: new Map() };
+    const state = { parts: new Map(), security: new Map(), accounts: [], sessions: new Map(), keys: new Map(), profiles: new Map(), signupProfiles: new Map(), pictures: new Map(), picturePrivacy: new Map(), devices: new Map(), items: new Map() };
     let snapshot;
     const live = session => session && session.expires > new Date();
-    const clone = () => ({ parts: new Map(state.parts), security: new Map([...state.security].map(([k,v]) => [k,{...v}])), accounts: state.accounts.map(a => ({ ...a })), sessions: new Map(state.sessions), keys: new Map([...state.keys].map(([k, v]) => [k, { ...v }])), profiles: new Map(state.profiles), pictures: new Map(state.pictures), picturePrivacy: new Map(state.picturePrivacy), devices: new Map(state.devices), items: new Map(state.items) });
+    const clone = () => ({ parts: new Map(state.parts), security: new Map([...state.security].map(([k,v]) => [k,{...v}])), accounts: state.accounts.map(a => ({ ...a })), sessions: new Map(state.sessions), keys: new Map([...state.keys].map(([k, v]) => [k, { ...v }])), profiles: new Map(state.profiles), signupProfiles: new Map(state.signupProfiles), pictures: new Map(state.pictures), picturePrivacy: new Map(state.picturePrivacy), devices: new Map(state.devices), items: new Map(state.items) });
     const accountRow = token => {
         const session = state.sessions.get(token);
         const account = live(session) && state.accounts.find(a => a.id === session.accountId);
-        return account ? [{ id: account.id, email: account.email, created_at: account.created, display_name: state.profiles.get(account.id) || '', picture: state.pictures.get(account.id) || null, show_picture: state.picturePrivacy.get(account.id) ?? 1, key_owner: state.keys.has(account.id) ? account.id : null }] : [];
+        return account ? [{ id: account.id, email: account.email, created_at: account.created, display_name: state.profiles.get(account.id) || '', gender: state.signupProfiles.get(account.id)?.gender, picture: state.pictures.get(account.id) || null, show_picture: state.picturePrivacy.get(account.id) ?? 1, key_owner: state.keys.has(account.id) ? account.id : null }] : [];
     };
     const storedBytes = (accountId, item) => item.bytes ?? (item.ciphertext?.length || [...state.parts].filter(([key]) => key.startsWith(`${accountId}|${item.key}|`)).reduce((sum, [, value]) => sum + value.length, 0));
     const db = {
@@ -166,6 +166,11 @@ function fixtureDatabase() {
             if (sql.startsWith('INSERT INTO munetios_profile_picture_privacy')) { state.picturePrivacy.set(id(args[0]), args[1]); return [{}]; }
             if (sql.startsWith('DELETE FROM munetios_profile_pictures')) { state.pictures.delete(id(args[0])); return [{}]; }
             if (sql.startsWith('INSERT INTO munetios_profiles')) { state.profiles.set(id(args[0]), args[1]); return [{}]; }
+            if (sql.startsWith('INSERT INTO munetios_signup_profiles')) {
+                const [accountId, firstName, lastName, gender] = args;
+                state.signupProfiles.set(id(accountId), { firstName, lastName, gender });
+                return [{}];
+            }
             if (sql.startsWith('SELECT version, COALESCE(OCTET_LENGTH(ciphertext)')) { const item = state.items.get(`${id(args[0])}|${args[1]}`); return [item ? [{ version: item.version, bytes: storedBytes(id(args[0]), item) }] : []]; }
             if (sql.startsWith('INSERT INTO munetios_sync_items')) { state.items.set(`${id(args[0])}|${args[1]}`, { key: args[1], version: args[2], deleted: args[3], iv: args[4], ciphertext: args[5] }); return [{}]; }
             if (sql.startsWith('SELECT i.item_key, i.version, i.deleted, i.iv, i.ciphertext')) {
@@ -276,10 +281,18 @@ test('external signup consumes a code and new Munetios personal accounts can sig
     const { code } = sent[0].data;
     assert.match(code, /^\d{6}$/);
     assert.equal((await (await signup(email, { emailCode: code === '123456' ? '654321' : '123456' })).json()).error, 'emailCodeInvalid');
-    const external = await signup(email, { emailCode: code });
+    const signupProfile = { firstName: ' Ada ', lastName: 'Lovelace', gender: 'woman', termsAccepted: true };
+    const unaccepted = await signup(email, { emailCode: code, signupProfile: { ...signupProfile, termsAccepted: false } });
+    assert.equal((await unaccepted.json()).error, 'termsRequired');
+    const external = await signup(email, { emailCode: code, signupProfile });
     assert.equal(external.status, 201);
+    const { account: created } = await external.json();
+    assert.equal(created.displayName, 'Ada Lovelace');
+    assert.deepEqual(database.signupProfiles.get(Number(created.id)), { firstName: 'Ada', lastName: 'Lovelace', gender: 'woman' });
     assert.equal((await signup(email, { emailCode: code })).status, 400);
     const externalSession = { Cookie: external.headers.getSetCookie()[0].split(';')[0] };
+    const { account: refreshed } = await (await call('/api/auth/session', undefined, externalSession)).json();
+    assert.equal(refreshed.gender, 'woman');
     const externalMailbox = await (await call('/api/auth/mail/messages', undefined, externalSession)).json();
     assert.equal(externalMailbox.forwarding, true);
     assert.match(externalMailbox.email, /^inbox-[a-f0-9]{32}@munetios\.com$/);
@@ -291,8 +304,9 @@ test('external signup consumes a code and new Munetios personal accounts can sig
 
     const internal = 'owner@munetios.com';
     assert.equal((await signup('TEAM+test@munetios.com')).status, 409);
-    const registered = await signup(internal);
+    const registered = await signup(internal, { displayName: undefined, signupProfile: { termsAccepted: true } });
     assert.equal(registered.status, 201);
+    assert.equal((await registered.json()).account.displayName, '');
     assert.equal((await signup(internal)).status, 409);
     const session = { Cookie: registered.headers.getSetCookie()[0].split(';')[0] };
     assert.equal((await call('/api/auth/email-code', { email: internal })).status, 400);
