@@ -14,6 +14,7 @@ const appRoots = new Map([
     ['notes.munetios.com', '/supanotes'],
     ['tasks.munetios.com', '/tasks'],
     ['maps.munetios.com', '/maps'],
+    ['wiki.munetios.com', '/wiki'],
 ]);
 const sharedAssets = /^\/(?:signin|omniwrite|account|fonts|munetios-ui|shared|blocked|mail|calendar|photos|webfilter|maps)(?:\/|$)|^\/(?:tone\.js|ganetios-logo-icon\.png|munetios-logo(?:-icon)?\.png|404(?:\.html|\.css|-i18n\.js)?)$/;
 const weatherAssets = /^\/(?:weather|fonts|munetios-ui)(?:\/|$)|^\/404(?:\.html|\.css|-i18n\.js)?$/;

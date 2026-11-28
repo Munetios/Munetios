@@ -17,6 +17,7 @@
   const CAT_KEY = { platform: "catPlatform", productivity: "catProductivity", communication: "catCommunication", media: "catMedia", education: "catEducation", navigation: "catNavigation", developers: "catDevelopers" };
   const FACT_KEYS = ["developer", "type", "path", "platforms", "encryption", "sync", "offline", "sharing", "storage", "languages", "license", "released"];
   const SHOTS = "images/screenshots/";
+  const appOrigin = location.hostname === "wiki.munetios.com" ? "https://beta.munetios.com" : location.origin;
   const RATES = [0.75, 1, 1.25, 1.5, 1.75, 2];
   const PREFS_KEY = "munetios-wiki-prefs";
   const SAVED_KEY = "munetios-wiki-saved";
@@ -319,7 +320,7 @@
             <div class="wiki-infobox-logo">${logoImg(a, 64)}<h2 id="infobox-title">${esc(a.title)}</h2></div>
             <button type="button" class="wiki-infobox-shot" data-shot="${esc(SHOTS + hero.src)}" data-caption="${esc(hero.caption)}"><img src="${esc(SHOTS + hero.src)}" alt="${esc(hero.caption)}" loading="lazy"></button>
             <section class="mu-fact-sheet"><dl>${facts}</dl></section>
-            <a class="mu-btn mu-btn-primary mu-btn-block" href="${esc(a.url)}" target="_blank" rel="noopener">${icon("open_in_new")}<span>${esc(t("openApp", { name: a.short }))}</span></a>
+            <a class="mu-btn mu-btn-primary mu-btn-block" href="${esc(new URL(a.url, appOrigin).href)}" target="_blank" rel="noopener">${icon("open_in_new")}<span>${esc(t("openApp", { name: a.short }))}</span></a>
           </section>
           <section class="wiki-toc mu-glass" aria-labelledby="toc-title"><h2 id="toc-title">${esc(t("contents"))}</h2>${tocList}</section>
         </aside>

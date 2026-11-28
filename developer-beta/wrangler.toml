@@ -48,6 +48,10 @@ custom_domain = true
 pattern = "mail.munetios.com"
 custom_domain = true
 
+[[routes]]
+pattern = "wiki.munetios.com"
+custom_domain = true
+
 [observability]
 enabled = false
 
