@@ -6,6 +6,7 @@ const conflictColumns = {
     munetios_verified_recovery: 'account_id',
     munetios_profiles: 'account_id',
     munetios_account_appearance: 'account_id',
+    munetios_account_activity: 'account_id',
     munetios_profile_birthdays: 'account_id',
     munetios_profile_pictures: 'account_id',
     munetios_profile_picture_privacy: 'account_id',
@@ -30,6 +31,7 @@ function sqliteSql(sql) {
             'ON CONFLICT (account_id) DO UPDATE SET totp_secret = excluded.totp_secret, setup_expires = excluded.setup_expires WHERE totp_enabled = 0';
     }
     let query = sql.replaceAll('UTC_TIMESTAMP()', 'CURRENT_TIMESTAMP')
+        .replace('GREATEST(last_active_at, VALUES(last_active_at))', 'MAX(last_active_at, VALUES(last_active_at))')
         .replace("CONCAT(?, '%')", "(? || '%')")
         // D1 rejects LIKE/GLOB patterns over 50 characters (workspace sync prefixes are longer),
         // so a prefix is matched as a key range instead: exact and able to use the primary key.
@@ -65,6 +67,7 @@ function output(sql, result) {
 
 function normalizeError(error) {
     if (/UNIQUE constraint failed/.test(error.message)) error.code = 'ER_DUP_ENTRY';
+    else if (/signupRateLimited/.test(error.message)) error.code = 'signupRateLimited';
     else if (/CHECK constraint failed: munetios_expected_write/.test(error.message)) error.code = 'D1_WRITE_CONFLICT';
     return error;
 }

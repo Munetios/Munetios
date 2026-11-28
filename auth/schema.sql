@@ -126,6 +126,27 @@ CREATE TABLE IF NOT EXISTS munetios_signup_profiles (
   CONSTRAINT signup_profiles_account FOREIGN KEY (account_id) REFERENCES munetios_accounts(id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
+CREATE TABLE IF NOT EXISTS munetios_account_activity (
+  account_id BIGINT UNSIGNED NOT NULL PRIMARY KEY,
+  last_active_at BIGINT UNSIGNED NOT NULL,
+  INDEX munetios_account_activity_expiry (last_active_at),
+  FOREIGN KEY (account_id) REFERENCES munetios_accounts(id) ON DELETE CASCADE
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS munetios_signup_events (
+  id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  source_key CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  created_at BIGINT UNSIGNED NOT NULL,
+  INDEX munetios_signup_events_source (source_key, created_at),
+  INDEX munetios_signup_events_expiry (created_at)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS munetios_signup_sources (
+  source_key CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL PRIMARY KEY,
+  updated_at BIGINT UNSIGNED NOT NULL,
+  INDEX munetios_signup_sources_expiry (updated_at)
+) ENGINE=InnoDB;
+
 CREATE TABLE IF NOT EXISTS munetios_profile_picture_privacy (
   account_id BIGINT UNSIGNED NOT NULL PRIMARY KEY,
   show_to_everyone BOOLEAN NOT NULL,

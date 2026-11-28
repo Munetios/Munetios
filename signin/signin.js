@@ -163,7 +163,7 @@
         message('');
         renderLanguage();
     }
-    const KNOWN_ERRORS = ['invalidCredentials', 'passwordWeak', 'createFailed', 'tooManyAttempts', 'emailCodeRequired', 'emailCodeInvalid', 'emailCodeCooldown', 'emailDeliveryUnavailable', 'birthdayInvalid', 'termsRequired'];
+    const KNOWN_ERRORS = ['invalidCredentials', 'passwordWeak', 'createFailed', 'tooManyAttempts', 'signupRateLimited', 'emailCodeRequired', 'emailCodeInvalid', 'emailCodeCooldown', 'emailDeliveryUnavailable', 'birthdayInvalid', 'termsRequired'];
     const errorKey = failure => (KNOWN_ERRORS.includes(failure?.code) ? failure.code : 'unavailable');
     function resetView(step, focus = true) {
         resetStep = step;
@@ -516,6 +516,7 @@
         renderLanguage();
     }).catch(() => {});
     if (params.get('google') === 'failed') message('googleSignInFailed');
+    if (params.get('google') === 'signup-rate') message('signupRateLimited');
     if (googleFactor) {
         updateVerificationFields();
         for (const element of [document.getElementById('modeGroup'), forgot, forgotEmail]) element.hidden = true;

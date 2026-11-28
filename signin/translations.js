@@ -623,6 +623,25 @@
     co: ["Nome (facultativu)", "Cugnome (facultativu)", "Aduprà un indirizzu elettronicu esistente", "Creà un indirizzu elettronicu Munetios", "Genere (facultativu)", "Micca specificatu", "Donna", "Omu", "Non binariu", "Serve à adattà e parolle in a vostra lingua.", "Accettu e {terms} è a {privacyPolicy}.", "Cundizioni d’usu", "Pulitica di cunfidenzialità", "Accettate e cundizioni d’usu è a pulitica di cunfidenzialità per cuntinuà."],
   };
   signupMessages["es-US"] = signupMessages["es-419"];
+  const signupRateMessage = {
+    "en-US": "This network has reached the hourly sign-up limit. Try again later.",
+    "en-GB": "This network has reached the hourly sign-up limit. Try again later.",
+    "es-419": "Esta red alcanzó el límite de registros por hora. Vuelve a intentarlo más tarde.",
+    "es-ES": "Esta red ha alcanzado el límite de registros por hora. Inténtalo de nuevo más tarde.",
+    "es-US": "Esta red alcanzó el límite de registros por hora. Vuelve a intentarlo más tarde.",
+    "fr-FR": "Ce réseau a atteint la limite horaire de création de comptes. Réessayez plus tard.",
+    "fr-CA": "Ce réseau a atteint la limite horaire de création de comptes. Réessayez plus tard.",
+    de: "Dieses Netzwerk hat das Stundenlimit für neue Konten erreicht. Versuche es später erneut.",
+    it: "Questa rete ha raggiunto il limite orario di nuovi account. Riprova più tardi.",
+    "pt-BR": "Esta rede atingiu o limite de criação de contas por hora. Tente novamente mais tarde.",
+    "pt-PT": "Esta rede atingiu o limite horário de criação de contas. Tente novamente mais tarde.",
+    "zh-CN": "此网络已达到每小时注册上限。请稍后重试。",
+    "zh-TW": "此網路已達每小時註冊上限。請稍後再試。",
+    ko: "이 네트워크에서 시간당 가입 한도에 도달했습니다. 나중에 다시 시도하세요.",
+    ar: "بلغت هذه الشبكة الحد الأقصى لإنشاء الحسابات في الساعة. حاول مرة أخرى لاحقًا.",
+    hi: "इस नेटवर्क पर हर घंटे नए खाते बनाने की सीमा पूरी हो गई है। बाद में फिर कोशिश करें।",
+    co: "Sta reta hà raghjuntu u limitu di creazione di conti à l’ora. Pruvate torna più tardi.",
+  };
   const genderedSession = {
     "fr-FR": ["Vous êtes connectée", "Vous êtes connecté", "Connexion réussie"],
     "fr-CA": ["Vous êtes connectée", "Vous êtes connecté", "Connexion réussie"],
@@ -640,7 +659,7 @@
     translations[code] = Object.freeze({
       ...catalog,
       ...Object.fromEntries(signupKeys.map((key, index) => [key, signup[index]])),
-      signedInWoman, signedInMan, signedInNeutral,
+      signedInWoman, signedInMan, signedInNeutral, signupRateLimited: signupRateMessage[code],
     });
   }
   // Older saved languages ("en", "fr") and callers still find their catalogs.

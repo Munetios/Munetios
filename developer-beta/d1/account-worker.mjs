@@ -6,6 +6,7 @@ import { httpServerHandler } from 'cloudflare:node';
 import { DurableObject } from 'cloudflare:workers';
 import express from 'express';
 import authModule from '../../auth/router.js';
+import authLifecycle from '../../auth/account-lifecycle.js';
 import d1Module from '../../auth/d1.js';
 import webFilterModule from '../../webfilter-api/router.js';
 import youtubeModule from '../../youtube/router.js';
@@ -151,6 +152,7 @@ export class MunetiosWebFilterStorage extends DurableObject {
 
 export default {
     scheduled(controller, env, ctx) {
+        ctx.waitUntil(authLifecycle.sweepAccounts(d1Module.createD1AuthDatabase(env.ACCOUNTS_DB), controller.scheduledTime));
         ctx.waitUntil(sendCalendarReminders(env, controller.scheduledTime));
         if (env.CLOUD_MEDIA) ctx.waitUntil(removeExpiredCloudObjects(env.ACCOUNTS_DB, env.CLOUD_MEDIA, controller.scheduledTime));
         if (env.CLOUD_MEDIA && env.CLOUD_MEDIA_BACKFILL === 'true') {

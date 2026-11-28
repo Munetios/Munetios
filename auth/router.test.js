@@ -5,6 +5,7 @@ const express = require('express');
 const { codeAt, verifyCode, securityVault } = require('./security');
 const { createHash } = require('node:crypto');
 const { createAuthRouter, hashPassword, verifyPassword, deviceLabel } = require('./router');
+const { sourceKey } = require('./account-lifecycle');
 const { createWebFilterRouter } = require('../webfilter-api/router');
 
 const sha = value => createHash('sha256').update(value).digest('hex');
@@ -14,14 +15,14 @@ const acceptedFixtureCode = { consume: async (_db, _email, code) => code === '12
 // In-memory stand-in for the MySQL tables the router uses.
 function fixtureDatabase() {
     const emailCodes = new Map(), mailboxes = new Set(), messages = [], aliases = new Map();
-    const state = { parts: new Map(), security: new Map(), accounts: [], sessions: new Map(), keys: new Map(), profiles: new Map(), signupProfiles: new Map(), pictures: new Map(), picturePrivacy: new Map(), devices: new Map(), items: new Map() };
+    const state = { parts: new Map(), security: new Map(), accounts: [], activity: new Map(), signupEvents: [], sessions: new Map(), keys: new Map(), profiles: new Map(), signupProfiles: new Map(), pictures: new Map(), picturePrivacy: new Map(), devices: new Map(), items: new Map() };
     let snapshot;
     const live = session => session && session.expires > new Date();
-    const clone = () => ({ parts: new Map(state.parts), security: new Map([...state.security].map(([k,v]) => [k,{...v}])), accounts: state.accounts.map(a => ({ ...a })), sessions: new Map(state.sessions), keys: new Map([...state.keys].map(([k, v]) => [k, { ...v }])), profiles: new Map(state.profiles), signupProfiles: new Map(state.signupProfiles), pictures: new Map(state.pictures), picturePrivacy: new Map(state.picturePrivacy), devices: new Map(state.devices), items: new Map(state.items) });
+    const clone = () => ({ parts: new Map(state.parts), security: new Map([...state.security].map(([k,v]) => [k,{...v}])), accounts: state.accounts.map(a => ({ ...a })), activity: new Map(state.activity), signupEvents: [...state.signupEvents], sessions: new Map(state.sessions), keys: new Map([...state.keys].map(([k, v]) => [k, { ...v }])), profiles: new Map(state.profiles), signupProfiles: new Map(state.signupProfiles), pictures: new Map(state.pictures), picturePrivacy: new Map(state.picturePrivacy), devices: new Map(state.devices), items: new Map(state.items) });
     const accountRow = token => {
         const session = state.sessions.get(token);
         const account = live(session) && state.accounts.find(a => a.id === session.accountId);
-        return account ? [{ id: account.id, email: account.email, created_at: account.created, display_name: state.profiles.get(account.id) || '', gender: state.signupProfiles.get(account.id)?.gender, picture: state.pictures.get(account.id) || null, show_picture: state.picturePrivacy.get(account.id) ?? 1, key_owner: state.keys.has(account.id) ? account.id : null }] : [];
+        return account ? [{ id: account.id, email: account.email, created_at: account.created, display_name: state.profiles.get(account.id) || '', gender: state.signupProfiles.get(account.id)?.gender, picture: state.pictures.get(account.id) || null, show_picture: state.picturePrivacy.get(account.id) ?? 1, key_owner: state.keys.has(account.id) ? account.id : null, last_active_at: state.activity.get(account.id) }] : [];
     };
     const storedBytes = (accountId, item) => item.bytes ?? (item.ciphertext?.length || [...state.parts].filter(([key]) => key.startsWith(`${accountId}|${item.key}|`)).reduce((sum, [, value]) => sum + value.length, 0));
     const db = {
@@ -40,6 +41,17 @@ function fixtureDatabase() {
         release() {},
         async execute(sql, args = []) {
             const id = value => Number(value);
+            if (sql.startsWith('SELECT COUNT(*) AS total, MIN(created_at) AS oldest FROM munetios_signup_events')) {
+                const recent = state.signupEvents.filter(event => event.key === args[0] && event.time > args[1]);
+                return [[{ total: recent.length, oldest: recent.length ? Math.min(...recent.map(event => event.time)) : null }]];
+            }
+            if (sql.startsWith('INSERT INTO munetios_signup_sources')) return [{}];
+            if (sql.startsWith('INSERT INTO munetios_signup_events')) { state.signupEvents.push({ key: args[0], time: args[1] }); return [{}]; }
+            if (sql.startsWith('INSERT INTO munetios_account_activity')) {
+                const account = id(args[0]);
+                state.activity.set(account, Math.max(state.activity.get(account) || 0, args[1]));
+                return [{}];
+            }
             if (sql.startsWith('INSERT INTO munetios_email_codes')) {
                 const [email, codeHash] = args;
                 const old = emailCodes.get(email);
@@ -617,6 +629,25 @@ test('limits repeated authentication attempts', async t => {
     const request = await serve(t, { env: {} });
     for (let attempt = 0; attempt < 15; attempt++) await request('signin', { email: 'a@example.com', password: 'incorrect' });
     assert.equal((await request('signin', { email: 'a@example.com', password: 'incorrect' })).status, 429);
+});
+
+test('sign-up allows 20 successful creations per IP in a rolling hour', async t => {
+    const database = fixtureDatabase();
+    const request = await serve(t, { database, trustFixtureProxy: true, env: {} });
+    const ip = '192.0.2.20';
+    const key = sourceKey({ ip });
+    const signup = (email, address = ip) => request('signup', { email, password: 'fixture account password' }, { 'X-Forwarded-For': address });
+    assert.equal((await signup('first-rate-test@munetios.com')).status, 201);
+    for (let count = 1; count < 19; count++) database.signupEvents.push({ key, time: Date.now() - 60000 });
+    assert.equal((await signup('first-rate-test@munetios.com')).status, 409);
+    assert.equal(database.signupEvents.length, 19);
+    assert.equal((await signup('twentieth-rate-test@munetios.com')).status, 201);
+    const limited = await signup('next-rate-test@munetios.com');
+    assert.equal(limited.status, 429);
+    assert.equal(limited.body.error, 'signupRateLimited');
+    assert.equal((await signup('other-source@munetios.com', '192.0.2.21')).status, 201);
+    database.signupEvents.find(event => event.key === key).time = Date.now() - 3600000;
+    assert.equal((await signup('next-rate-test@munetios.com')).status, 201);
 });
 
 test('TOTP uses standard counters, rejects replay, and encrypts secrets per account', () => {

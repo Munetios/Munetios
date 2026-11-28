@@ -3,6 +3,7 @@ const express = require('express');
 const mysql = require('mysql2/promise');
 const qrcode = require('qrcode-generator');
 const { randomBytes, scrypt, timingSafeEqual, createHash } = require('node:crypto');
+const { sourceKey, activityHour, accountActivityWrite, signupEvent, signupRetryAfter, recordMysqlSignup, sweepAccounts } = require('./account-lifecycle');
 const { promisify } = require('node:util');
 const { readFileSync } = require('node:fs');
 const path = require('node:path');
@@ -120,6 +121,7 @@ function createAuthRouter({ env = process.env, database, syncObjects, onBrowserS
                 const statements = readFileSync(path.join(__dirname, 'schema.sql'), 'utf8').split(';').map(sql => sql.replace(/^\s*--.*$/gm, '').trim()).filter(Boolean);
                 for (const sql of statements) await pool.query(sql);
                 if (pool.pool) {
+                    await pool.query('INSERT IGNORE INTO munetios_account_activity (account_id, last_active_at) SELECT id, ? FROM munetios_accounts', [Date.now()]);
                     const [columns] = await pool.query("SHOW COLUMNS FROM munetios_account_security WHERE Field = 'recovery_codes'");
                     if (!columns.length) {
                         try { await pool.query('ALTER TABLE munetios_account_security ADD COLUMN recovery_codes VARCHAR(1024) CHARACTER SET ascii COLLATE ascii_bin NULL'); }
@@ -167,17 +169,21 @@ function createAuthRouter({ env = process.env, database, syncObjects, onBrowserS
     const secret = value => typeof value === 'string' && value.length > 0 && Buffer.byteLength(value) <= 1024;
 
     /* ---------- sessions ---------- */
-    async function accountFor(connection, token) {
+    async function accountFor(connection, token, active = false) {
         if (!token) return null;
         const [rows] = await connection.execute(
-            'SELECT a.id, a.email, a.created_at, p.display_name, b.birthday, n.gender, v.picture, k.account_id AS key_owner, COALESCE(q.show_to_everyone, 1) AS show_picture ' +
+            'SELECT a.id, a.email, a.created_at, p.display_name, b.birthday, n.gender, v.picture, k.account_id AS key_owner, COALESCE(q.show_to_everyone, 1) AS show_picture, activity.last_active_at ' +
             'FROM munetios_accounts a JOIN munetios_sessions s ON s.account_id = a.id LEFT JOIN munetios_profiles p ON p.account_id = a.id ' +
             'LEFT JOIN munetios_profile_birthdays b ON b.account_id = a.id ' +
             'LEFT JOIN munetios_signup_profiles n ON n.account_id = a.id ' +
+            'LEFT JOIN munetios_account_activity activity ON activity.account_id = a.id ' +
             'LEFT JOIN munetios_profile_pictures v ON v.account_id = a.id LEFT JOIN munetios_account_keys k ON k.account_id = a.id ' +
             'LEFT JOIN munetios_profile_picture_privacy q ON q.account_id = a.id WHERE s.token_hash = ? AND s.expires_at > UTC_TIMESTAMP()',
             [tokenHash(token)]);
         const row = rows[0];
+        if (active && row && Number(row.last_active_at ?? 0) < activityHour(Date.now())) {
+            await connection.execute(...accountActivityWrite('?', row.id));
+        }
         return row ? { id: String(row.id), email: row.email, displayName: row.display_name || '', birthday: row.birthday || null, gender: row.gender || null, picture: row.picture || null, showProfilePictureToEveryone: Boolean(row.show_picture), createdAt: row.created_at, hasKeys: Boolean(row.key_owner) } : null;
     }
     function signupProfileWrite(account, accountId, { firstName, lastName, gender }) {
@@ -189,6 +195,7 @@ function createAuthRouter({ env = process.env, database, syncObjects, onBrowserS
     async function issueSession(connection, accountId, req) {
         const token = randomBytes(32).toString('hex');
         const writes = [
+            accountActivityWrite('?', accountId),
             newSessionStatement(token, '?', accountId, req),
             ['INSERT INTO munetios_session_devices (token_hash, device) VALUES (?, ?)', [tokenHash(token), deviceLabel(req.get('user-agent'))]],
             ['DELETE FROM munetios_sessions WHERE expires_at < UTC_TIMESTAMP()'],
@@ -241,7 +248,7 @@ function createAuthRouter({ env = process.env, database, syncObjects, onBrowserS
         }
         return { token, others: keep.map(item => item.token) };
     }
-    async function createD1Account(database, req, email, passwordHash, keys, internal, profile = {}) {
+    async function createD1Account(database, req, email, passwordHash, keys, internal, profile, key) {
         const token = randomBytes(32).toString('hex');
         const previous = sessionToken(req);
         let others = await resolveOthers(database, otherTokens(req));
@@ -251,6 +258,7 @@ function createAuthRouter({ env = process.env, database, syncObjects, onBrowserS
         }
         const account = '(SELECT id FROM munetios_accounts WHERE email = ?)';
         const statements = [['INSERT INTO munetios_accounts (email, password_hash) VALUES (?, ?)', [email, passwordHash]]];
+        statements.push(signupEvent(key, Date.now()), accountActivityWrite(account, email));
         if (internal) statements.push(
             ['INSERT INTO munetios_write_check (value) SELECT NOT EXISTS(SELECT 1 FROM munetios_retired_addresses WHERE email = ?)', [email]],
             ['DELETE FROM munetios_write_check'],
@@ -276,7 +284,7 @@ function createAuthRouter({ env = process.env, database, syncObjects, onBrowserS
         try {
             const token = sessionToken(req);
             const connection = await db();
-            const account = await accountFor(connection, token);
+            const account = await accountFor(connection, token, true);
             if (!account) return fail(res, 401, 'signedOut');
             req.session = { token, account, connection };
             next();
@@ -286,6 +294,7 @@ function createAuthRouter({ env = process.env, database, syncObjects, onBrowserS
     async function promoteNext(req, res, connection, excludeToken) {
         const others = await resolveOthers(connection, otherTokens(req).filter(token => token !== excludeToken));
         const [next, ...rest] = others;
+        if (next) await connection.execute(...accountActivityWrite('?', next.account.id));
         writeCookies(res, next?.token || null, rest.map(item => item.token));
         // No account left (sign-out of the last account, or account deletion): signed out completely.
         if (!next) res.clearCookie(SEEN_COOKIE, { ...seenOptions(req), maxAge: undefined });
@@ -302,12 +311,13 @@ function createAuthRouter({ env = process.env, database, syncObjects, onBrowserS
         const seen = Boolean(readCookie(req, SEEN_COOKIE));
         if (!token && !others.length) return { account: null, accounts: [], ...(seen ? { sessionRevoked: true } : {}) };
         const connection = await db();
-        let account = await accountFor(connection, token);
+        let account = await accountFor(connection, token, true);
         const sessionRevoked = Boolean(token && !account) || (!account && seen);
         let list = await resolveOthers(connection, others, account?.id);
         if (!account && list.length) { // the active session expired: switch to the next account
             const [next, ...rest] = list;
             account = next.account; list = rest;
+            await connection.execute(...accountActivityWrite('?', account.id));
             writeCookies(res, next.token, rest.map(item => item.token));
         } else if (!account) {
             writeCookies(res, null, []);
@@ -339,6 +349,7 @@ function createAuthRouter({ env = process.env, database, syncObjects, onBrowserS
     // Active account plus the other accounts signed in on this browser (Munetios Mail's unified inbox).
     router.sessionAccounts = (req, res) => browserSession(req, res);
     router.database = db;
+    router.sweepAccounts = async () => sweepAccounts(await db());
     router.syncRateLimit = syncLimit;
 
     router.lookupAccountByEmail = async email => {
@@ -461,7 +472,11 @@ function createAuthRouter({ env = process.env, database, syncObjects, onBrowserS
         writeCookies(res, token, others);
         res.json({ account: await accountFor(connection, token), keys: keysOf(row) });
     });
-    router.post('/signup', small, throttle, credentials, async (req, res) => {
+    function signupRateResponse(res, retryAfter) {
+        res.set('Retry-After', String(retryAfter || 1));
+        return fail(res, 429, 'signupRateLimited');
+    }
+    router.post('/signup', small, credentials, async (req, res) => {
         const { email, password } = req.accountCredentials;
         if (!validEmail(email)) return fail(res, 400, 'invalidCredentials');
         if ([...password].length < 12) return fail(res, 400, 'passwordWeak');
@@ -485,14 +500,18 @@ function createAuthRouter({ env = process.env, database, syncObjects, onBrowserS
         if (reserved(email)) return fail(res, 409, 'createFailed');
         if (!internal && !req.body.emailCode) return fail(res, 400, 'emailCodeRequired');
         const pooled = await db();
+        const key = sourceKey(req);
+        const retryAfter = await signupRetryAfter(pooled, key, Date.now());
+        if (retryAfter) return signupRateResponse(res, retryAfter);
         if (!internal && !await emailVerification.consume(pooled, email, req.body.emailCode)) return fail(res, 400, 'emailCodeInvalid');
         const passwordHash = await hashPassword(password);
         if (pooled.atomic) {
             try {
-                const { id, token, others } = await createD1Account(pooled, req, email, passwordHash, keys, internal, { displayName, birthday, signupProfile });
+                const { id, token, others } = await createD1Account(pooled, req, email, passwordHash, keys, internal, { displayName, birthday, signupProfile }, key);
                 writeCookies(res, token, others);
                 return res.status(201).json({ account: { id, email, displayName, birthday, gender: signupProfile?.gender ?? null, hasKeys: Boolean(keys) }, keys });
             } catch (error) {
+                if (error.code === 'signupRateLimited') return signupRateResponse(res, await signupRetryAfter(pooled, key, Date.now()));
                 if (error.code === 'ER_DUP_ENTRY' || error.code === 'D1_WRITE_CONFLICT') return fail(res, 409, 'createFailed');
                 throw error;
             }
@@ -500,6 +519,7 @@ function createAuthRouter({ env = process.env, database, syncObjects, onBrowserS
         const connection = await pooled.getConnection();
         try {
             await connection.beginTransaction();
+            await recordMysqlSignup(connection, key, Date.now());
             if (internal) {
                 const [[retired]] = await connection.execute('SELECT email FROM munetios_retired_addresses WHERE email = ? FOR UPDATE', [email]);
                 if (retired) { await connection.rollback(); return fail(res, 409, 'createFailed'); }
@@ -516,6 +536,7 @@ function createAuthRouter({ env = process.env, database, syncObjects, onBrowserS
             res.status(201).json({ account: { id: String(result.insertId), email, displayName, birthday, gender: signupProfile?.gender ?? null, hasKeys: Boolean(keys) }, keys });
         } catch (error) {
             await connection.rollback();
+            if (error.code === 'signupRateLimited') return signupRateResponse(res, await signupRetryAfter(connection, key, Date.now()));
             if (error.code === 'ER_DUP_ENTRY') return fail(res, 409, 'createFailed');
             throw error;
         } finally { connection.release(); }
@@ -632,6 +653,7 @@ function createAuthRouter({ env = process.env, database, syncObjects, onBrowserS
         const others = await resolveOthers(connection, otherTokens(req));
         const target = others.find(item => item.account.id === accountId);
         if (!target) return fail(res, 404, 'notSignedIn');
+        await connection.execute(...accountActivityWrite('?', target.account.id));
         const current = await accountFor(connection, active);
         const rest = others.filter(item => item !== target).map(item => item.token);
         writeCookies(res, target.token, current ? [active, ...rest] : rest);

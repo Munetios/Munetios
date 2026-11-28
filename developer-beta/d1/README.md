@@ -27,6 +27,8 @@ Apply `0013_account_appearance.sql` before deploying account-wide font and accen
 
 Apply `0014_signup_profiles.sql` before deploying the sign-up form with optional names, gender, and terms acceptance.
 
+Apply `0015_account_lifecycle.sql` before deploying account activity tracking and sign-up limits. The migration starts activity tracking for existing accounts at migration time. The scheduled Worker deletes accounts after four years without authenticated activity. The sign-up limit counts 20 successful creations per IP address in a rolling hour, including new Google accounts.
+
 Create a Google OAuth Web application client with the authorized redirect URI `https://beta.munetios.com/api/auth/google/callback`. Set `GOOGLE_CLIENT_URL` to that exact redirect URI. Set `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` on the backend Worker. For local testing, use `.env` and register the local callback URI separately.
 
 The local server defaults to `http://localhost:3000/api/auth/google/callback`. Open the sign-in page using the same hostname as the registered callback so the browser can return the OAuth state cookie.

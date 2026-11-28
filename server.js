@@ -51,6 +51,18 @@ const auth = require('./auth/router').createAuthRouter({
   env: authEnv,
   onBrowserSessionChange: superVidPlayer.clearOfflineAccess,
 });
+if (authEnv.MYSQL_HOST && authEnv.MYSQL_USER && authEnv.MYSQL_DATABASE) {
+  let sweeping = false;
+  const sweep = async () => {
+    if (sweeping) return;
+    sweeping = true;
+    try { await auth.sweepAccounts(); }
+    catch (error) { console.error('Account maintenance failed.', error.code || error.name); }
+    finally { sweeping = false; }
+  };
+  void sweep();
+  setInterval(sweep, 60 * 60 * 1000).unref();
+}
 const requireWebFilterPage = auth.requireBrowserPage("/webfilter/");
 const requireMailPage = auth.requireBrowserPage("/mail/");
 app.post('/api/mail/inbound', express.json({ limit: '2mb' }), auth.mailInbound);

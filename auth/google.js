@@ -1,6 +1,7 @@
 'use strict';
 
 const { createHash, createHmac, createPublicKey, randomBytes, verify } = require('node:crypto');
+const { sourceKey, signupEvent, recordMysqlSignup, accountActivityWrite } = require('./account-lifecycle');
 const { normalizeEmail, validEmail, isInternalEmail, secureEqual } = require('./mail');
 const { sharedDomain, isSharedOrigin, requestOrigin, usesSharedSession } = require('./public-hosts');
 const authEndpoint = 'https://accounts.google.com/o/oauth2/v2/auth';
@@ -164,17 +165,20 @@ function googleAuth({ router, env, db, small, fail, throttle, requireSession, re
                 if (existing) return res.redirect(failLocation);
                 const picture = await avatar(identity.picture);
                 const lookup = '(SELECT id FROM munetios_accounts WHERE email = ?)';
+                const key = sourceKey(req);
                 const writes = [
                     ['INSERT INTO munetios_accounts (email, password_hash) VALUES (?, ?)', [identity.email, 'google-only']],
+                    accountActivityWrite(lookup, identity.email),
                     [`INSERT INTO munetios_google_identities (account_id, subject) VALUES (${lookup}, ?)`, [identity.email, identity.subject]],
                     [`INSERT INTO munetios_profiles (account_id, display_name) VALUES (${lookup}, ?)`, [identity.email, identity.name]],
                 ];
                 if (picture) writes.push([`INSERT INTO munetios_profile_pictures (account_id, picture) VALUES (${lookup}, ?)`, [identity.email, picture]]);
-                if (connection.atomic) await connection.atomic(writes);
+                if (connection.atomic) await connection.atomic([signupEvent(key, Date.now()), ...writes]);
                 else {
                     const transaction = await connection.getConnection();
                     try {
                         await transaction.beginTransaction();
+                        await recordMysqlSignup(transaction, key, Date.now());
                         for (const statement of writes) await transaction.execute(...statement);
                         await transaction.commit();
                     } catch (error) { await transaction.rollback(); throw error; }
@@ -192,7 +196,7 @@ function googleAuth({ router, env, db, small, fail, throttle, requireSession, re
                 return res.redirect('/signin/?google=factor');
             }
             res.redirect(await complete(connection, req, res, accountId, state));
-        } catch { res.redirect(failLocation); }
+        } catch (error) { res.redirect(error.code === 'signupRateLimited' ? '/signin/?google=signup-rate' : failLocation); }
     });
 
     router.get('/google/connection', requireSession, async (req, res) => {
