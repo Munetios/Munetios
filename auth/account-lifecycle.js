@@ -3,7 +3,10 @@
 const { createHash } = require('node:crypto');
 
 const HOUR = 60 * 60 * 1000;
-const SIGNUP_LIMIT = 21473943;
+const SIGNUP_LIMIT = 20;
+const TEMPORARY_SIGNUP_LIMIT = 2147242;
+const TEMPORARY_SIGNUP_START = Date.parse('2026-11-28T00:00:00-05:00');
+const TEMPORARY_SIGNUP_END = Date.parse('2026-11-29T00:00:00-05:00');
 const sourceKey = req => createHash('sha256').update('signup:' + (req.ip || req.socket?.remoteAddress || 'unknown')).digest('hex');
 const activityHour = now => Math.ceil(now / HOUR) * HOUR;
 const signupEvent = (key, now) => ['INSERT INTO munetios_signup_events (source_key, created_at) VALUES (?, ?)', [key, now]];
@@ -13,10 +16,12 @@ class SignupLimitError extends Error {
 }
 
 async function signupRetryAfter(connection, key, now) {
+    const limit = now >= TEMPORARY_SIGNUP_START && now < TEMPORARY_SIGNUP_END ? TEMPORARY_SIGNUP_LIMIT : SIGNUP_LIMIT;
     const [[row]] = await connection.execute(
-        'SELECT COUNT(*) AS total, MIN(created_at) AS oldest FROM munetios_signup_events WHERE source_key = ? AND created_at > ?',
+        'SELECT created_at FROM munetios_signup_events WHERE source_key = ? AND created_at > ? ' +
+        'ORDER BY created_at DESC LIMIT 1 OFFSET ' + (limit - 1),
         [key, now - HOUR]);
-    return Number(row?.total) >= SIGNUP_LIMIT ? Math.max(1, Math.ceil((Number(row.oldest) + HOUR - now) / 1000)) : 0;
+    return row ? Math.max(1, Math.ceil((Number(row.created_at) + HOUR - now) / 1000)) : 0;
 }
 
 async function recordMysqlSignup(connection, key, now) {

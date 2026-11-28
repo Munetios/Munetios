@@ -41,9 +41,10 @@ function fixtureDatabase() {
         release() {},
         async execute(sql, args = []) {
             const id = value => Number(value);
-            if (sql.startsWith('SELECT COUNT(*) AS total, MIN(created_at) AS oldest FROM munetios_signup_events')) {
-                const recent = state.signupEvents.filter(event => event.key === args[0] && event.time > args[1]);
-                return [[{ total: recent.length, oldest: recent.length ? Math.min(...recent.map(event => event.time)) : null }]];
+            if (sql.startsWith('SELECT created_at FROM munetios_signup_events')) {
+                const recent = state.signupEvents.filter(event => event.key === args[0] && event.time > args[1]).sort((a, b) => b.time - a.time);
+                const event = recent[Number(sql.split(' OFFSET ')[1])];
+                return [event ? [{ created_at: event.time }] : []];
             }
             if (sql.startsWith('INSERT INTO munetios_signup_sources')) return [{}];
             if (sql.startsWith('INSERT INTO munetios_signup_events')) { state.signupEvents.push({ key: args[0], time: args[1] }); return [{}]; }
@@ -649,6 +650,8 @@ test('limits repeated authentication attempts', async t => {
 });
 
 test('sign-up allows 20 successful creations per IP in a rolling hour', async t => {
+    const now = Math.max(Date.now(), Date.parse('2026-11-29T05:00:00Z'));
+    t.mock.method(Date, 'now', () => now);
     const database = fixtureDatabase();
     const request = await serve(t, { database, trustFixtureProxy: true, env: {} });
     const ip = '192.0.2.20';
