@@ -256,7 +256,7 @@
     } catch (error) {
       close();
       // signOutPending: the session is now invalid here and the signed-out dialog opens on its own.
-      if (error?.code !== "signOutPending") notify(t("signOutFailed"), "error");
+      if (error?.code !== "signOutPending") notify(t(error?.code === "signOutUnavailable" ? "signOutUnavailable" : "signOutFailed"), "error");
     } finally { signingOut = false; }
   }
 

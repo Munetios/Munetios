@@ -660,6 +660,7 @@ function createAuthRouter({ env = process.env, database, syncObjects, onBrowserS
         res.json({ account: target.account, accounts: [...(current ? [current] : []), ...others.filter(item => item !== target).map(item => item.account)] });
     });
     router.post('/signout', small, async (req, res) => {
+        if (/\bNotComeOne\b/i.test(req.get('user-agent') || '')) return fail(res, 403, 'signOutUnavailable');
         const token = sessionToken(req);
         const connection = await db();
         if (token) await endSession(connection, token);

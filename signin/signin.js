@@ -122,6 +122,8 @@
         passwordToggles.forEach(([input, toggle]) => toggle.setAttribute('aria-label', t(input.type === 'password' ? 'showPassword' : 'hidePassword')));
         if (statusKey) document.getElementById('statusMessage').textContent = statusKey === 'twoFactorRequired' ? Account.t('factorOrRecovery') : t(statusKey);
         document.querySelectorAll('.signin-error[data-error-key]').forEach(element => { element.textContent = t(element.dataset.errorKey); });
+        const sessionError = document.getElementById('sessionError');
+        if (!sessionError.hidden) sessionError.textContent = t(sessionError.dataset.errorKey);
         document.getElementById('backLink').setAttribute('aria-label', t('back'));
         updateTheme();
     }
@@ -412,7 +414,11 @@
         try { await Account.signOut(); creating = false; showSession(Account.state.account); if (!Account.state.account) email.focus(); }
         catch (error) {
             if (error?.code === 'signOutPending') { creating = false; showSession(null); if (Account.state.account) email.value = Account.state.account.email || ''; password.focus(); }
-            else { sessionError.dataset.errorKey = 'unavailable'; sessionError.textContent = t('unavailable'); sessionError.hidden = false; }
+            else {
+                sessionError.dataset.errorKey = error?.code === 'signOutUnavailable' ? 'signOutUnavailable' : 'unavailable';
+                sessionError.textContent = t(sessionError.dataset.errorKey);
+                sessionError.hidden = false;
+            }
         }
         finally {
             button.disabled = false;

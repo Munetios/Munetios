@@ -427,13 +427,16 @@
   let finishingSignOut = null;
   function finishPendingSignOut() {
     if (finishingSignOut) return finishingSignOut;
-    const accountId = state.revocation?.accountId;
+    const revocation = state.revocation;
+    const accountId = revocation?.accountId;
     finishingSignOut = (async () => {
       try {
         await api("/signout", {}, { signal: AbortSignal.timeout(15000) });
         if (accountId != null) await keys.remove(accountId);
         await refresh({ deliberate: true });
-      } catch {}
+      } catch (error) {
+        if (error?.code === "signOutUnavailable" && state.revocation === revocation) await refresh({ deliberate: true });
+      }
       finally { finishingSignOut = null; }
     })();
     return finishingSignOut;
@@ -550,6 +553,7 @@
     if (!state.revocation) { try { await Promise.race([sync(), new Promise(resolve => setTimeout(resolve, 8000))]); } catch {} }
     try { await api("/signout", {}, { signal: AbortSignal.timeout(timeout) }); }
     catch (error) {
+      if (error?.code === "signOutUnavailable") throw error;
       invalidateSession({ pendingSignOut: true });
       throw Object.assign(error, { code: "signOutPending" });
     }

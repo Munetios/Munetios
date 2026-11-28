@@ -1137,8 +1137,28 @@
     "co": ["Famiglia di caratteri","Predefinita","Persunalizata","Famiglia di caratteri persunalizata","Culore d’accentu","Scrivite u nome d’una famiglia di caratteri.","Aspettu arregistratu.","Impussibule d’arregistrà l’aspettu. Pruvate torna."],
   };
   const appearanceKeys = ["appearanceFont","appearanceDefault","appearanceCustom","appearanceCustomFont","appearanceAccent","appearanceInvalidFont","appearanceSaved","appearanceSaveFailed"];
+  const signOutUnavailable = {
+    "en-US": "Sign out isn't available for this browser.",
+    "en-GB": "Sign out isn't available for this browser.",
+    "es-419": "Cerrar sesión no está disponible en este navegador.",
+    "es-ES": "Cerrar sesión no está disponible en este navegador.",
+    "es-US": "Cerrar sesión no está disponible en este navegador.",
+    "fr-FR": "La déconnexion n’est pas disponible dans ce navigateur.",
+    "fr-CA": "La déconnexion n’est pas disponible dans ce navigateur.",
+    de: "Die Abmeldung ist in diesem Browser nicht verfügbar.",
+    it: "La disconnessione non è disponibile in questo browser.",
+    "pt-BR": "Não é possível sair da conta neste navegador.",
+    "pt-PT": "Não é possível terminar sessão neste navegador.",
+    "zh-CN": "此浏览器不支持退出登录。",
+    "zh-TW": "此瀏覽器不支援登出。",
+    ko: "이 브라우저에서는 로그아웃할 수 없습니다.",
+    ar: "تسجيل الخروج غير متاح في هذا المتصفح.",
+    hi: "इस ब्राउज़र में साइन आउट की सुविधा उपलब्ध नहीं है।",
+    co: "A scunnessione ùn hè micca dispunibule in stu navigatore.",
+  };
   for (const code of LOCALE_CODES) {
     appearanceKeys.forEach((key, index) => { catalog[code][key] = appearanceStrings[code][index]; });
+    catalog[code].signOutUnavailable = signOutUnavailable[code];
   }
   const ordered = {};
   for (const code of LOCALE_CODES) ordered[code] = catalog[code];

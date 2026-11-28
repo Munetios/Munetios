@@ -260,6 +260,23 @@ test('password hashes are salted and passwords verify without storing plaintext'
     assert.equal(await verifyPassword('incorrect', first), false);
     assert.equal(await verifyPassword('incorrect', 'invalid'), false);
 });
+test('NotComeOne can sign in but cannot sign out', async t => {
+    const request = await serve(t, { database: fixtureDatabase(), env: {} });
+    const credentials = { email: 'browser-policy@example.com', password: 'a fixture account password' };
+    assert.equal((await request('signup', credentials)).status, 201);
+    const browser = { 'User-Agent': 'Mozilla/5.0 NotComeOne/1.0' };
+    const signin = await request('signin', credentials, browser);
+    assert.equal(signin.status, 200);
+    const Cookie = signin.cookies[0].split(';')[0];
+    const blocked = await request('signout', {}, { ...browser, Cookie });
+    assert.equal(blocked.status, 403);
+    assert.equal(blocked.body.error, 'signOutUnavailable');
+    assert.deepEqual(blocked.cookies, []);
+    assert.equal((await request('session', undefined, { ...browser, Cookie })).body.account.email, credentials.email);
+    assert.equal((await request('signout', {}, { Cookie, 'User-Agent': 'NotComeOneCompatible/1.0' })).status, 200);
+    assert.equal((await request('session', undefined, { Cookie })).body.account, null);
+});
+
 test('device labels keep only the browser and operating system', () => {
     assert.equal(deviceLabel('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36'), 'Chrome|Windows');
     assert.equal(deviceLabel('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile/15E148 Safari/604.1'), 'Safari|iOS');

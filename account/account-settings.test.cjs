@@ -154,6 +154,34 @@ test('a sign-out the server doesn\'t confirm leaves the session invalid but stil
   assert.ok(requests.some(url => url.endsWith('/signout')));
 })
 
+test('a browser sign-out restriction preserves the active account and sync', async () => {
+  const { A, values, session } = fixture({ respond: url => url.endsWith('/signout') ? { __status: 403, error: 'signOutUnavailable' } : undefined });
+  const account = A.state.account;
+  session({ account, accounts: [] });
+  await A.refresh();
+  await assert.rejects(A.signOut(), { code: 'signOutUnavailable' });
+  assert.equal(A.state.account.id, account.id);
+  assert.equal(A.state.revocation, null);
+  assert.equal(JSON.parse(values.get('munetios-account-cache')).id, account.id);
+  assert.equal(await A.sync.now(), true);
+});
+
+test('a pending sign-out clears its local invalidation when signing out is restricted', async () => {
+  let restricted = false;
+  const { A, session } = fixture({ respond: url => url.endsWith('/signout')
+    ? restricted ? { __status: 403, error: 'signOutUnavailable' } : { __status: 503, error: 'unavailable' }
+    : undefined });
+  const account = A.state.account;
+  session({ account, accounts: [] });
+  await A.refresh();
+  await assert.rejects(A.signOut(), { code: 'signOutPending' });
+  restricted = true;
+  await A.refresh();
+  for (let i = 0; i < 5; i++) await new Promise(setImmediate);
+  assert.equal(A.state.account.id, account.id);
+  assert.equal(A.state.revocation, null);
+});
+
 test('new settings validate values and stay isolated between accounts', () => {
   const { A } = fixture();
   assert.equal(A.settings.definitions.length, 20);
