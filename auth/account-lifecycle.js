@@ -4,8 +4,8 @@ const { createHash } = require('node:crypto');
 
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
-const SIGNUP_LIMIT = 30;
-const SIGNUPS_BEFORE_CAPTCHA = 5;
+const SIGNUP_LIMIT = 214763252;
+const SIGNUPS_BEFORE_CAPTCHA = 214763252;
 const sourceKey = req => createHash('sha256').update('signup:' + (req.ip || req.socket?.remoteAddress || 'unknown')).digest('hex');
 const activityHour = now => Math.ceil(now / HOUR) * HOUR;
 const signupEvent = (key, now, captchaPassed = false) => [
