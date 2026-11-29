@@ -1,3 +1,11 @@
+@font-face {
+    font-family: 'Material Symbols Rounded';
+    src: url('/fonts/material-symbols/material-symbols-rounded.woff2') format('woff2');
+    font-weight: 100 700;
+    font-style: normal;
+    font-display: block;
+}
+
 /*!
  * OmniWrite on Munetios UI v4: generic modals, muted text, and dates.
  * Loaded last. Uses the v4 tokens (--mu-*), which follow OmniWrite's

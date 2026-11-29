@@ -9,7 +9,7 @@ const root = path.resolve(__dirname, '..');
 const stage = mkdtempSync(path.join(tmpdir(), 'munetios-beta-'));
 const assets = path.join(stage, 'assets');
 const maxAssetBytes = 25 * 1024 * 1024;
-const publicTypes = new Set(['.css', '.gif', '.html', '.ico', '.jpg', '.js', '.json', '.png', '.svg', '.ttf', '.txt', '.webmanifest', '.xml']);
+const publicTypes = new Set(['.css', '.gif', '.html', '.ico', '.jpg', '.js', '.json', '.png', '.svg', '.ttf', '.woff2', '.txt', '.webmanifest', '.xml']);
 const protectedPages = new Set(['account/index.html', 'mail/index.html', 'webfilter/index.html']);
 
 function copyAsset(relative, target = relative) {

@@ -1,0 +1,4 @@
+Material Symbols Rounded. Copyright 2026 Google LLC.
+Licensed under the Apache License, Version 2.0. See LICENSE.txt.
+The Munetios-hosted TrueType font was converted to WOFF2 for offline distribution.
+https://github.com/google/material-design-icons

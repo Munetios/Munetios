@@ -177,6 +177,7 @@
     <title>Munetios OmniWrite</title>
     <script src="/signin/translations.js"></script>
     <script src="local-signin.js" data-omni-editor></script>
+    <script src="language-catalogs.js"></script>
     <link rel="stylesheet" href="https://api.munetios.com/beautiful-css/beautiful.css">
     <meta name="url" content="https://write.munetios.com">
     <meta name="description" content="A powerful and intuitive writing tool by Munetios.">
@@ -223,7 +224,7 @@
     </script>
     
     <script src="chart.js"></script>
-    <script src="https://write.munetios.com/tone.js"></script>
+    <script src="/tone.js"></script>
     <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=2">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32x32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="favicon-16x16.png">
@@ -17477,70 +17478,11 @@ try {
         renderCustomFontOptions();
         getCustomFonts().forEach(loadCustomFontFace);
 
-        // TRANSLATIONS dictionary and applyTranslations function should be defined outside settingsItem click handler
-        // All interface strings live in languages/<locale>.json. languages/index.json lists
-        // the available files and which base language each regional locale inherits from.
-        // English and the active language are read at startup; others load when selected.
-        const OmniLanguages = (() => {
-            const folder = new URL('languages/', document.baseURI).href;
-            const readJson = name => {
-                try {
-                    const request = new XMLHttpRequest();
-                    request.open('GET', folder + encodeURIComponent(name) + '.json', false);
-                    request.send(null);
-                    if (request.status >= 200 && request.status < 300) return JSON.parse(request.responseText);
-                } catch (error) {
-                    console.warn('OmniWrite: could not load language file "' + name + '".', error);
-                }
-                return null;
-            };
-            const index = readJson('index') || {};
-            const files = new Set(Array.isArray(index.languages) && index.languages.length ? index.languages : ['en']);
-            const fallbacks = index.fallbacks && typeof index.fallbacks === 'object' ? index.fallbacks : {};
-            const table = {};
-            const isKnown = locale => files.has(locale) || Object.prototype.hasOwnProperty.call(fallbacks, locale);
-            const isLoaded = locale => Object.prototype.hasOwnProperty.call(table, locale);
-            const load = locale => {
-                if (isLoaded(locale)) return table[locale];
-                if (!isKnown(locale)) return undefined;
-                if (locale === 'en') {
-                    table.en = readJson('en') || {};
-                    return table.en;
-                }
-                const english = load('en');
-                const base = fallbacks[locale] || (locale.indexOf('-') > 0 ? locale.split('-')[0] : '');
-                const inherited = base && base !== 'en' && base !== locale ? load(base) : null;
-                const own = files.has(locale) ? readJson(locale) : null;
-                // English fills anything a language file does not define.
-                table[locale] = Object.assign({}, english, inherited || {}, own || {});
-                return table[locale];
-            };
-            const proxy = new Proxy(table, {
-                get(target, property) {
-                    if (typeof property === 'string' && !isLoaded(property) && isKnown(property)) load(property);
-                    return target[property];
-                },
-                has(target, property) {
-                    return typeof property === 'string' && (isLoaded(property) || isKnown(property));
-                }
-            });
-            return {
-                table: proxy,
-                fallbacks,
-                load,
-                loaded: () => Object.keys(table),
-                locales: () => Array.from(new Set([...files, ...Object.keys(fallbacks)]))
-            };
-        })();
+        const OmniLanguages = window.OmniWriteLanguages;
         const TRANSLATIONS = OmniLanguages.table;
 
-
-        const OMNI_LOCALE_FALLBACKS = OmniLanguages.fallbacks;
-
         function resolveOmniLanguage(lang) {
-            let selected = String(lang || localStorage.getItem('omniwrite-lang') || 'en').replace(/_/g, '-');
-            try { selected = Intl.getCanonicalLocales(selected)[0] || 'en'; } catch {}
-            return TRANSLATIONS[selected] ? selected : (OMNI_LOCALE_FALLBACKS[selected] || selected.split('-')[0] || 'en');
+            return OmniLanguages.resolve(lang || localStorage.getItem('omniwrite-lang'));
         }
 
         function getNonIconText(el) {
@@ -17967,6 +17909,12 @@ try {
             }
         }
 
+
+        // Load the selected catalog through the service worker before applying it to the editor.
+        const initialUiLanguage = localStorage.getItem('omniwrite-lang') || 'en';
+        OmniLanguages.load(initialUiLanguage).then(() => {
+            applyTranslations(initialUiLanguage);
+        });
 
         // On page load, apply theme and translations from localStorage
         try { applyTheme(localStorage.getItem('omniwrite-theme') || 'system'); } catch(e) { applyTheme('system'); }
