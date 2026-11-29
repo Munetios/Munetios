@@ -14,7 +14,7 @@ let pendingCatchUp = false;
 export function start(initialSeq) {
     seq = initialSeq || 0;
     const accounts = [...new Set(mailboxes().map(box => box.accountId))];
-    for (const accountId of accounts) connect(accountId, 0);
+    if (navigator.onLine) for (const accountId of accounts) connect(accountId, 0);
     schedulePoll();
     window.addEventListener("online", () => { setOnline(true); replayQueue(); catchUp(); collectDeviceDeliveries(); for (const id of accounts) if (!sockets.get(id)?.open) connect(id, 0); });
     window.addEventListener("offline", () => setOnline(false));
@@ -83,6 +83,7 @@ function handleEvent(data) {
 }
 
 export async function catchUp() {
+    if (!navigator.onLine) return;
     if (catchingUp) { pendingCatchUp = true; return; }
     catchingUp = true;
     try {

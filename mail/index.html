@@ -8,11 +8,11 @@
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="dark light">
   <meta name="theme-color" content="#110736">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://api.munetios.com; font-src 'self' https://api.munetios.com blob:; img-src 'self' data: blob: https://munetios.com https://www.munetios.com; media-src 'self' blob:; connect-src 'self' wss: ws:; frame-src 'self' blob: https://accounts.munetios.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://api.munetios.com; font-src 'self' https://api.munetios.com blob:; img-src 'self' data: blob: https://munetios.com https://www.munetios.com; media-src 'self' blob:; connect-src 'self' wss: ws:; frame-src 'self' blob: https://accounts.munetios.com https://www.munetios.com/apps/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <title>Munetios Mail</title>
   <link rel="manifest" href="/mail/manifest.json">
-  <link rel="icon" type="image/png" href="https://munetios.com/apps/mail.png">
-  <link rel="apple-touch-icon" href="https://munetios.com/apps/mail.png">
+  <link rel="icon" type="image/png" href="/wiki/images/logos/mail.png">
+  <link rel="apple-touch-icon" href="/wiki/images/logos/mail.png">
   <link rel="stylesheet" href="https://api.munetios.com/beautiful-css/beautiful.css">
   <link rel="stylesheet" href="/munetios-ui/munetios-ui-v4.css">
   <link rel="stylesheet" href="/account/account-menu.css">
@@ -26,7 +26,7 @@
   <header class="mail-header" id="mailHeader">
     <div class="mu-capsule mail-brand">
       <button type="button" class="mu-icon-btn" id="navToggle" data-label-aria="toggleNavigation" aria-expanded="true" aria-controls="mailSidebar"><span class="mu-icon" aria-hidden="true">menu</span></button>
-      <img class="mail-logo" src="https://munetios.com/apps/mail.png" alt="" width="48" height="48">
+      <img class="mail-logo" src="/wiki/images/logos/mail.png" alt="" width="48" height="48">
       <span class="mail-brand-name" translate="no">Munetios Mail</span>
     </div>
     <div class="mu-capsule mail-command" role="search">
@@ -41,7 +41,10 @@
       <button type="button" class="mu-icon-btn" id="customizeButton" data-label-aria="customize"><span class="mu-icon" aria-hidden="true">palette</span></button>
       <button type="button" class="mu-icon-btn" id="settingsButton" data-label-aria="settings"><span class="mu-icon" aria-hidden="true">settings</span></button>
     </div>
-    <div class="mu-capsule" data-munetios-account></div>
+    <div class="mu-capsule mail-account-actions">
+      <button type="button" class="mu-icon-btn" id="appLauncherButton" aria-label="Munetios Apps" aria-haspopup="dialog" data-label-aria="appLauncher" data-tip><span class="mu-icon" aria-hidden="true">apps</span></button>
+      <div data-munetios-account></div>
+    </div>
   </header>
 
   <div class="mail-shell" id="mailShell">

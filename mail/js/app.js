@@ -2,7 +2,7 @@
 import { state, emit, on, mailboxes, mailboxById, primaryMailbox, folderById, labelById } from "./state.js";
 import { get, post, setSignedOutHandler, ApiError } from "./api.js";
 import { t, setLanguage, formatNumber, formatBytes } from "./i18n.js";
-import { el, icon, iconButton, menu, toast, alertBox, button, debounce } from "./ui.js";
+import { el, icon, iconButton, menu, toast, alertBox, button, debounce, dialog } from "./ui.js";
 import { resolved } from "./theme-schema.js";
 import { playMailSound } from "./notification-sound.js";
 import * as list from "./list.js";
@@ -77,13 +77,13 @@ async function boot() {
     sidebar.renderStorage();
     renderHead();
     list.measure();
+    lazy.compose().then(module => { compose = module; module.init(); module.recoverDrafts(); });
+    if (!stale) registerServiceWorker();
     await list.reload();
+    if (!state.signedOut) sync.start(data.seq);
     if (stale) return; // saved mail only; the warning comes from the list (showingCached)
-    sync.start(data.seq);
     refreshStorage();
     offline.cachePrune((state.prefs.behavior.offlineDays || 30) * 86_400_000).catch(() => {});
-    lazy.compose().then(module => { compose = module; module.init(); module.recoverDrafts(); });
-    registerServiceWorker();
 }
 
 export function applyPreferences(data) {
@@ -95,7 +95,7 @@ export function applyPreferences(data) {
     if (booted) { sidebar.render(); renderHead(); list.measure(); }
 }
 
-// The Munetios Mail logo (https://munetios.com/apps/mail.png) falls back to the envelope icon if the image is unavailable.
+// Keep a recognizable Mail icon if its image is unavailable.
 function logoFallback() {
     const logo = document.querySelector("img.mail-logo");
     if (!logo) return;
@@ -445,12 +445,24 @@ function notifyNewMail(event) {
     if (!state.prefs.behavior.notifications || !("Notification" in window) || Notification.permission !== "granted" || document.visibilityState === "visible") return;
     const box = mailboxById(event.mailboxId);
     // Previews are off by default so message content doesn't appear on the lock screen.
-    new Notification(t("newMailNotification"), { body: box?.address || "", tag: "munetios-mail", icon: "https://munetios.com/apps/mail.png", silent: true });
+    new Notification(t("newMailNotification"), { body: box?.address || "", tag: "munetios-mail", icon: "/wiki/images/logos/mail.png", silent: true });
 }
 
 async function registerServiceWorker() {
     if (!("serviceWorker" in navigator) || !state.prefs.behavior.offline) return;
-    try { await navigator.serviceWorker.register("/mail/sw.js", { scope: "/mail/" }); } catch { /* not available */ }
+    const scope = location.hostname === "mail.munetios.com" ? "/" : "/mail/";
+    try { await navigator.serviceWorker.register("/mail/sw.js", { scope }); } catch { /* not available */ }
 }
+
+const launcherButton = document.getElementById("appLauncherButton");
+launcherButton?.addEventListener("click", () => {
+    const title = t("appLauncher");
+    const content = navigator.onLine
+        ? el("iframe", { class: "mail-app-launcher-frame", src: "https://www.munetios.com/apps/",
+            title, sandbox: "allow-scripts allow-same-origin allow-top-navigation-by-user-activation" })
+        : el("p", { class: "mu-muted", text: t("appLauncherOffline") });
+    dialog({ title, iconName: "apps", className: "mail-app-launcher-dialog", content: [content],
+        onClose: () => launcherButton.focus() });
+});
 
 boot();

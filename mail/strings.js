@@ -37,7 +37,27 @@
     hi: ["ध्वनि सुनकर देखें", "ध्वनि नहीं चलाई जा सकी।"],
     co: ["Ascultà u sonu", "Ùn s’hè pussutu sunà u sonu."],
   };
+  const launcher = {
+    "en-US": ["Munetios Apps","Connect to the internet to open the app launcher."],
+    "en-GB": ["Munetios Apps","Connect to the internet to open the app launcher."],
+    "es-419": ["Apps de Munetios","Conéctate a Internet para abrir el lanzador de apps."],
+    "es-ES": ["Aplicaciones de Munetios","Conéctate a Internet para abrir el lanzador de aplicaciones."],
+    "es-US": ["Apps de Munetios","Conéctate a Internet para abrir el lanzador de apps."],
+    "fr-FR": ["Applications Munetios","Connectez-vous à Internet pour ouvrir le lanceur d’applications."],
+    "fr-CA": ["Applications Munetios","Connectez-vous à Internet pour ouvrir le lanceur d’applications."],
+    "de": ["Munetios-Apps","Stelle eine Internetverbindung her, um die App-Übersicht zu öffnen."],
+    "it": ["App Munetios","Connettiti a Internet per aprire il menu delle app."],
+    "pt-BR": ["Apps do Munetios","Conecte-se à internet para abrir o menu de apps."],
+    "pt-PT": ["Aplicações Munetios","Ligue-se à Internet para abrir o menu de aplicações."],
+    "zh-CN": ["Munetios 应用","连接互联网以打开应用启动器。"],
+    "zh-TW": ["Munetios 應用程式","連線至網際網路以開啟應用程式啟動器。"],
+    "ko": ["Munetios 앱","앱 실행기를 열려면 인터넷에 연결하세요."],
+    "ar": ["تطبيقات Munetios","اتصل بالإنترنت لفتح مشغّل التطبيقات."],
+    "hi": ["Munetios ऐप्स","ऐप लॉन्चर खोलने के लिए इंटरनेट से कनेक्ट करें।"],
+    "co": ["App di Munetios","Cunnettati à Internet per apre u lanciatore d’app."],
+  };
   for (const [code, catalog] of Object.entries(out)) {
+    [catalog.appLauncher, catalog.appLauncherOffline] = launcher[code];
     [catalog.previewSound, catalog.soundPreviewFailed] = soundPreview[code];
   }
   window.MunetiosMailTranslations = Object.freeze(out);

@@ -17,7 +17,7 @@ const appRoots = new Map([
     ['wiki.munetios.com', '/wiki'],
 ]);
 const sharedAssets = /^\/(?:signin|omniwrite|account|fonts|munetios-ui|shared|blocked|mail|calendar|photos|webfilter|maps)(?:\/|$)|^\/(?:tone\.js|ganetios-logo-icon\.png|munetios-logo(?:-icon)?\.png|404(?:\.html|\.css|-i18n\.js)?)$/;
-const weatherAssets = /^\/(?:weather|fonts|munetios-ui)(?:\/|$)|^\/404(?:\.html|\.css|-i18n\.js)?$/;
+const weatherAssets = /^\/(?:weather|fonts|munetios-ui)(?:\/|$)|^\/(?:sw\.js|404(?:\.html|\.css|-i18n\.js)?|shared\/(?:offline-(?:shell|register)|munetios-locales|test-error)\.js)$/;
 const siteFiles = new Set(['/sitemap.xml', '/robots.txt']);
 
 export class WeatherRateLimiter extends DurableObject {
@@ -106,6 +106,7 @@ export default {
             const target = new URL(request.url);
             if ((isWeather || isWebFilter) && siteFiles.has(pathname)) target.pathname = (isWeather ? '/weather' : '/webfilter') + pathname;
             else if (isWeather && pathname === '/') target.pathname = '/weather/';
+            else if (isWeather && pathname === '/sw.js') target.pathname = '/weather/sw.js';
             else if (isWebFilter && pathname === '/') target.pathname = '/webfilter/welcome';
             else if (photosRoutes.pathPattern.test(pathname) && ['GET', 'HEAD'].includes(request.method)) target.pathname = '/photos/';
             else if (root && !sharedAssets.test(pathname) && pathname !== root && !pathname.startsWith(root + '/')) target.pathname = root + (pathname === '/index.html' ? '/' : pathname);

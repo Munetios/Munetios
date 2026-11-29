@@ -75,7 +75,9 @@ body.mail-app {
 .mail-command { flex: 1 1 auto; min-width: 0; max-width: 820px; margin-inline: auto; padding-inline: 14px 8px; }
 .mail-search { flex: 1; min-width: 0; border: 0; background: transparent; box-shadow: none; }
 .mail-search input { min-width: 0; }
-.mail-header-actions { flex: none; }
+.mail-header-actions, .mail-account-actions { flex: none; }
+.mail-app-launcher-dialog { width: min(100%, 36rem); }
+.mail-app-launcher-frame { display: block; width: 100%; height: min(61dvh, 37rem); border: 0; border-radius: var(--mu-radius-md); }
 .mail-connection { display: inline-flex; align-items: center; gap: 6px; padding: 0 12px; color: var(--mu-warning); font-size: 18px; white-space: nowrap; }
 body.hide-header .mail-header { display: none; }
 
@@ -591,7 +593,9 @@ body.high-contrast .mail-row[aria-selected="true"], body.high-contrast .mail-row
 }
 @media (max-width: 420px) {
     .mail-command .mu-icon-btn { display: none; }
-    .mail-header-actions { padding-inline: 4px; }
+    .mail-header-actions, .mail-account-actions { padding-inline: 4px; }
+    .mail-connection { padding-inline: 4px; }
+    .mail-connection [data-label="offline"] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .mail-header .mu-capsule { height: 56px; }
 }
 /* Dual-screen and foldable devices: list on one screen, message on the other. */
