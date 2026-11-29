@@ -11,8 +11,8 @@ enabled = false
 [vars]
 MAIL_VERIFICATION_FROM = "verify@munetios.com"
 MAIL_DOMAIN = "munetios.com"
-# 20 GB (decimal) per mailbox.
-MAIL_QUOTA_BYTES = "20000000000"
+# 50 GB (decimal) per mailbox.
+MAIL_QUOTA_BYTES = "50000000000"
 # Per-account sending and upload limits.
 MAIL_SENDS_PER_HOUR = "300"
 MAIL_RECIPIENTS_PER_DAY = "2000"

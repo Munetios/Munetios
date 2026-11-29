@@ -108,7 +108,7 @@ test('D1 backs resumable encrypted media with atomic writes and account isolatio
         assert.deepEqual(await (await request('/storage')).json(), { quota: size, used: 0, items: 0, sharedCapacity: true });
         assert.equal(database.prepare('SELECT COUNT(*) AS count FROM munetios_cloud_blob_parts').get().count, 0);
 
-        const quota = 20_000_000_000;
+        const quota = 50_000_000_000;
         const large = { id: 'r2-upload', ownerId: '2', size: quota, chunkSize, chunkCount: Math.ceil(quota / chunkSize), quota };
         assert.equal(await r2.createBlob(large), true);
         assert.equal(await r2.createBlob({ ...large, id: 'excess-r2-upload', size: 1, chunkCount: 1 }), false);

@@ -123,7 +123,7 @@
     review: "Review", noRecommendations: "Nothing to clean up right now.", autoCleanup: "Automatic cleanup", daysCount: "{count} days", never: "Never", saved: "Saved", trashRetention: "Delete Trash after",
     trashRetentionHelp: "Messages in Trash are deleted forever after this many days.", spamRetention: "Delete Spam after", spamRetentionHelp: "Messages in Spam are deleted forever after this many days.",
     largestMessages: "Largest messages", largestAttachments: "Largest attachments", nothingLarge: "Nothing large here.", moveToTrashSelected: "Move selected to Trash", deleteForeverSelected: "Delete selected forever",
-    attachmentName: "Attachment", folder: "Folder", size: "Size", storageExplainer: "Every mailbox has 20 GB (20,000,000,000 bytes). Mail in Trash and Spam still counts until it's deleted forever. Identical files are stored once.",
+    attachmentName: "Attachment", folder: "Folder", size: "Size", storageExplainer: "Every mailbox has 50 GB (50,000,000,000 bytes). Mail in Trash and Spam still counts until it's deleted forever. Identical files are stored once.",
     customizationStudio: "Customization studio", studio_appearance: "Appearance", studio_glass: "Glass and effects", studio_typography: "Typography", studio_layout: "Layout", studio_themes: "Themes",
     resetSetting: "Reset to default", localFont: "Use a font on this device", localFontsUnsupported: "This browser can't list local fonts.", localFontsDenied: "Font access wasn't allowed.", importFont: "Import font",
     fontImported: "Font imported.", unsupportedFont: "Use a WOFF2, WOFF, TTF, or OTF font file.", uploadFailed: "Couldn't upload the file.", noImagesYet: "No images yet", noSoundsYet: "No sounds yet", uploadImage: "Upload image",

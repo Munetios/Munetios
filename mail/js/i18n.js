@@ -65,7 +65,7 @@ export function formatNumber(value, options = {}) {
     return numberFormat.get(key).format(value);
 }
 
-// Decimal units to match the 20 GB (20,000,000,000 bytes) quota: "4.8 GB of 20 GB".
+// Storage uses decimal units.
 export function formatBytes(bytes) {
     const value = Math.max(0, Number(bytes) || 0);
     const units = [["byte", 1], ["kilobyte", 1e3], ["megabyte", 1e6], ["gigabyte", 1e9], ["terabyte", 1e12]];

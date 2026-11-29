@@ -84,7 +84,7 @@ function accountHandler(env) {
         resolveAccount: auth.optionalAccount,
         lookupAccountByEmail: auth.lookupAccountByEmail,
         rateLimit: auth.syncRateLimit,
-        env: mediaBucket ? { ...env, CLOUD_STORAGE_QUOTA: '20000000000' } : env,
+        env: mediaBucket ? { ...env, CLOUD_STORAGE_QUOTA: '50000000000' } : env,
     }));
     app.use('/api/calendar-reminders', calendarReminderRouter({
         env, requireBrowserSession: auth.requireBrowserSession

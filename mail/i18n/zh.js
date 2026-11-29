@@ -122,7 +122,7 @@
     review: "查看", noRecommendations: "目前没有需要清理的内容。", autoCleanup: "自动清理", daysCount: "{count} 天", never: "从不", saved: "已保存", trashRetention: "清空已删除的时间",
     trashRetentionHelp: "已删除文件夹中的邮件会在这么多天后被永久删除。", spamRetention: "清空垃圾邮件的时间", spamRetentionHelp: "垃圾邮件会在这么多天后被永久删除。",
     largestMessages: "最大的邮件", largestAttachments: "最大的附件", nothingLarge: "这里没有大文件。", moveToTrashSelected: "将所选项移到已删除", deleteForeverSelected: "永久删除所选项",
-    attachmentName: "附件", folder: "文件夹", size: "大小", storageExplainer: "每个邮箱有 20 GB（20,000,000,000 字节）。已删除和垃圾邮件中的邮件在被永久删除前都会占用空间。相同的文件只存储一次。",
+    attachmentName: "附件", folder: "文件夹", size: "大小", storageExplainer: "每个邮箱有 50 GB（50,000,000,000 字节）。已删除和垃圾邮件中的邮件在被永久删除前都会占用空间。相同的文件只存储一次。",
     customizationStudio: "自定义工作室", studio_appearance: "外观", studio_glass: "玻璃与效果", studio_typography: "字体排印", studio_layout: "布局", studio_themes: "主题",
     resetSetting: "恢复默认", localFont: "使用此设备上的字体", localFontsUnsupported: "此浏览器无法列出本地字体。", localFontsDenied: "未获得字体访问权限。", importFont: "导入字体",
     fontImported: "字体已导入。", unsupportedFont: "请使用 WOFF2、WOFF、TTF 或 OTF 字体文件。", uploadFailed: "无法上传文件。", noImagesYet: "还没有图片", noSoundsYet: "还没有声音", uploadImage: "上传图片",

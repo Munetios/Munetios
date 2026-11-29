@@ -1,7 +1,7 @@
 // Munetios Mail service worker. It caches only the public application shell (HTML, CSS, scripts, fonts) so Mail
 // opens offline. It never caches /api responses, attachments, or anything containing mailbox data; offline mail is
 // kept encrypted in IndexedDB by the page and cleared when the account signs out.
-const CACHE = "munetios-mail-shell-v10";
+const CACHE = "munetios-mail-shell-v11";
 const SHELL = [
     "/mail/", "/mail/mail.css", "/mail/manifest.json", "/munetios-ui/munetios-ui-v4.css", "/munetios-ui/munetios-ui-v4.js", "/account/account-menu.css", "/account/account-i18n.js",
     "/account/account-core.js", "/account/account-menu.js", "/account/workspace-scope.js", "/shared/munetios-locales.js", "/shared/cloud-i18n.js", "/shared/munetios-cloud.js", "/mail/strings.js",

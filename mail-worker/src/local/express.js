@@ -37,7 +37,10 @@ function legacyAdapter(auth) {
 
 export function createLocalMail({ auth, env = process.env, dataDir = join(root, ".local-mail") } = {}) {
     const db = new LocalD1(join(dataDir, "mail.sqlite"));
-    db.migrate(join(root, "migrations", "0001_mail.sql"));
+    db.migrate(
+        join(root, "migrations", "0001_mail.sql"),
+        join(root, "migrations", "0002_mailbox_quota.sql"),
+    );
     const queue = new LocalQueue();
     const base = {
         MAIL_DB: db, MAIL_STORE: new LocalR2(join(dataDir, "r2")), MAIL_JOBS: queue,

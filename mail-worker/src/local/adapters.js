@@ -3,7 +3,7 @@
 // and Durable Object bindings. Requires Node.js 22.5+ for node:sqlite.
 import { DatabaseSync } from "node:sqlite";
 import { mkdirSync, readFileSync, existsSync, writeFileSync, rmSync, readdirSync, statSync } from "node:fs";
-import { dirname, join, relative, sep } from "node:path";
+import { basename, dirname, join, relative, sep } from "node:path";
 
 const toParam = value => value === undefined ? null : typeof value === "boolean" ? Number(value) : value instanceof ArrayBuffer ? new Uint8Array(value) : value;
 
@@ -55,9 +55,25 @@ export class LocalD1 {
         this.queue = result.catch(() => {});
         return result;
     }
-    migrate(sqlFile) {
-        const done = this.sqlite.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'mailboxes'").get();
-        if (!done) this.sqlite.exec(readFileSync(sqlFile, "utf8"));
+    migrate(schemaFile, ...migrations) {
+        this.sqlite.exec("BEGIN IMMEDIATE");
+        try {
+            const initialized = this.sqlite.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'mailboxes'").get();
+            if (!initialized) this.sqlite.exec(readFileSync(schemaFile, "utf8"));
+            this.sqlite.exec("CREATE TABLE IF NOT EXISTS local_mail_migrations (name TEXT PRIMARY KEY)");
+            const applied = this.sqlite.prepare("SELECT 1 FROM local_mail_migrations WHERE name = ?");
+            const record = this.sqlite.prepare("INSERT INTO local_mail_migrations (name) VALUES (?)");
+            for (const migration of migrations) {
+                const name = basename(migration);
+                if (applied.get(name)) continue;
+                this.sqlite.exec(readFileSync(migration, "utf8"));
+                record.run(name);
+            }
+            this.sqlite.exec("COMMIT");
+        } catch (error) {
+            this.sqlite.exec("ROLLBACK");
+            throw error;
+        }
     }
 }
 

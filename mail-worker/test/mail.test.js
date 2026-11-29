@@ -20,13 +20,13 @@ const ACCOUNTS = {
     3: { id: "3", email: "outside@example.org", displayName: "Outside" },
 };
 
-function makeEnv({ quota = 20_000_000_000 } = {}) {
+function makeEnv({ quota } = {}) {
     const db = new LocalD1();
     db.migrate(fileURLToPath(new URL("../migrations/0001_mail.sql", import.meta.url)));
     const jobs = [];
     const sent = [];
     const env = {
-        MAIL_DB: db, MAIL_STORE: new LocalR2(), MAIL_QUOTA_BYTES: String(quota),
+        MAIL_DB: db, MAIL_STORE: new LocalR2(), MAIL_QUOTA_BYTES: quota == null ? undefined : String(quota),
         MAIL_JOBS: { async send(body, options = {}) { jobs.push({ body, options }); } },
         EMAIL: { failures: [], async send(message) { const failure = env.EMAIL.failures.shift(); if (failure) { const error = new Error(failure); error.code = failure; throw error; } sent.push(message); return { messageId: "cf-" + sent.length }; } },
         LEGACY: {
@@ -73,15 +73,34 @@ async function setup(options) {
     return { ...ctx, ada, grace, adaBox: a.data.mailboxes[0], graceBox: g.data.mailboxes[0] };
 }
 
-test("bootstrap provisions mailboxes only for entitled accounts and returns the 20 GB quota", async () => {
+test("bootstrap provisions mailboxes only for entitled accounts and returns the 50 GB quota", async () => {
     const { env, adaBox } = await setup();
     assert.equal(adaBox.address, "ada@munetios.com");
-    assert.equal(adaBox.storage.quotaBytes, 20_000_000_000);
+    assert.equal(adaBox.storage.quotaBytes, 50_000_000_000);
     const outside = await client(env, "3")("GET", "/bootstrap");
     assert.equal(outside.data.mailboxes[0].kind, "forwarding");
     assert.match(outside.data.mailboxes[0].address, /^inbox-[a-f0-9]{32}@munetios\.com$/);
     const anonymous = await handleApi(new Request(ORIGIN + "/api/mail/v1/bootstrap", { headers: { Origin: ORIGIN } }), env, {});
     assert.equal(anonymous.status, 401);
+});
+
+test("mailbox quota migration expands existing default mailboxes and preserves custom quotas and usage", async () => {
+    const { env, ada, adaBox, graceBox } = await setup();
+    await env.MAIL_DB.prepare("UPDATE mailboxes SET quota_bytes = 20000000000, used_bytes = 20000000000, warned_level = 100 WHERE id = ?").bind(adaBox.id).run();
+    await env.MAIL_DB.prepare("UPDATE mailboxes SET quota_bytes = 10000000000 WHERE id = ?").bind(graceBox.id).run();
+    const schema = fileURLToPath(new URL("../migrations/0001_mail.sql", import.meta.url));
+    const migration = fileURLToPath(new URL("../migrations/0002_mailbox_quota.sql", import.meta.url));
+    env.MAIL_DB.migrate(schema, migration);
+    const stats = await ada("GET", `/storage?mailbox=${adaBox.id}`);
+    assert.equal(stats.data.quotaBytes, 50_000_000_000);
+    assert.equal(stats.data.usedBytes, 20_000_000_000);
+    assert.equal(stats.data.availableBytes, 30_000_000_000);
+    assert.equal(stats.data.full, false);
+    assert.equal(await env.MAIL_DB.prepare("SELECT warned_level FROM mailboxes WHERE id = ?").bind(adaBox.id).first("warned_level"), 0);
+    assert.equal(await env.MAIL_DB.prepare("SELECT quota_bytes FROM mailboxes WHERE id = ?").bind(graceBox.id).first("quota_bytes"), 10_000_000_000);
+    await env.MAIL_DB.prepare("UPDATE mailboxes SET quota_bytes = 20000000000 WHERE id = ?").bind(graceBox.id).run();
+    env.MAIL_DB.migrate(schema, migration);
+    assert.equal(await env.MAIL_DB.prepare("SELECT quota_bytes FROM mailboxes WHERE id = ?").bind(graceBox.id).first("quota_bytes"), 20_000_000_000);
 });
 
 test("incoming MIME is parsed, stored with attachments and inline images, deduplicated, and isolated per account", async () => {

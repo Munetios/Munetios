@@ -1,5 +1,5 @@
 // Shared helpers for the Munetios Mail backend. Nothing here logs message content.
-export const QUOTA_BYTES = 20_000_000_000;
+export const QUOTA_BYTES = 50_000_000_000;
 export const MAX_MESSAGE_BYTES = 25 * 1024 * 1024; // Cloudflare Email Service and Email Routing limit
 export const MAX_RECIPIENTS = 50;
 export const MAX_ATTACHMENTS = 32;

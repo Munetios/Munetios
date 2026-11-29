@@ -122,7 +122,7 @@
     review: "검토", noRecommendations: "지금은 정리할 항목이 없습니다.", autoCleanup: "자동 정리", daysCount: "{count}일", never: "안 함", saved: "저장됨", trashRetention: "휴지통 비우는 시점",
     trashRetentionHelp: "휴지통에 있는 메일은 이 기간이 지나면 영구 삭제됩니다.", spamRetention: "스팸 비우는 시점", spamRetentionHelp: "스팸은 이 기간이 지나면 영구 삭제됩니다.",
     largestMessages: "가장 큰 메일", largestAttachments: "가장 큰 첨부파일", nothingLarge: "큰 파일이 없습니다.", moveToTrashSelected: "선택 항목을 휴지통으로 이동", deleteForeverSelected: "선택 항목 영구 삭제",
-    attachmentName: "첨부파일", folder: "폴더", size: "크기", storageExplainer: "메일함마다 20GB(20,000,000,000바이트)가 제공됩니다. 휴지통과 스팸의 메일도 영구 삭제되기 전까지는 공간을 차지합니다. 동일한 파일은 한 번만 저장됩니다.",
+    attachmentName: "첨부파일", folder: "폴더", size: "크기", storageExplainer: "메일함마다 50GB(50,000,000,000바이트)가 제공됩니다. 휴지통과 스팸의 메일도 영구 삭제되기 전까지는 공간을 차지합니다. 동일한 파일은 한 번만 저장됩니다.",
     customizationStudio: "맞춤 설정 스튜디오", studio_appearance: "모양", studio_glass: "유리 및 효과", studio_typography: "타이포그래피", studio_layout: "레이아웃", studio_themes: "테마",
     resetSetting: "기본값으로 재설정", localFont: "이 기기의 글꼴 사용", localFontsUnsupported: "이 브라우저는 로컬 글꼴 목록을 표시할 수 없습니다.", localFontsDenied: "글꼴 접근 권한이 거부되었습니다.", importFont: "글꼴 가져오기",
     fontImported: "글꼴을 가져왔습니다.", unsupportedFont: "WOFF2, WOFF, TTF, OTF 글꼴 파일을 사용하세요.", uploadFailed: "파일을 업로드할 수 없습니다.", noImagesYet: "아직 이미지가 없습니다", noSoundsYet: "아직 소리가 없습니다", uploadImage: "이미지 업로드",

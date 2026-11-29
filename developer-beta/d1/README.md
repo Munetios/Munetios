@@ -19,7 +19,7 @@ Apply `0007_calendar_reminders.sql` before enabling Calendar background reminder
 
 Apply `0008_cloud_media.sql` before deploying Photo and video backup. The beta stores client-encrypted chunks in D1 and uses `CLOUD_STORAGE_QUOTA` as the per-account and total media reservation budget. Keep room for the account database and the base64 encoding overhead when changing the budget.
 
-Apply `0009_cloud_objects.sql` before deploying the R2-capable media Worker. To enable 20 GB per account, bind a private R2 bucket as `CLOUD_MEDIA` in Wrangler. New chunks use R2, and previously uploaded D1 chunks remain readable. The existing cron trigger removes unreferenced objects.
+Apply `0009_cloud_objects.sql` before deploying the R2-capable media Worker. To enable 50 GB per account, bind a private R2 bucket as `CLOUD_MEDIA` in Wrangler. New chunks use R2, and previously uploaded D1 chunks remain readable. The existing cron trigger removes unreferenced objects.
 
 Apply `0010_omniwrite_objects.sql` before deploying OmniWrite object storage. With `CLOUD_MEDIA` bound, encrypted personal sync payloads and shared document contents are stored in the private bucket. Set `OMNIWRITE_R2_BACKFILL=true` to move existing personal sync records in scheduled batches. Shared documents move on their next authorized read or save.
 

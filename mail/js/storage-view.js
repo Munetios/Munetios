@@ -1,4 +1,4 @@
-// Storage dashboard: usage against the 20 GB quota, breakdown by category, warnings, cleanup recommendations based on
+// Storage dashboard: usage against the mailbox quota, breakdown by category, warnings, cleanup recommendations based on
 // size and age, the largest messages and attachments with bulk deletion, automatic Trash/Spam cleanup, and mail kept
 // on this device while the mailbox was full.
 import { state, emit, mailboxes, mailboxById, primaryMailbox } from "./state.js";
