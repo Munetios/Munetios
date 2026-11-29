@@ -58,7 +58,7 @@ export function control(path) {
         preview = button(t("previewSound"), async () => {
             try { await playMailSound(state.prefs.behavior); }
             catch { toast(t("soundPreviewFailed"), "error"); }
-        }, { iconName: "volume_up" });
+        }, { iconName: "volume_up", class: "mu-btn mail-sound-preview" });
         const updatePreview = () => { preview.disabled = state.prefs.behavior.sound === "none"; };
         input.addEventListener("change", updatePreview);
         reset.addEventListener("click", () => {

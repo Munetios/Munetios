@@ -651,6 +651,17 @@ body.high-contrast .mail-row[aria-selected="true"], body.high-contrast .mail-row
 /* Settings rows keep a control and its reset button side by side. */
 .mail-setting-control { flex-wrap: nowrap !important; }
 .mail-setting-control > :first-child { flex: 1 1 auto; min-width: 0; }
+.mail-setting-control:has(> .mail-sound-preview) { flex-wrap: wrap !important; }
+.mail-setting-control:has(> .mail-sound-preview) > .mu-select-button {
+    inline-size: 208px;
+    max-inline-size: 100%;
+}
+.mail-setting-control > .mail-sound-preview {
+    flex: 0 0 auto;
+    max-inline-size: 100%;
+    overflow-wrap: normal;
+    text-align: center;
+}
 .mail-compose { background: linear-gradient(var(--mu-tile-glass), var(--mu-tile-glass)), linear-gradient(var(--mu-tile-glass), var(--mu-tile-glass)), var(--mu-glass); }
 .mail-logo-icon { display: grid; place-items: center; border-radius: 50%; background: linear-gradient(135deg, var(--mu-accent), var(--mail-accent-2, #e05cff)); color: #fff; }
 .mail-nav-hint { display: block; font-size: 18px; line-height: 1.3; color: var(--mu-text-muted); overflow: hidden; text-overflow: ellipsis; }
