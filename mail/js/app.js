@@ -4,6 +4,7 @@ import { get, post, setSignedOutHandler, ApiError } from "./api.js";
 import { t, setLanguage, formatNumber, formatBytes } from "./i18n.js";
 import { el, icon, iconButton, menu, toast, alertBox, button, debounce } from "./ui.js";
 import { resolved } from "./theme-schema.js";
+import { playMailSound } from "./notification-sound.js";
 import * as list from "./list.js";
 import * as reader from "./reader.js";
 import * as sidebar from "./sidebar.js";
@@ -439,26 +440,8 @@ function shortcut(event) {
 }
 
 /* ---------------------------------------------------------------- notifications */
-const SOUNDS = { chime: [880, 1320], soft: [523, 659], bell: [1046, 1568], pop: [660, 990] };
-async function playSound() {
-    const sound = state.prefs.behavior.sound;
-    if (sound === "none") return;
-    try {
-        if (state.prefs.behavior.soundAsset) { const audio = new Audio(`/api/mail/v1/assets/${state.prefs.behavior.soundAsset}`); await audio.play(); return; }
-        const context = new AudioContext();
-        (SOUNDS[sound] || SOUNDS.chime).forEach((frequency, index) => {
-            const oscillator = context.createOscillator(); const gain = context.createGain();
-            oscillator.frequency.value = frequency; oscillator.connect(gain); gain.connect(context.destination);
-            const start = context.currentTime + index * 0.14;
-            gain.gain.setValueAtTime(0.0001, start); gain.gain.exponentialRampToValueAtTime(0.12, start + 0.02); gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.3);
-            oscillator.start(start); oscillator.stop(start + 0.32);
-        });
-        setTimeout(() => context.close(), 1000);
-    } catch { /* audio blocked */ }
-}
-
 function notifyNewMail(event) {
-    playSound();
+    void playMailSound(state.prefs.behavior).catch(() => {});
     if (!state.prefs.behavior.notifications || !("Notification" in window) || Notification.permission !== "granted" || document.visibilityState === "visible") return;
     const box = mailboxById(event.mailboxId);
     // Previews are off by default so message content doesn't appear on the lock screen.

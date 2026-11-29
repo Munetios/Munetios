@@ -18,5 +18,27 @@
         .replace(/\bAjustes\b/g, "Definições").replace(/\bajustes\b/g, "definições");
     }
   }
+  const soundPreview = {
+    "en-US": ["Preview sound", "Failed to play the sound."],
+    "en-GB": ["Preview sound", "Failed to play the sound."],
+    "es-419": ["Escuchar sonido", "No se pudo reproducir el sonido."],
+    "es-ES": ["Escuchar sonido", "No se ha podido reproducir el sonido."],
+    "es-US": ["Escuchar sonido", "No se pudo reproducir el sonido."],
+    "fr-FR": ["Écouter le son", "Impossible de lire le son."],
+    "fr-CA": ["Écouter le son", "Impossible de lire le son."],
+    de: ["Ton anhören", "Der Ton konnte nicht abgespielt werden."],
+    it: ["Ascolta l’anteprima", "Impossibile riprodurre il suono."],
+    "pt-BR": ["Ouvir som", "Não foi possível reproduzir o som."],
+    "pt-PT": ["Ouvir som", "Não foi possível reproduzir o som."],
+    "zh-CN": ["试听提示音", "无法播放提示音。"],
+    "zh-TW": ["試聽提示音", "無法播放提示音。"],
+    ko: ["소리 미리 듣기", "소리를 재생하지 못했습니다."],
+    ar: ["معاينة الصوت", "تعذّر تشغيل الصوت."],
+    hi: ["ध्वनि सुनकर देखें", "ध्वनि नहीं चलाई जा सकी।"],
+    co: ["Ascultà u sonu", "Ùn s’hè pussutu sunà u sonu."],
+  };
+  for (const [code, catalog] of Object.entries(out)) {
+    [catalog.previewSound, catalog.soundPreviewFailed] = soundPreview[code];
+  }
   window.MunetiosMailTranslations = Object.freeze(out);
 })();

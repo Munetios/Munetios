@@ -6,6 +6,7 @@ import { t, localeList, formatBytes, weekdayName } from "./i18n.js";
 import { el, icon, iconButton, button, dialog, select, switchControl, slider, toast, settingRow, confirmDialog, promptDialog, download, pickFiles, stamp, menu, colorField } from "./ui.js";
 import { SCHEMA, FONT_CHOICES, getPath, sanitizeTheme, THEME_PREFIXES, SHORTCUT_ACTIONS, DEFAULT_SHORTCUTS } from "./theme-schema.js";
 import { savePreference, resetPreference, replacePreferences } from "./customize.js";
+import { playMailSound } from "./notification-sound.js";
 
 const label = path => t("pref_" + path.replace(/\./g, "_"));
 const optionLabel = value => t("opt_" + String(value)) || String(value);
@@ -51,7 +52,23 @@ export function control(path) {
         case "shortcuts": input = shortcutsControl(value); break;
         default: input = el("span");
     }
-    return settingRow(label(path), t("prefHelp_" + path.replace(/\./g, "_")) || "", el("div", { class: "mail-setting-control", style: "display:flex;align-items:center;gap:6px;flex-wrap:wrap" }, input, rule.type !== "shortcuts" ? resetButton(path) : null));
+    const reset = rule.type !== "shortcuts" ? resetButton(path) : null;
+    let preview = null;
+    if (path === "behavior.sound") {
+        preview = button(t("previewSound"), async () => {
+            try { await playMailSound(state.prefs.behavior); }
+            catch { toast(t("soundPreviewFailed"), "error"); }
+        }, { iconName: "volume_up" });
+        const updatePreview = () => { preview.disabled = state.prefs.behavior.sound === "none"; };
+        input.addEventListener("change", updatePreview);
+        reset.addEventListener("click", () => {
+            input.value = state.prefs.behavior.sound;
+            window.MunetiosUI.refreshSelect(input);
+            updatePreview();
+        });
+        updatePreview();
+    }
+    return settingRow(label(path), t("prefHelp_" + path.replace(/\./g, "_")) || "", el("div", { class: "mail-setting-control", style: "display:flex;align-items:center;gap:6px;flex-wrap:wrap" }, input, preview, reset));
 }
 
 // Slider value labels: line height is a unitless multiplier, letter spacing is in em, reading height is a percentage.
