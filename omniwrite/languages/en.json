@@ -660,7 +660,7 @@
   "apply_theme": "Apply Theme",
   "no_text_to_read": "No text to read.",
   "error_reading_text": "Failed to start reading mode.",
-  "action_cancelled": "Action cancelled.",
+  "action_cancelled": "Action canceled.",
   "no_headings_toc": "No headings found to build Table of Contents.",
   "print_dialog_opened": "Print dialog opened. Choose \"Save as PDF\" to download.",
   "document_downloaded_txt": "Document downloaded as TXT.",
