@@ -111,7 +111,7 @@
   "ext_settings": "Ajustes de la extensión",
   "ext_student_name": "Alumno",
   "ext_text_blocked_body": "El WebFilter de tu centro no permite ese texto, así que se ha eliminado.",
-  "ext_youtube_video_unavailable": "Vídeo no disponible",
+  "ext_youtube_video_unavailable": "El filtro Munetios WebFilter de tu centro educativo ha bloqueado este vídeo.",
   "extension_desc": "Instala la extensión Munetios WebFilter en los Chromebooks y ordenadores del centro para que tus reglas se apliquen allí.",
   "extension_offline_note": "Vuelve a conectar para obtener el enlace de instalación. Aun así puedes descargar la carpeta.",
   "extension_install_unavailable": "Este espacio de trabajo todavía no tiene un paquete de instalación publicado.",

@@ -15,7 +15,7 @@
   const I18n = window.MunetiosWebFilterI18n;
   const Account = window.MunetiosAccount;
   const t = (key, vars) => I18n.t(key, vars);
-  const EXTENSION_VERSION = "1.4.6";
+  const EXTENSION_VERSION = "1.4.7";
 
   /* ================================================================ helpers */
 

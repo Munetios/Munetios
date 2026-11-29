@@ -28,7 +28,7 @@
     }
     $("mwfPage").textContent = state.page ? (state.page.blocked ? t("ext_page_blocked", "Blocked") : t("ext_page_allowed", "Allowed")) : "—";
     if (state.page?.videoUnavailable && !state.page.blocked) {
-      $("mwfPage").textContent = t("ext_youtube_video_unavailable", "Video unavailable");
+      $("mwfPage").textContent = t("ext_youtube_video_unavailable", "This video has been blocked by your schools Munetios WebFilter");
     }
     $("mwfMode").textContent = state.page ? modeLabels[state.page.mode] || state.page.mode : "—";
     $("mwfLastSync").textContent = formatTime(state.lastSync);

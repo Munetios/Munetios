@@ -526,7 +526,7 @@
   "youtube_video_input": "Lien ou identifiant de la vidéo YouTube",
   "block_youtube_video": "Bloquer la vidéo",
   "invalid_youtube_video": "Saisissez un lien YouTube valide ou un identifiant vidéo de 11 caractères.",
-  "ext_youtube_video_unavailable": "Vidéo indisponible",
+  "ext_youtube_video_unavailable": "Munetios WebFilter a bloqué cette vidéo pour votre établissement scolaire.",
   "platform_cros": "Chromebook",
   "platform_win": "Ordinateur Windows",
   "platform_mac": "Mac",

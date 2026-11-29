@@ -28,7 +28,7 @@
       || document.querySelector("#movie_player, .html5-video-player");
   }
 
-  function showUnavailable(parent, insidePlayer) {
+  function showBlockedNotice(parent, insidePlayer) {
     if (notice?.parentNode === parent) return;
     notice?.remove();
     notice = document.createElement("div");
@@ -38,7 +38,7 @@
     const state = document.createElement("div");
     state.setAttribute("role", "status");
     state.style.cssText = "box-sizing:border-box;display:grid;place-items:center;height:100%;min-height:64px;padding:16px;background:#0f0f0f;color:#fff;text-align:center;font:400 16px Roboto,Arial,sans-serif";
-    state.textContent = chrome.i18n.getMessage("ext_youtube_video_unavailable") || "Video unavailable";
+    state.textContent = chrome.i18n.getMessage("ext_youtube_video_unavailable") || "This video has been blocked by your schools Munetios WebFilter";
     shadow.append(state);
     parent.append(notice);
   }
@@ -80,14 +80,8 @@
         }
       }, () => { if (nativeAttempt === attempt) nativeAttempt = null; });
     }
-    const error = player?.querySelector(".ytp-error-content-wrap, .ytp-error");
-    if (error?.getClientRects().length && getComputedStyle(error).visibility === "visible" && error.textContent.trim()) {
-      notice?.remove();
-      notice = null;
-    } else {
-      const parent = player || document.querySelector("ytd-player, #player-container, ytm-player, main") || document.body;
-      if (parent) showUnavailable(parent, parent === player);
-    }
+    const parent = player || document.querySelector("ytd-player, #player-container, ytm-player, main") || document.body;
+    if (parent) showBlockedNotice(parent, parent === player);
   }
 
   async function refreshPolicy() {

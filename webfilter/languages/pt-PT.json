@@ -136,7 +136,7 @@
   "ext_styles": "Os seus estilos",
   "ext_sync_failed": "Não foi possível contactar o servidor do WebFilter",
   "ext_text_blocked_body": "O WebFilter da sua escola não permite esse texto, por isso foi removido.",
-  "ext_youtube_video_unavailable": "Vídeo indisponível",
+  "ext_youtube_video_unavailable": "O Munetios WebFilter da tua escola bloqueou este vídeo.",
   "extension_desc": "Instale a extensão Munetios WebFilter nos Chromebooks e computadores da escola para que as suas regras se apliquem neles.",
   "extension_offline_note": "Volte a ligar para obter a ligação de instalação. Ainda pode transferir a pasta.",
   "extension_install_unavailable": "Esta área de trabalho ainda não tem um pacote de instalação publicado.",

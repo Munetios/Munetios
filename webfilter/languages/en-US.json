@@ -526,7 +526,7 @@
   "youtube_video_input": "YouTube video link or ID",
   "block_youtube_video": "Block video",
   "invalid_youtube_video": "Enter a valid YouTube video link or 11-character video ID.",
-  "ext_youtube_video_unavailable": "Video unavailable",
+  "ext_youtube_video_unavailable": "This video has been blocked by your schools Munetios WebFilter",
   "platform_cros": "Chromebook",
   "platform_win": "Windows computer",
   "platform_mac": "Mac",
