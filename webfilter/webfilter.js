@@ -15,7 +15,7 @@
   const I18n = window.MunetiosWebFilterI18n;
   const Account = window.MunetiosAccount;
   const t = (key, vars) => I18n.t(key, vars);
-  const EXTENSION_VERSION = "1.4.7";
+  const EXTENSION_VERSION = "1.4.8";
 
   /* ================================================================ helpers */
 
@@ -286,7 +286,7 @@
       classes: workspace.policy.classes.filter(klass => workspace.member.role === "admin" || workspace.member.classIds.includes(klass.id)).map(klass => ({
         id: klass.id, name: klass.name, allowlistOnly: klass.allowlistOnly,
         rules: klass.rules, blockedText: klass.blockedText || [], blockedCategories: klass.blockedCategories || [], globalExceptions: klass.globalExceptions, userCss: klass.userCss, styles: [],
-        safeModes: klass.safeModes, blockedYouTubeVideos: klass.blockedYouTubeVideos || [], allowedYouTubeVideos: klass.allowedYouTubeVideos || [],
+        safeModes: klass.safeModes, youtubeRestriction: klass.youtubeRestriction, blockedYouTubeVideos: klass.blockedYouTubeVideos || [], allowedYouTubeVideos: klass.allowedYouTubeVideos || [],
       })),
     };
   }
@@ -619,6 +619,17 @@
     const modes = Engine.SAFE_MODES.map(mode => {
       const title = esc(t("safe_mode_" + mode));
       const fromGlobal = inherited?.safeModes?.[mode] === true;
+      if (mode === "youtube") {
+        const level = Engine.effectiveSiteControls(ws.policy, scopeId === "global" ? null : scopeId).youtubeRestriction || "Off";
+        const choices = fromGlobal ? ["Moderate", "Strict"] : ["Off", "Moderate", "Strict"];
+        const locked = !editable || (fromGlobal && inherited.youtubeRestriction === "Strict");
+        return `<div class="mu-row">
+          <div class="mu-row-info"><span class="mu-row-title">${title}</span>${fromGlobal ? `<span class="mu-row-subtitle">${esc(t("inherited_from_global"))}</span>` : ""}</div>
+          <div class="wf-select-wrap"><select class="mu-select" data-wf-action="youtube-restriction" data-scope="${esc(scopeId)}" aria-label="${title}"${locked ? " disabled" : ""}>${choices.map(value =>
+            `<option value="${value}"${value === level ? " selected" : ""}>${esc(t("youtube_restriction_" + value.toLowerCase()))}</option>`
+          ).join("")}</select></div>
+        </div>`;
+      }
       return `<div class="mu-row">
         <div class="mu-row-info"><span class="mu-row-title">${title}</span>${fromGlobal ? `<span class="mu-row-subtitle">${esc(t("inherited_from_global"))}</span>` : ""}</div>
         <label class="mu-switch"><input type="checkbox" data-wf-action="toggle-safe-mode" data-scope="${esc(scopeId)}" data-mode="${mode}" aria-label="${title}"${fromGlobal || scope.safeModes?.[mode] ? " checked" : ""}${fromGlobal || !editable ? " disabled" : ""}><span class="mu-switch-track"></span></label>
@@ -2295,9 +2306,21 @@
       rule.enabled = target.checked;
       saveWorkspace();
       renderPage();
+    } else if (target.dataset.wfAction === "youtube-restriction") {
+      const { scope } = target.dataset;
+      const level = target.value;
+      const global = ws.policy.global;
+      const inherited = scope !== "global" && global.safeModes.youtube;
+      if (!["Off", "Moderate", "Strict"].includes(level) || (inherited && (level === "Off" || global.youtubeRestriction === "Strict"))
+          || !guard(canEditScope(scope), scope === "global" ? "locked_global" : "locked_class")) { renderPage(); return; }
+      const data = scopeData(scope);
+      data.safeModes.youtube = level !== "Off";
+      if (data.safeModes.youtube) data.youtubeRestriction = level;
+      saveWorkspace();
+      renderPage();
     } else if (target.dataset.wfAction === "toggle-safe-mode") {
       const { scope, mode } = target.dataset;
-      if (!Engine.SAFE_MODES.includes(mode) || !guard(canEditScope(scope), scope === "global" ? "locked_global" : "locked_class")) { renderPage(); return; }
+      if (mode === "youtube" || !Engine.SAFE_MODES.includes(mode) || !guard(canEditScope(scope), scope === "global" ? "locked_global" : "locked_class")) { renderPage(); return; }
       const data = scopeData(scope);
       data.safeModes = { ...data.safeModes, [mode]: target.checked };
       saveWorkspace();

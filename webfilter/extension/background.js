@@ -214,7 +214,7 @@ function compileRedirectRules(ctx) {
 }
 
 function compileSiteModeRules(ctx, firstId) {
-  const { safeModes } = Engine.effectiveSiteControls(ctx.policy, ctx.classId);
+  const { safeModes, youtubeRestriction } = Engine.effectiveSiteControls(ctx.policy, ctx.classId);
   const rules = [];
   const forceParam = (key, value, match, resourceTypes) => {
     rules.push({
@@ -230,12 +230,12 @@ function compileSiteModeRules(ctx, firstId) {
   if (safeModes.includes("munetios")) {
     forceParam("schoolMode", "true", { requestDomains: ["munetios.com"] }, ["main_frame", "sub_frame"]);
   }
-  if (safeModes.includes("youtube")) {
+  if (youtubeRestriction) {
     for (const frameCondition of [{ resourceTypes: ["main_frame"] }, { excludedResourceTypes: ["main_frame", "stylesheet", "font", "image"] }]) {
       rules.push({
         id: firstId + rules.length,
         priority: 1100,
-        action: { type: "modifyHeaders", requestHeaders: [{ header: "YouTube-Restrict", operation: "set", value: "Strict" }] },
+        action: { type: "modifyHeaders", requestHeaders: [{ header: "YouTube-Restrict", operation: "set", value: youtubeRestriction }] },
         condition: { requestDomains: Engine.YOUTUBE_RESTRICT_DOMAINS, ...frameCondition },
       });
     }
@@ -253,7 +253,7 @@ async function updateRedirectRules() {
   const context = await getContext();
   const redirects = context.blockPageUrl ? compileRedirectRules(context) : [];
   const modeRules = compileSiteModeRules(context, redirects.length + 1);
-  const hasYouTubeHeader = rules => rules.some(rule => rule.action.requestHeaders?.some(header => header.header.toLowerCase() === "youtube-restrict"));
+  const youtubeHeader = rules => rules.flatMap(rule => rule.action.requestHeaders || []).find(header => header.header.toLowerCase() === "youtube-restrict")?.value;
   let existing = [];
   try {
     existing = await chrome.declarativeNetRequest.getDynamicRules();
@@ -266,7 +266,7 @@ async function updateRedirectRules() {
       await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: existing.map(rule => rule.id), addRules: modeRules });
     } catch (ignored) { return false; }
   }
-  return hasYouTubeHeader(existing) !== hasYouTubeHeader(modeRules);
+  return youtubeHeader(existing) !== youtubeHeader(modeRules);
 }
 
 function isBlockPage(url, ctx) {

@@ -14,10 +14,10 @@ test('site safety policies inherit global controls and isolate class video block
     ],
   };
   assert.deepEqual(E.effectiveSiteControls(rules, 'class-a'), {
-    safeModes: ['google', 'youtube', 'munetios'], blockedYouTubeVideos: [globalId, classId],
+    safeModes: ['google', 'youtube', 'munetios'], youtubeRestriction: 'Strict', blockedYouTubeVideos: [globalId, classId],
   });
   assert.deepEqual(E.effectiveSiteControls(rules, 'class-b'), {
-    safeModes: ['google'], blockedYouTubeVideos: [globalId],
+    safeModes: ['google'], youtubeRestriction: null, blockedYouTubeVideos: [globalId],
   });
   for (const url of [
     'https://m.youtube.com/watch?list=abc&v=' + globalId,
@@ -43,12 +43,33 @@ test('a classroom can allow an inherited YouTube video block or block another vi
     ],
   };
   assert.deepEqual(E.effectiveSiteControls(policy, 'class-a'), {
-    safeModes: ['youtube'], blockedYouTubeVideos: [classroomBlock],
+    safeModes: ['youtube'], youtubeRestriction: 'Strict', blockedYouTubeVideos: [classroomBlock],
   });
   assert.deepEqual(E.effectiveSiteControls(policy, 'class-b').blockedYouTubeVideos, [inheritedVideo]);
   assert.deepEqual(E.effectiveSiteControls(policy).blockedYouTubeVideos, [inheritedVideo]);
   policy.classes[0].blockedYouTubeVideos.push(inheritedVideo);
   assert.ok(E.effectiveSiteControls(policy, 'class-a').blockedYouTubeVideos.includes(inheritedVideo));
+});
+
+test('YouTube Restricted Mode preserves legacy Strict policies and allows classes to strengthen Moderate', () => {
+  const policy = {
+    global: { safeModes: { youtube: true }, youtubeRestriction: 'Moderate' },
+    classes: [
+      { id: 'inherit' },
+      { id: 'moderate', safeModes: { youtube: true }, youtubeRestriction: 'Moderate' },
+      { id: 'strict', safeModes: { youtube: true } },
+    ],
+  };
+  assert.equal(E.effectiveSiteControls(policy).youtubeRestriction, 'Moderate');
+  assert.equal(E.effectiveSiteControls(policy, 'inherit').youtubeRestriction, 'Moderate');
+  assert.equal(E.effectiveSiteControls(policy, 'strict').youtubeRestriction, 'Strict');
+  policy.global.youtubeRestriction = 'Strict';
+  assert.equal(E.effectiveSiteControls(policy, 'moderate').youtubeRestriction, 'Strict');
+  policy.global.safeModes.youtube = false;
+  assert.equal(E.effectiveSiteControls(policy).youtubeRestriction, null);
+  assert.equal(E.effectiveSiteControls(policy, 'moderate').youtubeRestriction, 'Moderate');
+  policy.classes[1].youtubeRestriction = 'invalid';
+  assert.equal(E.effectiveSiteControls(policy, 'moderate').youtubeRestriction, 'Strict');
 });
 
 test('forced search and school mode replace conflicting values without changing the target site', () => {

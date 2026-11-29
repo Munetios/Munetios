@@ -150,8 +150,12 @@
     const klass = findClass(policy, classId);
     const allowed = new Set(klass?.allowedYouTubeVideos);
     const inherited = policy.global.blockedYouTubeVideos.filter(id => !allowed.has(id));
+    // A class can strengthen a workspace restriction.
+    const levels = [policy.global, klass].filter(scope => scope?.safeModes.youtube).map(scope => scope.youtubeRestriction);
+    const youtubeRestriction = levels.includes("Strict") ? "Strict" : levels[0] || null;
     return {
       safeModes: SAFE_MODES.filter(mode => policy.global.safeModes[mode] || (klass && klass.safeModes[mode])),
+      youtubeRestriction,
       blockedYouTubeVideos: [...new Set(inherited.concat(klass?.blockedYouTubeVideos || []))],
     };
   }
@@ -195,6 +199,7 @@
     const videoList = value => [...new Set(list(value).map(youtubeVideoId).filter(Boolean))];
     const siteControls = scope => ({
       safeModes: Object.fromEntries(SAFE_MODES.map(mode => [mode, scope.safeModes?.[mode] === true])),
+      youtubeRestriction: scope.youtubeRestriction === "Moderate" ? "Moderate" : "Strict",
       blockedYouTubeVideos: videoList(scope.blockedYouTubeVideos),
     });
     return {
