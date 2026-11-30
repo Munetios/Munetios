@@ -80,7 +80,7 @@ const RENDER = {
                 catch (error) { toast(error.code === "tooLarge" ? t("pictureTooLarge") : failText(error, "errProfilePicture"), "error"); }
             }),
             current.hasPicture ? button(t("removePicture"), async () => { await del(`/mailboxes/${current.id}/picture`); current.hasPicture = false; emit("refreshBoot"); rerender(); }) : null);
-        return [mailboxPicker(rerender), settingRow(t("address"), current.kind === "forwarding" ? t("forwardingAddressHelp") : "", el("strong", { dir: "ltr", text: current.address })),
+        return [mailboxPicker(rerender), settingRow(t("address"), current.kind === "forwarding" ? t("forwardingAddressHelp") : "", el("div", { class: "mail-inline-form" }, el("strong", { dir: "ltr", text: current.address }), current.kind === "forwarding" ? iconButton("content_copy", t("copy"), async () => { try { await navigator.clipboard.writeText(current.address); toast(t("copied"), "success"); } catch { toast(t("errSaveSetting"), "error"); } }) : null)),
             field(t("senderName"), name, t("senderNameHelp")), button(t("save"), () => saveSettings({ displayName: name.value.trim() }, "errSenderName"), { primary: true }),
             settingRow(t("profilePicture"), t("profilePictureHelp"), pictureRow), ...linkedRows(current, rerender), ...forwardingRows(current, rerender)];
     },
@@ -156,7 +156,7 @@ function vacationRows(settings) {
 function linkedRows(current, rerender) {
     const settings = current.settings;
     const linked = settings.linked || [];
-    const pending = settings.linkPending && settings.linkPending.expires > Date.now() ? settings.linkPending.address : "";
+    const pending = settings.linkPending && Number(settings.linkPending.expires ?? settings.linkPending.codeExpires) > Date.now() ? settings.linkPending.address : "";
     // Updates this page and the sidebar, which lists each address under its mailbox.
     const refresh = async () => { const fresh = await get(`/mailboxes/${current.id}/settings`).catch(() => null); if (fresh) current.settings = fresh.settings; emit("refreshBoot"); rerender(); };
     const address = el("input", { class: "mu-input", type: "email", dir: "ltr", autocomplete: "email", spellcheck: "false", placeholder: "name@example.com", value: pending });
