@@ -3,6 +3,7 @@ const models = new Map([
   ["gpt-oss-120b", { name: "GPT-OSS 120B", bindingId: "@cf/openai/gpt-oss-120b", tokenField: "max_tokens" }],
   ["qwen3.8-27b", { name: "Qwen 3.8 27B", bindingId: "@cf/qwen/qwen3.8-27b", tokenField: "max_completion_tokens" }],
 ]);
+const guardModel = "@cf/meta/llama-guard-3-8b";
 const roles = new Set(["system", "user", "assistant"]);
 const headers = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
 const encoder = new TextEncoder();
@@ -51,6 +52,28 @@ function completionText(result) {
   return text.length ? text.join("\n") : null;
 }
 
+async function moderate(ai, messages) {
+  try {
+    const { response } = await ai.run(guardModel, {
+      messages,
+      response_format: { type: "json_object" },
+      temperature: 0,
+    });
+    if (response?.safe === false) return "blocked";
+    if (response?.safe === true && (response.categories === undefined ||
+        (Array.isArray(response.categories) && response.categories.length === 0))) return "allowed";
+  } catch {
+    return "unavailable";
+  }
+  return "unavailable";
+}
+
+function moderationError(verdict, blockedMessage) {
+  return verdict === "blocked"
+    ? error("content_blocked", blockedMessage, 403)
+    : error("moderation_unavailable", "The safety check is temporarily unavailable. Try again shortly.", 503);
+}
+
 async function chat(request, env) {
   if (request.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase() !== "application/json") {
     return error("unsupported_media_type", "Send an application/json request.", 415);
@@ -66,33 +89,47 @@ async function chat(request, env) {
   const model = models.get(input.model);
   if (!model) return error("unknown_model", "Choose a model from /v1/models.", 404);
 
+  // Classify the full supplied conversation as input, including caller-supplied system and assistant messages.
+  const conversation = {
+    role: "user",
+    content: input.messages.map(({ role, content }) => role + ": " + content).join("\n\n"),
+  };
+  const promptVerdict = await moderate(env.AI, [conversation]);
+  if (promptVerdict !== "allowed") {
+    return moderationError(promptVerdict, "The message was blocked by the safety filter.");
+  }
+
+  let result;
   try {
-    const options = { messages: input.messages, stream: input.stream };
+    const options = { messages: input.messages, stream: false };
     if (input.maxOutputTokens !== undefined) options[model.tokenField] = input.maxOutputTokens;
-    const result = await env.AI.run(model.bindingId, options);
-    if (input.stream && result instanceof ReadableStream) {
-      return new Response(result, {
-        headers: { ...headers, "Content-Type": "text/event-stream; charset=utf-8", "X-Munetios-Model": input.model },
-      });
-    }
-    if (!input.stream) {
-      const text = completionText(result);
-      if (text !== null) {
-        return json({
-          model: input.model,
-          text,
-          finish_reason: result.choices?.[0]?.finish_reason ?? result.incomplete_details?.reason ?? result.status ?? null,
-          usage: result.usage ?? null,
-        });
-      }
-    }
-    return error("invalid_model_response", "The model returned an unexpected response.", 502);
+    result = await env.AI.run(model.bindingId, options);
   } catch (failure) {
     if (failure?.status === 429 || failure?.statusCode === 429) {
       return error("rate_limited", "The model is rate limited. Try again shortly.", 429);
     }
     return error("model_unavailable", "The model is temporarily unavailable.", 502);
   }
+
+  const text = completionText(result);
+  if (text === null) return error("invalid_model_response", "The model returned an unexpected response.", 502);
+  if (text.trim()) {
+    const replyVerdict = await moderate(env.AI, [conversation, { role: "assistant", content: text }]);
+    if (replyVerdict !== "allowed") {
+      return moderationError(replyVerdict, "The reply was blocked by the safety filter.");
+    }
+  }
+
+  const reply = {
+    model: input.model,
+    text,
+    finish_reason: result.choices?.[0]?.finish_reason ?? result.incomplete_details?.reason ?? result.status ?? null,
+    usage: result.usage ?? null,
+  };
+  if (!input.stream) return json(reply);
+  return new Response("data: " + JSON.stringify(reply) + "\n\ndata: [DONE]\n\n", {
+    headers: { ...headers, "Content-Type": "text/event-stream; charset=utf-8", "X-Munetios-Model": input.model },
+  });
 }
 
 export default {

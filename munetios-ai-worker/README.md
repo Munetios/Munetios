@@ -19,6 +19,8 @@ Send `Authorization: Bearer <token>` to the `/v1/` routes. Send JSON to the chat
 }
 ```
 
-Optionally include `max_output_tokens` to set the model's generation limit or `stream: true` to receive the selected model's native Workers AI SSE stream. Regular replies use `model`, `text`, `finish_reason`, and `usage`.
+Optionally include `max_output_tokens` to set the model's generation limit. Replies use `model`, `text`, `finish_reason`, and `usage`. With `stream: true`, the Worker sends the complete approved reply as one SSE data event followed by `[DONE]`.
+
+[Llama Guard 3](https://developers.cloudflare.com/workers-ai/models/llama-guard-3-8b/) checks the supplied conversation before inference and the generated reply before delivery. Flagged content returns `403 content_blocked`. A failed or unrecognized safety check returns `503 moderation_unavailable`.
 
 Validate the Worker bundle with `npx wrangler deploy --dry-run`.
