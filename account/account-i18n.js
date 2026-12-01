@@ -1156,9 +1156,29 @@
     hi: "इस ब्राउज़र में साइन आउट की सुविधा उपलब्ध नहीं है।",
     co: "A scunnessione ùn hè micca dispunibule in stu navigatore.",
   };
+  const languageChangeStrings = {
+    "en-US": ["Reload this page to apply the language.", "Failed to save the language. Try again."],
+    "en-GB": ["Reload this page to apply the language.", "Failed to save the language. Try again."],
+    "es-419": ["Vuelve a cargar la página para aplicar el idioma.", "No se pudo guardar el idioma. Vuelve a intentarlo."],
+    "es-ES": ["Vuelve a cargar la página para aplicar el idioma.", "No se ha podido guardar el idioma. Vuelve a intentarlo."],
+    "es-US": ["Vuelve a cargar la página para aplicar el idioma.", "No se pudo guardar el idioma. Vuelve a intentarlo."],
+    "fr-FR": ["Rechargez la page pour appliquer la langue.", "Impossible d’enregistrer la langue. Réessayez."],
+    "fr-CA": ["Rechargez la page pour appliquer la langue.", "Impossible d’enregistrer la langue. Réessayez."],
+    de: ["Lade die Seite neu, um die Sprache zu übernehmen.", "Die Sprache konnte nicht gespeichert werden. Versuche es erneut."],
+    it: ["Ricarica la pagina per applicare la lingua.", "Impossibile salvare la lingua. Riprova."],
+    "pt-BR": ["Recarregue a página para aplicar o idioma.", "Não foi possível salvar o idioma. Tente novamente."],
+    "pt-PT": ["Recarregue a página para aplicar o idioma.", "Não foi possível guardar o idioma. Tente novamente."],
+    "zh-CN": ["重新加载页面以应用所选语言。", "无法保存语言设置，请重试。"],
+    "zh-TW": ["重新載入頁面以套用所選語言。", "無法儲存語言設定，請再試一次。"],
+    ko: ["언어를 적용하려면 페이지를 새로고침하세요.", "언어를 저장하지 못했습니다. 다시 시도하세요."],
+    ar: ["أعد تحميل الصفحة لتطبيق اللغة.", "تعذّر حفظ اللغة. حاول مرة أخرى."],
+    hi: ["भाषा लागू करने के लिए पेज फिर से लोड करें।", "भाषा सेव नहीं हो सकी। फिर से कोशिश करें।"],
+    co: ["Ricaricate a pagina per appiecà a lingua.", "Impussibule d’arregistrà a lingua. Pruvate torna."],
+  };
   for (const code of LOCALE_CODES) {
     appearanceKeys.forEach((key, index) => { catalog[code][key] = appearanceStrings[code][index]; });
     catalog[code].signOutUnavailable = signOutUnavailable[code];
+    [catalog[code].languageReloadRequired, catalog[code].languageSaveFailed] = languageChangeStrings[code];
   }
   const ordered = {};
   for (const code of LOCALE_CODES) ordered[code] = catalog[code];

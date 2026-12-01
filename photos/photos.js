@@ -41,7 +41,9 @@
     try { store.set(SETTINGS_KEY, JSON.stringify(next)); settings = next; if (settings.accountSync) A?.sync?.schedule?.(800); return true; }
     catch { if (!quiet) UI.toast(t("errorSettings"), { type: "error" }); return false; }
   }
-  const language = () => Cloud.resolveLanguage(settings.language === "system" ? navigator.language : settings.language);
+  const resolveLanguagePreference = (value) => Cloud.resolveLanguage(value === "system" ? navigator.language : value);
+  const activeLocale = resolveLanguagePreference(settings.language);
+  const language = () => activeLocale;
   // Intl has no Corsican data, so Corsican dates and numbers use the conventions of Corsica (fr-FR).
   const uiLocale = () => (language() === "co" ? "fr-FR" : language());
   let catalog = {};
@@ -1960,15 +1962,18 @@
   }
 
   /* ================================================================ settings */
+  function languageText() {
+    const name = Cloud.languageName(resolveLanguagePreference(settings.language), uiLocale());
+    return settings.language === "system" ? `${t("systemDefault")} (${name})` : name;
+  }
   function openSettings() {
     const row = (title, sub, control) => `<div class="mu-row"><div class="mu-row-info"><span class="mu-row-title">${esc(title)}</span>${sub ? `<span class="mu-row-subtitle">${esc(sub)}</span>` : ""}</div><div class="ph-setting-control">${control}</div></div>`;
     const sw = (name, label) => `<label class="mu-switch"><input type="checkbox" data-setting="${name}" ${settings[name] ? "checked" : ""} aria-label="${esc(label)}"><span class="mu-switch-track"></span></label>`;
     const sel = (name, options, label) => `<select class="mu-select" data-setting="${name}" aria-label="${esc(label)}">${options.map(([v, l]) => `<option value="${esc(v)}"${String(settings[name]) === String(v) ? " selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
-    const languageText = settings.language === "system" ? `${t("systemDefault")} (${Cloud.languageName(language(), uiLocale())})` : Cloud.languageName(language(), uiLocale());
     const d = dialog({ icon: "settings", title: t("settings"), size: "lg", className: "ph-settings",
       body: `<div class="mu-tabs" role="tablist"><button type="button" role="tab" data-mu-tab="general" aria-selected="true">${esc(t("general"))}</button><button type="button" role="tab" data-mu-tab="library" aria-selected="false">${esc(t("library"))}</button><button type="button" role="tab" data-mu-tab="cloud" aria-selected="false">${esc(t("backupAndSync"))}</button><button type="button" role="tab" data-mu-tab="privacy" aria-selected="false">${esc(t("privacy"))}</button></div>
         <div data-mu-panel="general" class="mu-group">
-          ${row(t("language"), t("languageHelp"), `<button type="button" class="mu-btn" id="langBtn"><span class="mu-icon" aria-hidden="true">translate</span><span>${esc(languageText)}</span></button>`)}
+          ${row(t("language"), t("languageHelp"), `<button type="button" class="mu-btn" id="langBtn"><span class="mu-icon" aria-hidden="true">translate</span><span>${esc(languageText())}</span></button>`)}
           ${row(t("theme"), "", `<div class="mu-segmented" role="group" aria-label="${esc(t("theme"))}" id="themeSeg">${["system", "light", "dark"].map((v) => `<button type="button" data-theme-pref="${v}" aria-pressed="${UI.theme.get() === v}">${esc(t({ system: "themeSystem", light: "themeLight", dark: "themeDark" }[v]))}</button>`).join("")}</div>`)}
           ${row(t("reduceTransparency"), t("reduceTransparencyHelp"), sw("reduceTransparency", t("reduceTransparency")))}
           ${row(t("slideshowSpeed"), "", sel("slideshowInterval", [2, 4, 6, 10].map((s) => [String(s), t("seconds", { n: num(s) })]), t("slideshowSpeed")))}
@@ -2006,7 +2011,11 @@
       render();
     });
     d.q("#themeSeg").addEventListener("click", (e) => { const b = e.target.closest("[data-theme-pref]"); if (!b) return; UI.theme.set(b.dataset.themePref); d.qa("#themeSeg button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); });
-    d.q("#langBtn").addEventListener("click", () => Cloud.pickLanguage({ value: settings.language, uiLocale: uiLocale(), t, onPick: async (value) => { if (saveSettings({ language: value })) { buildCatalog(); await loadPlayerStrings(); translateUI(); render(); d.close(); openSettings(); } } }));
+    d.q("#langBtn").addEventListener("click", () => Cloud.pickLanguage({ value: settings.language, uiLocale: uiLocale(), t, onPick: (value) => {
+      if (value === settings.language || !saveSettings({ language: value })) return;
+      d.q("#langBtn span:last-child").textContent = languageText();
+      if (resolveLanguagePreference(value) !== activeLocale) notify(A.t("languageReloadRequired"));
+    } }));
     d.q("#setImportZip").addEventListener("click", () => $("zipInput").click());
     d.q("#setExportZip").addEventListener("click", () => exportZip([...photos.values()].filter((p) => !p.trashed && !p.locked)));
     d.q("#setBackupAll").addEventListener("click", backupEverything);

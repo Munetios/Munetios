@@ -13,7 +13,7 @@
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const notify = (message, type = "info") => UI?.toast?.(message, { type });
   const read = key => { try { return localStorage.getItem(key); } catch { return null; } };
-  const write = (key, value) => { try { localStorage.setItem(key, value); } catch {} };
+  const write = (key, value) => { try { localStorage.setItem(key, value); return true; } catch { return false; } };
   const SECTIONS = ["account", "security", "sync", "workspaces", "data"];
   let remoteCounts = null, remoteCountsLoaded = false;
 
@@ -21,7 +21,7 @@
   const from = new URLSearchParams(location.search).get("from") || "";
   $("backLink").href = /^\/(?!\/)[^\s\\]*$/.test(from) && !from.startsWith("/account") && !from.startsWith("/signin") ? from : "/";
 
-  if (/^\/apps\/supervidplayer(?:[/?#]|$)/.test(from) && $("backLink").getAttribute("href") === from) {
+  if (/^\/supervidplayer(?:[/?#]|$)/.test(from) && $("backLink").getAttribute("href") === from) {
     $("superVidPlayerLink").href = from;
     $("superVidPlayerLink").hidden = false;
   }
@@ -58,10 +58,22 @@
     renderGoogleConnection();
   }
   const language = $("language");
-  language.value = A.locale();
+  const activeLocale = A.locale();
+  A.setLocaleSource(() => activeLocale);
+  let selectedLanguage = activeLocale;
+  language.value = selectedLanguage;
   language.addEventListener("change", () => {
-    write("munetiosLanguage", language.value);
-    renderTexts(); renderAll(); A.sync.schedule(600);
+    const value = language.value;
+    if (value === selectedLanguage) return;
+    if (!write("munetiosLanguage", value)) {
+      language.value = selectedLanguage;
+      UI.refreshSelect(language);
+      notify(t("languageSaveFailed"), "error");
+      return;
+    }
+    selectedLanguage = value;
+    A.sync.schedule(600);
+    if (value !== activeLocale) notify(t("languageReloadRequired"));
   });
 
   /* ---------------------------------------------------------- sections */

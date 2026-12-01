@@ -49,7 +49,9 @@
   }
 
   /* ================================================================ language */
-  const language = () => Cloud.resolveLanguage(settings.language === "system" ? navigator.language : settings.language);
+  const resolveLanguagePreference = (value) => Cloud.resolveLanguage(value === "system" ? navigator.language : value);
+  const activeLocale = resolveLanguagePreference(settings.language);
+  const language = () => activeLocale;
   // The locale used for dates and numbers. "es" follows Spain, "en" follows the United States.
   // Intl has no Corsican data, so Corsican dates and numbers use the conventions of Corsica (fr-FR).
   const uiLocale = () => (language() === "co" ? "fr-FR" : language());
@@ -1667,6 +1669,17 @@
   }
 
   /* ================================================================ settings dialog */
+  function languageText() {
+    const name = Cloud.languageName(resolveLanguagePreference(settings.language), uiLocale());
+    return settings.language === "system" ? `${t("systemDefault")} (${name})` : name;
+  }
+  function pickAppLanguage(onSaved) {
+    Cloud.pickLanguage({ value: settings.language, uiLocale: uiLocale(), t, onPick: (value) => {
+      if (value === settings.language || !saveSettings({ language: value })) return;
+      onSaved?.();
+      if (resolveLanguagePreference(value) !== activeLocale) notify(A.t("languageReloadRequired"));
+    } });
+  }
   function openSettings() {
     const opt = (value, label, selected) => `<option value="${esc(value)}"${String(selected) === String(value) ? " selected" : ""}>${esc(label)}</option>`;
     const sample = "2026-11-21";
@@ -1675,7 +1688,6 @@
     // 2026-11-01 is a Sunday, so day i of that week has weekday number i.
     const weekStarts = [["auto", t("weekStartAuto")], ...[1, 2, 3, 4, 5, 6, 0].map((day) => [String(day), intl(`2026-11-0${day + 1}`, { weekday: "long" })])];
     const zoneText = (z) => (z === "auto" ? `${t("useDeviceZone")} (${zoneLabel(BROWSER_TZ).city})` : z ? `${zoneLabel(z).city} (${zoneLabel(z).offset})` : t("none"));
-    const languageText = settings.language === "system" ? `${t("systemDefault")} (${Cloud.languageName(language(), uiLocale())})` : Cloud.languageName(language(), uiLocale());
     const accountSyncText = signedIn() ? t("syncOnHelp") : t("syncSignedOutHelp");
     const row = (title, sub, control) => `<div class="mu-row"><div class="mu-row-info"><span class="mu-row-title">${esc(title)}</span>${sub ? `<span class="mu-row-subtitle">${esc(sub)}</span>` : ""}</div><div class="cal-setting-control">${control}</div></div>`;
     const sw = (name, on, label) => `<label class="mu-switch"><input type="checkbox" data-setting="${name}" ${on ? "checked" : ""} aria-label="${esc(label)}"><span class="mu-switch-track"></span></label>`;
@@ -1689,7 +1701,7 @@
           <button type="button" role="tab" data-mu-tab="data" aria-selected="false">${esc(t("dataAndSync"))}</button>
         </div>
         <div data-mu-panel="general" class="mu-group">
-          ${row(t("language"), t("languageHelp"), `<button type="button" class="mu-btn" id="langBtn"><span class="mu-icon" aria-hidden="true">translate</span><span>${esc(languageText)}</span></button>`)}
+          ${row(t("language"), t("languageHelp"), `<button type="button" class="mu-btn" id="langBtn"><span class="mu-icon" aria-hidden="true">translate</span><span>${esc(languageText())}</span></button>`)}
           ${row(t("theme"), "", `<div class="mu-segmented" role="group" aria-label="${esc(t("theme"))}" id="themeSeg">${["system", "light", "dark"].map((v) => `<button type="button" data-theme-pref="${v}" aria-pressed="${UI.theme.get() === v}">${esc(t({ system: "themeSystem", light: "themeLight", dark: "themeDark" }[v]))}</button>`).join("")}</div>`)}
           ${row(t("defaultView"), "", sel("view", VIEWS.map((v) => [v, viewLabel(v)]), t("defaultView")))}
           ${row(t("defaultDuration"), "", sel("defaultDuration", [15, 30, 45, 60, 90, 120].map((m) => [String(m), formatDuration(m)]), t("defaultDuration")))}
@@ -1764,7 +1776,9 @@
     });
     d.modal.addEventListener("input", (event) => { const el = event.target.closest("input.mu-input[data-setting]"); if (el) applyChange(el.dataset.setting, el.value.trim() || DEFAULTS[el.dataset.setting]); });
     d.q("#themeSeg").addEventListener("click", (event) => { const b = event.target.closest("[data-theme-pref]"); if (!b) return; UI.theme.set(b.dataset.themePref); d.qa("#themeSeg button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); });
-    d.q("#langBtn").addEventListener("click", () => Cloud.pickLanguage({ value: settings.language, uiLocale: uiLocale(), t, onPick: (value) => { if (saveSettings({ language: value })) { buildCatalog(); translateUI(); fillViewSelect(); render(); d.close(); openSettings(); } } }));
+    d.q("#langBtn").addEventListener("click", () => pickAppLanguage(() => {
+      d.q("#langBtn span:last-child").textContent = languageText();
+    }));
     d.q("#zoneBtn").addEventListener("click", () => pickTimeZone({ value: settings.timeZone, onPick: (value) => { if (saveSettings({ timeZone: value })) { d.q("#zoneBtn span:last-child").textContent = zoneText(value); preview(); render(); } } }));
     d.q("#zone2Btn").addEventListener("click", () => pickTimeZone({ value: settings.secondaryTimeZone, allowNone: true, title: t("secondaryTimeZone"), onPick: (value) => { const v = value === "auto" ? BROWSER_TZ : value; if (saveSettings({ secondaryTimeZone: v })) { d.q("#zone2Btn span:last-child").textContent = zoneText(v); render(); } } }));
     d.q("#countryBtn").addEventListener("click", () => pickCountry((value) => { if (saveSettings({ holidayCountry: value })) { holidayErrorShown = false; d.q("#countryBtn span:last-child").textContent = value === "auto" ? `${t("automatic")} (${countryName(holidayCountry())})` : countryName(value); render(); } }));
@@ -1861,7 +1875,7 @@
       { icon: "upload_file", label: t("importIcs"), run: () => $("icsInput").click() },
       { icon: "download", label: t("exportAll"), run: () => download(`munetios-calendar-${todayIso()}.ics`, toIcs([...items.values()].filter((i) => !isDeleted(i))), "text/calendar") },
       { icon: "print", label: t("print"), run: () => print() },
-      { icon: "translate", label: t("language"), run: () => Cloud.pickLanguage({ value: settings.language, uiLocale: uiLocale(), t, onPick: (value) => { if (saveSettings({ language: value })) { buildCatalog(); translateUI(); fillViewSelect(); render(); } } }) },
+      { icon: "translate", label: t("language"), run: () => pickAppLanguage() },
       { icon: "public", label: t("timeZone"), run: () => pickTimeZone({ value: settings.timeZone, onPick: (value) => { if (saveSettings({ timeZone: value })) render(); } }) },
       { icon: "dark_mode", label: t("toggleTheme"), run: () => UI.theme.set(document.documentElement.dataset.muTheme === "dark" ? "light" : "dark") },
       { icon: "settings", label: t("settings"), run: openSettings },
