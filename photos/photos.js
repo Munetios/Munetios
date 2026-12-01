@@ -22,6 +22,10 @@
   };
   const DAY_MS = 86400000;
   const LARGE_BYTES = 10 * 1024 * 1024;
+  const RECAP_YEAR = 2026;
+  const RECAP_SECTION = "2026-recap";
+  const recapExpiresAt = () => new Date(2027, 0, 20).getTime();
+  const recapAvailable = () => Date.now() < recapExpiresAt();
 
   /* ================================================================ settings and language */
   // Each workspace keeps its own library and settings (Personal keeps the original names).
@@ -666,6 +670,7 @@
   const SECTION_TITLES = { library: "photos", memories: "memories", favorites: "favorites", videos: "videos", screenshots: "screenshots", albums: "albums", archive: "archive", locked: "lockedFolder", trash: "recentlyDeleted", duplicates: "duplicates", storage: "storage", recap: "yearInReview" };
   function sectionTitle() {
     if (query) return t("searchResults");
+    if (section === RECAP_SECTION) return t("recap2026");
     if (section.startsWith("album:")) return albums.get(albumKey(section.slice(6)))?.name || t("albums");
     if (section.startsWith("shared:")) return shared.get(section.slice(7))?.album.name || t("sharedAlbums");
     return t(SECTION_TITLES[section] || "photos");
@@ -685,6 +690,7 @@
     if (section === "duplicates") return renderDuplicates();
     if (section === "storage") return renderStorage();
     if (section === "recap") return renderRecap();
+    if (section === RECAP_SECTION && !query) return renderRecap(RECAP_YEAR, true);
     if (section.startsWith("shared:")) return renderShared(section.slice(7));
     if (section === "locked" && !unlocked) return renderLockedGate();
     renderLibrary();
@@ -1540,18 +1546,29 @@
     }
     fillMissingThumbs();
   }
-  function renderRecap() {
-    const year = new Date().getFullYear();
-    const list = [...photos.values()].filter((p) => visibleIn(p, "library") && new Date(takenAt(p)).getFullYear() === year);
+  function recapItems(year) {
+    return [...photos.values()].filter((p) => visibleIn(p, "library") && new Date(takenAt(p)).getFullYear() === year);
+  }
+  function recapOrder(list) {
+    return [...list].sort((a, b) => Number(Boolean(b.favorite)) - Number(Boolean(a.favorite)) || takenAt(a) - takenAt(b) || a.id - b.id);
+  }
+  function renderRecap(year = new Date().getFullYear(), seasonal = false) {
+    const list = recapItems(year);
+    if (seasonal && !list.length) {
+      main.innerHTML = `<div class="mu-empty ph-empty"><span class="mu-icon-circle"><span class="mu-icon" aria-hidden="true">celebration</span></span><span>${esc(t("recap2026Empty"))}</span></div>`;
+      return;
+    }
     const months = Array.from({ length: 12 }, (_, m) => list.filter((p) => new Date(takenAt(p)).getMonth() === m).length);
     const max = Math.max(1, ...months);
     const top = months.indexOf(Math.max(...months));
     const favs = list.filter((p) => p.favorite);
-    const highlight = (favs.length ? favs : list).slice(0, 24);
-    main.innerHTML = `<div class="ph-content mu-scroll ph-recap"><section class="ph-recap-hero" style="${highlight[0]?.thumb ? `background-image:url('${esc(highlight[0].thumb)}')` : ""}"><div class="ph-recap-hero-text"><h2 class="mu-h-display">${esc(t("yourYear", { year: String(year) }))}</h2><p>${esc(t("recapSummary", { photos: num(list.filter((p) => !p.isVideo).length), videos: num(list.filter((p) => p.isVideo).length) }))}</p>${highlight.length ? `<button type="button" class="mu-btn mu-btn-primary" data-slideshow-ids="${highlight.map((p) => p.id).join(",")}"><span class="mu-icon" aria-hidden="true">play_arrow</span>${esc(t("playHighlights"))}</button>` : ""}</div></section>
+    const highlight = seasonal ? recapOrder(list) : (favs.length ? favs : list).slice(0, 24);
+    const slideshowButton = seasonal ? 'data-action="recap-slideshow"' : `data-slideshow-ids="${highlight.map((p) => p.id).join(",")}"`;
+    main.innerHTML = `<div class="ph-content mu-scroll ph-recap"><section class="ph-recap-hero" style="${highlight[0]?.thumb ? `background-image:url('${esc(highlight[0].thumb)}')` : ""}"><div class="ph-recap-hero-text"><h2 class="mu-h-display">${esc(seasonal ? t("recap2026") : t("yourYear", { year: String(year) }))}</h2><p>${esc(t("recapSummary", { photos: num(list.filter((p) => !p.isVideo).length), videos: num(list.filter((p) => p.isVideo).length) }))}</p>${highlight.length ? `<button type="button" class="mu-btn mu-btn-primary" ${slideshowButton}><span class="mu-icon" aria-hidden="true">play_arrow</span>${esc(t(seasonal ? "slideshow" : "playHighlights"))}</button>` : ""}</div></section>
       <div class="ph-stats"><div class="mu-stat"><span class="mu-icon-circle"><span class="mu-icon" aria-hidden="true">photo_camera</span></span><div><div class="mu-stat-value">${esc(num(list.length))}</div><div class="mu-stat-label">${esc(t("itemsThisYear"))}</div></div></div><div class="mu-stat"><span class="mu-icon-circle"><span class="mu-icon" aria-hidden="true">favorite</span></span><div><div class="mu-stat-value">${esc(num(favs.length))}</div><div class="mu-stat-label">${esc(t("favorites"))}</div></div></div><div class="mu-stat"><span class="mu-icon-circle"><span class="mu-icon" aria-hidden="true">local_fire_department</span></span><div><div class="mu-stat-value">${list.length ? esc(fmtDate(new Date(year, top, 15), { month: "long" })) : "—"}</div><div class="mu-stat-label">${esc(t("busiestMonth"))}</div></div></div></div>
       <section class="ph-page-section"><h2 class="mu-h-title">${esc(t("photosByMonth"))}</h2><ul class="mu-comparison-bars">${months.map((n, m) => `<li><span>${esc(fmtDate(new Date(year, m, 15), { month: "short" }))}</span><span class="mu-progress mu-meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(n / max * 100)}" aria-label="${esc(fmtDate(new Date(year, m, 15), { month: "long" }))}"><span style="--mu-meter-value:${Math.round(n / max * 100)}%"></span></span><span class="mu-muted">${esc(num(n))}</span></li>`).join("")}</ul></section>
       ${highlight.length ? `<section class="ph-page-section"><h2 class="mu-h-title">${esc(t("highlights"))}</h2><div class="ph-grid">${highlight.map(tile).join("")}</div></section>` : ""}</div>`;
+    if (seasonal) fillMissingThumbs();
   }
 
   /* ---------------------------------------------------------- export, ZIP */
@@ -1722,9 +1739,9 @@
     });
   }
   let slideshow = null;
-  async function startSlideshow(ids, start = 0) {
-    const list = ids.filter((id) => photos.get(id) && !photos.get(id).isVideo);
-    if (!list.length) return;
+  async function startSlideshow(ids, start = 0, { isRecap = false } = {}) {
+    const list = ids.filter((id) => photos.has(id) && (isRecap || !photos.get(id).isVideo));
+    if (!list.length || slideshow) return;
     const el = document.createElement("div");
     el.className = `ph-slideshow is-${settings.slideshowTransition}`;
     el.setAttribute("role", "dialog");
@@ -1732,28 +1749,52 @@
     el.innerHTML = `<div class="ph-slide-stage"></div><div class="ph-slide-bar mu-glass mu-glass-solid"><button type="button" class="mu-icon-btn" data-s="prev" aria-label="${esc(t("previous"))}"><span class="mu-icon" aria-hidden="true">skip_previous</span></button><button type="button" class="mu-icon-btn mu-icon-btn-primary" data-s="toggle" aria-label="${esc(t("pause"))}"><span class="mu-icon" aria-hidden="true">pause</span></button><button type="button" class="mu-icon-btn" data-s="next" aria-label="${esc(t("next"))}"><span class="mu-icon" aria-hidden="true">skip_next</span></button><button type="button" class="mu-icon-btn" data-s="shuffle" aria-pressed="false" aria-label="${esc(t("shuffle"))}"><span class="mu-icon" aria-hidden="true">shuffle</span></button><span class="mu-divider-v" aria-hidden="true"></span><button type="button" class="mu-icon-btn" data-s="close" aria-label="${esc(t("close"))}"><span class="mu-icon" aria-hidden="true">close</span></button></div>`;
     document.body.appendChild(el);
     el.requestFullscreen?.().catch(() => {});
-    slideshow = { el, list, index: start, playing: true, timer: null, urls: [] };
+    const session = slideshow = { el, list, index: start, playing: true, timer: null, urls: [], isRecap };
     const stage = el.querySelector(".ph-slide-stage");
+    let loadId = 0;
     const showSlide = async (i) => {
-      if (!slideshow) return;
-      slideshow.index = (i + list.length) % list.length;
+      if (slideshow !== session) return;
+      clearTimeout(session.timer);
+      const request = ++loadId;
+      session.index = (i + list.length) % list.length;
+      const record = photos.get(list[session.index]);
       try {
-        const url = URL.createObjectURL(await getBlob(photos.get(list[slideshow.index])));
-        slideshow.urls.push(url);
-        const img = document.createElement("img");
-        img.className = "ph-slide";
-        img.alt = photos.get(list[slideshow.index]).notes || "";
-        img.src = url;
-        stage.appendChild(img);
-        requestAnimationFrame(() => img.classList.add("is-in"));
+        const blob = await getBlob(record);
+        if (slideshow !== session || request !== loadId) return;
+        const url = URL.createObjectURL(blob);
+        session.urls.push(url);
+        const media = document.createElement(record.isVideo ? "video" : "img");
+        media.className = "ph-slide";
+        media.src = url;
+        stage.querySelector("video:last-child")?.pause();
+        if (record.isVideo) {
+          media.setAttribute("data-mu-plain-video", "");
+          media.muted = true;
+          media.playsInline = true;
+          media.loop = true;
+          media.setAttribute("aria-label", record.notes || record.name);
+        } else {
+          media.alt = record.notes || "";
+        }
+        stage.appendChild(media);
+        if (record.isVideo && session.playing) media.play().catch(() => {});
+        requestAnimationFrame(() => media.classList.add("is-in"));
         const old = [...stage.children].slice(0, -1);
         setTimeout(() => old.forEach((o) => o.remove()), 900);
-        while (slideshow.urls.length > 3) URL.revokeObjectURL(slideshow.urls.shift());
+        while (session.urls.length > 3) URL.revokeObjectURL(session.urls.shift());
       } catch {}
-      schedule();
+      if (slideshow === session && request === loadId) schedule();
     };
-    const schedule = () => { clearTimeout(slideshow.timer); if (slideshow.playing) slideshow.timer = setTimeout(() => showSlide(slideshow.index + 1), settings.slideshowInterval * 1000); };
-    const stop = () => { clearTimeout(slideshow.timer); slideshow.urls.forEach((u) => URL.revokeObjectURL(u)); el.remove(); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); slideshow = null; };
+    const schedule = () => { clearTimeout(session.timer); if (session.playing) session.timer = setTimeout(() => showSlide(session.index + 1), settings.slideshowInterval * 1000); };
+    const stop = session.stop = () => {
+      if (slideshow !== session) return;
+      slideshow = null;
+      clearTimeout(session.timer);
+      stage.querySelector("video:last-child")?.pause();
+      session.urls.forEach((url) => URL.revokeObjectURL(url));
+      if (document.fullscreenElement === el) document.exitFullscreen().catch(() => {});
+      el.remove();
+    };
     el.addEventListener("click", (e) => {
       const b = e.target.closest("[data-s]");
       if (!b) return;
@@ -1761,12 +1802,19 @@
       if (a === "close") stop();
       else if (a === "prev") showSlide(slideshow.index - 1);
       else if (a === "next") showSlide(slideshow.index + 1);
-      else if (a === "toggle") { slideshow.playing = !slideshow.playing; b.querySelector(".mu-icon").textContent = slideshow.playing ? "pause" : "play_arrow"; b.setAttribute("aria-label", t(slideshow.playing ? "pause" : "play")); schedule(); }
+      else if (a === "toggle") {
+        session.playing = !session.playing;
+        b.querySelector(".mu-icon").textContent = session.playing ? "pause" : "play_arrow";
+        b.setAttribute("aria-label", t(session.playing ? "pause" : "play"));
+        const video = stage.querySelector("video:last-child");
+        if (video && session.playing) video.play().catch(() => {});
+        else video?.pause();
+        schedule();
+      }
       else if (a === "shuffle") { const on = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", String(on)); if (on) list.sort(() => Math.random() - 0.5); }
     });
     el.tabIndex = -1;
     el.addEventListener("keydown", (e) => { if (e.key === "Escape") stop(); if (e.key === "ArrowRight") showSlide(slideshow.index + 1); if (e.key === "ArrowLeft") showSlide(slideshow.index - 1); if (e.key === " ") { e.preventDefault(); el.querySelector('[data-s="toggle"]').click(); } });
-    document.addEventListener("fullscreenchange", function onFs() { if (!document.fullscreenElement && slideshow?.el === el) { document.removeEventListener("fullscreenchange", onFs); } });
     el.focus();
     showSlide(start);
   }
@@ -2015,7 +2063,25 @@
     if (route?.media && !viewer) applyLocation();
   }
 
+  function syncRecapAvailability() {
+    const available = recapAvailable();
+    $("recap2026Nav").hidden = !available;
+    if (available) return;
+    if (slideshow?.isRecap) slideshow.stop();
+    if (section !== RECAP_SECTION && Routes.parse(location.pathname)?.section !== RECAP_SECTION) return;
+    closeViewer(false);
+    history.replaceState(null, "", Routes.sectionPath("library"));
+    go("library", false);
+  }
+
+  function scheduleRecapExpiry() {
+    syncRecapAvailability();
+    const remaining = recapExpiresAt() - Date.now();
+    if (remaining > 0) setTimeout(scheduleRecapExpiry, Math.min(remaining, DAY_MS));
+  }
+
   function applyLocation() {
+    syncRecapAvailability();
     const route = Routes.parse(location.pathname);
     closeViewer(false);
     if (!route?.media) {
@@ -2033,11 +2099,13 @@
     const fallback = record.readOnly ? `shared:${record.spaceId}`
       : record.locked ? "locked" : record.trashed ? "trash" : record.archived ? "archive" : record.isVideo ? "videos" : "library";
     const previous = history.state?.photosReturnSection;
-    go(previous && !record.readOnly && !record.locked && visibleIn(record, previous) ? previous : fallback, false);
+    const returnSection = previous === RECAP_SECTION && !recapAvailable() ? fallback : previous;
+    go(returnSection && !record.readOnly && !record.locked && visibleIn(record, returnSection) ? returnSection : fallback, false);
     if (!record.locked || unlocked) openViewer(record.id, currentIds(), false);
   }
 
   function go(next, updateURL = true) {
+    if (next === RECAP_SECTION && !recapAvailable()) { syncRecapAvailability(); return; }
     if (updateURL) {
       const path = Routes.sectionPath(next);
       const route = Routes.parse(location.pathname);
@@ -2148,6 +2216,10 @@
       const action = e.target.closest("[data-action]")?.dataset.action;
       const album = section.startsWith("album:") ? albums.get(albumKey(section.slice(6))) : null;
       if (action === "upload" || action === "album-add") $("fileInput").click();
+      else if (action === "recap-slideshow") {
+        if (recapAvailable()) startSlideshow(recapOrder(recapItems(RECAP_YEAR)).map((p) => p.id), 0, { isRecap: true });
+        else syncRecapAvailability();
+      }
       else if (action === "new-album") newAlbumFlow();
       else if (action === "album-share" && album) shareAlbum(album);
       else if (action === "album-slideshow") startSlideshow(currentIds());
@@ -2382,6 +2454,9 @@
     render();
     applyLocation();
     window.addEventListener("popstate", applyLocation);
+    window.addEventListener("pageshow", syncRecapAvailability);
+    document.addEventListener("visibilitychange", syncRecapAvailability);
+    scheduleRecapExpiry();
     purgeOldTrash();
     registerSync();
     cloudConnected = false;
