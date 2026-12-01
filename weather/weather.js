@@ -118,7 +118,7 @@
     if (settings.clock === "24") return false;
     try { const hc = new Intl.DateTimeFormat(locale(), { hour: "numeric" }).resolvedOptions().hourCycle; return hc === "h12" || hc === "h11"; } catch (e) { return true; }
   }
-  const meridiem = (h) => (h < 12 ? "NM" : "AN");
+  const meridiem = (h) => (h < 12 ? "AM" : "PM");
   function formatParts(ms, tz, opts) {
     const o = Object.assign({ timeZone: tz || "UTC" }, opts, uses12h() ? { hourCycle: "h12" } : { hourCycle: "h23" });
     let fmt;
@@ -140,7 +140,7 @@
     if (loc && !zoneOf(loc)) return clockStr(Sun.localParts(ms, null, loc.lon).hour, null);
     return formatParts(ms, zoneOf(loc), { hour: "numeric" });
   }
-  /** A wall clock time with no date, e.g. 12:00 NM for polar day. */
+  /** A wall clock time with no date, e.g. 12:00 AM for polar day. */
   function clockStr(h, m) {
     return formatParts(Date.UTC(2026, 0, 1, h, m ?? 0), "UTC", m == null ? { hour: "numeric" } : { hour: "numeric", minute: "2-digit" });
   }
