@@ -1,4 +1,9 @@
 {
+  "action_hard_block": "Bloqueo estricto",
+  "hard_block_help": "El bloqueo estricto también impide que las URL que coincidan se carguen en marcos o mediante peticiones de red.",
+  "category_always_blocked": "Bloqueado siempre por privacidad",
+  "block_ads_trackers": "Bloquear anuncios y rastreadores",
+  "block_ads_trackers_desc": "Bloquea las peticiones a servicios conocidos de publicidad y seguimiento.",
   "welcome_description": "Gestiona el acceso a sitios web, las normas de clase y las extensiones del navegador con Munetios WebFilter.",
   "welcome_dashboard": "Abrir panel",
   "remote_tab_teacher_allowed": "Permitido por el profesorado",

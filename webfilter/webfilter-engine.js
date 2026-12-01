@@ -207,10 +207,11 @@
       updatedAt: Number(source.updatedAt) || 0,
       global: {
         ...siteControls(global),
+        blockAdsAndTrackers: global.blockAdsAndTrackers !== false,
         allowlistOnly: !!global.allowlistOnly,
         rules: rules(global.rules),
         blockedText: list(global.blockedText),
-        blockedCategories: categoryList(global.blockedCategories),
+        blockedCategories: [...new Set([...FORCED_CATEGORIES, ...categoryList(global.blockedCategories)])],
         categoryOverrides: categoryOverrides(global.categoryOverrides),
         userCss: { ...userCss(global.userCss, "allowed"), importUrls: [...new Set(list(global.userCss?.importUrls).map(normalizeImportUrl).filter(Boolean))] },
         styles: styles(global.styles),
@@ -226,7 +227,7 @@
         blockedCategories: categoryList(item.blockedCategories),
         globalExceptions: {
           rules: list(item.globalExceptions && item.globalExceptions.rules),
-          categories: categoryList(item.globalExceptions && item.globalExceptions.categories),
+          categories: categoryList(item.globalExceptions?.categories).filter(category => !FORCED_CATEGORIES.includes(category)),
           text: list(item.globalExceptions && item.globalExceptions.text),
         },
         userCss: userCss(item.userCss, "inherit"),
@@ -264,6 +265,7 @@
   const CATEGORIES = Object.freeze(["education", "reference", "search", "productivity", "news", "social", "chat", "video", "music",
     "games", "gambling", "adult", "shopping", "ai", "sports", "government", "health", "proxy", "unrated"]);
   const CATEGORY_SET = new Set(CATEGORIES);
+  const FORCED_CATEGORIES = Object.freeze(["gambling", "adult"]);
   const BUILTIN_CATEGORIES = (() => {
     const lists = {
       education: "khanacademy.org coursera.org edx.org duolingo.com quizlet.com brainpop.com ixl.com desmos.com code.org scratch.mit.edu classroom.google.com instructure.com schoology.com kahoot.com kahoot.it nearpod.com edpuzzle.com newsela.com commonlit.org readworks.org prodigygame.com mathway.com wolframalpha.com pbslearningmedia.org ck12.org gimkit.com blooket.com seesaw.me flip.com padlet.com typing.com typingclub.com brilliant.org mathsisfun.com coolmath.com",
@@ -299,6 +301,18 @@
     return map;
   })();
 
+  const FORCED_CATEGORY_DOMAINS = new Map([...BUILTIN_CATEGORIES].filter(([, category]) => FORCED_CATEGORIES.includes(category)));
+
+  function forcedCategory(host, overrides) {
+    for (let domain = host; domain;) {
+      const category = FORCED_CATEGORY_DOMAINS.get(domain) || overrides[domain];
+      if (FORCED_CATEGORIES.includes(category)) return { category, source: FORCED_CATEGORY_DOMAINS.has(domain) ? "builtin" : "custom", domain };
+      const dot = domain.indexOf(".");
+      domain = dot === -1 ? "" : domain.slice(dot + 1);
+    }
+    return null;
+  }
+
   function categoryList(value) {
     return Array.isArray(value) ? Array.from(new Set(value.filter(item => CATEGORY_SET.has(item)))) : [];
   }
@@ -308,7 +322,9 @@
     if (value && typeof value === "object") {
       Object.entries(value).forEach(([domain, category]) => {
         const pattern = normalizePattern(domain, "domain");
-        if (pattern && CATEGORY_SET.has(category)) out[pattern.value] = category;
+        if (!pattern || !CATEGORY_SET.has(category)) return;
+        const builtin = forcedCategory(pattern.value, {});
+        if (!builtin) out[pattern.value] = category;
       });
     }
     return out;
@@ -321,6 +337,8 @@
     if (!host) return { category: "unrated", source: "unrated", domain: "" };
     const overrides = rawPolicy && rawPolicy.global && rawPolicy.global.categoryOverrides && !Array.isArray(rawPolicy.global.categoryOverrides)
       ? categoryOverrides(rawPolicy.global.categoryOverrides) : {};
+    const forced = forcedCategory(host, overrides);
+    if (forced) return forced;
     if (/^[\d.]+$|^\[|^localhost$/.test(host)) {
       return overrides[host] ? { category: overrides[host], source: "custom", domain: host } : { category: "unrated", source: "unrated", domain: host };
     }
@@ -340,7 +358,7 @@
     const overrides = categoryOverrides(rawPolicy && rawPolicy.global && rawPolicy.global.categoryOverrides);
     const list = [];
     BUILTIN_CATEGORIES.forEach((value, domain) => {
-      if (value === category && !(Object.prototype.hasOwnProperty.call(overrides, domain) && overrides[domain] !== category)) list.push(domain);
+      if (value === category && (FORCED_CATEGORIES.includes(category) || !Object.hasOwn(overrides, domain) || overrides[domain] === category)) list.push(domain);
     });
     Object.entries(overrides).forEach(([domain, value]) => { if (value === category && !list.includes(domain)) list.push(domain); });
     return list;
@@ -420,7 +438,7 @@
     return { phrases: textPhrases(policy, klass), exempt: false };
   }
 
-  // Precedence: bypass > temporary device block > class block > class allow > global block > global allow
+  // Precedence: forced categories > hard blocks > bypass > temporary device block > class block > class allow > global block > global allow
   // > blocked text > blocked categories > allowlist-only > open.
   function evaluateAccess(url, rawPolicy, ctx) {
     const context = ctx || {};
@@ -430,14 +448,19 @@
     if (!isWebUrl(parsed)) return { blocked: false, reason: "internal", scope: null, rule: null };
     if (isBlockPage(parsed, context.blockPageUrl)) return { blocked: false, reason: "webfilter-page", scope: null, rule: null };
     const now = Number(context.now) || Date.now();
-    // An Admin's bypass password opens a site on this device for a while, above every rule.
+    const forced = forcedCategory(parsed.hostname.toLowerCase().replace(/\.$/, ""), policy.global.categoryOverrides);
+    if (forced) return { blocked: true, reason: "category-block", scope: "global", rule: { value: forced.category }, bypassable: false };
+    const klass = findClass(policy, context.classId);
+    const global = effectiveGlobal(policy, klass);
+    const classHardBlock = klass && firstRuleMatch(klass.rules, "hard-block", parsed);
+    if (classHardBlock) return { blocked: true, reason: "class-block", scope: klass.id, rule: classHardBlock, bypassable: false };
+    const globalHardBlock = firstRuleMatch(global.rules, "hard-block", parsed);
+    if (globalHardBlock) return { blocked: true, reason: "global-block", scope: "global", rule: globalHardBlock, bypassable: false };
     const bypass = activeTempAllow(parsed, context, now);
     if (bypass) return { blocked: false, reason: "bypass", scope: "device", rule: { value: bypass.pattern, until: bypass.until || 0 } };
     const temporary = (Array.isArray(context.tempBlocks) ? context.tempBlocks : [])
       .find(block => block && (!block.until || block.until > now) && matchPattern(block.pattern, parsed));
     if (temporary) return { blocked: true, reason: "temporary", scope: "device", rule: { id: temporary.id, value: temporary.pattern, until: temporary.until || 0 } };
-    const klass = findClass(policy, context.classId);
-    const global = effectiveGlobal(policy, klass);
     // A class's own rules come first, so a Teacher's Allow or Block applies to their class only.
     const classBlock = klass ? firstRuleMatch(klass.rules, "block", parsed) : null;
     if (classBlock) return { blocked: true, reason: "class-block", scope: klass.id, rule: classBlock };
@@ -1274,6 +1297,7 @@
     resolveUserCssMode,
     textFilterFor,
     CATEGORIES,
+    FORCED_CATEGORIES,
     BUILTIN_CATEGORY_COUNT: BUILTIN_CATEGORIES.size,
     categorize,
     categoryDomains,

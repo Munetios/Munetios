@@ -252,7 +252,7 @@ test('bypass password is hashed, verified for devices, and wrong guesses are ref
     const created = await (await request('/orgs', json('POST', {}))).json();
     const admin = { Authorization: 'Bearer ' + created.adminKey };
     const device = { 'X-WebFilter-Enroll': created.enrollToken };
-    const verify = password => request(`/orgs/${created.orgId}/bypass/verify`, json('POST', { password, url: 'https://games.example', deviceId: 'device-abcdef12' }, device));
+    const verify = (password, url = 'https://games.example') => request(`/orgs/${created.orgId}/bypass/verify`, json('POST', { password, url, deviceId: 'device-abcdef12' }, device));
     assert.equal((await verify('anything')).status, 403);
     assert.equal((await request(`/orgs/${created.orgId}/bypass`, json('PUT', { password: '123', minutes: 20 }, admin))).status, 400);
     assert.equal((await request(`/orgs/${created.orgId}/bypass`, json('PUT', { password: 'staff-only-42', minutes: 20 }, device))).status, 401);
@@ -261,6 +261,9 @@ test('bypass password is hashed, verified for devices, and wrong guesses are ref
     assert.equal((await verify('wrong-password')).status, 403);
     const ok = await verify('staff-only-42');
     assert.deepEqual(await ok.json(), { ok: true, minutes: 20 });
+    const forced = await verify('staff-only-42', 'https://www.draftkings.com');
+    assert.equal(forced.status, 403);
+    assert.deepEqual(await forced.json(), { error: 'unavailable' });
     await request(`/orgs/${created.orgId}/bypass`, { method: 'DELETE', headers: admin });
     assert.equal((await verify('staff-only-42')).status, 403);
 });

@@ -15,7 +15,7 @@
   const I18n = window.MunetiosWebFilterI18n;
   const Account = window.MunetiosAccount;
   const t = (key, vars) => I18n.t(key, vars);
-  const EXTENSION_VERSION = "1.4.8";
+  const EXTENSION_VERSION = "1.4.9";
 
   /* ================================================================ helpers */
 
@@ -70,10 +70,7 @@
       createdAt: Date.now(),
       collaborators: [member],
       member,
-      policy: {
-        global: { allowlistOnly: false, rules: [], blockedText: [], blockedCategories: [], categoryOverrides: {}, userCss: Engine.emptyUserCss("allowed"), styles: [] },
-        classes: [],
-      },
+      policy: Engine.normalizePolicy(null),
       server: { orgId: "", adminKey: "", enrollToken: "", policyVersion: 0, pushedAt: 0 },
       key: null,
       extension: { published: null, provider: "google" },
@@ -271,10 +268,8 @@
     }
     if (ws !== workspace) return;
     renderAll();
-    if (!$("#wfExtensionModal").hidden) {
-      renderExtensionModal();
-      preparePackage();
-    }
+    if (!$("#wfExtensionModal").hidden) renderExtensionModal();
+    if (ws.extension.published || !$("#wfExtensionModal").hidden) preparePackage();
     refreshDevices(true);
     refreshRequests();
     loadBypass();
@@ -528,7 +523,8 @@
       list.map(klass => `<option value="${esc(klass.id)}"${selected === klass.id ? " selected" : ""}>${esc(klass.name)}</option>`).join("");
   }
 
-  const ACTION_LABELS = { block: "action_block", allow: "action_allow" };
+  const ACTION_LABELS = { block: "action_block", "hard-block": "action_hard_block", allow: "action_allow" };
+  const ruleActionOptions = () => Object.entries(ACTION_LABELS).map(([value, label]) => ({ value, label: t(label) }));
   const TYPE_LABELS = { domain: "type_domain", url: "type_url", keyword: "type_keyword" };
 
   function exceptionsFor(klass) {
@@ -546,7 +542,7 @@
       const off = exceptionsFor(klass).rules.includes(rule.id);
       const on = !off && rule.enabled !== false;
       return `<div class="mu-row wf-rule${on ? "" : " is-disabled"}">
-        <span class="mu-icon-circle${rule.action === "block" ? " mu-icon-circle-danger" : ""}" aria-hidden="true">${icon(rule.action === "block" ? "block" : "check_circle")}</span>
+        <span class="mu-icon-circle${rule.action !== "allow" ? " mu-icon-circle-danger" : ""}" aria-hidden="true">${icon(rule.action !== "allow" ? "block" : "check_circle")}</span>
         <div class="mu-row-info">
           <span class="mu-row-title" dir="ltr">${esc(rule.value)}</span>
           <span class="mu-row-subtitle">${esc(t(TYPE_LABELS[rule.type] || "type_domain"))} · ${esc(t(ACTION_LABELS[rule.action]))}${rule.note ? " · " + esc(rule.note) : ""}</span>
@@ -559,7 +555,7 @@
     const editable = canEditScope(scopeId);
     const reason = scopeId === "global" ? "locked_global" : "locked_class";
     return `<div class="mu-row wf-rule${rule.enabled === false ? " is-disabled" : ""}">
-      <span class="mu-icon-circle${rule.action === "block" ? " mu-icon-circle-danger" : ""}" aria-hidden="true">${icon(rule.action === "block" ? "block" : "check_circle")}</span>
+      <span class="mu-icon-circle${rule.action !== "allow" ? " mu-icon-circle-danger" : ""}" aria-hidden="true">${icon(rule.action !== "allow" ? "block" : "check_circle")}</span>
       <div class="mu-row-info">
         <span class="mu-row-title" dir="ltr">${esc(rule.value)}</span>
         <span class="mu-row-subtitle">${esc(t(TYPE_LABELS[rule.type] || "type_domain"))} · ${esc(t(ACTION_LABELS[rule.action]))}${rule.note ? " · " + esc(rule.note) : ""}</span>
@@ -646,6 +642,10 @@
     return `<section class="wf-text-block" aria-labelledby="wfSafe-${esc(scopeId)}">
       <div class="wf-policy-head"><span class="mu-icon-circle" aria-hidden="true">${icon("shield")}</span><div><h3 class="mu-h-title" id="wfSafe-${esc(scopeId)}">${esc(t("site_safe_modes"))}</h3></div></div>
       ${modes}
+      ${scopeId === "global" ? `<div class="mu-row">
+        <div class="mu-row-info"><span class="mu-row-title">${esc(t("block_ads_trackers"))}</span><span class="mu-row-subtitle">${esc(t("block_ads_trackers_desc"))}</span></div>
+        <label class="mu-switch"${lock(editable, reason)}><input type="checkbox" data-wf-action="toggle-ads-trackers" aria-label="${esc(t("block_ads_trackers"))}"${scope.blockAdsAndTrackers ? " checked" : ""}${editable ? "" : " disabled"}><span class="mu-switch-track"></span></label>
+      </div>` : ""}
     </section>
     <section class="wf-text-block" aria-labelledby="wfYouTube-${esc(scopeId)}">
       <div class="wf-policy-head"><span class="mu-icon-circle" aria-hidden="true">${icon("video_library")}</span><div><h3 class="mu-h-title" id="wfYouTube-${esc(scopeId)}">${esc(t(inherited ? "youtube_video_rules" : "blocked_youtube_videos"))}</h3></div></div>
@@ -766,7 +766,7 @@
       description: t("change_for_class_desc", { name: klass.name }),
       submit: t("save"),
       fields: [
-        { name: "action", type: "segmented", label: t("rule_action"), value: source.action, options: [{ value: "block", label: t("action_block") }, { value: "allow", label: t("action_allow") }] },
+        { name: "action", type: "segmented", label: t("rule_action"), value: source.action, options: ruleActionOptions(), help: t("hard_block_help") },
         { name: "type", type: "select", label: t("rule_type"), value: source.type, options: [{ value: "domain", label: t("type_domain") }, { value: "url", label: t("type_url") }, { value: "keyword", label: t("type_keyword") }] },
         { name: "value", type: "text", label: t("rule_pattern"), value: source.value, required: true, dir: "ltr", help: t("rule_pattern_help") },
         { name: "note", type: "text", label: t("rule_note"), value: source.note || "" },
@@ -797,7 +797,7 @@
       icon: rule ? "edit" : startAction === "allow" ? "check_circle" : "block",
       submit: t(rule ? "save" : "add_rules"),
       fields: [
-        { name: "action", type: "segmented", label: t("rule_action"), value: startAction, options: [{ value: "block", label: t("action_block") }, { value: "allow", label: t("action_allow") }] },
+        { name: "action", type: "segmented", label: t("rule_action"), value: startAction, options: ruleActionOptions(), help: t("hard_block_help") },
         { name: "type", type: "select", label: t("rule_type"), value: rule ? rule.type : "domain", options: [{ value: "domain", label: t("type_domain") }, { value: "url", label: t("type_url") }, { value: "keyword", label: t("type_keyword") }] },
         rule
           ? { name: "value", type: "text", label: t("rule_pattern"), value: rule.value, required: true, dir: "ltr", placeholder: "example.org", help: t("rule_pattern_help") }
@@ -882,14 +882,16 @@
     const globalBlocked = ws.policy.global.blockedCategories || [];
     const off = scopeId !== "global" ? exceptionsFor(scope).categories : [];
     return `<div class="wf-category-grid">${Engine.CATEGORIES.map(id => {
+      const forced = Engine.FORCED_CATEGORIES.includes(id);
+      const canToggle = editable && !forced;
       const inherited = scopeId !== "global" && globalBlocked.includes(id);
       const turnedOff = inherited && off.includes(id);
-      const checked = (inherited && !turnedOff) || (scope.blockedCategories || []).includes(id);
-      const note = inherited ? `<span class="mu-row-subtitle">${icon(turnedOff ? "toggle_off" : "public")} ${esc(turnedOff ? t("off_for_class", { name: scope.name }) : t("blocked_globally"))}</span>` : "";
+      const checked = forced || (inherited && !turnedOff) || (scope.blockedCategories || []).includes(id);
+      const note = forced ? `<span class="mu-row-subtitle">${icon("lock")} ${esc(t("category_always_blocked"))}</span>` : inherited ? `<span class="mu-row-subtitle">${icon(turnedOff ? "toggle_off" : "public")} ${esc(turnedOff ? t("off_for_class", { name: scope.name }) : t("blocked_globally"))}</span>` : "";
       return `<div class="mu-row wf-category${checked ? " is-blocked" : ""}">
         <span class="mu-icon-circle${checked ? " mu-icon-circle-danger" : ""}" aria-hidden="true">${icon(CATEGORY_ICONS[id])}</span>
         <div class="mu-row-info"><span class="mu-row-title">${esc(categoryName(id))}</span>${id === "unrated" ? `<span class="mu-row-subtitle">${esc(t("cat_unrated_desc"))}</span>` : ""}${note}</div>
-        <label class="mu-switch"${lock(editable, reason)}><input type="checkbox" data-wf-action="toggle-category" data-scope="${esc(scopeId)}" data-id="${id}" ${checked ? "checked" : ""}${editable ? "" : " disabled"} aria-label="${esc(t("category_blocked_label", { category: categoryName(id) }))}"><span class="mu-switch-track"></span></label>
+        <label class="mu-switch"${lock(canToggle, forced ? "category_always_blocked" : reason)}><input type="checkbox" data-wf-action="toggle-category" data-scope="${esc(scopeId)}" data-id="${id}" ${checked ? "checked" : ""}${canToggle ? "" : " disabled"} aria-label="${esc(t("category_blocked_label", { category: categoryName(id) }))}"><span class="mu-switch-track"></span></label>
       </div>`;
     }).join("")}</div>`;
   }
@@ -1830,7 +1832,7 @@
     const workspace = ws;
     publishing.busy = true;
     publishing.error = "";
-    renderExtensionModal();
+    if (!$("#wfExtensionModal").hidden) renderExtensionModal();
     try {
       const key = await ensureKey();
       if (!key || ws !== workspace) return;
@@ -2261,11 +2263,16 @@
       renderAll();
     } else if (target.id === "wfCategoriesClass") {
       go("categories", target.value);
+    } else if (target.dataset.wfAction === "toggle-ads-trackers") {
+      if (!guard(canEditScope("global"), "locked_global")) return;
+      ws.policy.global.blockAdsAndTrackers = target.checked;
+      saveWorkspace();
     } else if (target.dataset.wfAction === "toggle-category") {
       const scopeId = target.dataset.scope;
       if (!guard(canEditScope(scopeId), scopeId === "global" ? "locked_global" : "locked_class")) { renderPage(); return; }
       const data = scopeData(scopeId);
       const id = target.dataset.id;
+      if (Engine.FORCED_CATEGORIES.includes(id)) return;
       if (scopeId !== "global" && (ws.policy.global.blockedCategories || []).includes(id)) {
         // Blocked globally: switching it off here only changes this class.
         const off = new Set(exceptionsFor(data).categories);

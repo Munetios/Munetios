@@ -1,4 +1,9 @@
 {
+  "action_hard_block": "Bloqueio rigoroso",
+  "hard_block_help": "O bloqueio rigoroso também impede que os URL correspondentes sejam carregados em molduras ou através de pedidos de rede.",
+  "category_always_blocked": "Sempre bloqueado por motivos de privacidade",
+  "block_ads_trackers": "Bloquear anúncios e rastreadores",
+  "block_ads_trackers_desc": "Bloqueia pedidos para serviços conhecidos de publicidade e rastreio.",
   "welcome_description": "Faça a gestão do acesso a sites, das regras da turma e das extensões do navegador com o Munetios WebFilter.",
   "welcome_dashboard": "Abrir painel",
   "remote_tab_teacher_allowed": "Permitido pelo professor",

@@ -149,6 +149,63 @@ function patternCondition(value, type) {
   return { regexFilter: "^(https?://(?:www\\.)?" + escapeRegex(prefix) + "(?:[/?#].*)?)$" };
 }
 
+// Dedicated advertising and measurement endpoints. Matching stays on the device.
+const ADS_AND_TRACKERS = [
+  "adform.net", "adnxs.com", "adservice.google.com", "ads-twitter.com", "adsrvr.org", "advertising.com",
+  "app-measurement.com", "bat.bing.com", "bizible.com", "clarity.ms", "criteo.com",
+  "criteo.net", "doubleclick.net", "google-analytics.com", "googleadservices.com", "googlesyndication.com",
+  "googletagservices.com", "hotjar.com", "hotjar.io", "mathtag.com", "mixpanel.com", "moatads.com",
+  "omtrdc.net", "outbrain.com", "pubmatic.com", "quantserve.com", "rubiconproject.com", "scorecardresearch.com",
+  "taboola.com", "tealiumiq.com", "turn.com", "wildcard.moat.com", "yieldmo.com", "yldbt.com",
+];
+
+function hardBlockCondition(rule) {
+  const pattern = Engine.normalizePattern(rule.value, rule.type);
+  if (!pattern) return null;
+  if (pattern.type === "domain") return { requestDomains: [pattern.value] };
+  if (pattern.type === "keyword") {
+    const keyword = escapeRegex(pattern.value);
+    return { regexFilter: "^(?:https?|wss?)://(?:[^/?]*@)?[^/?]*" + keyword + "|^(?:https?|wss?)://[^/?]+[/?][^#]*" + keyword };
+  }
+  const prefix = pattern.value.replace(/^www\./, "");
+  const endOfHost = prefix.search(/[/?]/);
+  const host = endOfHost === -1 ? prefix : prefix.slice(0, endOfHost);
+  const path = endOfHost === -1 ? "" : prefix.slice(endOfHost);
+  const tail = path.includes("?") ? ".*" : "(?:[/?#].*)?";
+  return { regexFilter: "^(?:https?|wss?)://(?:[^/?]*@)?(?:www\\.)?" + escapeRegex(host) + "(?::[0-9]+)?" + escapeRegex(path) + tail + "$" };
+}
+
+function compilePrivacyRules(ctx, firstId) {
+  const policy = Engine.normalizePolicy(ctx.policy);
+  const klass = policy.classes.find(item => item.id === ctx.classId);
+  const global = Engine.effectiveGlobal(policy, ctx.classId);
+  const base = [];
+  const hard = [];
+  let id = firstId;
+  const blocked = { type: "block" };
+  const topLevel = ctx.blockPageUrl ? redirectTo(ctx, "blocked") : blocked;
+  const add = (rules, priority, action, condition) => rules.push({ id: id++, priority, action, condition });
+  if (ctx.blockPageUrl) {
+    const target = ctx.blockPageUrl.replace(/\/$/, "");
+    add(base, 1200, { type: "allow" }, { resourceTypes: ["main_frame"], regexFilter: "^" + escapeRegex(target) + "/?(?:[?#]|$)" });
+  }
+  const blockRequests = (rules, priority, condition) => {
+    add(rules, priority, blocked, { ...condition, excludedResourceTypes: ["main_frame"] });
+    if (!ctx.locked) add(rules, priority, topLevel, { ...condition, resourceTypes: ["main_frame"] });
+  };
+  const forcedDomains = [...new Set(Engine.FORCED_CATEGORIES.flatMap(category => Engine.categoryDomains(category, policy)))];
+  if (forcedDomains.length) blockRequests(base, 1150, { requestDomains: forcedDomains });
+  if (policy.global.blockAdsAndTrackers) {
+    add(base, 1040, blocked, { requestDomains: ADS_AND_TRACKERS, excludedResourceTypes: ["main_frame"] });
+  }
+  for (const rule of global.rules.concat(klass?.rules || [])) {
+    if (rule.enabled === false || rule.action !== "hard-block") continue;
+    const condition = hardBlockCondition(rule);
+    if (condition) blockRequests(hard, 1050, condition);
+  }
+  return { base, hard, nextId: id };
+}
+
 function blockDetails(verdict) {
   const { reason, rule, scope } = verdict;
   return {
@@ -192,7 +249,7 @@ function compileRedirectRules(ctx) {
   });
   const blocked = Array.from(new Set(global.blockedCategories.concat(klass ? klass.blockedCategories : [])));
   const overrides = Engine.categoryOverridesOf(policy);
-  blocked.filter(category => category !== "unrated").forEach(category => {
+  blocked.filter(category => category !== "unrated" && !Engine.FORCED_CATEGORIES.includes(category)).forEach(category => {
     const domains = Engine.categoryDomains(category, policy);
     if (domains.length) add(200, block, { regexFilter: ALL_PAGES, requestDomains: domains });
     if (category === "education") add(200, block, { regexFilter: "^(https?://[^/:]*\\.(?:edu|(?:edu|ac|sch)\\.[a-z]{2})(?::\\d+)?(?:[/?#].*)?)$" });
@@ -252,21 +309,21 @@ async function updateRedirectRules() {
   if (!chrome.declarativeNetRequest) return;
   const context = await getContext();
   const redirects = context.blockPageUrl ? compileRedirectRules(context) : [];
-  const modeRules = compileSiteModeRules(context, redirects.length + 1);
+  const { base, hard, nextId } = compilePrivacyRules(context, redirects.length + 1);
+  const modeRules = compileSiteModeRules(context, nextId);
   const youtubeHeader = rules => rules.flatMap(rule => rule.action.requestHeaders || []).find(header => header.header.toLowerCase() === "youtube-restrict")?.value;
-  let existing = [];
-  try {
-    existing = await chrome.declarativeNetRequest.getDynamicRules();
-    await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: existing.map(rule => rule.id), addRules: redirects.concat(modeRules) });
-  } catch (error) {
-    // Too many or invalid rules: the navigation listener below still enforces everything.
-    console.warn("Munetios WebFilter: redirect rules not applied", error);
+  const existing = await chrome.declarativeNetRequest.getDynamicRules();
+  const removeRuleIds = existing.map(rule => rule.id);
+  const privacyAndModes = base.concat(modeRules);
+  for (const addRules of [privacyAndModes.concat(hard, redirects), privacyAndModes.concat(hard), privacyAndModes]) {
     try {
-      existing = await chrome.declarativeNetRequest.getDynamicRules();
-      await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: existing.map(rule => rule.id), addRules: modeRules });
-    } catch (ignored) { return false; }
+      await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds, addRules });
+      return youtubeHeader(existing) !== youtubeHeader(addRules);
+    } catch (error) {
+      console.warn("Munetios WebFilter: network rules not applied", error);
+    }
   }
-  return youtubeHeader(existing) !== youtubeHeader(modeRules);
+  return false;
 }
 
 function isBlockPage(url, ctx) {
@@ -744,13 +801,14 @@ async function handleBlockPage(type, message, sender) {
     blockedUrl.username = "";
     blockedUrl.password = "";
     const available = connected(settings);
-    const bypass = available ? await api(settings, "/bypass", { method: "GET", signal: AbortSignal.timeout(700) }).catch(() => null) : null;
+    const bypass = available && verdict.bypassable !== false ? await api(settings, "/bypass", { method: "GET", signal: AbortSignal.timeout(700) }).catch(() => null) : null;
     return { verified: true, mode, available, bypassEnabled: bypass?.enabled === true, workspaceName, blockedUrl: blockedUrl.href, ...blockDetails(verdict) };
   }
   if (mode !== "blocked" || ctx.locked || !connected(settings) || !isWebUrl(target)) return { ok: false, error: "unavailable" };
   if (type !== "mwf:blocked-status" && !Engine.evaluateAccess(target, ctx.policy, ctx).blocked) return { ok: false, error: "unavailable" };
   const deviceId = settings.deviceId || (await ensureDeviceId());
   if (type === "mwf:blocked-bypass") {
+    if (Engine.evaluateAccess(target, ctx.policy, ctx).bypassable === false) return { ok: false, error: "unavailable" };
     try {
       const result = await api(settings, "/bypass/verify", { method: "POST", body: JSON.stringify({ password: String(message.password || ""), url: target, deviceId }) });
       const host = new URL(target).hostname.replace(/^www\./, "");

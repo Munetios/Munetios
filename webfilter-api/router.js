@@ -630,6 +630,9 @@ function createWebFilterRouter({ dataFile = null, store = createStore(dataFile),
     router.post('/orgs/:orgId/bypass/verify', express.json({ limit: '16kb' }), async (req, res) => {
         const found = requireDevice(req, res);
         if (!found) return;
+        const device = found.devices[text(req.body?.deviceId)];
+        const verdict = Engine.evaluateAccess(text(req.body?.url), found.policy, { classId: device ? deviceClass(device) : '' });
+        if (verdict.bypassable === false) return res.status(403).json({ error: 'unavailable' });
         const password = text(req.body && req.body.password);
         const ok = !!found.bypass && safeEqual(hashPassword(password, found.bypass.salt).hash, found.bypass.hash);
         found.bypassLog = (found.bypassLog || []).filter(item => item.at > now() - REQUEST_RETENTION_MS);

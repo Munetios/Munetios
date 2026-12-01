@@ -3,6 +3,38 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const E = require('../webfilter/webfilter-engine.js');
 
+test('privacy categories stay blocked across allow rules, overrides and bypasses', () => {
+  const policy = {
+    global: {
+      categoryOverrides: { 'draftkings.com': 'sports', 'www.pornhub.com': 'health', 'local-casino.example': 'gambling' },
+      rules: [{ action: 'allow', type: 'domain', value: 'draftkings.com' }],
+    },
+    classes: [{ id: 'class-a', globalExceptions: { categories: ['gambling', 'adult'] } }],
+  };
+  const ctx = { classId: 'class-a', tempAllows: [{ pattern: 'pornhub.com' }] };
+  for (const [domain, category] of [['draftkings.com', 'gambling'], ['www.pornhub.com', 'adult'], ['local-casino.example', 'gambling']]) {
+    assert.equal(E.categorize(domain, policy).category, category);
+    assert.equal(E.evaluateAccess(domain, policy, ctx).bypassable, false);
+    assert.equal(E.evaluateAccess(domain, policy, ctx).rule.value, category);
+  }
+  assert.equal(E.normalizePolicy(policy).global.blockAdsAndTrackers, true);
+  assert.equal(E.normalizePolicy({ global: { blockAdsAndTrackers: false } }).global.blockAdsAndTrackers, false);
+});
+
+test('hard block takes priority over allows and honors its scope and enabled state', () => {
+  const rule = { action: 'hard-block', type: 'url', value: 'media.example/restricted' };
+  const policy = {
+    global: { rules: [{ action: 'allow', type: 'domain', value: 'media.example' }] },
+    classes: [{ id: 'class-a', rules: [rule] }],
+  };
+  const target = 'https://media.example/restricted/embed';
+  assert.equal(E.evaluateAccess(target, policy).blocked, false);
+  assert.equal(E.evaluateAccess(target, policy, { classId: 'class-a', tempAllows: [{ pattern: 'media.example' }] }).bypassable, false);
+  assert.equal(E.evaluateAccess('https://media.example/restricted-index', policy, { classId: 'class-a' }).blocked, false);
+  rule.enabled = false;
+  assert.equal(E.evaluateAccess(target, policy, { classId: 'class-a' }).blocked, false);
+});
+
 test('site safety policies inherit global controls and isolate class video blocks', () => {
   const globalId = 'AbCdEf12345';
   const classId = 'ZYxWV_1234A';
