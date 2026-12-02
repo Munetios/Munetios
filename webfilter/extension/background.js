@@ -9,7 +9,7 @@
  * - Blocked pages are replaced by the WebFilter block page at <server>/blocked.
  *   Restricted pages, including /blocked itself, never receive UserCSS.
  * - Blocked text: URLs containing it are blocked, and each page's content script gets
- *   the list to remove it while students type. Websites on an allow rule are exempt.
+ *   the list to remove it while students type. Only Always allow is exempt.
  * - UserCSS editor (side panel): students write their own styles; they only run when
  *   "Inject UserCSS" is on, and always through the school's UserCSS policy sandbox.
  * - Remote management: waits for commands while the periodic heartbeat reports device status.
@@ -234,19 +234,28 @@ function compileRedirectRules(ctx) {
     return rules;
   }
   const block = redirectTo(ctx, "blocked");
+  // Always allow overrides ordinary blocks and blocked URL words, but not privacy/hard blocks.
+  const alwaysAllowRules = global.rules.concat(klass?.rules || []);
+  alwaysAllowRules.filter(rule => rule.enabled !== false && rule.action === "always-allow" &&
+    (rule.type === "domain" || rule.type === "url")).forEach(rule => add(950, allow, patternCondition(rule.value, rule.type)));
   ctx.tempAllows.forEach(item => add(800, allow, patternCondition(item.pattern)));
   ctx.tempBlocks.forEach(item => add(700, block, patternCondition(item.pattern)));
   const ruleSet = (list, action, priority) => list.filter(rule => rule.enabled !== false && rule.action === action).forEach(rule => {
     add(priority, action === "allow" ? allow : block, patternCondition(rule.value, rule.type));
   });
-  if (klass) { ruleSet(klass.rules, "block", 600); ruleSet(klass.rules, "allow", 500); }
-  ruleSet(global.rules, "block", 400);
-  ruleSet(global.rules, "allow", 300);
+  if (klass) ruleSet(klass.rules, "block", 650);
+  ruleSet(global.rules, "block", 640);
+  // URL/word blocks take precedence over both class and Global ordinary Allow.
+  const ordinaryAllows = () => {
+    if (klass) ruleSet(klass.rules, "allow", 500);
+    ruleSet(global.rules, "allow", 490);
+  };
   const phrases = Array.from(new Set(global.blockedText.concat(klass ? klass.blockedText : []).map(Engine.normalizePhrase).filter(Boolean)));
   phrases.forEach(phrase => {
     const words = phrase.split(" ").map(escapeRegex);
-    add(250, block, { regexFilter: "^(https?://.*?" + SEP + words.join(SEP + "+") + "(?:" + SEP + "|$).*)$" });
+    add(630, block, { regexFilter: "^(https?://.*?" + SEP + words.join(SEP + "+") + "(?:" + SEP + "|$).*)$" });
   });
+  ordinaryAllows();
   const blocked = Array.from(new Set(global.blockedCategories.concat(klass ? klass.blockedCategories : [])));
   const overrides = Engine.categoryOverridesOf(policy);
   blocked.filter(category => category !== "unrated" && !Engine.FORCED_CATEGORIES.includes(category)).forEach(category => {

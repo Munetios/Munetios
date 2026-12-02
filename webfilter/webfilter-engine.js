@@ -194,7 +194,8 @@
         partial: list(v.partial),
       };
     };
-    const rules = value => (Array.isArray(value) ? value.filter(rule => rule && typeof rule.value === "string") : []);
+    const rules = value => (Array.isArray(value) ? value.filter(rule => rule && typeof rule.value === "string" &&
+      (rule.action !== "always-allow" || rule.type === "domain" || rule.type === "url")) : []);
     const styles = value => (Array.isArray(value) ? value.filter(style => style && typeof style.css === "string") : []);
     const videoList = value => [...new Set(list(value).map(youtubeVideoId).filter(Boolean))];
     const siteControls = scope => ({
@@ -413,8 +414,9 @@
     return text;
   }
 
-  function allowRuleFor(policy, klass, parsed) {
-    return (klass ? firstRuleMatch(klass.rules, "allow", parsed) : null) || firstRuleMatch(effectiveGlobal(policy, klass).rules, "allow", parsed);
+  function alwaysAllowRuleFor(policy, klass, parsed) {
+    return (klass ? firstRuleMatch(klass.rules, "always-allow", parsed) : null) ||
+      firstRuleMatch(effectiveGlobal(policy, klass).rules, "always-allow", parsed);
   }
 
   function textPhrases(policy, klass) {
@@ -426,7 +428,7 @@
       .find(item => item && (!item.until || item.until > now) && matchPattern(item.pattern, parsed)) || null;
   }
 
-  // Blocked text for one page. Websites on an allow rule (or a bypass) are exempt.
+  // Only Always allow rules and temporary bypasses exempt a site from blocked text.
   function textFilterFor(url, rawPolicy, ctx) {
     const context = ctx || {};
     const policy = normalizePolicy(rawPolicy);
@@ -434,12 +436,13 @@
     if (!isWebUrl(parsed) || isBlockPage(parsed, context.blockPageUrl)) return { phrases: [], exempt: true };
     if (activeTempAllow(parsed, context, Number(context.now) || Date.now())) return { phrases: [], exempt: true };
     const klass = findClass(policy, context.classId);
-    if (allowRuleFor(policy, klass, parsed)) return { phrases: [], exempt: true };
+    if (alwaysAllowRuleFor(policy, klass, parsed)) return { phrases: [], exempt: true };
     return { phrases: textPhrases(policy, klass), exempt: false };
   }
 
-  // Precedence: forced categories > hard blocks > bypass > temporary device block > class block > class allow > global block > global allow
-  // > blocked text > blocked categories > allowlist-only > open.
+  // Precedence: forced privacy categories > hard blocks > Always allow > temporary bypass
+  // > temporary blocks > explicit class/global blocks > blocked URL text > ordinary Allow
+  // > blocked categories > allowlist-only > open.
   function evaluateAccess(url, rawPolicy, ctx) {
     const context = ctx || {};
     const policy = normalizePolicy(rawPolicy);
@@ -456,25 +459,35 @@
     if (classHardBlock) return { blocked: true, reason: "class-block", scope: klass.id, rule: classHardBlock, bypassable: false };
     const globalHardBlock = firstRuleMatch(global.rules, "hard-block", parsed);
     if (globalHardBlock) return { blocked: true, reason: "global-block", scope: "global", rule: globalHardBlock, bypassable: false };
+
+    // Explicit Always allow is a domain/URL exception to ordinary site blocks and URL words.
+    // It cannot override hard blocks or mandatory privacy categories.
+    const classAlwaysAllow = klass ? firstRuleMatch(klass.rules, "always-allow", parsed) : null;
+    if (classAlwaysAllow) return { blocked: false, reason: "always-allow-rule", scope: klass.id, rule: classAlwaysAllow };
+    const globalAlwaysAllow = firstRuleMatch(global.rules, "always-allow", parsed);
+    if (globalAlwaysAllow) return { blocked: false, reason: "always-allow-rule", scope: "global", rule: globalAlwaysAllow };
+
     const bypass = activeTempAllow(parsed, context, now);
     if (bypass) return { blocked: false, reason: "bypass", scope: "device", rule: { value: bypass.pattern, until: bypass.until || 0 } };
     const temporary = (Array.isArray(context.tempBlocks) ? context.tempBlocks : [])
       .find(block => block && (!block.until || block.until > now) && matchPattern(block.pattern, parsed));
     if (temporary) return { blocked: true, reason: "temporary", scope: "device", rule: { id: temporary.id, value: temporary.pattern, until: temporary.until || 0 } };
-    // A class's own rules come first, so a Teacher's Allow or Block applies to their class only.
+
+    // An ordinary Allow never disables an explicit Global/Class block or blocked URL word.
     const classBlock = klass ? firstRuleMatch(klass.rules, "block", parsed) : null;
     if (classBlock) return { blocked: true, reason: "class-block", scope: klass.id, rule: classBlock };
-    const classAllow = klass ? firstRuleMatch(klass.rules, "allow", parsed) : null;
-    if (classAllow) return { blocked: false, reason: "allow-rule", scope: klass.id, rule: classAllow };
     const globalBlock = firstRuleMatch(global.rules, "block", parsed);
     if (globalBlock) return { blocked: true, reason: "global-block", scope: "global", rule: globalBlock };
-    const globalAllow = firstRuleMatch(global.rules, "allow", parsed);
-    if (globalAllow) return { blocked: false, reason: "allow-rule", scope: "global", rule: globalAllow };
     const phrase = findBlockedText(urlText(parsed), textPhrases(policy, klass));
     if (phrase) {
-      const scope = global.blockedText.some(item => normalizePhrase(item) === phrase) ? "global" : klass.id;
+      const scope = global.blockedText.some(item => normalizePhrase(item) === phrase) ? "global" : klass?.id || "global";
       return { blocked: true, reason: "blocked-text", scope, rule: { value: phrase } };
     }
+
+    const classAllow = klass ? firstRuleMatch(klass.rules, "allow", parsed) : null;
+    if (classAllow) return { blocked: false, reason: "allow-rule", scope: klass.id, rule: classAllow };
+    const globalAllow = firstRuleMatch(global.rules, "allow", parsed);
+    if (globalAllow) return { blocked: false, reason: "allow-rule", scope: "global", rule: globalAllow };
     const globalCategories = global.blockedCategories;
     const classCategories = klass ? klass.blockedCategories : [];
     if (globalCategories.length || classCategories.length) {

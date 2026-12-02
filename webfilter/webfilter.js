@@ -15,7 +15,7 @@
   const I18n = window.MunetiosWebFilterI18n;
   const Account = window.MunetiosAccount;
   const t = (key, vars) => I18n.t(key, vars);
-  const EXTENSION_VERSION = "1.4.9";
+  const EXTENSION_VERSION = "1.4.10";
 
   /* ================================================================ helpers */
 
@@ -523,7 +523,7 @@
       list.map(klass => `<option value="${esc(klass.id)}"${selected === klass.id ? " selected" : ""}>${esc(klass.name)}</option>`).join("");
   }
 
-  const ACTION_LABELS = { block: "action_block", "hard-block": "action_hard_block", allow: "action_allow" };
+  const ACTION_LABELS = { "always-allow": "action_always_allow", allow: "action_allow", block: "action_block", "hard-block": "action_hard_block" };
   const ruleActionOptions = () => Object.entries(ACTION_LABELS).map(([value, label]) => ({ value, label: t(label) }));
   const TYPE_LABELS = { domain: "type_domain", url: "type_url", keyword: "type_keyword" };
 
@@ -542,7 +542,7 @@
       const off = exceptionsFor(klass).rules.includes(rule.id);
       const on = !off && rule.enabled !== false;
       return `<div class="mu-row wf-rule${on ? "" : " is-disabled"}">
-        <span class="mu-icon-circle${rule.action !== "allow" ? " mu-icon-circle-danger" : ""}" aria-hidden="true">${icon(rule.action !== "allow" ? "block" : "check_circle")}</span>
+        <span class="mu-icon-circle${!["allow", "always-allow"].includes(rule.action) ? " mu-icon-circle-danger" : ""}" aria-hidden="true">${icon(!["allow", "always-allow"].includes(rule.action) ? "block" : "check_circle")}</span>
         <div class="mu-row-info">
           <span class="mu-row-title" dir="ltr">${esc(rule.value)}</span>
           <span class="mu-row-subtitle">${esc(t(TYPE_LABELS[rule.type] || "type_domain"))} · ${esc(t(ACTION_LABELS[rule.action]))}${rule.note ? " · " + esc(rule.note) : ""}</span>
@@ -555,7 +555,7 @@
     const editable = canEditScope(scopeId);
     const reason = scopeId === "global" ? "locked_global" : "locked_class";
     return `<div class="mu-row wf-rule${rule.enabled === false ? " is-disabled" : ""}">
-      <span class="mu-icon-circle${rule.action !== "allow" ? " mu-icon-circle-danger" : ""}" aria-hidden="true">${icon(rule.action !== "allow" ? "block" : "check_circle")}</span>
+      <span class="mu-icon-circle${!["allow", "always-allow"].includes(rule.action) ? " mu-icon-circle-danger" : ""}" aria-hidden="true">${icon(!["allow", "always-allow"].includes(rule.action) ? "block" : "check_circle")}</span>
       <div class="mu-row-info">
         <span class="mu-row-title" dir="ltr">${esc(rule.value)}</span>
         <span class="mu-row-subtitle">${esc(t(TYPE_LABELS[rule.type] || "type_domain"))} · ${esc(t(ACTION_LABELS[rule.action]))}${rule.note ? " · " + esc(rule.note) : ""}</span>
@@ -568,6 +568,7 @@
 
   function quickButtons(scopeId, allowed, reason) {
     return `<div class="wf-actions">
+      <button type="button" class="mu-btn" data-wf-action="add-rule" data-scope="${esc(scopeId)}" data-rule-action="always-allow"${lock(allowed, reason)}>${icon("verified_user")}${esc(t("always_allow_a_site"))}</button>
       <button type="button" class="mu-btn" data-wf-action="add-rule" data-scope="${esc(scopeId)}" data-rule-action="allow"${lock(allowed, reason)}>${icon("check_circle")}${esc(t("allow_a_site"))}</button>
       <button type="button" class="mu-btn mu-btn-primary" data-wf-action="add-rule" data-scope="${esc(scopeId)}" data-rule-action="block"${lock(allowed, reason)}>${icon("block")}${esc(t("block_a_site"))}</button>
     </div>`;
@@ -766,7 +767,7 @@
       description: t("change_for_class_desc", { name: klass.name }),
       submit: t("save"),
       fields: [
-        { name: "action", type: "segmented", label: t("rule_action"), value: source.action, options: ruleActionOptions(), help: t("hard_block_help") },
+        { name: "action", type: "segmented", label: t("rule_action"), value: source.action, options: ruleActionOptions(), help: t("rule_action_help") },
         { name: "type", type: "select", label: t("rule_type"), value: source.type, options: [{ value: "domain", label: t("type_domain") }, { value: "url", label: t("type_url") }, { value: "keyword", label: t("type_keyword") }] },
         { name: "value", type: "text", label: t("rule_pattern"), value: source.value, required: true, dir: "ltr", help: t("rule_pattern_help") },
         { name: "note", type: "text", label: t("rule_note"), value: source.note || "" },
@@ -774,6 +775,7 @@
       onSubmit(values) {
         const pattern = Engine.normalizePattern(values.value, values.type);
         if (!pattern) return { field: "value", message: t("invalid_pattern") };
+        if (values.action === "always-allow" && pattern.type === "keyword") return { field: "type", message: t("always_allow_domain_only") };
         const exceptions = exceptionsFor(klass);
         if (!exceptions.rules.includes(source.id)) exceptions.rules.push(source.id);
         if (!klass.rules.some(item => item.type === pattern.type && item.value === pattern.value && item.action === values.action)) {
@@ -791,13 +793,13 @@
     if (!guard(canEditScope(scopeId), scopeId === "global" ? "locked_global" : "locked_class")) return;
     const scope = scopeData(scopeId);
     const rule = ruleId ? scope.rules.find(item => item.id === ruleId) : null;
-    const startAction = rule ? rule.action : presetAction === "allow" ? "allow" : "block";
+    const startAction = rule ? rule.action : ["always-allow", "allow"].includes(presetAction) ? presetAction : "block";
     openForm({
-      title: rule ? t("edit_rule") : t(startAction === "allow" ? "allow_sites_in" : "block_sites_in", { scope: scopeLabel(scopeId) }),
-      icon: rule ? "edit" : startAction === "allow" ? "check_circle" : "block",
+      title: rule ? t("edit_rule") : t(["always-allow", "allow"].includes(startAction) ? "allow_sites_in" : "block_sites_in", { scope: scopeLabel(scopeId) }),
+      icon: rule ? "edit" : startAction === "always-allow" ? "verified_user" : startAction === "allow" ? "check_circle" : "block",
       submit: t(rule ? "save" : "add_rules"),
       fields: [
-        { name: "action", type: "segmented", label: t("rule_action"), value: startAction, options: ruleActionOptions(), help: t("hard_block_help") },
+        { name: "action", type: "segmented", label: t("rule_action"), value: startAction, options: ruleActionOptions(), help: t("rule_action_help") },
         { name: "type", type: "select", label: t("rule_type"), value: rule ? rule.type : "domain", options: [{ value: "domain", label: t("type_domain") }, { value: "url", label: t("type_url") }, { value: "keyword", label: t("type_keyword") }] },
         rule
           ? { name: "value", type: "text", label: t("rule_pattern"), value: rule.value, required: true, dir: "ltr", placeholder: "example.org", help: t("rule_pattern_help") }
@@ -806,6 +808,7 @@
       ],
       onSubmit(values) {
         if (!rule) {
+          if (values.action === "always-allow" && values.type === "keyword") return { field: "type", message: t("always_allow_domain_only") };
           // Several rules at once: one per line or separated by commas.
           const entries = values.value.split(values.type === "keyword" ? /[\n,]+/ : /[\s,]+/).map(item => item.trim()).filter(Boolean);
           if (!entries.length) return { field: "value", message: t("required") };
@@ -829,6 +832,7 @@
         }
         const pattern = Engine.normalizePattern(values.value, values.type);
         if (!pattern) return { field: "value", message: t("invalid_pattern") };
+        if (values.action === "always-allow" && pattern.type === "keyword") return { field: "type", message: t("always_allow_domain_only") };
         const duplicate = scope.rules.find(item => item.id !== ruleId && item.type === pattern.type && item.value === pattern.value && item.action === values.action);
         if (duplicate) return { field: "value", message: t("duplicate_rule") };
         if (rule.action !== values.action || rule.type !== pattern.type || rule.value !== pattern.value) rule.updatedByRole = actor().role;

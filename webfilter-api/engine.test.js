@@ -152,6 +152,54 @@ test('web filter precedence: global block beats class allow; class block applies
   assert.equal(E.evaluateAccess('https://ok.example', locked).blocked, false);
 });
 
+test('Always allow overrides ordinary block lists, keyword rules and blocked URL words', () => {
+  const p = { global: {
+    rules: [
+      { id: 'al', type: 'domain', value: 'school.example', action: 'always-allow' },
+      { id: 'bl', type: 'domain', value: 'school.example', action: 'block' },
+      { id: 'kw', type: 'keyword', value: 'forbidden', action: 'block' },
+      { id: 'other', type: 'domain', value: 'ordinary.example', action: 'allow' },
+      { id: 'other-block', type: 'keyword', value: 'ordinary', action: 'block' },
+    ],
+    blockedText: ['casino'],
+    blockedCategories: ['unrated'],
+  }, classes: [{ id: 'math', rules: [{ id: 'class-block', action: 'block', type: 'domain', value: 'school.example' }] }] };
+  const url = 'https://math.school.example/forbidden/casino?q=casino';
+  const ctx = { classId: 'math', tempBlocks: [{ pattern: 'school.example' }] };
+  assert.equal(E.evaluateAccess(url, p, ctx).reason, 'always-allow-rule');
+  assert.equal(E.evaluateAccess(url, p, ctx).scope, 'global');
+  assert.deepEqual(E.textFilterFor(url, p, ctx), { phrases: [], exempt: true });
+  assert.equal(E.evaluateAccess('https://ordinary.example', p).reason, 'global-block');
+  assert.equal(E.evaluateAccess('https://other.example/forbidden', p).reason, 'global-block');
+  assert.equal(E.evaluateAccess('https://other.example/casino', p).reason, 'blocked-text');
+  assert.equal(E.evaluateAccess('https://school.example.evil.test/forbidden', p).blocked, true);
+  assert.equal(E.evaluateAccess('https://school.example/anything', p).reason, 'always-allow-rule');
+
+  p.global.rules[0].enabled = false;
+  assert.equal(E.evaluateAccess(url, p, ctx).reason, 'temporary');
+  p.global.rules[0].enabled = true;
+  p.global.rules.push({ id: 'hard', action: 'hard-block', type: 'domain', value: 'school.example' });
+  assert.equal(E.evaluateAccess(url, p, ctx).bypassable, false);
+  assert.equal(E.evaluateAccess('https://draftkings.com/', { global: { rules: [
+    { type: 'domain', value: 'draftkings.com', action: 'always-allow' },
+  ] } }).bypassable, false);
+});
+
+test('Always allow can be class-specific; ordinary Allow respects Global URL block rules', () => {
+  const p = {
+    global: { rules: [{ action: 'block', type: 'domain', value: 'docs.example' }] },
+    classes: [
+      { id: 'a', rules: [{ action: 'always-allow', type: 'domain', value: 'sub.docs.example' }] },
+      { id: 'b', rules: [{ action: 'allow', type: 'domain', value: 'docs.example' }] },
+    ],
+  };
+  assert.equal(E.evaluateAccess('https://sub.docs.example/', p, { classId: 'a' }).reason, 'always-allow-rule');
+  assert.equal(E.evaluateAccess('https://docs.example/', p, { classId: 'a' }).reason, 'global-block');
+  assert.equal(E.evaluateAccess('https://sub.docs.example/', p, { classId: 'b' }).reason, 'global-block');
+  assert.equal(E.evaluateAccess('https://docs.example/', p).reason, 'global-block');
+  assert.equal(E.normalizePolicy({ global: { rules: [{ action: 'always-allow', type: 'keyword', value: 'foo' }] } }).global.rules.length, 0);
+});
+
 test('UserCSS lists: most restrictive wins and blocked web filter pages are restricted', () => {
   assert.equal(E.resolveUserCssMode('https://wiki.example', policy).mode, 'allowed');
   assert.equal(E.resolveUserCssMode('https://wiki.example', policy, { classId: 'c1' }).mode, 'partial');
@@ -347,18 +395,20 @@ test('the injected @font-face never sets font-feature-settings on page elements'
   assert.equal((css.match(/\{/g) || []).length, 1);
 });
 
-test('blocked text blocks matching URLs, skips allow-listed sites, and matches whole words only', () => {
-  const p = { global: { rules: [{ type: 'domain', value: 'kids.example', action: 'allow' }], blockedText: ['bad word', 'casino'] }, classes: [{ id: 'c', name: 'C', blockedText: ['poker'] }] };
+test('blocked text applies to ordinary Allow but not Always allow, and matches whole words only', () => {
+  const p = { global: { rules: [{ type: 'domain', value: 'kids.example', action: 'allow' }, { type: 'domain', value: 'trusted.example', action: 'always-allow' }], blockedText: ['bad word', 'casino'] }, classes: [{ id: 'c', name: 'C', blockedText: ['poker'] }] };
   assert.equal(E.evaluateAccess('https://search.example/?q=Bad+Word', p).reason, 'blocked-text');
   assert.equal(E.evaluateAccess('https://search.example/bad-word', p).rule.value, 'bad word');
   assert.equal(E.evaluateAccess('https://search.example/?q=badwords', p).blocked, false);
-  assert.equal(E.evaluateAccess('https://kids.example/?q=casino', p).reason, 'allow-rule');
+  assert.equal(E.evaluateAccess('https://kids.example/?q=casino', p).reason, 'blocked-text');
+  assert.equal(E.evaluateAccess('https://trusted.example/?q=casino', p).reason, 'always-allow-rule');
   assert.equal(E.evaluateAccess('https://x.example/?q=poker', p).blocked, false);
   assert.equal(E.evaluateAccess('https://x.example/?q=poker', p, { classId: 'c' }).scope, 'c');
   assert.equal(E.findBlockedText('a classic class', ['ass']), null);
   assert.equal(E.findBlockedText('ｃａｓｉｎｏ night', ['casino']), 'casino');
   assert.equal(E.stripBlockedText('Play CASINO now', ['casino']), 'Play  now');
-  assert.deepEqual(E.textFilterFor('https://kids.example/', p), { phrases: [], exempt: true });
+  assert.deepEqual(E.textFilterFor('https://kids.example/', p), { phrases: ['bad word', 'casino'], exempt: false });
+  assert.deepEqual(E.textFilterFor('https://trusted.example/?q=casino', p), { phrases: [], exempt: true });
   assert.deepEqual(E.textFilterFor('https://a.example/', p, { classId: 'c' }).phrases, ['bad word', 'casino', 'poker']);
   assert.equal(E.textFilterFor('https://wf.example/blocked?url=casino', p, { blockPageUrl: 'https://wf.example/blocked' }).exempt, true);
 });
