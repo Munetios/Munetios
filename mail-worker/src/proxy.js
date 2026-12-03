@@ -115,7 +115,7 @@ export async function proxyFont(env, value) {
     if (!result.ok || !FONT_TYPES.has(type)) fail(415, "notAFont");
     return new Response(result.bytes, {
         headers: {
-            "Content-Type": type === "application/octet-stream" ? "font/woff2" : type,
+            "Content-Type": type === "application/octet-stream" ? ({ ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf", ".otf": "font/otf" }[/\.(woff2?|ttf|otf)$/i.exec(url.pathname)?.[0]?.toLowerCase()] || "font/woff2") : type,
             "Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff",
             "Content-Security-Policy": "default-src 'none'; sandbox",
             "Cross-Origin-Resource-Policy": "same-origin", "Referrer-Policy": "no-referrer",
