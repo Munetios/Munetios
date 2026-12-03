@@ -22,7 +22,31 @@ const lazy = { compose: () => import("./compose.js"), settings: () => import("./
 
 // Only the Sign in buttons go to the sign-in page. An invalid session never redirects: the account's
 // "You've been signed out" dialog appears and the mail saved on this device stays readable.
-function signIn() { location.assign("/signin?continue=" + encodeURIComponent("/mail/")); }
+function signIn() {
+    const url = new URL(location.href);
+    if (url.searchParams.get("compose") !== "1") url.search = "";
+    if (!new URLSearchParams(url.hash.slice(1)).has("compose")) url.hash = "";
+    url.pathname = "/mail/";
+    location.assign("/signin?continue=" + encodeURIComponent(url.pathname + url.search + url.hash));
+}
+
+function openComposeRequest() {
+    const url = new URL(location.href);
+    const query = url.searchParams;
+    const fragment = new URLSearchParams(url.hash.slice(1));
+    if (query.get("compose") === "1") {
+        if (state.signedOut) return;
+        const email = query.get("email")?.trim();
+        const body = query.get("text") || "";
+        compose.open({ to: email ? [{ email }] : [], subject: query.get("subject") || "", body, text: body });
+        url.search = "";
+    } else if (fragment.has("compose")) {
+        const body = fragment.get("body") || "";
+        compose.open({ to: fragment.get("to") || "", subject: fragment.get("subject") || "", body, text: body });
+        url.hash = "";
+    } else return;
+    history.replaceState(history.state, "", url);
+}
 setSignedOutHandler(async () => {
     state.signedOut = true;
     await Account?.refresh?.().catch(() => null);
@@ -77,7 +101,12 @@ async function boot() {
     sidebar.renderStorage();
     renderHead();
     list.measure();
-    lazy.compose().then(module => { compose = module; module.init(); module.recoverDrafts(); });
+    lazy.compose().then(async module => {
+        compose = module;
+        module.init();
+        await module.recoverDrafts();
+        openComposeRequest();
+    });
     if (!stale) registerServiceWorker();
     await list.reload();
     if (!state.signedOut) sync.start(data.seq);

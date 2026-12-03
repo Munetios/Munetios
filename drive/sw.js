@@ -4,7 +4,7 @@
  * and only for files the person marked "Available offline"). Background Sync wakes the app to send changes
  * queued while offline.
  */
-const SHELL = "munetios-drive-shell-v16";
+const SHELL = "munetios-drive-shell-v17";
 const ASSETS = [
   "/drive/", "/drive/drive.css", "/drive/manifest.json",
   "/drive/munetios-drive-32.png", "/drive/munetios-drive-192.png", "/drive/munetios-drive-512.png",

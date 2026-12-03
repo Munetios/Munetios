@@ -2,7 +2,7 @@
 import { state, on, emit, byId, selectedItems } from "./state.js";
 import { get, post, query, ApiError } from "./api.js";
 import { t, setLanguage, formatBytes, formatNumber, formatDate, translateDom } from "./i18n.js";
-import { el, icon, iconButton, button, dialog, toast, errorToast, emptyState, alertBox, menu, avatar, announce } from "./ui.js";
+import { el, icon, iconButton, button, dialog, toast, errorToast, emptyState, alertBox, menu, avatar, announce, debounce } from "./ui.js";
 import { loadPreferences, savePreference } from "./customize.js";
 import * as Views from "./views.js";
 import * as Actions from "./actions.js";
@@ -183,6 +183,13 @@ function init() {
     document.getElementById("notificationsButton").addEventListener("click", event => openNotifications(event.currentTarget));
     document.getElementById("appLauncherButton").addEventListener("click", openLauncher);
     window.addEventListener("hashchange", route);
+    const refreshAfterReturning = debounce(() => {
+        if (document.visibilityState !== "visible" || state.guest || !navigator.onLine) return;
+        if (state.route.name === "home") emit("refreshHome");
+        else if (state.route.name === "myDrive" || state.route.name === "folder") Views.reload();
+    }, 150);
+    window.addEventListener("focus", refreshAfterReturning);
+    document.addEventListener("visibilitychange", refreshAfterReturning);
     window.addEventListener("online", () => setOnline(true));
     window.addEventListener("offline", () => setOnline(false));
     setOnline(navigator.onLine);

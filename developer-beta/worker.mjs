@@ -104,6 +104,12 @@ export default {
             url.pathname = '/overview';
             return Response.redirect(url.href, 308);
         }
+        if (['mail.munetios.com', 'beta.munetios.com'].includes(url.hostname)
+            && ['/emailto', '/emailto/'].includes(pathname) && ['GET', 'HEAD'].includes(request.method)) {
+            url.pathname = '/mail/';
+            url.searchParams.set('compose', '1');
+            return new Response(null, { status: 302, headers: { ...noStore, Location: url.href, 'Referrer-Policy': 'no-referrer' } });
+        }
         // Munetios Mail at mail.munetios.com: the root opens Mail, which the account backend serves after its session check.
         if (url.hostname === 'mail.munetios.com' && (pathname === '/' || pathname === '/index.html')) {
             const target = new URL(request.url);

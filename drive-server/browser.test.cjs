@@ -550,7 +550,7 @@ test('Drive previews stay synced when OmniWrite and Sheets reopen the linked edi
         const id = await tile.getAttribute('data-home-id');
         const sheets = await context.newPage();
         await sheets.goto(h.origin + '/omniwrite/?drive=' + id, { waitUntil: 'domcontentloaded' });
-        const save = sheets.getByRole('button', { name: 'Save to Drive', exact: true });
+        const save = sheets.locator('#shSavingStatus').filter({ hasText: /^Saved to Drive$/ });
         await save.waitFor();
         let completeSave, saveStarted;
         const allowSave = new Promise(resolve => { completeSave = resolve; });
@@ -573,11 +573,6 @@ test('Drive previews stay synced when OmniWrite and Sheets reopen the linked edi
         assert.equal((await drive.request.get(h.origin + '/api/drive/v1/items/' + id + '/versions').then(response => response.json())).versions.length, 2);
         await sheets.setViewportSize({ width: 390, height: 740 });
         await sheets.locator('#shDriveSavingStatusMobile').filter({ hasText: /^Saved to Drive$/ }).waitFor();
-        assert.ok(await save.evaluate(button => {
-            const box = button.getBoundingClientRect();
-            const tools = document.getElementById('shMobileEditorToolbar').getBoundingClientRect();
-            return box.top >= 0 && box.bottom <= tools.top && box.right <= innerWidth;
-        }));
         const sheetRoute = new URL(sheets.url()).hash;
         await sheets.reload({ waitUntil: 'domcontentloaded' });
         await save.waitFor();
@@ -599,7 +594,7 @@ test('Drive previews stay synced when OmniWrite and Sheets reopen the linked edi
         const documentId = await documentTile.getAttribute('data-home-id');
         const writer = await context.newPage();
         await writer.goto(h.origin + '/omniwrite/?drive=' + documentId, { waitUntil: 'domcontentloaded' });
-        await writer.getByRole('button', { name: 'Save to Drive', exact: true }).waitFor();
+        await writer.locator('#savingStatus').filter({ hasText: /^Saved to Drive$/ }).waitFor();
         await writer.locator('.document-page-editor[contenteditable="true"]').first().fill('Edit from OmniWrite');
         await documentPreview.getByText('Edit from OmniWrite', { exact: true }).waitFor();
         await writer.locator('#savingStatus').filter({ hasText: /^Saved to Drive$/ }).waitFor();
@@ -610,7 +605,7 @@ test('Drive previews stay synced when OmniWrite and Sheets reopen the linked edi
         await writer.close();
         const reopened = await context.newPage();
         await reopened.goto(h.origin + '/omniwrite/' + documentRoute, { waitUntil: 'domcontentloaded' });
-        await reopened.getByRole('button', { name: 'Save to Drive', exact: true }).waitFor();
+        await reopened.locator('#savingStatus').filter({ hasText: /^Saved to Drive$/ }).waitFor();
         await reopened.locator('.document-page-editor[contenteditable="true"]').first().fill('Edit after reopening OmniWrite');
         await documentPreview.getByText('Edit after reopening OmniWrite', { exact: true }).waitFor();
 
@@ -669,6 +664,12 @@ test('OmniWrite and Sheets create and update Drive files while signed in without
         assert.equal((await itemFor('document', docId)).id, document.id);
         assert.match((await content(document.id)).data.content, /Direct document edit/);
 
+        const driveOrigin = h.origin.replace("127.0.0.1", "localhost");
+        await context.addCookies([{ name: 'drive_test_account', value: 'alice', url: driveOrigin }]);
+        const drive = await context.newPage();
+        await drive.goto(driveOrigin + '/drive/');
+        await drive.getByRole('button', { name: 'New spreadsheet', exact: true }).waitFor();
+        await page.bringToFront();
         const sheetId = await page.evaluate(async () => {
             await window.OmniSheets.ready;
             return window.OmniSheets.create().id;
@@ -683,6 +684,15 @@ test('OmniWrite and Sheets create and update Drive files while signed in without
         await sheetStatus.waitFor();
         assert.equal((await itemFor('sheet', sheetId)).id, sheet.id);
         assert.match(JSON.stringify((await content(sheet.id)).data.sheets[0].cells), /Direct cell edit/);
+        const homeResponse = drive.waitForResponse(response => response.url().endsWith('/api/drive/v1/home'));
+        await drive.bringToFront();
+        // Headless tabs can both report visible, so exercise the window focus event explicitly.
+        await drive.evaluate(() => window.dispatchEvent(new Event('focus')));
+        const home = await (await homeResponse).json();
+        assert.ok(home.recentModified.some(item => item.id === sheet.id));
+        const savedSheet = drive.locator(`[data-home-id="${sheet.id}"] .drive-home-open`).first();
+        await savedSheet.click();
+        await drive.getByRole('cell', { name: 'Direct cell edit' }).waitFor();
     } finally {
         await browser.close();
         await h.close();
@@ -987,7 +997,7 @@ test('Drive imports the Photos and OmniWrite libraries and exposes file controls
         await sheet.locator('.drive-home-open').click();
         const original = await context.newPage();
         await original.goto(h.origin + '/omniwrite/#/sheet/local-sheet', { waitUntil: 'domcontentloaded' });
-        await original.getByRole('button', { name: 'Save to Drive', exact: true }).waitFor();
+        await original.locator('#shSavingStatus').filter({ hasText: /^Saved to Drive$/ }).waitFor();
         const formula = original.locator('#sheetsFormulaInput');
         await formula.fill('Edit in the imported source workbook');
         await formula.press('Enter');

@@ -62,9 +62,9 @@ export async function show() {
     const home = el("div", { class: "drive-home mu-scroll", dataset: { layout: state.view } },
         el("h1", { class: "mu-h-display drive-home-title", id: "viewHeading", tabindex: "-1", text: name ? t("welcomeName", { name }) : t("welcome") }),
         el("div", { class: "drive-home-skeleton" }, Array.from({ length: 6 }, () => el("span", { class: "mu-skeleton drive-skeleton-tile" }))));
-    let renderFiles, stopUploads;
+    let renderFiles, stopUploads, stopRefresh;
     const unsub = on("homeItemsChanged", () => { if (home.isConnected) renderFiles?.(); });
-    const stop = on("routeChanged", () => { unsub(); stopUploads?.(); stop(); });
+    const stop = on("routeChanged", () => { unsub(); stopUploads?.(); stopRefresh?.(); stop(); });
     view.replaceChildren(home);
     let data;
     try { data = await get("/home"); }
@@ -114,7 +114,28 @@ export async function show() {
         section(t("uploadActivity"), "cloud_upload", items.uploads, item => `${formatBytes(item.size)} · ${formatRelative(item.viewedAt || item.modifiedAt)}`),
     ].filter(Boolean);
     const groups = ["continueWorking", "suggested", "suggestedFolders", "recentOpened", "recentModified", "shared", "uploads"];
-    state.items = [...new Map(groups.flatMap(key => data[key]).map(item => [item.id, item])).values()];
+    const setItems = () => {
+        state.items = [...new Map(groups.flatMap(key => data[key]).map(item => [item.id, item])).values()];
+    };
+    setItems();
+    let uploadsSinceRefresh = null;
+    stopRefresh = on("refreshHome", async () => {
+        if (uploadsSinceRefresh) return;
+        const uploads = new Map();
+        uploadsSinceRefresh = uploads;
+        try {
+            const fresh = await get("/home", { retry: false });
+            if (!home.isConnected) return;
+            data = fresh;
+            for (const item of uploads.values()) {
+                for (const key of ["recentModified", "uploads"]) data[key] = [item, ...data[key].filter(entry => entry.id !== item.id)];
+            }
+            setItems();
+            if (state.items.length) home.querySelector(".drive-home-intro")?.remove();
+            renderFiles();
+        } catch { /* Keep the current files if Drive is temporarily unavailable. */ }
+        finally { uploadsSinceRefresh = null; }
+    });
     renderFiles = () => {
         const current = new Map(state.items.map(item => [item.id, item]));
         const visible = Object.fromEntries(groups.map(key => [key, data[key].filter(item => current.has(item.id))
@@ -124,6 +145,7 @@ export async function show() {
     };
     stopUploads = on("uploaded", item => {
         if (!home.isConnected) return;
+        uploadsSinceRefresh?.set(item.id, item);
         state.items = [item, ...state.items.filter(entry => entry.id !== item.id)];
         for (const key of ["recentModified", "uploads"]) {
             data[key] = [item, ...data[key].filter(entry => entry.id !== item.id)];

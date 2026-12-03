@@ -179,6 +179,12 @@ app.get(["/drive", "/drive/", "/drive/index.html"], (req, res) => {
 });
 app.get("/drive/sw.js", (req, res) => res.set({ "Cache-Control": "no-cache", "Service-Worker-Allowed": "/drive/" }).sendFile(path.join(ROOT, "drive", "sw.js")));
 
+app.get("/emailto", (req, res) => {
+  const url = new URL(req.originalUrl, "http://localhost");
+  url.searchParams.set("compose", "1");
+  res.set({ "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" }).redirect("/mail/" + url.search);
+});
+
 app.use((req, res, next) => {
   if (req.method !== "GET" && req.method !== "HEAD") return next();
   let pathname;

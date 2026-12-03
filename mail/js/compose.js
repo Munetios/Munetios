@@ -10,7 +10,7 @@ import { RichEditor } from "./editor.js";
 import { CodeEditor } from "./code-editor.js";
 import { Designer, designToHtml, templateDesign } from "./designer.js";
 import { formatHtml, validateHtml, inlineCss, htmlToText, textToHtml, emailDocument, buildEml, mentionsAttachment, hasVariables, personalize } from "./html-tools.js";
-import { sanitizeIncoming, srcdoc } from "./render-email.js";
+import { builtInFontFace, sanitizeIncoming, srcdoc } from "./render-email.js";
 import { showUndo, pickDateTime, errorText, failText } from "./actions.js";
 import * as offline from "./offline.js";
 
@@ -427,6 +427,10 @@ class ComposeWindow {
             doc.querySelectorAll("mark.mail-find-hit").forEach(mark => mark.replaceWith(...mark.childNodes));
             doc.querySelectorAll("ul[data-checklist] li").forEach(li => { if (forDelivery) li.prepend(li.dataset.checked === "true" ? "☑ " : "☐ "); });
             html = doc.body.innerHTML;
+            const usesMunetiosFont = [...doc.body.querySelectorAll("[style], font[face]")].some(node =>
+                (node.style.fontFamily || node.getAttribute("face") || "").replace(/['"]/g, "").split(",")
+                    .some(family => family.trim().toLowerCase() === "munetios ui v4 font"));
+            if (forDelivery && usesMunetiosFont) html = `<style>${builtInFontFace("Munetios UI v4 Font")}</style>` + html;
         } else if (this.mode === "html" || this.mode === "split") html = this.code.value;
         else if (this.mode === "designer") html = designToHtml(this.design);
         else html = textToHtml(this.plain?.value ?? this.text);

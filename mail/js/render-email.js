@@ -45,10 +45,10 @@ const BUILT_IN_FONTS = new Map([
     ["Google Sans Flex", "googlesansflex.ttf"],
 ]);
 
-export function builtInFontFace(stack) {
+export function builtInFontFace(stack, { bundled = false } = {}) {
     const family = String(stack || "").split(",")[0].trim().replace(/^['"]|['"]$/g, "");
     const file = BUILT_IN_FONTS.get(family);
-    return file ? `@font-face{font-family:'${family}';src:url('${FONT_PUBLIC_ORIGIN}${FONT_ASSET_DIRECTORY}${file}') format('truetype');font-weight:100 1000;font-display:swap}` : "";
+    return file ? `@font-face{font-family:'${family}';src:url('${bundled ? "" : FONT_PUBLIC_ORIGIN}${FONT_ASSET_DIRECTORY}${file}') format('truetype');font-weight:100 1000;font-display:swap}` : "";
 }
 
 function cleanCss(css, report, allowRemote) {
@@ -65,9 +65,10 @@ function cleanCss(css, report, allowRemote) {
             return 'url("' + url + '")';
         if (!inFontFace && (/^data:image\/(png|gif|jpe?g|webp|bmp);/i.test(url) || /^cid:/i.test(url)))
             return 'url("' + url.replace(/"/g, "") + '")';
-        if (inFontFace && url.startsWith(FONT_PUBLIC_ORIGIN + FONT_ASSET_DIRECTORY)) {
-            const file = url.slice((FONT_PUBLIC_ORIGIN + FONT_ASSET_DIRECTORY).length);
-            if ([...BUILT_IN_FONTS.values()].includes(file)) return 'url("' + FONT_ASSET_DIRECTORY + file + '")';
+        if (inFontFace) {
+            const bundled = [...BUILT_IN_FONTS.values()].find(file =>
+                url === FONT_ASSET_DIRECTORY + file || url === FONT_PUBLIC_ORIGIN + FONT_ASSET_DIRECTORY + file);
+            if (bundled) return 'url("' + FONT_ASSET_DIRECTORY + bundled + '")';
         }
         if (isRemote(url)) {
             if (inFontFace) report.remoteFonts++; else report.remoteImages++;
@@ -159,7 +160,7 @@ export function srcdoc(bodyHtml, { dark = false, font = "", bodyFont = "" } = {}
     const escapedBodyFont = bodyFont.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
     const color = dark ? "color:#ece9f5;background:#16131f;" : "color:#1d2433;background:#ffffff;";
     return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${FRAME_CSP}"><meta name="referrer" content="no-referrer">` +
-        `<style>html,body{margin:0}body{padding:18px 20px;${color}font:16px/1.55 ${font || "system-ui, sans-serif"};overflow-wrap:anywhere;word-break:break-word}` +
+        `<style>${builtInFontFace("Munetios UI v4 Font", { bundled: true })}html,body{margin:0}body{padding:18px 20px;${color}font:16px/1.55 ${font || "system-ui, sans-serif"};overflow-wrap:anywhere;word-break:break-word}` +
         `img{max-width:100%;height:auto}table{max-width:100%}a{color:#5b3df5;cursor:pointer}a[data-risk]{text-decoration:underline wavy #d93a2b}` +
         `img[data-blocked]{display:inline-block;min-width:24px;min-height:24px;background:repeating-linear-gradient(45deg,#eee,#eee 6px,#f7f7f7 6px,#f7f7f7 12px);border-radius:6px}` +
         `pre{white-space:pre-wrap}blockquote{margin:8px 0;padding-left:12px;border-left:3px solid #ccc}</style></head><body style="${escapedBodyFont}">${bodyHtml}</body></html>`;
