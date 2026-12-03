@@ -7072,3 +7072,33 @@
         display: none;
     }
 }
+
+.omni-drive-mobile-status {
+    display: none;
+}
+
+@media (min-width: 761px) {
+    :is(#editorContent, #sheetEditorApp) :is(#savingStatusPill, #shSavingStatusPill).omni-is-drive {
+        flex: 0 1 auto;
+        width: auto;
+        min-width: 0;
+        padding-inline: 12px !important;
+    }
+    :is(#editorContent, #sheetEditorApp) .omni-is-drive :is(#savingStatus, #shSavingStatus) {
+        display: block;
+        min-width: 0;
+    }
+    #editorContent #savingStatusPill.omni-is-drive #savingStatusDetails {
+        flex: 0 1 auto;
+        min-width: 0;
+        max-width: 100%;
+    }
+}
+
+@media (max-width: 760px) {
+    .omni-drive-mobile-status:not([hidden]) {
+        display: block;
+        padding: 4px 12px;
+        text-align: end;
+    }
+}

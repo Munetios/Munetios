@@ -329,6 +329,7 @@
   function openModal(id) {
     const modal = document.getElementById(id);
     if (!modal) return;
+    document.dispatchEvent(new CustomEvent("mu-before-modal-open", { detail: { modal } }));
     focusStack.push(document.activeElement);
     // Fixed elements inside a glass (backdrop-filter) parent are positioned
     // against that parent, not the screen. Move modals to <body> so every
@@ -351,6 +352,37 @@
     if (back && back.focus && back.isConnected) back.focus();
   }
 
+  // ------------------------------------------------------------- press ring
+  // Icon buttons show a round white circle (alpha 0.50, with a border) on every click:
+  // mouse, touch, Enter/Space, and element.click() from the DOM. Capture phase, so it
+  // still runs when another handler stops the event or replaces the button's content.
+  const PRESS_SELECTOR = "[data-mu-press], .mu-icon-btn, .mu-capsule-btn";
+  function press(host) {
+    if (!host || host.disabled || host.getAttribute("aria-disabled") === "true" || host.closest("[data-mu-no-press]")) return;
+    if (getComputedStyle(host).position === "static") host.style.position = "relative";
+    // A ring that is still animating keeps going: clicking again never resets it
+    if (host.querySelector(":scope > .mu-press-ring")) return;
+    const rect = host.getBoundingClientRect();
+    const ring = document.createElement("span");
+    ring.className = "mu-press-ring";
+    ring.setAttribute("aria-hidden", "true");
+    // --mu-press-box limits the ring to the icon area on large containers like .mu-capsule-btn
+    const box = parseFloat(getComputedStyle(host).getPropertyValue("--mu-press-box"));
+    ring.style.setProperty("--mu-press-size", Math.min(rect.width, rect.height, box > 0 ? box : Infinity) + "px");
+    host.appendChild(ring);
+    const done = () => ring.remove();
+    ring.addEventListener("animationend", done, { once: true });
+    setTimeout(done, 800);
+  }
+  document.addEventListener(
+    "click",
+    (e) => {
+      const host = e.target && e.target.closest ? e.target.closest(PRESS_SELECTOR) : null;
+      if (host) press(host);
+    },
+    true,
+  );
+
   // ------------------------------------------------------------- ripple
   const RIPPLE_SELECTOR =
     "[data-mu-ripple], .mu-btn, .mu-icon-btn, .mu-capsule-btn, .mu-nav-item, .mu-menu-item, .mu-tile, .mu-option-tile, .mu-action-card, .mu-chip, .mu-toolbar-field, .mu-select-button, .mu-segmented button, .mu-tabs button, .mu-pagination button, .mu-rating button, .mu-tag button, .mu-pick, .mu-row, .mu-palette-item, .mu-notification, .mu-calendar-day, .mu-task";
@@ -363,6 +395,7 @@
       if (e.button !== 0 || (reduceMotion && reduceMotion.matches)) return;
       const host = e.target.closest(RIPPLE_SELECTOR);
       if (!host || host.disabled || host.closest("[data-mu-no-ripple]")) return;
+      if (host.matches(PRESS_SELECTOR)) return; // icon buttons use the press ring instead
       if (getComputedStyle(host).position === "static")
         host.style.position = "relative";
       let layer = host.querySelector(":scope > .mu-ripple-layer");
@@ -444,16 +477,39 @@
     el.querySelector(".mu-icon-circle .mu-icon").textContent = icon;
     el.querySelector(".mu-toast-text").textContent = message;
     const remove = () => el.remove();
+    const close = el.querySelector(".mu-icon-btn");
+    // Optional actions, e.g. { actions: [{ label: "Try again", onClick }] }: buttons after the text.
+    // A toast with actions stays longer (8 s by default) and always gets a close button.
+    const actions = Array.isArray(opts.actions) ? opts.actions.filter((a) => a && a.label) : [];
+    if (actions.length) {
+      const bar = document.createElement("span");
+      bar.className = "mu-toast-actions";
+      for (const action of actions) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "mu-btn mu-toast-action";
+        button.textContent = action.label;
+        button.addEventListener("click", () => {
+          remove();
+          if (typeof action.onClick === "function") action.onClick();
+        });
+        bar.appendChild(button);
+      }
+      el.querySelector(".mu-toast-text").after(bar);
+      el.setAttribute("role", type === "error" ? "alert" : "status");
+    }
     const duration =
       typeof opts.duration === "number"
         ? opts.duration
-        : TOAST_DEFAULT_DURATION;
+        : actions.length
+          ? 8000
+          : TOAST_DEFAULT_DURATION;
     // Short toasts (the default, errors included) dismiss themselves;
     // only longer-lasting toasts get a close button.
     if (duration <= TOAST_DEFAULT_DURATION) {
-      el.querySelector("button").remove();
+      close.remove();
       el.classList.add("is-short");
-    } else el.querySelector("button").addEventListener("click", remove);
+    } else close.addEventListener("click", remove);
     stack.prepend(el); // newest on top
     setTimeout(remove, duration);
     return el;
@@ -734,7 +790,8 @@
       return;
     }
     const tab = e.target.closest(".mu-tabs button");
-    if (tab) {
+    // Apps may re-render their tabs from the click handler; skip tab bars that are no longer on the page.
+    if (tab && tab.isConnected && tab.closest(".mu-tabs").parentElement) {
       const tabs = tab.closest(".mu-tabs");
       tabs
         .querySelectorAll("button")
@@ -1761,6 +1818,18 @@
         const bar = li.querySelector(".mu-progress");
         bar.setAttribute("aria-label", item.name || "");
         const action = li.querySelector("[data-action]");
+        // Pausable items (item.pausable) get a pause/resume button that calls entry.onPause / entry.onResume.
+        let pauseButton = null;
+        if (item.pausable) {
+          pauseButton = document.createElement("button");
+          pauseButton.type = "button";
+          pauseButton.className = "mu-icon-btn mu-icon-btn-sm";
+          pauseButton.dataset.tray = "pause";
+          pauseButton.innerHTML = '<span class="mu-icon" aria-hidden="true">pause</span>';
+          pauseButton.setAttribute("aria-label", labels.pauseLabel || "Pause");
+          action.before(pauseButton);
+          li.classList.add("is-pausable");
+        }
         action.setAttribute("aria-label", item.cancelLabel || labels.cancelLabel || "Cancel");
         list.appendChild(li);
         el.hidden = false;
@@ -1776,7 +1845,18 @@
             if (meta !== undefined) li.querySelector(".mu-upload-tray-meta").textContent = meta;
           },
           setMeta(meta) { li.querySelector(".mu-upload-tray-meta").textContent = meta; },
+          setName(name) { li.querySelector(".mu-upload-tray-name").textContent = name; bar.setAttribute("aria-label", name); },
+          paused: false,
+          setPaused(paused) {
+            entry.paused = Boolean(paused);
+            li.classList.toggle("is-paused", entry.paused);
+            if (pauseButton) {
+              pauseButton.querySelector(".mu-icon").textContent = entry.paused ? "play_arrow" : "pause";
+              pauseButton.setAttribute("aria-label", entry.paused ? labels.resumeLabel || "Resume" : labels.pauseLabel || "Pause");
+            }
+          },
           done(meta) {
+            if (pauseButton) pauseButton.remove();
             entry.state = "done";
             entry.progress(1, meta);
             li.classList.add("is-done");
@@ -1785,6 +1865,7 @@
             action.setAttribute("aria-label", meta || "");
           },
           fail(meta, retry) {
+            if (pauseButton) pauseButton.hidden = true;
             entry.state = "failed";
             entry.retry = retry || null;
             li.classList.add("is-failed");
@@ -1806,8 +1887,15 @@
             li.classList.remove("is-failed");
             action.querySelector(".mu-icon").textContent = "close";
             action.setAttribute("aria-label", labels.cancelLabel || "Cancel");
+            if (pauseButton) pauseButton.hidden = false;
             retry();
           }
+        });
+        if (pauseButton) pauseButton.addEventListener("click", () => {
+          if (entry.state !== "active") return;
+          entry.setPaused(!entry.paused);
+          const handler = entry.paused ? entry.onPause : entry.onResume;
+          if (typeof handler === "function") handler();
         });
         entries.add(entry);
         return entry;
@@ -1918,7 +2006,8 @@
   window.MunetiosUI = Object.freeze({
     appearance: Object.freeze({ get: () => appearance && { ...appearance }, save: saveAppearance }),
     enhanceTopbarSearch,
-    version: "4.4.0",
+    press,
+    version: "4.5.0",
     pickFromList,
     uploadTray,
     theme,

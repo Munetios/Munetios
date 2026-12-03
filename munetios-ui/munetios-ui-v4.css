@@ -6,7 +6,7 @@
  *   - Liquid glass: backdrop blur never above 2px, glass alpha 0.01-0.50
  *   - Text 18px-48px, never bold; headings weight 300, everything else 400
  *   - High roundness: pills for single-line controls, circles for icon buttons
- *   - Munetios UI v4 Font; Material Symbols Rounded icons
+ *   - Munetios UI v4 Font only (never Google Sans Flex); Material Symbols Rounded icons
  *   - Works in light and dark mode
  *
  * Use with munetios-ui-v4.js for the custom select, modals, toasts,
@@ -20,14 +20,6 @@
     src: url('/fonts/google-sans-flex/munetios-ui-v4-font.ttf') format('truetype');
     font-weight: 1 1000;
     font-stretch: 23% 149%;
-    font-style: normal;
-    font-display: swap;
-}
-@font-face {
-    font-family: 'Google Sans Flex';
-    src: url('/fonts/google-sans-flex/googlesansflex.ttf') format('truetype');
-    font-weight: 1 1000;
-    font-stretch: 25% 151%;
     font-style: normal;
     font-display: swap;
 }
@@ -160,6 +152,8 @@
 }
 .mu-icon-filled { font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
 .mu-root :focus-visible { outline: 3px solid var(--mu-accent); outline-offset: 2px; }
+/* Text entry never gets a focus border, outline, or ring; fields show focus with a background tint */
+.mu-root :is(input:not([type=checkbox], [type=radio], [type=range], [type=button], [type=submit], [type=reset], [type=color], [type=file]), textarea, [contenteditable]:not([contenteditable=false])):is(:focus, :focus-visible) { outline: none; }
 .mu-muted { color: var(--mu-text-muted); }
 .mu-h-display { font-size: var(--mu-fs-display); font-weight: 300; }
 .mu-h-section { font-size: var(--mu-fs-section); font-weight: 300; }
@@ -633,17 +627,23 @@ a.mu-capsule-btn { text-decoration: none; }
 [data-mu-theme="light"] .mu-tooltip { background: rgba(255, 255, 255, 0.50); border-color: rgba(29, 36, 51, 0.12); color: #1d2433; box-shadow: 0 10px 28px rgba(86, 104, 150, 0.22); }
 .mu-toast-stack { position: fixed; left: 50%; top: 20px; z-index: 1100; display: grid; gap: 10px; transform: translateX(-50%); width: min(520px, calc(100vw - 32px)); }
 .mu-toast {
-    display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 8px 10px 8px 12px; border-radius: var(--mu-radius-pill);
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 8px 12px;
+    min-width: 0; min-height: 60px; padding: 8px 10px 8px 12px; border-radius: var(--mu-radius-pill);
     background: linear-gradient(var(--mu-tile-glass), var(--mu-tile-glass)), var(--mu-glass); border: 1px solid var(--mu-border);
     box-shadow: var(--mu-shadow), 0 18px 48px rgba(0, 0, 0, 0.2); backdrop-filter: var(--mu-blur); -webkit-backdrop-filter: var(--mu-blur);
     color: var(--mu-text); animation: mu-pop 0.2s ease both;
 }
-.mu-toast .mu-icon-circle { width: 40px; height: 40px; }
-.mu-toast-text { flex: 1 1 auto; min-width: 0; }
-.mu-toast.is-short { padding-right: 22px; }
+.mu-toast > .mu-icon-circle { grid-area: 1 / 1; width: 40px; height: 40px; }
+.mu-toast-text { grid-area: 1 / 2; min-width: 0; overflow-wrap: anywhere; }
+.mu-toast > .mu-icon-btn { grid-area: 1 / 3; }
+.mu-toast.is-short { grid-template-columns: auto minmax(0, 1fr); padding-inline-end: 22px; }
 .mu-toast.is-success .mu-icon-circle { background: color-mix(in srgb, var(--mu-success) 16%, transparent); color: var(--mu-success); }
 .mu-toast.is-error .mu-icon-circle { background: color-mix(in srgb, var(--mu-danger) 14%, transparent); color: var(--mu-danger); }
 .mu-toast.is-warning .mu-icon-circle { background: color-mix(in srgb, var(--mu-warning) 16%, transparent); color: var(--mu-warning); }
+/* Toast actions (MunetiosUI.toast(text, { actions: [{ label, onClick }] })) */
+.mu-toast-actions { grid-area: 2 / 2 / auto / -1; display: flex; flex-wrap: wrap; gap: 6px; min-width: 0; }
+.mu-toast-action { min-height: 44px; max-width: 100%; padding-inline: 18px; white-space: normal; overflow-wrap: anywhere; }
+.mu-toast:has(.mu-toast-actions) { border-radius: var(--mu-radius-lg); }
 
 /* ===================================================================== Modal */
 /* Modals are non-blocking: the page behind stays clickable (the layer lets
@@ -730,6 +730,32 @@ munetios-youtube-player { display: block; width: 100%; max-width: 100%; }
 .mu-ripple.is-out { animation: mu-ripple-in 0.45s cubic-bezier(0.2, 0, 0, 1) forwards, mu-ripple-out 0.3s ease 0.15s forwards; }
 @keyframes mu-ripple-in { to { transform: scale(1); } }
 @keyframes mu-ripple-out { to { opacity: 0; } }
+
+/* Press ring: icon buttons (.mu-icon-btn, .mu-capsule-btn, [data-mu-press]) show a round
+   white circle with a border at 0.50 alpha on every click, including element.click().
+   It grows from the center and fades. Trigger it in code with MunetiosUI.press(button). */
+.mu-press-ring {
+    position: absolute; z-index: 2; top: 50%; left: 50%;
+    width: var(--mu-press-size, 100%); height: var(--mu-press-size, 100%);
+    border-radius: 50%; pointer-events: none; box-sizing: border-box;
+    background: rgba(255, 255, 255, 0.50);
+    border: 2px solid rgba(255, 255, 255, 0.50);
+    transform: translate(-50%, -50%) scale(0.5);
+    animation: mu-press-ring 0.5s cubic-bezier(0.2, 0, 0, 1) forwards;
+}
+[data-mu-theme="light"] .mu-press-ring { border-color: color-mix(in srgb, var(--mu-accent) 50%, transparent); }
+/* Big glass circles keep the ring inside the icon box instead of filling the whole container.
+   Set --mu-press-box on any [data-mu-press] host to do the same. */
+.mu-capsule-btn { --mu-press-box: 48px; }
+@keyframes mu-press-ring {
+    0% { transform: translate(-50%, -50%) scale(0.5); opacity: 1; }
+    55% { opacity: 1; }
+    100% { transform: translate(-50%, -50%) scale(1.12); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+    .mu-press-ring { transform: translate(-50%, -50%); animation: mu-press-fade 0.35s ease forwards; }
+    @keyframes mu-press-fade { from { opacity: 1; } to { opacity: 0; } }
+}
 
 /* ===================================================================== Spinner (Google style) */
 .spinner-container { width: 48px; height: 48px; display: inline-block; }
@@ -1158,8 +1184,8 @@ munetios-youtube-player { display: block; width: 100%; max-width: 100%; }
     font: inherit; font-size: var(--mu-fs-body); text-align: left; cursor: pointer;
 }
 .mu-picker-field:hover { background: var(--mu-field-hover); }
-.mu-picker-field:focus-visible { outline: none; border-color: var(--mu-accent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--mu-accent) 25%, transparent); }
-.mu-picker-field[aria-expanded="true"] { border-color: var(--mu-accent); }
+.mu-picker-field:focus-visible { outline: none; background: var(--mu-field-focus); }
+.mu-picker-field[aria-expanded="true"] { background: var(--mu-field-focus); }
 .mu-picker-field .mu-picker-value { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mu-picker-field .mu-picker-value:empty::before { content: attr(data-placeholder); color: var(--mu-text-muted); }
 .mu-picker-field .mu-picker-swatch { width: 28px; height: 28px; flex: 0 0 28px; border-radius: 50%; border: 2px solid var(--mu-border); }
@@ -1393,7 +1419,8 @@ munetios-youtube-player { display: block; width: 100%; max-width: 100%; }
     border: 1.5px dashed var(--mu-current-border); border-radius: var(--mu-radius-md); background: var(--mu-card-bg);
     transition: border-color 0.2s ease, background 0.2s ease;
 }
-.mu-file-input:hover, .mu-file-input:focus-within { border-color: var(--mu-accent); }
+.mu-file-input:hover { border-color: var(--mu-accent); }
+.mu-file-input:focus-within { background: var(--mu-field-focus); }
 .mu-file-input [data-mu-file-name] { display: inline-flex; align-items: center; min-block-size: 40px; padding-inline: 16px; border-radius: var(--mu-radius-pill); background: var(--mu-hover); }
 .mu-suggestion-field { max-inline-size: 480px; gap: 10px; }
 .mu-suggestion-field .mu-menu:not([hidden]) {
@@ -1745,6 +1772,8 @@ html.mu-resizing, html.mu-resizing * { cursor: col-resize !important; user-selec
 .mu-upload-tray-item.is-done [data-action] .mu-icon { color: var(--mu-success); }
 .mu-upload-tray-item.is-failed .mu-progress > span { background: var(--mu-danger); }
 .mu-upload-tray-item.is-failed .mu-upload-tray-meta { color: var(--mu-danger); }
+.mu-upload-tray-item.is-pausable { grid-template-columns: 28px minmax(0, 1fr) auto auto; }
+.mu-upload-tray-item.is-paused .mu-progress > span { background: var(--mu-warning); }
 @media (max-width: 560px) { .mu-upload-tray { inset-inline: 16px; inset-block-end: 16px; inline-size: auto; } }
 
 /* ================================================== Top bar search (.mu-topbar-search)

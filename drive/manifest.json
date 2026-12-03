@@ -1,0 +1,14 @@
+{
+  "name": "Munetios Drive",
+  "short_name": "Drive",
+  "description": "Private cloud storage for your Munetios account.",
+  "start_url": "/drive/",
+  "scope": "/drive/",
+  "display": "standalone",
+  "background_color": "#110736",
+  "theme_color": "#110736",
+  "icons": [
+    { "src": "/drive/munetios-drive-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/drive/munetios-drive-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

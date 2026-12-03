@@ -12,7 +12,9 @@
     "test:collab": "node --test collab/router.test.js",
     "test:youtube": "node --test youtube/router.test.js",
     "test:sheets": "node --test omniwrite/sheets/storage.browser.test.cjs",
-    "i18n:validate": "node scripts/validate-locales.cjs",
+    "test:drive": "node --test drive-server/router.test.js",
+    "test:drive:browser": "node --test drive-server/browser.test.cjs",
+    "i18n:validate": "node scripts/validate-locales.cjs && node scripts/validate-drive-locales.cjs",
     "test:webfilter": "node --test webfilter-api/engine.test.js webfilter-api/router.test.js"
   },
   "engines": {

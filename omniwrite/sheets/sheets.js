@@ -22,7 +22,7 @@
         'fontSizeDecreaseBtn', 'fontSizeDisplay', 'fontSizeIncreaseBtn', 'formatGroupBtn', 'functionBtn', 'importFileInput', 'insertBtn', 'insertChartBtn',
         'italicBtn', 'lockDocumentBtn', 'mergeBtn', 'mobileEditorToolbar', 'mobileEditorToolsBtn', 'moreEditorBtn', 'numberFormatBtn', 'numberFormatLabel',
         'numberFormatText', 'percentBtn', 'pinDocumentBtn', 'redoBtn', 'replaceAllBtn', 'replaceInDocumentBtn', 'replaceInput', 'replaceOneBtn', 'replaceRow',
-        'savingStatus', 'savingStatusIcon', 'savingStatusPill', 'shareDocumentBtn', 'textColorBar', 'textColorBtn', 'underlineBtn', 'undoBtn', 'versionHistoryBtn',
+        'savingStatus', 'savingStatusIcon', 'savingStatusPill', 'driveSavingStatusMobile', 'shareDocumentBtn', 'textColorBar', 'textColorBtn', 'underlineBtn', 'undoBtn', 'versionHistoryBtn',
         'wrapBtn', 'addSheetBtn', 'allSheetsBtn', 'strikethroughBtn', 'readingModeBtn', 'previewBtn', 'splitScreenBtn']);
     const domId = id => (id === 'editorContent' ? SHEET_PAGE_ID : PREFIXED_IDS.has(id) ? 'sh' + id.charAt(0).toUpperCase() + id.slice(1) : id);
     const $ = id => document.getElementById(domId(id));
@@ -256,9 +256,8 @@
         root.querySelectorAll('[data-i18n-aria-label]').forEach(el => el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria-label'))));
         root.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.getAttribute('data-i18n-placeholder')); });
     }
-    const meridiem = text => String(text).replace(/\bAM\b/g, 'NM').replace(/\bPM\b/g, 'AN');
     function formatDateTime(ms) {
-        try { return meridiem(new Intl.DateTimeFormat(numberLocale(), { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(ms))); } catch { return new Date(ms).toISOString(); }
+        try { return new Intl.DateTimeFormat(numberLocale(), { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(ms)); } catch { return new Date(ms).toISOString(); }
     }
 
     /* ================================================================ toasts, tooltips, dialogs */
@@ -967,6 +966,7 @@
                     try {
                         await persistBook(snapshot);
                         if (saveRevisions.get(id) === revision) dirty.delete(id);
+                        window.dispatchEvent(new CustomEvent('omni-sheets-saved', { detail: [id] }));
                         saveSnapshot(snapshot).catch(error => console.warn('Sheets: version snapshot failed', error));
                     } catch (error) { failed = true; console.error('Sheets: workbook save failed', error); }
                 }
@@ -996,14 +996,31 @@
         const status = account && account.state.status;
         return status === 'paused' ? account.t('syncOff') : status === 'full' ? account.t('storageFull') : t('sync_failed_saved_locally');
     }
+    let lastStatus = [];
     function setStatus(text, icon) {
+        lastStatus = [text, icon];
         const label = $('savingStatus'), iconEl = $('savingStatusIcon');
         const account = window.MunetiosAccount;
         if (account?.state.revocation && icon !== 'error') { text = syncFailureText(); icon = 'cloud_off'; }
         const offline = navigator.onLine === false && icon !== 'error';
+        const driveStatus = window.OmniDriveSavingStatus?.(true);
+        $('savingStatusPill').classList.toggle('omni-is-drive', Boolean(driveStatus));
+        if (driveStatus && !offline && icon !== 'error') {
+            const draft = editor.editing && (cellEditor.style.display === 'block' ? cellEditor.value : formulaInput.value) !== editor.editing.original;
+            const pending = draft || dirty.has(editor.book?.id) || driveStatus.icon === 'sync';
+            text = pending ? t('saving') : driveStatus.text || t('sheets_save_failed');
+            icon = pending ? 'sync' : driveStatus.icon;
+        }
         label.textContent = offline ? t('you_are_offline') : text;
         iconEl.textContent = offline ? 'cloud_off' : icon || 'lock';
+        const mobileDriveStatus = $('driveSavingStatusMobile');
+        if (mobileDriveStatus) {
+            const status = driveStatus ? label.textContent : '';
+            mobileDriveStatus.hidden = !driveStatus;
+            if (mobileDriveStatus.textContent !== status) mobileDriveStatus.textContent = status;
+        }
     }
+    window.addEventListener('omni-drive-status', () => setStatus(...(lastStatus.length ? lastStatus : [t('e2e_encrypted')])));
     window.addEventListener('beforeunload', event => {
         if (!dirty.size && !saving) return;
         flushSaves();
@@ -1850,9 +1867,9 @@
 
     function layoutEditorHeight() {
         const shell = $('sheetsEditorShell');
-        if (!shell || !$('editorContent').classList.contains('active')) return;
+        if (!shell || !isSheetPageActive()) return;
         const top = shell.getBoundingClientRect().top + (document.querySelector('.main-container')?.scrollTop || 0);
-        const bar = $('mobileEditorToolbar');
+        const bar = $('shMobileEditorToolbar');
         const barSpace = bar && getComputedStyle(bar).display !== 'none' ? bar.getBoundingClientRect().height + 20 : 0;
         const height = window.visualViewport ? window.visualViewport.height : window.innerHeight;
         shell.style.height = Math.max(window.innerWidth <= 1025 ? 260 : 320, height - top - 12 - barSpace) + 'px';
@@ -4345,6 +4362,7 @@
             openBookRoute(book.id);
             window.hideSidebarIfMobile?.();
             showSyncedToast(t('sheets_imported', { name: book.title }));
+            return book;
         } catch (error) {
             console.error(error);
             showToast(t('sheets_import_failed'), { type: 'error' });
@@ -5741,6 +5759,12 @@
         isActive: isSheetPageActive,
         create: newBlankBook,
         importFile,
+        exportDriveWorkbook(id, commit = false) {
+            const book = findBook(id);
+            if (!book || book.trashed) return null;
+            if (commit && editor.book === book) commitEdit();
+            return Files.exportNativeWorkbook(book);
+        },
         pickImport,
         templates: () => TEMPLATES.map(tpl => ({ id: tpl.id, icon: tpl.icon, name: t(tpl.title), desc: t(tpl.desc) })),
         templatePreview: templatePreviewHtml,

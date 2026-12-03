@@ -27,16 +27,24 @@ service = "munetios-mail"
 
 [[rules]]
 type = "Text"
-globs = ["**/*.html"]
+globs = ["**/*.html", "**/*.sql"]
 fallthrough = true
 
 [[durable_objects.bindings]]
 name = "WEBFILTER"
 class_name = "MunetiosWebFilterStorage"
 
+[[durable_objects.bindings]]
+name = "DRIVE_STORE"
+class_name = "MunetiosDriveStorage"
+
 [[migrations]]
 tag = "webfilter-v1"
 new_sqlite_classes = ["MunetiosWebFilterStorage"]
+
+[[migrations]]
+tag = "drive-v1"
+new_sqlite_classes = ["MunetiosDriveStorage"]
 
 [[d1_databases]]
 binding = "ACCOUNTS_DB"

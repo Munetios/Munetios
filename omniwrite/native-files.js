@@ -91,5 +91,38 @@
         return doc;
     }
 
-    window.OmniNativeFiles = { isRecord, encode, read, download, documentData };
+    async function portableDocument(data, readMedia) {
+        const media = new Map();
+        const output = { ...data };
+        for (const field of ['content', 'headerHtml', 'footerHtml']) {
+            if (typeof output[field] !== 'string' || !/data-omniwrite-(?:image|audio|video)-(?:sync-)?id/i.test(output[field])) continue;
+            const template = document.createElement('template');
+            template.innerHTML = output[field];
+            for (const node of template.content.querySelectorAll('img, audio, video')) {
+                const kind = node.localName === 'img' ? 'image' : node.localName;
+                const attr = 'data-omniwrite-' + kind;
+                const id = node.getAttribute(attr + '-id');
+                const syncId = node.getAttribute(attr + '-sync-id');
+                if (id === null && syncId === null) continue;
+                const key = kind + ':' + (syncId || id);
+                if (!media.has(key)) {
+                    const blob = await readMedia(kind, id, syncId);
+                    const url = blob instanceof Blob ? await new Promise((resolve, reject) => {
+                        const reader = new FileReader();
+                        reader.onerror = () => reject(reader.error);
+                        reader.onload = () => resolve(reader.result);
+                        reader.readAsDataURL(blob);
+                    }) : null;
+                    media.set(key, url);
+                }
+                if (media.get(key)) node.setAttribute('src', media.get(key));
+                node.removeAttribute(attr + '-id');
+                node.removeAttribute(attr + '-sync-id');
+            }
+            output[field] = template.innerHTML;
+        }
+        return documentData(output);
+    }
+
+    window.OmniNativeFiles = { isRecord, encode, read, download, documentData, portableDocument };
 })();

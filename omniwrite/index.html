@@ -662,7 +662,7 @@ if ('serviceWorker' in navigator) {
                                 <div class="liquid-glass" id="shDocumentTitle" style="padding: 16px 14px;"><span contenteditable="true" id="shEditableTitle" spellcheck="false" role="textbox" aria-label="Rename Spreadsheet" data-i18n-aria-label="rename_spreadsheet"></span></div>
                                 <div class="saving-time" id="shSavingStatusPill" role="button" tabindex="0" aria-label="Saving status" data-i18n-aria-label="topbar_saving_status">
                                     <icon id="shSavingStatusIcon" style="font-size: 20px; vertical-align: middle; margin-right: 6px;">lock</icon>
-                                    <span id="shSavingStatus" data-omni-no-translate>End to end encrypted</span>
+                                    <span id="shSavingStatus" data-omni-no-translate aria-live="polite">End to end encrypted</span>
                                 </div>
                             </div>
                             <div class="navbar__right liquid-glass" style="padding: 6px 14px; display: flex; align-items: center; gap: 15px;">
@@ -678,6 +678,7 @@ if ('serviceWorker' in navigator) {
                                 <icon id="shMoreEditorBtn" tabindex="0" role="button" aria-label="More Options" data-i18n-title="more_options" aria-haspopup="menu">more_vert</icon>
                             </div>
                         </div>
+                        <div id="shDriveSavingStatusMobile" class="omni-drive-mobile-status mu-muted" aria-live="polite" hidden></div>
                     </div>
                     <div class="editor-content-editor">
                         <div class="omni-toolbar-shell">
@@ -803,6 +804,7 @@ if ('serviceWorker' in navigator) {
                     <icon id="moreEditorBtn" title="More Options">more_vert</icon>
                 </div>
             </div>
+            <div id="driveSavingStatusMobile" class="omni-drive-mobile-status mu-muted" aria-live="polite" hidden></div>
             <div class="editor-content-editor">
                 <div class="toolbar liquid-glass">
                     <div class="toolbar-item" id="fontStylesBtn" title="Font Styles" style="min-width: 120px; vertical-align: center; display: flex; align-items: center; justify-content: center;">
@@ -3038,7 +3040,8 @@ if ('serviceWorker' in navigator) {
         const status = custom?.status || document.getElementById('savingStatus')?.textContent || _t('e2e_encrypted');
         const icon = custom?.icon || document.getElementById('savingStatusIcon')?.textContent || 'lock';
         const countLabelKey = custom?.countLabelKey || 'word_count';
-        const queueText = custom ? custom.queue : (savePending ? _t('saving') : (saveQueued ? _t('queued') : _t('clear')));
+        const driveSaving = window.OmniDriveSavingStatus?.(Boolean(custom))?.icon === 'sync';
+        const queueText = driveSaving ? _t('saving') : custom ? custom.queue : (savePending ? _t('saving') : (saveQueued ? _t('queued') : _t('clear')));
         const modal = document.createElement('div');
         modal.className = 'modal';
         modal.innerHTML = `
@@ -4453,8 +4456,21 @@ if ('serviceWorker' in navigator) {
             status = _t('saved');
             iconOverride = 'cloud_done';
         }
+        const driveStatus = window.OmniDriveSavingStatus?.(false);
+        document.getElementById('savingStatusPill')?.classList.toggle('omni-is-drive', Boolean(driveStatus));
+        if (driveStatus && !offline && status !== _t('storage_unavailable') && status !== _t('save_failed')) {
+            const pending = !isSaved || driveStatus.icon === 'sync';
+            status = pending ? _t('saving') : driveStatus.text || _t('save_failed');
+            iconOverride = pending ? 'sync' : driveStatus.icon;
+        }
         const savingStatusElement = document.getElementById('savingStatus');
         const savingStatusIcon = document.getElementById('savingStatusIcon');
+        const mobileDriveStatus = document.getElementById('driveSavingStatusMobile');
+        if (mobileDriveStatus) {
+            const text = driveStatus ? (offline ? _t('you_are_offline') : status) : '';
+            mobileDriveStatus.hidden = !driveStatus;
+            if (mobileDriveStatus.textContent !== text) mobileDriveStatus.textContent = text;
+        }
         if (savingStatusElement) {
             savingStatusElement.textContent = offline && !localDoc ? _t('you_are_offline') : status;
         }
@@ -4476,6 +4492,7 @@ if ('serviceWorker' in navigator) {
         }
         document.body.classList.toggle('omni-offline', typeof navigator !== 'undefined' && navigator.onLine === false);
     }
+    window.addEventListener('omni-drive-status', () => updateSavingStatus(latestSavingStatus ?? _t('e2e_encrypted'), latestSavingIcon));
 
     // Calculate estimated save time based on content size
     function estimateSaveTime(contentSize) {
@@ -4587,6 +4604,7 @@ if ('serviceWorker' in navigator) {
             }
             documentSaveSnapshots = nextSnapshots;
             documentStoreIds = currentIds;
+            window.dispatchEvent(new CustomEvent('omni-documents-saved', { detail: changedDocs.map(item => item.id) }));
 
             if (Date.now() - saveStartTime > 120) {
                 await new Promise(resolve => setTimeout(resolve, 0));
@@ -4624,6 +4642,7 @@ if ('serviceWorker' in navigator) {
     // Debounced save function to reduce save frequency during rapid edits
     function debouncedSaveDocuments(delay = 500) {
         isSaved = false; // Mark as unsaved when edits occur
+        if (window.OmniDriveSavingStatus?.(false) && latestSavingIcon !== 'sync') updateSavingStatus(_t('saving'), 'sync');
         if (saveTimeout) {
             clearTimeout(saveTimeout);
         }
@@ -4967,7 +4986,7 @@ if ('serviceWorker' in navigator) {
         // Offer recovery options if any document failed to decrypt or was corrupted.
         if (omniRecoveryDocIds.size) setTimeout(showOmniDataRecoveryModal, 300);
     }
-    initializeApp().catch(function(e) {
+    window.OmniDriveDocumentsReady = initializeApp().catch(function(e) {
         console.error('Failed to initialize app:', e);
         storageUnavailable = storageUnavailable || !db;
         if (typeof showToast === 'function') {
@@ -13386,49 +13405,24 @@ try {
             return importedPdfTextToHtml(text);
         }
 
+        // Munetios Drive bridge (drive-bridge.js): the open document in the native .mwrite format.
+        window.OmniExportCurrentDocument = async () => { const { doc } = getCurrentDocAndEditor(); return doc ? exportNativeDocument(doc) : null; };
+        window.OmniExportDriveDocument = id => {
+            const doc = documents.find(entry => entry.id === id && !entry.trashed);
+            return doc ? exportNativeDocument(doc) : null;
+        };
+        window.OmniOpenDriveDocument = id => openDocument(id);
         async function exportNativeDocument(doc) {
-            const media = new Map();
-            const storeNames = { img: [IMAGE_STORE, 'image'], audio: [AUDIO_STORE, 'audio'], video: [VIDEO_STORE, 'video'] };
-            async function portableHtml(html) {
-                const template = document.createElement('template');
-                template.innerHTML = html || '';
-                for (const node of template.content.querySelectorAll('img, audio, video')) {
-                    const [store, kind] = storeNames[node.localName];
-                    const attribute = 'data-omniwrite-' + kind + '-id';
-                    const id = node.getAttribute(attribute);
-                    if (id === null) continue;
-                    const key = store + ':' + id;
-                    if (!media.has(key)) {
-                        media.set(key, await new Promise((resolve, reject) => {
-                            const request = db.transaction(store, 'readonly').objectStore(store).get(Number(id));
-                            request.onerror = () => reject(request.error);
-                            request.onsuccess = () => {
-                                const blob = request.result?.file;
-                                if (!(blob instanceof Blob)) { resolve(null); return; }
-                                const reader = new FileReader();
-                                reader.onerror = () => reject(reader.error);
-                                reader.onload = () => resolve(reader.result);
-                                reader.readAsDataURL(blob);
-                            };
-                        }));
-                    }
-                    if (media.get(key)) node.setAttribute('src', media.get(key));
-                    node.removeAttribute(attribute);
-                }
-                return template.innerHTML;
-            }
-            const fields = {
+            const stores = { image: IMAGE_STORE, audio: AUDIO_STORE, video: VIDEO_STORE };
+            return window.OmniNativeFiles.portableDocument({
+                ...doc,
                 title: doc.title || documentTitleDefault(),
-                content: await portableHtml(serializeDocumentPages(doc.id) || doc.content),
-                fontFamilyVersion: doc.fontFamilyVersion,
-                headerHtml: await portableHtml(doc.headerHtml),
-                footerHtml: await portableHtml(doc.footerHtml),
-                headersFootersEnabled: doc.headersFootersEnabled,
-                watermarkText: doc.watermarkText,
-                language: doc.language,
-                zoomPercent: doc.zoomPercent
-            };
-            return window.OmniNativeFiles.documentData(fields);
+                content: serializeDocumentPages(doc.id) || doc.content,
+            }, (kind, id) => id === null ? null : new Promise((resolve, reject) => {
+                const request = db.transaction(stores[kind], 'readonly').objectStore(stores[kind]).get(Number(id));
+                request.onerror = () => reject(request.error);
+                request.onsuccess = () => resolve(request.result?.file);
+            }));
         }
 
         // --- Import File Functionality ---
@@ -13440,9 +13434,13 @@ try {
             let input = document.createElement('input');
             input.type = 'file';
             input.accept = '.mwrite,.msheet,.txt,.md,.docx,.pdf,.xlsx,.csv,.tsv,application/vnd.munetios.mwrite+json,application/vnd.munetios.msheet+json,text/plain,text/markdown,text/csv,text/tab-separated-values,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/pdf';
-            input.onchange = async function(e) {
-                const file = input.files[0];
+            input.onchange = () => window.OmniImportFile(input.files[0]);
+            input.click();
+        });
+        // Imports one file, from the file picker above or from Munetios Drive (drive-bridge.js).
+        window.OmniImportFile = async function(file) {
                 if (!file) return;
+                if (!isCurrentWorkspaceWritable('failed_save_documents')) return;
                 // Spreadsheet files open as spreadsheets.
                 if (/\.(msheet|xlsx|csv|tsv)$/i.test(file.name) && window.OmniSheets) {
                     await window.OmniSheets.ready;
@@ -13469,6 +13467,7 @@ try {
                         openDocument(newDoc.id);
                         scheduleDocumentSave();
                         omniSyncedToast(_t('file_imported'));
+                        return newDoc;
                     } catch (e) {
                         console.error('Failed to create doc from import:', e);
                         showToast(_t('failed_import_file'), { type: 'error' });
@@ -13478,7 +13477,7 @@ try {
                     try {
                         const files = window.OmniNativeFiles;
                         const { content, title: nativeTitle, ...metadata } = files.documentData(await files.read(file, 'mwrite'));
-                        await createAndOpenDoc(content, nativeTitle || title, metadata);
+                        return await createAndOpenDoc(content, nativeTitle || title, metadata);
                     } catch (error) {
                         console.error('Failed to import OmniWrite document:', error);
                         showToast(_t('failed_import_file'), { type: 'error' });
@@ -13546,8 +13545,6 @@ try {
                     showToast(_t('unsupported_file_type'), { type: 'error' });
                 }
             };
-            input.click();
-        });
     let sidebarVisible = true;
     const sidebarContainer = document.querySelector('.sidebar__container');
     const mainContainer = document.querySelector('.main-container');
@@ -22792,5 +22789,7 @@ try {
     <script src="spellcheck.js"></script>
     <script src="dictionary.js"></script>
     <script src="collab.js"></script>
+    <script src="/shared/drive-editor-links.js"></script>
+    <script src="drive-bridge.js"></script>
 </body>
 </html>

@@ -13,6 +13,12 @@ import youtubeModule from '../../youtube/router.js';
 import faviconModule from '../../favicon-proxy.js';
 import collabModule from '../../collab/router.js';
 import cloudModule from '../../cloud/router.js';
+import driveModule from '../../drive-server/index.js';
+import driveCrypto from '../../drive-server/crypto.js';
+import driveObjects from '../../drive-server/objects.js';
+import driveStore from '../../drive-server/store.js';
+import driveRouter from '../../drive-server/router.js';
+import { createDriveDatabase, createDrivePeople } from './drive-storage.mjs';
 import { copyLegacyCloudChunks, createCloudStore, removeExpiredCloudObjects } from './cloud-store.mjs';
 import { createSyncObjects, moveLegacySyncObjects } from './sync-objects.mjs';
 import { createWebFilterDurableStore } from './webfilter-storage.mjs';
@@ -150,10 +156,46 @@ export class MunetiosWebFilterStorage extends DurableObject {
 
 }
 
+export class MunetiosDriveStorage extends DurableObject {
+    constructor(ctx, env) {
+        super(ctx, env);
+        if (!env.CLOUD_MEDIA || !/^[a-f0-9]{64}$/i.test(env.DRIVE_MASTER_KEY || '')) return;
+        const db = createDriveDatabase(ctx.storage);
+        const objects = driveObjects.r2Objects(env.CLOUD_MEDIA, 'drive');
+        const crypto = driveCrypto.createDriveCrypto(driveCrypto.loadMasterKey(env));
+        const store = driveStore.createDriveStore({ db, objects, crypto, quota: driveModule.quotaFrom(env) });
+        const auth = createAuth(env);
+        const app = express();
+        app.disable('x-powered-by');
+        app.set('trust proxy', 1);
+        app.use('/api/drive/v1', driveRouter.createDriveRouter({
+            store, crypto, env,
+            resolveAccount: auth.optionalAccount,
+            lookupAccountByEmail: auth.lookupAccountByEmail,
+            lookupPeople: createDrivePeople(env.ACCOUNTS_DB),
+        }));
+        this.handler = httpServerHandler(createServer(app));
+        this.maintenance = driveModule.createMaintenance(store);
+    }
+
+    fetch(request) {
+        return this.handler
+            ? this.handler.fetch(request, this.env, this.ctx)
+            : Response.json({ error: 'unavailable' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+    }
+
+    sweep() {
+        return this.maintenance?.();
+    }
+}
+
 export default {
     scheduled(controller, env, ctx) {
         ctx.waitUntil(authLifecycle.sweepAccounts(d1Module.createD1AuthDatabase(env.ACCOUNTS_DB), controller.scheduledTime));
         ctx.waitUntil(sendCalendarReminders(env, controller.scheduledTime));
+        if (Math.floor(controller.scheduledTime / 60_000) % 60 === 0) {
+            ctx.waitUntil(env.DRIVE_STORE.getByName('drive').sweep());
+        }
         if (env.CLOUD_MEDIA) ctx.waitUntil(removeExpiredCloudObjects(env.ACCOUNTS_DB, env.CLOUD_MEDIA, controller.scheduledTime));
         if (env.CLOUD_MEDIA && env.CLOUD_MEDIA_BACKFILL === 'true') {
             ctx.waitUntil(copyLegacyCloudChunks(env.ACCOUNTS_DB, env.CLOUD_MEDIA));
@@ -173,6 +215,9 @@ export default {
         if (isIP(ip || '')) headers.set('X-Forwarded-For', ip);
         headers.set('X-Forwarded-Proto', url.protocol.slice(0, -1));
         const sanitized = new Request(request, { headers });
+        if (/^\/api\/drive\/v1(?:\/|$)/i.test(url.pathname)) {
+            return env.DRIVE_STORE.getByName('drive').fetch(sanitized);
+        }
         if (/^\/api\/webfilter(?:\/|$)/i.test(url.pathname)) {
             return env.WEBFILTER.getByName('beta').fetch(sanitized);
         }

@@ -1,0 +1,898 @@
+'use strict';
+/*
+ * Munetios Drive browser checks (real Chrome through Playwright). The app runs against a local harness:
+ * SQLite, encrypted objects in a temp folder, and a stand-in for the Munetios Accounts session (a test cookie),
+ * so no real account data is touched.
+ *
+ * PowerShell:
+ *   $env:PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD='1'
+ *   npm install --prefix "$env:TEMP\drive-browser-check" --no-package-lock --no-audit --no-fund playwright
+ *   $env:DRIVE_PLAYWRIGHT_MODULE="$env:TEMP\drive-browser-check\node_modules\playwright"
+ *   npm run test:drive:browser
+ * Uses installed Google Chrome (or DRIVE_BROWSER_PATH).
+ */
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const http = require('node:http');
+const os = require('node:os');
+const fs = require('node:fs');
+const path = require('node:path');
+const { randomBytes } = require('node:crypto');
+const express = require('express');
+const { sqliteAdapter } = require('./db');
+const { diskObjects } = require('./objects');
+const { createDriveCrypto } = require('./crypto');
+const { createDriveStore } = require('./store');
+const { createDriveRouter } = require('./router');
+
+const modulePath = process.env.DRIVE_PLAYWRIGHT_MODULE;
+const chrome = process.env.DRIVE_BROWSER_PATH || ['C:/Program Files/Google/Chrome/Application/chrome.exe', '/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(file => fs.existsSync(file));
+const root = path.join(__dirname, '..');
+const accounts = { alice: { id: '101', email: 'alice@example.com', displayName: 'Alice' }, bob: { id: '202', email: 'bob@example.com', displayName: 'Bob' } };
+const who = req => accounts[/(?:^|;\s*)drive_test_account=(\w+)/.exec(req.headers.cookie || '')?.[1]] || null;
+
+async function harness() {
+    const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'drive-browser-'));
+    const db = sqliteAdapter(':memory:');
+    const crypto = createDriveCrypto(randomBytes(32));
+    const store = createDriveStore({ db, objects: diskObjects(dataDir), crypto });
+    const app = express();
+    // Stand-in for the Munetios Accounts endpoints the shared account menu calls.
+    app.get('/api/auth/session', (req, res) => { const account = who(req); res.json({ account, accounts: [] }); });
+    app.get('/api/auth/appearance', (req, res) => { const account = who(req); return account ? res.json({ accountId: account.id, fontFamily: '', accentColor: '' }) : res.status(401).json({ error: 'signedOut' }); });
+    app.use('/api/auth', (req, res) => res.status(404).json({ error: 'notFound' }));
+    app.use('/api/drive/v1', createDriveRouter({
+        store, crypto, env: {},
+        resolveAccount: async req => who(req),
+        lookupAccountByEmail: async email => Object.values(accounts).find(account => account.email === email) || null,
+        lookupPeople: async ids => Object.values(accounts).filter(account => ids.includes(account.id)),
+    }));
+    app.get(/^\/drive\/s\/[A-Za-z0-9_-]{43}\/?$/, (req, res) => res.sendFile(path.join(root, 'drive', 'share.html')));
+    app.use(express.static(root, { dotfiles: 'ignore', index: 'index.html' }));
+    const server = http.createServer(app);
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    const origin = `http://127.0.0.1:${server.address().port}`;
+    return { store, crypto, origin, close: async () => { server.closeAllConnections?.(); await new Promise(resolve => server.close(resolve)); fs.rmSync(dataDir, { recursive: true, force: true }); } };
+}
+
+
+test('Munetios Drive in Chrome: files, menus, previews, Locked files, offline, links, layout, accessibility', { skip: !modulePath || !chrome ? 'Set DRIVE_PLAYWRIGHT_MODULE (see the file header) to run browser checks' : false, timeout: 240_000 }, async () => {
+    const { chromium } = require(modulePath);
+    const h = await harness();
+    const browser = await chromium.launch({ executablePath: chrome, headless: true });
+    try {
+        const context = await browser.newContext({ viewport: { width: 1360, height: 900 }, serviceWorkers: 'allow' });
+        await context.addCookies([{ name: 'drive_test_account', value: 'alice', url: h.origin }]);
+        const page = await context.newPage();
+        const identityRequests = [];
+        context.on('request', request => {
+            if (new URL(request.url()).pathname.endsWith('/encryption/identity')) identityRequests.push(request.method());
+        });
+        const problems = [];
+        page.on('pageerror', error => problems.push('pageerror: ' + error.message));
+        page.on('console', message => { if (message.type() === 'error' && !/Failed to load resource|status of 40[14]/.test(message.text())) problems.push('console: ' + message.text()); });
+        page.on('dialog', dialog => dialog.dismiss());
+
+        // Home
+        await page.goto(h.origin + '/drive/');
+        await page.waitForSelector('.drive-home-title');
+        assert.match(await page.textContent('.drive-home-title'), /Alice/);
+        assert.equal(await page.locator('.drive-home-title').evaluate(el => getComputedStyle(el).fontFeatureSettings), 'normal');
+        assert.equal(await page.locator('.drive-nav-item').count() >= 11, true, 'every section is in the navigation');
+
+        // New folder in My Drive
+        await page.click('a[data-nav="myDrive"]');
+        await page.waitForSelector('.drive-scroller');
+        await page.click('#newButton');
+        await page.click('.drive-menu .mu-menu-item:has-text("New folder")');
+        await page.fill('.mu-modal:not([hidden]) input.mu-input', 'Projects');
+        await page.click('.mu-modal:not([hidden]) .mu-btn-primary');
+        await page.waitForSelector('.drive-card:has-text("Projects")');
+
+        // File upload through the New menu (chunked, checksummed)
+        const text = 'Hello from Munetios Drive.\nSecond line.';
+        await page.click('#newButton');
+        const chooser = page.waitForEvent('filechooser');
+        await page.click('.drive-menu .mu-menu-item:has-text("File upload")');
+        await (await chooser).setFiles({ name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from(text) });
+        await page.waitForSelector('.drive-card:has-text("notes.txt")', { timeout: 20_000 });
+        await page.waitForSelector('.mu-upload-tray-item.is-done');
+
+        // Context menu stays inside the viewport and has the file actions
+        const card = page.locator('.drive-card:has-text("notes.txt") .drive-card-name');
+        await card.click({ button: 'right' });
+        const menu = page.locator('.drive-menu').first();
+        await menu.waitFor();
+        for (const label of ['Open', 'Open with', 'Preview', 'Download', 'Share', 'Manage access', 'Copy link', 'Rename', 'Make a copy', 'Move', 'Organize', 'File information', 'Manage versions', 'Available offline', 'Move to Trash']) {
+            assert.equal(await menu.locator(`.mu-menu-item:has-text("${label}")`).count() > 0, true, `menu has ${label}`);
+        }
+        const box = await menu.boundingBox();
+        assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.width <= 1360 && box.y + box.height <= 900, 'menu fits on screen');
+        const organize = menu.getByRole('menuitem', { name: 'Organize', exact: true });
+        const focused = await page.evaluate(() => document.activeElement.textContent);
+        await organize.hover();
+        const organizeMenu = page.getByRole('menu', { name: 'Organize', exact: true });
+        await organizeMenu.getByRole('menuitem', { name: 'Copy to', exact: true }).hover();
+        assert.equal(await organize.getAttribute('aria-expanded'), 'true');
+        assert.equal(await page.evaluate(() => document.activeElement.textContent), focused, 'hover preserves keyboard focus');
+        await organize.focus();
+        await page.keyboard.press('ArrowRight');
+        assert.equal(await organizeMenu.evaluate(node => node.contains(document.activeElement)), true);
+        await page.keyboard.press('ArrowLeft');
+        await organizeMenu.waitFor({ state: 'detached' });
+        assert.equal(await organize.getAttribute('aria-expanded'), 'false');
+        await page.keyboard.press('Escape');
+        await card.click({ button: 'right' });
+        await page.click('.drive-menu .mu-menu-item:has-text("Preview")');
+        await page.waitForSelector('.drive-preview .drive-code-line');
+        assert.match(await page.textContent('.drive-preview'), /Hello from Munetios Drive/);
+        const preview = page.locator('.drive-preview');
+        const openWith = preview.getByRole('button', { name: 'Open with', exact: true });
+        await openWith.click();
+        const previewMenu = preview.getByRole('menu', { name: 'Open with', exact: true });
+        await previewMenu.getByRole('menuitem', { name: 'Preview', exact: true }).click();
+        await previewMenu.waitFor({ state: 'detached' });
+        await preview.locator('.drive-code-line').first().waitFor();
+        await openWith.click();
+        await page.keyboard.press('Escape');
+        await previewMenu.waitFor({ state: 'detached' });
+        assert.equal(await preview.isVisible(), true, 'Escape dismisses the menu before the preview');
+        if (await page.evaluate(() => document.fullscreenEnabled)) {
+            await preview.locator('[data-preview="fullscreen"]').click();
+            await page.waitForFunction(() => document.fullscreenElement?.classList.contains('drive-preview'));
+            await openWith.click();
+            await previewMenu.getByRole('menuitem', { name: 'Preview', exact: true }).click();
+            await page.evaluate(() => document.exitFullscreen());
+        }
+        await page.locator('.drive-preview').getByRole('button', { name: 'Share', exact: true }).click();
+        await page.getByRole('dialog', { name: 'Share notes.txt' }).waitFor();
+        assert.equal(await page.locator('.drive-preview').count(), 0, 'preview closes before Share opens');
+        await page.keyboard.press('Escape');
+        await page.getByRole('dialog', { name: 'Share notes.txt' }).waitFor({ state: 'hidden' });
+
+        // Keyboard: select with arrows, rename with F2
+        await card.click();
+        await page.keyboard.press('F2');
+        await page.fill('.mu-modal:not([hidden]) input.mu-input', 'readme.txt');
+        await page.keyboard.press('Enter');
+        await page.waitForSelector('.drive-card:has-text("readme.txt")');
+
+        // Search with filter chips
+        const searchCalls = [];
+        page.on('request', request => { if (request.url().includes('/api/drive/v1/search')) searchCalls.push(request.url()); });
+        await page.fill('#searchInput', 'Second line');
+        await page.keyboard.press('Enter');
+        await page.waitForSelector('.drive-chips');
+        await page.waitForSelector('.drive-card:has-text("readme.txt"), .drive-row:has-text("readme.txt")');
+        assert.ok(searchCalls.length && searchCalls.every(url => !new URL(url).searchParams.has('q')));
+
+        // Locked files: set up the vault, upload, and confirm the server only has ciphertext
+        await page.goto(h.origin + '/drive/#/locked');
+        await page.click('.mu-alert .mu-btn-primary');
+        const passes = page.locator('.mu-modal:not([hidden]) input[type=password]');
+        await passes.nth(0).fill('correct horse battery');
+        await passes.nth(1).fill('correct horse battery');
+        await page.click('.mu-modal:not([hidden]) .mu-btn-primary');
+        await page.waitForSelector('.mu-alert:has-text("unlocked")');
+        const lockedChooser = page.waitForEvent('filechooser');
+        await page.click('.mu-alert .mu-btn-primary');
+        const secret = 'Top secret plan written in the browser.';
+        await (await lockedChooser).setFiles({ name: 'plan.txt', mimeType: 'text/plain', buffer: Buffer.from(secret) });
+        await page.waitForFunction(() => document.querySelectorAll('.mu-upload-tray-item.is-done').length >= 2, null, { timeout: 20_000 });
+        await page.reload();
+        await page.waitForSelector('.drive-card:has-text("plan.txt")');
+        const locked = (await h.store.listLocked('101', { limit: 10 })).items[0];
+        assert.equal(await page.locator(`.drive-card[data-id="${locked.id}"] .drive-card-media img`).count(), 0);
+        const blob = await h.store.getBlob((await h.store.getVersion(locked.currentVersionId)).blobId);
+        let stored = Buffer.alloc(0);
+        for await (const part of h.store.readBlob(blob)) stored = Buffer.concat([stored, part]);
+        assert.equal(stored.includes(Buffer.from('Top secret')), false, 'server copy is ciphertext');
+        assert.equal(stored.length, secret.length + 28);
+
+        // Offline: make a file available offline, go offline, preview it, rename it (queued), then sync
+        await page.goto(h.origin + '/drive/#/drive');
+        await page.waitForSelector('.drive-card:has-text("readme.txt")');
+        await page.locator('.drive-card:has-text("readme.txt") .drive-card-name').click({ button: 'right' });
+        await page.click('.drive-menu .mu-menu-item:has-text("Available offline")');
+        await page.waitForSelector('.mu-toast:has-text("available offline")');
+        await context.setOffline(true);
+        await page.evaluate(() => window.dispatchEvent(new Event('offline')));
+        await page.waitForSelector('#connectionStatus:not([hidden])');
+        await page.locator('.drive-card:has-text("readme.txt") .drive-card-name').click({ button: 'right' });
+        await page.click('.drive-menu .mu-menu-item:has-text("Preview")');
+        await page.waitForSelector('.drive-preview .drive-code-line');
+        assert.match(await page.textContent('.drive-preview'), /Hello from Munetios Drive/, 'offline preview from this device');
+        await page.keyboard.press('Escape');
+        await page.locator('.drive-card:has-text("readme.txt") .drive-card-name').click();
+        await page.keyboard.press('F2');
+        await page.fill('.mu-modal:not([hidden]) input.mu-input', 'offline-name.txt');
+        await page.keyboard.press('Enter');
+        await page.waitForSelector('.mu-toast:has-text("Saved on this device")');
+        await context.setOffline(false);
+        await page.evaluate(() => window.dispatchEvent(new Event('online')));
+        await page.waitForFunction(async () => {
+            const response = await fetch('/api/drive/v1/search?q=offline-name', { credentials: 'same-origin' });
+            return (await response.json()).items.length === 1;
+        }, null, { timeout: 15_000 });
+
+        // Public link page
+        const file = (await h.store.search('101', { q: 'offline-name' }, { limit: 5 })).items[0];
+        assert.equal(file.lockMeta, null, 'regular uploads use server-managed encryption');
+        const sharedVersion = await h.store.getVersion(file.currentVersionId);
+        const storedPrivateBlob = await h.store.getBlob(sharedVersion.blobId);
+        const privateBytes = await h.store.objects.get(`b/${storedPrivateBlob.id}/0`);
+        assert.equal(privateBytes.includes(Buffer.from(text)), false, 'the stored object is ciphertext');
+        const bob = await browser.newContext({ serviceWorkers: 'block' });
+        await bob.addCookies([{ name: 'drive_test_account', value: 'bob', url: h.origin }]);
+        const bobPage = await bob.newPage();
+        await bobPage.goto(h.origin + '/drive/');
+        assert.equal((await bobPage.request.get(h.origin + '/api/drive/v1/items/' + file.id + '/encryption')).status(), 404);
+        await page.goto(h.origin + '/drive/#/file/' + file.id);
+        await page.locator('.drive-preview').getByRole('button', { name: 'Share', exact: true }).click();
+        const share = page.getByRole('dialog', { name: 'Share offline-name.txt' });
+        await share.getByRole('textbox', { name: 'Add people' }).fill('bob@example.com');
+        const shareResponse = page.waitForResponse(response => response.url().endsWith('/permissions') && response.request().method() === 'POST', { timeout: 6000 });
+        await share.getByRole('button', { name: 'Share', exact: true }).click();
+        const shared = await shareResponse.catch(async error => {
+            throw new Error(`${error.message} ${await page.locator('.mu-toast').allTextContents()}`);
+        });
+        assert.equal(shared.status(), 201, await shared.text());
+        await share.getByText('Bob', { exact: true }).waitFor();
+        await bobPage.goto(h.origin + '/drive/#/file/' + file.id);
+        await bobPage.waitForSelector('.drive-preview .drive-code-line');
+        assert.match(await bobPage.textContent('.drive-preview'), /Hello from Munetios Drive/);
+        await share.getByRole('button', { name: 'Create link' }).click();
+        await page.getByRole('dialog', { name: 'Create link', exact: true }).getByRole('button', { name: 'Create link', exact: true }).click();
+        await page.getByRole('dialog', { name: 'Create link', exact: true }).waitFor({ state: 'hidden' });
+        const [link] = await h.store.listLinks(file.id);
+        const publicToken = h.crypto.openToken(link.id, link.tokenSealed);
+        const visitor = await browser.newContext();
+        const publicPage = await visitor.newPage();
+        await publicPage.goto(`${h.origin}/drive/s/${publicToken}`);
+        await publicPage.waitForSelector('.drive-preview .drive-code-line');
+        assert.match(await publicPage.textContent('.drive-preview'), /Hello from Munetios Drive/);
+        const publicContent = `${h.origin}/api/drive/v1/public/${publicToken}/items/${file.id}/content`;
+        const range = await visitor.request.get(publicContent, { headers: { range: 'bytes=1-4' } });
+        assert.equal(await range.text(), text.slice(1, 5));
+        await page.keyboard.press('Escape');
+        const updated = 'A new version keeps named access and the public link.';
+        const uploadResponse = page.waitForResponse(response => response.url().endsWith('/complete') && response.request().method() === 'POST');
+        await page.evaluate(async ({ itemId, content }) => {
+            const { upload } = await import('/drive/js/uploads.js');
+            const file = new File([content], 'offline-name.txt', { type: 'text/plain' });
+            await upload([{ file, path: '' }], { itemId });
+        }, { itemId: file.id, content: updated });
+        const saved = await uploadResponse;
+        assert.equal(saved.status(), 200, await saved.text());
+        const current = (await saved.json()).item;
+        assert.equal(current.encryption, null);
+        assert.equal(await (await visitor.request.get(publicContent)).text(), updated);
+        const bobText = await bobPage.evaluate(async itemId => {
+            const { fileBlob } = await import('/drive/js/preview.js');
+            const { item } = await (await fetch('/api/drive/v1/items/' + itemId)).json();
+            return (await fileBlob(item)).text();
+        }, file.id);
+        assert.equal(bobText, updated);
+        await bob.close();
+        await page.evaluate(async linkId => {
+            const { del } = await import('/drive/js/api.js');
+            await del('/links/' + linkId);
+        }, link.id);
+        assert.equal((await visitor.request.get(publicContent)).status(), 404);
+        assert.deepEqual(identityRequests, [], 'regular upload, preview, and sharing require no account identity request');
+        await visitor.close();
+
+        // Settings and the appearance studio
+        await page.goto(h.origin + '/drive/#/settings/appearance');
+        await page.waitForSelector('.drive-settings-content .drive-settings-group');
+        await page.click('#customizeButton');
+        await page.waitForSelector('.drive-studio .mu-slider');
+        await page.keyboard.press('Escape');
+
+        // Layout: no horizontal scrolling from phone to desktop, and the sidebar collapses on small screens
+        for (const [width, height] of [[360, 740], [768, 1024], [1024, 768], [1440, 900]]) {
+            await page.setViewportSize({ width, height });
+            await page.goto(h.origin + '/drive/#/drive');
+            await page.waitForSelector('.drive-scroller [data-id]');
+            const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+            assert.ok(overflow <= 0, `no horizontal scroll at ${width}px (overflow ${overflow})`);
+            if (width <= 900) {
+                await page.waitForFunction(() => getComputedStyle(document.getElementById('driveSidebar')).visibility === 'hidden', null, { timeout: 3000 });
+                await page.click('#navToggle');
+                await page.waitForFunction(() => getComputedStyle(document.getElementById('driveSidebar')).visibility === 'visible', null, { timeout: 3000 });
+                await page.keyboard.press('Escape');
+                await page.waitForFunction(() => getComputedStyle(document.getElementById('driveSidebar')).visibility === 'hidden', null, { timeout: 3000 });
+                assert.equal(await page.evaluate(() => document.activeElement.id), 'navToggle', 'focus returns to the menu button');
+                await page.click('#navToggle');
+                await page.click('#driveScrim', { position: { x: width - 12, y: height / 2 } });
+                await page.waitForFunction(() => getComputedStyle(document.getElementById('driveSidebar')).visibility === 'hidden', null, { timeout: 3000 });
+            }
+        }
+
+        // Accessibility and design rules on the main views
+        await page.setViewportSize({ width: 1360, height: 900 });
+        for (const route of ['#/home', '#/drive', '#/storage', '#/settings/general']) {
+            await page.goto(h.origin + '/drive/' + route);
+            await page.waitForTimeout(600);
+            const report = await page.evaluate(() => {
+                const visible = node => { const r = node.getBoundingClientRect(); const s = getComputedStyle(node); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
+                const unnamed = [...document.querySelectorAll('button, [role=button], a[href], input:not([type=hidden]), [role=option], [role=menuitem]')].filter(visible)
+                    .filter(node => !(node.getAttribute('aria-label') || node.textContent.trim() || node.getAttribute('aria-labelledby') || node.closest('label') || node.title)).map(node => node.outerHTML.slice(0, 120));
+                const noAlt = [...document.querySelectorAll('img')].filter(img => !img.hasAttribute('alt')).length;
+                const small = [], heavy = [], blur = [];
+                for (const node of document.querySelectorAll('body *')) {
+                    if (!visible(node) || node.closest('.mu-visually-hidden, iframe')) continue;
+                    const style = getComputedStyle(node);
+                    const hasText = [...node.childNodes].some(child => child.nodeType === 3 && child.textContent.trim());
+                    if (hasText && !node.classList.contains('mu-icon') && parseFloat(style.fontSize) < 18) small.push(`${node.className || node.tagName} ${style.fontSize}`);
+                    if (hasText && Number(style.fontWeight) > 400) heavy.push(`${node.className || node.tagName} ${style.fontWeight}`);
+                    const backdrop = style.backdropFilter || style.webkitBackdropFilter || '';
+                    const match = /blur\(([\d.]+)px\)/.exec(backdrop);
+                    if (match && Number(match[1]) > 2) blur.push(`${node.className} ${backdrop}`);
+                }
+                return { unnamed, noAlt, small: [...new Set(small)].slice(0, 10), heavy: [...new Set(heavy)].slice(0, 10), blur: blur.slice(0, 5), lang: document.documentElement.lang, landmarks: !!document.querySelector('main') && !!document.querySelector('nav') };
+            });
+            assert.deepEqual(report.unnamed, [], `${route}: every control has a name`);
+            assert.equal(report.noAlt, 0, `${route}: images have alt text`);
+            assert.deepEqual(report.small, [], `${route}: text is at least 18px`);
+            assert.deepEqual(report.heavy, [], `${route}: no bold text`);
+            assert.deepEqual(report.blur, [], `${route}: backdrop blur is 2px or less`);
+            assert.ok(report.landmarks && report.lang, `${route}: landmarks and language`);
+        }
+        assert.deepEqual(problems, [], 'no script errors');
+    } finally {
+        await browser.close();
+        await h.close();
+    }
+});
+module.exports = { harness };
+
+test('Guest Drive keeps uploads on-device, enforces 2 GB, and switches to account storage', {
+    skip: !modulePath || !chrome ? 'Set DRIVE_PLAYWRIGHT_MODULE (see the file header) to run browser checks' : false,
+    timeout: 60_000,
+}, async () => {
+    const { chromium } = require(modulePath);
+    const h = await harness();
+    const browser = await chromium.launch({ executablePath: chrome, headless: true });
+    try {
+        const context = await browser.newContext({ serviceWorkers: 'block' });
+        const page = await context.newPage();
+        const requests = [];
+        page.on('request', request => { if (request.url().includes('/api/drive/')) requests.push(request.url()); });
+        await page.goto(h.origin + '/drive/#/drive');
+        await page.locator('#driveGuest').waitFor();
+        await page.getByText('0 bytes of 2 GB used', { exact: true }).waitFor();
+
+        const chooser = page.waitForEvent('filechooser');
+        await page.getByRole('button', { name: 'File upload' }).click();
+        await (await chooser).setFiles({ name: 'guest.txt', mimeType: 'text/plain', buffer: Buffer.from('Local-only content from the guest file') });
+        const file = page.locator('.drive-card:has-text("guest.txt")');
+        await file.waitFor();
+        const guestThumbnail = file.locator('.drive-card-media img');
+        await guestThumbnail.waitFor();
+        assert.ok(await guestThumbnail.evaluate(async image => { await image.decode(); return image.naturalWidth > 0; }));
+        await file.getByRole('button', { name: 'More actions for guest.txt' }).click();
+        await page.getByRole('menuitem', { name: 'Preview', exact: true }).waitFor();
+        assert.equal(await page.getByRole('menuitem', { name: /^(Share|Manage access|Copy link)$/ }).count(), 0);
+        await page.getByRole('menuitem', { name: 'Preview', exact: true }).click();
+        await page.locator('.drive-preview .drive-code-line').waitFor();
+        assert.match(await page.locator('.drive-preview').textContent(), /Local-only content/);
+        assert.equal(await page.locator('.drive-preview').getByRole('button', { name: 'Share', exact: true }).count(), 0);
+        await page.keyboard.press('Escape');
+
+        await page.evaluate(async () => {
+            const { upload } = await import('/drive/js/uploads.js');
+            const oversized = new File(['fixture'], 'oversized.txt', { type: 'text/plain' });
+            Object.defineProperty(oversized, 'size', { value: 2_000_000_001 });
+            await upload([{ file: oversized }]);
+        });
+        const quotaToast = page.locator('.mu-toast').filter({ hasText: /Guest Drive can store up to 2 GB/ });
+        await quotaToast.waitFor();
+        for (const width of [1280, 360]) {
+            await page.setViewportSize({ width, height: 740 });
+            const aligned = await quotaToast.evaluate(node => {
+                const bounds = selector => node.querySelector(selector).getBoundingClientRect();
+                const icon = bounds('.mu-icon-circle');
+                const text = bounds('.mu-toast-text');
+                const action = bounds('.mu-toast-action');
+                const close = bounds('.mu-icon-btn');
+                return icon.right < text.left && text.right < close.left &&
+                    icon.top < text.bottom && icon.bottom > text.top &&
+                    close.top < text.bottom && close.bottom > text.top &&
+                    action.top >= text.bottom && Math.abs(action.left - text.left) < 1 &&
+                    node.scrollWidth <= node.clientWidth;
+            });
+            assert.equal(aligned, true, `quota toast alignment at ${width}px`);
+        }
+        await quotaToast.getByRole('button', { name: 'Close', exact: true }).click();
+        await quotaToast.waitFor({ state: 'detached' });
+        await page.setViewportSize({ width: 1280, height: 900 });
+        assert.equal(await page.locator('.drive-card:has-text("oversized.txt")').count(), 0);
+        const batch = await page.evaluate(async () => {
+            const { get } = await import('/drive/js/api.js');
+            const { saveFiles } = await import('/drive/js/guest.js');
+            const { rootId } = await get('/bootstrap');
+            const entries = ['first.txt', 'second.txt'].map(name => {
+                const file = new File(['fixture'], name, { type: 'text/plain' });
+                Object.defineProperty(file, 'size', { value: 1_100_000_000 });
+                return { file, name, parentId: rootId };
+            });
+            try { await saveFiles(entries); }
+            catch (error) { return { code: error.code, usage: await get('/usage') }; }
+        });
+        assert.equal(batch.code, 'guestQuota');
+        assert.equal(batch.usage.used, Buffer.byteLength('Local-only content from the guest file'));
+
+        await page.reload();
+        await file.waitFor();
+        await context.setOffline(true);
+        await page.fill('#searchInput', 'Local-only content');
+        await page.press('#searchInput', 'Enter');
+        await file.waitFor();
+        assert.equal(requests.length, 0, 'guest operations make zero Drive API network calls');
+        await context.setOffline(false);
+
+        const guestFolder = await page.evaluate(async () => {
+            const { post } = await import('/drive/js/api.js');
+            return (await post('/folders', { name: 'Guest folder' })).item.id;
+        });
+        await page.goto(h.origin + '/drive/#/folder/' + guestFolder);
+        await page.locator('#viewHeading', { hasText: 'Guest folder' }).waitFor();
+        await context.addCookies([{ name: 'drive_test_account', value: 'alice', url: h.origin }]);
+        await page.evaluate(() => window.MunetiosAccount.refresh({ deliberate: true }));
+        await page.locator('#driveGuest').waitFor({ state: 'hidden' });
+        await page.waitForURL('**/drive/#/drive');
+        await page.getByText('0 bytes of 50 GB used', { exact: true }).waitFor();
+        assert.equal(await file.count(), 0, 'guest files stay outside the signed-in account');
+        const cloudChooser = page.waitForEvent('filechooser');
+        await page.getByRole('button', { name: 'File upload' }).click();
+        await (await cloudChooser).setFiles({ name: 'account.txt', mimeType: 'text/plain', buffer: Buffer.from('Account file') });
+        await page.locator('.drive-card:has-text("account.txt")').waitFor();
+        assert.ok(requests.some(url => url.endsWith('/complete')));
+        await context.clearCookies();
+        await page.evaluate(() => window.MunetiosAccount.refresh({ deliberate: true }));
+        await page.locator('#driveGuest').waitFor();
+        await file.waitFor();
+        assert.equal(await page.locator('.drive-card:has-text("account.txt")').count(), 0);
+    } finally {
+        await browser.close();
+        await h.close();
+    }
+});
+
+test('Drive New note shows the v4 spinner and keeps SupaNotes editor controls usable', {
+    skip: !modulePath || !chrome ? 'Set DRIVE_PLAYWRIGHT_MODULE (see the file header) to run browser checks' : false,
+    timeout: 60_000,
+}, async () => {
+    const { chromium } = require(modulePath);
+    const h = await harness();
+    const browser = await chromium.launch({ executablePath: chrome, headless: true });
+    try {
+        const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
+        const page = await context.newPage();
+        let releaseNotes;
+        const loadNotes = new Promise(resolve => { releaseNotes = resolve; });
+        await page.route('**/supanotes/', async route => { await loadNotes; await route.continue(); });
+        await page.goto(h.origin + '/drive/');
+        const newNote = page.getByRole('button', { name: 'New note', exact: true });
+        await newNote.click();
+        const layer = page.locator('.drive-supanotes-layer');
+        await layer.locator('.spinner-container .google-spinner .spinner-circle').waitFor();
+        releaseNotes();
+
+        const note = page.frameLocator('.drive-supanotes-frame');
+        const title = note.locator('#noteTitleInput');
+        await title.waitFor();
+        await layer.locator('.spinner-container').waitFor({ state: 'detached' });
+        assert.equal(await title.evaluate(input => input === document.activeElement), true);
+        const picker = note.locator('.mu-list-picker');
+        await note.locator('#snTemplateBtn').click();
+        await picker.locator('input').press('Escape');
+        await picker.waitFor({ state: 'detached' });
+        await note.locator('#snTemplateBtn').click();
+        await picker.locator('[data-value="b:b-meeting"]').click();
+        assert.ok(await title.inputValue());
+        await note.locator('#snEditorColor').click();
+        await picker.locator('[data-value="purple"]').click();
+        assert.equal(await note.locator('.new-note_Modal-content').getAttribute('data-color'), 'purple');
+
+        await page.setViewportSize({ width: 360, height: 740 });
+        await note.locator('#snToolMore').click();
+        const tools = note.locator('#snToolMenu');
+        await tools.getByRole('menuitem', { name: /Find/ }).click();
+        await note.locator('#snFindInput').waitFor();
+        await title.fill('Note from Drive');
+        await note.locator('#noteContent').fill('This note should appear in the Drive preview.');
+        await note.locator('#newNoteButton').click();
+        await layer.waitFor({ state: 'detached' });
+        await page.getByText('Note saved in SupaNotes', { exact: true }).waitFor();
+        assert.equal(await newNote.evaluate(button => button === document.activeElement), true);
+        const notesPage = await context.newPage();
+        await notesPage.goto(h.origin + '/supanotes/');
+        await notesPage.getByText('Note from Drive', { exact: true }).waitFor();
+        const savedNote = page.locator('.drive-home-tile:has-text("Note from Drive.html")').first();
+        await savedNote.locator('.drive-home-open').click();
+        const notePreview = page.frameLocator('.drive-preview-html iframe');
+        await notePreview.getByRole('heading', { name: 'Note from Drive' }).waitFor();
+        await notePreview.getByText('This note should appear in the Drive preview.').waitFor();
+    } finally {
+        await browser.close();
+        await h.close();
+    }
+});
+
+test('Drive previews stay synced when OmniWrite and Sheets reopen the linked editor', {
+    skip: !modulePath || !chrome ? 'Set DRIVE_PLAYWRIGHT_MODULE (see the file header) to run browser checks' : false,
+    timeout: 60_000,
+}, async () => {
+    const { chromium } = require(modulePath);
+    const h = await harness();
+    const browser = await chromium.launch({ executablePath: chrome, headless: true });
+    try {
+        const options = { viewport: { width: 1280, height: 900 }, serviceWorkers: 'block', locale: 'en-US' };
+        const context = await browser.newContext(options);
+        await context.addCookies([{ name: 'drive_test_account', value: 'alice', url: h.origin }]);
+        const drive = await context.newPage();
+        await drive.goto(h.origin + '/drive/');
+        await drive.getByRole('button', { name: 'New spreadsheet', exact: true }).click();
+        const create = drive.getByRole('dialog');
+        await create.getByRole('textbox').fill('Preview update');
+        await create.getByRole('button', { name: 'Create', exact: true }).click();
+        const tile = drive.locator('.drive-home-tile:has-text("Preview update.msheet")').first();
+        await tile.locator('.drive-home-open').click();
+        await drive.locator('.drive-sheet-grid').waitFor();
+        assert.match(await drive.locator('.drive-preview-title .mu-muted').textContent(), /\b(?:AM|PM)\b/);
+        const previewStyle = await drive.locator('.drive-sheet-grid').evaluate(grid => {
+            const style = getComputedStyle(grid);
+            return { background: style.background, width: grid.offsetWidth };
+        });
+        assert.ok(previewStyle.width > 1150 && !previewStyle.background.startsWith('rgba(0, 0, 0, 0) none'), JSON.stringify(previewStyle));
+        const id = await tile.getAttribute('data-home-id');
+        const sheets = await context.newPage();
+        await sheets.goto(h.origin + '/omniwrite/?drive=' + id, { waitUntil: 'domcontentloaded' });
+        const save = sheets.getByRole('button', { name: 'Save to Drive', exact: true });
+        await save.waitFor();
+        let completeSave, saveStarted;
+        const allowSave = new Promise(resolve => { completeSave = resolve; });
+        const startedSaving = new Promise(resolve => { saveStarted = resolve; });
+        await sheets.route('**/api/drive/v1/uploads/*/complete', async route => {
+            saveStarted();
+            await allowSave;
+            await route.continue();
+        }, { times: 1 });
+        const formula = sheets.locator('#sheetsFormulaInput');
+        await formula.fill('Edit from Sheets');
+        await formula.press('Enter');
+        await startedSaving;
+        try {
+            assert.equal(await sheets.locator('#shSavingStatusIcon').textContent(), 'sync');
+            assert.notEqual(await sheets.locator('#shSavingStatus').textContent(), 'Saved to Drive');
+        } finally { completeSave(); }
+        await drive.getByRole('cell', { name: 'Edit from Sheets' }).waitFor();
+        await sheets.locator('#shSavingStatus').filter({ hasText: /^Saved to Drive$/ }).waitFor();
+        assert.equal((await drive.request.get(h.origin + '/api/drive/v1/items/' + id + '/versions').then(response => response.json())).versions.length, 2);
+        await sheets.setViewportSize({ width: 390, height: 740 });
+        await sheets.locator('#shDriveSavingStatusMobile').filter({ hasText: /^Saved to Drive$/ }).waitFor();
+        assert.ok(await save.evaluate(button => {
+            const box = button.getBoundingClientRect();
+            const tools = document.getElementById('shMobileEditorToolbar').getBoundingClientRect();
+            return box.top >= 0 && box.bottom <= tools.top && box.right <= innerWidth;
+        }));
+        const sheetRoute = new URL(sheets.url()).hash;
+        await sheets.reload({ waitUntil: 'domcontentloaded' });
+        await save.waitFor();
+        assert.equal(new URL(sheets.url()).hash, sheetRoute);
+        await formula.fill('Edit after reloading Sheets');
+        await formula.press('Enter');
+        await drive.getByRole('cell', { name: 'Edit after reloading Sheets' }).waitFor();
+        await sheets.goto(h.origin + '/omniwrite/?drive=' + id, { waitUntil: 'domcontentloaded' });
+        await save.waitFor();
+        assert.equal(new URL(sheets.url()).hash, sheetRoute, 'Drive opens the same local workbook');
+        await drive.keyboard.press('Escape');
+        await drive.getByRole('button', { name: 'New document', exact: true }).click();
+        await create.getByRole('textbox').fill('Document preview update');
+        await create.getByRole('button', { name: 'Create', exact: true }).click();
+        const documentTile = drive.locator('.drive-home-tile:has-text("Document preview update.mwrite")').first();
+        await documentTile.locator('.drive-home-open').click();
+        const documentPreview = drive.frameLocator('.drive-preview-native-doc');
+        await documentPreview.locator('.document-content').waitFor();
+        const documentId = await documentTile.getAttribute('data-home-id');
+        const writer = await context.newPage();
+        await writer.goto(h.origin + '/omniwrite/?drive=' + documentId, { waitUntil: 'domcontentloaded' });
+        await writer.getByRole('button', { name: 'Save to Drive', exact: true }).waitFor();
+        await writer.locator('.document-page-editor[contenteditable="true"]').first().fill('Edit from OmniWrite');
+        await documentPreview.getByText('Edit from OmniWrite', { exact: true }).waitFor();
+        await writer.locator('#savingStatus').filter({ hasText: /^Saved to Drive$/ }).waitFor();
+        await writer.setViewportSize({ width: 390, height: 740 });
+        await writer.locator('#driveSavingStatusMobile').filter({ hasText: /^Saved to Drive$/ }).waitFor();
+        assert.equal((await drive.request.get(h.origin + '/api/drive/v1/items/' + documentId + '/versions').then(response => response.json())).versions.length, 2);
+        const documentRoute = new URL(writer.url()).hash;
+        await writer.close();
+        const reopened = await context.newPage();
+        await reopened.goto(h.origin + '/omniwrite/' + documentRoute, { waitUntil: 'domcontentloaded' });
+        await reopened.getByRole('button', { name: 'Save to Drive', exact: true }).waitFor();
+        await reopened.locator('.document-page-editor[contenteditable="true"]').first().fill('Edit after reopening OmniWrite');
+        await documentPreview.getByText('Edit after reopening OmniWrite', { exact: true }).waitFor();
+
+        const uploadContext = await browser.newContext(options);
+        await uploadContext.addCookies([{ name: 'drive_test_account', value: 'alice', url: h.origin }]);
+        const upload = await uploadContext.newPage();
+        await upload.goto(h.origin + '/drive/');
+        const chooser = upload.waitForEvent('filechooser');
+        await upload.getByRole('button', { name: 'File upload', exact: true }).click();
+        await (await chooser).setFiles({ name: 'Account upload.txt', mimeType: 'text/plain', buffer: Buffer.from('Encrypted without unlocking') });
+        await upload.locator('.drive-home-tile:has-text("Account upload.txt")').first().waitFor();
+        await drive.keyboard.press('Escape');
+        await drive.reload();
+        await drive.locator('.drive-home-tile:has-text("Account upload.txt")').first().locator('.drive-home-open').click();
+        await drive.getByText('Encrypted without unlocking', { exact: true }).waitFor();
+    } finally {
+        await browser.close();
+        await h.close();
+    }
+});
+
+test('Drive imports the Photos and OmniWrite libraries and exposes file controls in both layouts', {
+    skip: !modulePath || !chrome ? 'Set DRIVE_PLAYWRIGHT_MODULE (see the file header) to run browser checks' : false,
+    timeout: 60_000,
+}, async () => {
+    const { chromium } = require(modulePath);
+    const h = await harness();
+    const browser = await chromium.launch({ executablePath: chrome, headless: true });
+    try {
+        const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block' });
+        await context.addCookies([{ name: 'drive_test_account', value: 'alice', url: h.origin }]);
+        const page = await context.newPage();
+        const thumbnail = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRuoAAAAASUVORK5CYII=';
+        const photoBytes = Buffer.from(thumbnail.split(',')[1], 'base64');
+        const key = randomBytes(32);
+        const cloudKey = randomBytes(32);
+        const cloudIv = Buffer.alloc(12);
+        const cloudRef = { blobId: 'cloud-photo', key: cloudKey.toString('base64'), iv: cloudIv.toString('base64'), plainSize: photoBytes.length, chunkCount: 1 };
+        const mediaId = 'a'.repeat(32);
+        const mediaBytes = thumbnail.split(',')[1];
+        const { createCipheriv } = require('node:crypto');
+        const encrypt = (secret, iv, aad, body) => {
+            const cipher = createCipheriv('aes-256-gcm', secret, iv);
+            cipher.setAAD(Buffer.from(aad));
+            return Buffer.concat([cipher.update(body), cipher.final(), cipher.getAuthTag()]);
+        };
+        const fixtures = [
+            ['munetios-photos:item:cloud', { name: 'Cloud photo.png', type: 'image/png', thumb: thumbnail, cloud: cloudRef }],
+            ['omniwrite:doc:cloud', { id: 'cloud', title: 'Cloud document', headerHtml: '<p>Quarterly report</p>',
+                footerHtml: '<p>Report footer</p>', headersFootersEnabled: true, watermarkText: 'Draft',
+                content: `<section class="omniwrite-page" data-page-index="1"><p>From the encrypted library</p><img data-omniwrite-image-sync-id="${mediaId}" alt="Embedded photo"></section><section class="omniwrite-page" data-page-index="2"><h2>Second page</h2></section>` }],
+            [`omniwrite-media:image:${mediaId}:0`, { kind: 'image', syncId: mediaId, index: 0, total: 1,
+                size: Buffer.from(mediaBytes, 'base64').length, type: 'image/png', bytes: mediaBytes }],
+        ].map(([keyName, data], index) => {
+            const iv = randomBytes(12);
+            return { key: keyName, version: String(index + 1), iv: iv.toString('hex'),
+                ciphertext: encrypt(key, iv, '101|' + keyName, JSON.stringify({ d: data })).toString('base64') };
+        });
+        await page.route('**/api/auth/sync/items?*', route => {
+            const prefix = new URL(route.request().url()).searchParams.get('prefix');
+            return route.fulfill({ json: { items: fixtures.filter(item => item.key.startsWith(prefix)) } });
+        });
+        await page.route('**/blobs/cloud-photo/chunks/0', route => route.fulfill({
+            contentType: 'application/octet-stream',
+            body: encrypt(cloudKey, Buffer.alloc(12), 'cloud-photo:0:1', photoBytes),
+        }));
+        await page.goto(h.origin + '/drive/');
+        await page.getByRole('button', { name: 'Import from OmniWrite' }).waitFor();
+        await page.evaluate(async ({ bytes, thumbnail }) => {
+            const save = (name, stores, entries) => new Promise((resolve, reject) => {
+                const open = indexedDB.open(name);
+                open.onupgradeneeded = () => {
+                    for (const [store, keyPath] of Object.entries(stores)) open.result.createObjectStore(store, { keyPath });
+                };
+                open.onerror = () => reject(open.error);
+                open.onsuccess = () => {
+                    const db = open.result;
+                    const transaction = db.transaction(Object.keys(stores), 'readwrite');
+                    for (const [store, records] of Object.entries(entries)) for (const record of records) transaction.objectStore(store).put(record);
+                    transaction.oncomplete = () => { db.close(); resolve(); };
+                    transaction.onerror = () => { db.close(); reject(transaction.error); };
+                };
+            });
+            const raw = new Uint8Array(bytes);
+            const key = await crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
+            const iv = crypto.getRandomValues(new Uint8Array(12));
+            const enc = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(JSON.stringify({
+                id: 'local-sheet', title: 'Local spreadsheet', activeSheet: 'sheet2', sheets: [
+                    { id: 'sheet1', name: 'Sheet 1', rows: 100, cols: 26, cells: { '0:0': { v: 'hello' } } },
+                    { id: 'sheet2', name: 'Budget', rows: 1000, cols: 26, colWidths: { 0: 200 },
+                        cells: { '0:0': { v: '=SUM(8,12)' }, '24:0': { v: 'Later row' } } },
+                    { id: 'empty', name: 'Blank', rows: 100, cols: 26, cells: {} },
+                ],
+            })));
+            await Promise.all([
+                save('munetios-account', { keys: 'accountId' }, { keys: [{ accountId: '101', key, passwordProtected: true }] }),
+                save('munetios_photos', { photos: 'id' }, { photos: [
+                    { id: 1, name: 'Local photo.png', type: 'image/png', thumb: thumbnail, data: Uint8Array.from(atob(thumbnail.split(',')[1]), character => character.charCodeAt(0)) },
+                    { id: 2, name: 'Locked photo.png', type: 'image/png', locked: true },
+                ] }),
+                save('omniwrite-sheets', { keys: 'name', books: 'id' }, { keys: [{ name: 'main', key: raw }], books: [{ id: 'local-sheet', iv, data: enc }] }),
+            ]);
+        }, { bytes: [...key], thumbnail });
+        await page.reload();
+        const dialog = page.getByRole('dialog');
+        await page.getByRole('button', { name: 'Import from Munetios Photos' }).click();
+        await dialog.getByRole('checkbox', { name: 'Select Cloud photo.png' }).waitFor();
+        assert.equal(await dialog.locator('.drive-source-preview img').count(), 2);
+        assert.equal(await dialog.getByRole('checkbox', { name: /Locked photo/ }).count(), 0);
+        await dialog.getByRole('radio', { name: 'List', exact: true }).click();
+        await dialog.getByRole('checkbox', { name: 'Select Local photo.png' }).check();
+        await dialog.getByRole('checkbox', { name: 'Select Cloud photo.png' }).check();
+        await dialog.getByRole('button', { name: 'Import selected' }).click();
+        await page.waitForSelector('.drive-home-tile:has-text("Local photo.png")');
+        await page.waitForSelector('.drive-home-tile:has-text("Cloud photo.png")');
+
+        await page.getByRole('button', { name: 'Import from OmniWrite' }).click();
+        await dialog.getByRole('checkbox', { name: 'Select Cloud document' }).check();
+        await dialog.getByRole('checkbox', { name: 'Select Local spreadsheet' }).check();
+        await dialog.getByRole('button', { name: 'Import selected' }).click();
+        const sheet = page.locator('.drive-home-tile:has-text("Local spreadsheet.msheet")').first();
+        await sheet.waitFor();
+        await page.waitForSelector('.drive-home-tile:has-text("Cloud document.mwrite")');
+        for (const name of ['Local spreadsheet.msheet', 'Cloud document.mwrite', 'Local photo.png', 'Cloud photo.png']) {
+            const card = page.locator('.drive-home-tile').filter({ hasText: name }).first();
+            await card.scrollIntoViewIfNeeded();
+            const thumbnail = card.locator('.drive-home-thumb img');
+            await thumbnail.waitFor();
+            assert.ok(await thumbnail.evaluate(async image => { await image.decode(); return image.naturalWidth > 0; }), name);
+        }
+        await sheet.locator('.drive-home-open').click();
+        const spreadsheet = page.locator('.drive-preview .drive-sheets');
+        const budget = spreadsheet.getByRole('table', { name: 'Budget' });
+        await budget.getByRole('cell', { name: '20', exact: true }).waitFor();
+        assert.equal(await spreadsheet.getByRole('tab', { name: 'Budget' }).getAttribute('aria-selected'), 'true');
+        const gridBounds = await budget.boundingBox();
+        assert.ok(gridBounds.width > 850 && gridBounds.height > 500);
+        assert.equal(await budget.getByRole('columnheader', { name: 'A', exact: true }).evaluate(node => getComputedStyle(node).width), '200px');
+        await budget.evaluate(node => { node.scrollTop = 24 * 36; });
+        await budget.getByRole('cell', { name: 'Later row' }).waitFor();
+        await spreadsheet.getByRole('tab', { name: 'Budget' }).focus();
+        await page.keyboard.press('ArrowRight');
+        const blank = spreadsheet.getByRole('table', { name: 'Blank' });
+        await blank.getByRole('columnheader', { name: 'C', exact: true }).waitFor();
+        assert.equal(await blank.getAttribute('aria-rowcount'), '101');
+        await page.setViewportSize({ width: 360, height: 740 });
+        assert.ok((await blank.boundingBox()).width < 360);
+        await page.locator('.drive-preview').getByRole('button', { name: 'File information', exact: true }).click();
+        await page.setViewportSize({ width: 320, height: 740 });
+        const details = page.locator('#detailsPane');
+        const detailsTabs = details.getByRole('tablist');
+        const detailsTab = detailsTabs.getByRole('tab', { name: 'Details' });
+        const comments = detailsTabs.getByRole('tab', { name: 'Comments' });
+        await detailsTab.waitFor();
+        assert.equal(await details.getByRole('heading', { name: 'Local spreadsheet.msheet' }).evaluate(heading =>
+            getComputedStyle(heading).whiteSpace === 'normal' && heading.scrollWidth <= heading.clientWidth), true);
+        assert.equal(await detailsTabs.getByRole('tab').evaluateAll(tabs =>
+            tabs.length === 4 && tabs.every(tab => tab.offsetTop === tabs[0].offsetTop)), true);
+        assert.ok(await detailsTabs.evaluate(strip => strip.scrollWidth > strip.clientWidth));
+        await detailsTab.press('End');
+        assert.equal(await comments.getAttribute('aria-selected'), 'true');
+        assert.equal(await comments.evaluate(tab => {
+            const bounds = tab.getBoundingClientRect();
+            const strip = tab.parentElement.getBoundingClientRect();
+            return document.activeElement === tab && bounds.left >= strip.left - 1 && bounds.right <= strip.right + 1;
+        }), true);
+        await comments.press('Home');
+        assert.equal(await detailsTab.getAttribute('aria-selected'), 'true');
+        await page.setViewportSize({ width: 1280, height: 900 });
+        const desktopTabs = await detailsTabs.evaluate(strip => ({
+            available: strip.clientWidth,
+            content: strip.scrollWidth,
+        }));
+        assert.ok(desktopTabs.content <= desktopTabs.available, JSON.stringify(desktopTabs));
+        await details.getByRole('button', { name: 'Close details', exact: true }).click();
+        await page.setViewportSize({ width: 360, height: 740 });
+        const doc = page.locator('.drive-home-tile:has-text("Cloud document.mwrite")').first();
+        await doc.locator('.drive-home-open').click();
+        const frame = page.locator('.drive-preview-native-doc');
+        await frame.waitFor();
+        const mobileWidth = (await frame.boundingBox()).width;
+        assert.ok(mobileWidth > 300 && mobileWidth < 360);
+        await page.setViewportSize({ width: 1280, height: 900 });
+        const paperBounds = await frame.boundingBox();
+        assert.ok(paperBounds.width > 850 && paperBounds.height > 500);
+        const paper = page.frameLocator('.drive-preview-native-doc');
+        await paper.getByRole('heading', { name: 'Second page' }).waitFor();
+        assert.equal(await paper.locator('.document-page').count(), 2);
+        assert.equal(await paper.getByText('Quarterly report', { exact: true }).count(), 2);
+        assert.equal(await paper.getByText('Report footer', { exact: true }).count(), 2);
+        assert.equal(await paper.getByRole('img', { name: 'Embedded photo' }).evaluate(async image => {
+            await image.decode();
+            return image.naturalWidth > 0;
+        }), true);
+        await page.locator('.drive-preview').getByRole('button', { name: 'Close', exact: true }).click();
+        assert.ok(await sheet.locator('.drive-home-thumb').evaluate(node => node.clientWidth > 150 && node.clientHeight > 100));
+        assert.ok(await sheet.locator('.drive-home-name').evaluate(node => node.clientWidth > 120));
+        await page.getByRole('radio', { name: 'List', exact: true }).click();
+        assert.ok(await sheet.locator('.drive-home-thumb').evaluate(node => node.clientWidth === 44));
+        await sheet.getByRole('checkbox').check();
+        assert.equal(await page.locator('.drive-home-tile.is-selected:has-text("Local spreadsheet.msheet")').count(), 2);
+        await sheet.getByRole('button', { name: /More actions/ }).click();
+        await page.getByRole('menuitem', { name: 'Preview' }).waitFor();
+        await page.keyboard.press('Escape');
+        await page.click('a[data-nav="myDrive"]');
+        const row = page.locator('.drive-row:has-text("Local spreadsheet.msheet")');
+        await row.getByRole('checkbox').check();
+        assert.equal(await row.getByRole('checkbox').isChecked(), true);
+        assert.equal(await row.getByRole('button', { name: /More actions/ }).isVisible(), true);
+        await page.getByRole('radio', { name: 'Grid', exact: true }).click();
+        await page.locator('.drive-card:has-text("Local spreadsheet.msheet")').getByRole('checkbox').waitFor();
+        const contents = await page.evaluate(async () => {
+            const { fileBlob } = await import('/drive/js/preview.js');
+            const response = await fetch('/api/drive/v1/search?limit=20');
+            const { items } = await response.json();
+            const entries = await Promise.all(items.map(async item => {
+                const blob = await fileBlob(item);
+                return [item.name, item.ext === 'png' ? [...new Uint8Array(await blob.arrayBuffer())] : JSON.parse(await blob.text())];
+            }));
+            return Object.fromEntries(entries);
+        });
+        assert.deepEqual(contents['Local photo.png'], [...photoBytes]);
+        assert.deepEqual(contents['Cloud photo.png'], [...photoBytes]);
+        assert.equal(contents['Local spreadsheet.msheet'].data.sheets[0].cells['0:0'].v, 'hello');
+        assert.match(contents['Cloud document.mwrite'].data.content, /From the encrypted library/);
+        assert.ok(contents['Cloud document.mwrite'].data.content.includes(thumbnail));
+        const { createZipWriter } = require('./zip');
+        const officeFile = async (name, parts) => {
+            const chunks = [], zip = createZipWriter(chunk => { chunks.push(chunk); });
+            for (const [path, xml] of Object.entries(parts)) {
+                const bytes = Buffer.from(xml);
+                await zip.addFile(path, bytes.length, Date.now(), [bytes]);
+            }
+            await zip.finish();
+            return { name, mimeType: 'application/octet-stream', buffer: Buffer.concat(chunks) };
+        };
+        const exports = await Promise.all([
+            officeFile('Office sheet.xlsx', {
+                'xl/workbook.xml': '<workbook xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Export" r:id="rId1"/></sheets></workbook>',
+                'xl/_rels/workbook.xml.rels': '<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>',
+                'xl/worksheets/sheet1.xml': '<worksheet><sheetData><row><c r="A1"><f>SUM(1,2)</f><v>3</v></c><c r="B1" t="inlineStr"><is><t>Office cell</t></is></c></row></sheetData><mergeCells><mergeCell ref="B1:C1"/></mergeCells></worksheet>',
+            }),
+            officeFile('Office document.docx', {
+                'word/document.xml': '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body><w:p><w:r><w:t>Line one</w:t><w:br/></w:r><w:r><w:t>Line two</w:t></w:r></w:p></w:body></w:document>',
+            }),
+        ]);
+        await page.click('#newButton');
+        const officeChooser = page.waitForEvent('filechooser');
+        await page.getByRole('menuitem', { name: 'File upload', exact: true }).click();
+        await (await officeChooser).setFiles(exports);
+        await page.locator('.drive-card:has-text("Office document.docx")').waitFor();
+        await page.locator('.mu-upload-tray [data-tray="close"]').click();
+        await page.locator('.drive-card:has-text("Office sheet.xlsx")').dblclick();
+        await page.locator('.drive-preview').getByRole('cell', { name: '3', exact: true }).waitFor();
+        assert.equal(await page.locator('.drive-preview').getByRole('cell', { name: 'Office cell' }).getAttribute('aria-colspan'), '2');
+        await page.keyboard.press('Escape');
+        await page.locator('.drive-card:has-text("Office document.docx")').dblclick();
+        const officeParagraph = page.locator('.drive-preview .drive-document p');
+        await officeParagraph.waitFor();
+        assert.equal(await officeParagraph.textContent(), 'Line one\nLine two');
+        await page.keyboard.press('Escape');
+        await page.setViewportSize({ width: 360, height: 740 });
+        await page.goto(h.origin + '/drive/#/home');
+        await sheet.waitFor();
+        const dimensions = await sheet.evaluate(node => ({
+            card: node.getBoundingClientRect().right,
+            row: node.parentElement.getBoundingClientRect().right,
+            menu: node.querySelector('.drive-more').getBoundingClientRect().right,
+        }));
+        assert.ok(dimensions.menu <= dimensions.card && dimensions.card <= dimensions.row);
+        const linkedId = await sheet.getAttribute('data-home-id');
+        await page.waitForFunction(id => window.MunetiosDriveEditorLinks.list('101')['local-sheet']?.driveId === id, linkedId);
+        await sheet.locator('.drive-home-open').click();
+        const original = await context.newPage();
+        await original.goto(h.origin + '/omniwrite/#/sheet/local-sheet', { waitUntil: 'domcontentloaded' });
+        await original.getByRole('button', { name: 'Save to Drive', exact: true }).waitFor();
+        const formula = original.locator('#sheetsFormulaInput');
+        await formula.fill('Edit in the imported source workbook');
+        await formula.press('Enter');
+        await page.getByRole('cell', { name: 'Edit in the imported source workbook' }).waitFor();
+    } finally {
+        await browser.close();
+        await h.close();
+    }
+});

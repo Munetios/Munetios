@@ -1,4 +1,6 @@
 node_modules/
+/drive-server/data/
+/drive-server/.master-key
 .env
 .env.*
 !.env.example
@@ -43,3 +45,5 @@ coverage/
 !/developer-beta/d1/0012_profile_birthdays.sql
 .local-mail/
 !/mail-worker/migrations/*.sql
+!/drive-server/schema.mysql.sql
+!/drive-server/schema.sqlite.sql

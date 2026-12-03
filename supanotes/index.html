@@ -2425,6 +2425,7 @@
             };
             await dbSaveNote(noteToSave);
             if (H.onSaved) H.onSaved(noteToSave);
+            document.dispatchEvent(new CustomEvent("supanotes-note-saved", { detail: noteToSave }));
             showToast(_curId ? "Note updated" : "Note saved");
             closeNoteModal();
             renderCurrentPage();
@@ -3024,7 +3025,7 @@
 
         /* â”€â”€â”€ ESCAPE KEY â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ */
         document.addEventListener("keydown", function (e) {
-          if (e.key !== "Escape") return;
+          if (e.key !== "Escape" || e.defaultPrevented || e.target.closest?.(".mu-modal")) return;
           const sidebarOv = document.getElementById("mobileSidebarOverlay");
           if (sidebarOv.classList.contains("active")) {
             sidebarOv.classList.remove("active");
@@ -3382,5 +3383,6 @@
         })();
       })();
     </script>
+    <script src="./drive-embed.js"></script>
   </body>
 </html>

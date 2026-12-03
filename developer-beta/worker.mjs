@@ -6,6 +6,13 @@ import { mapsApiPath, mapsResponse } from './maps-api.mjs';
 export { MapsTraffic } from './maps-api.mjs';
 
 const noStore = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
+const drivePageHeaders = {
+    'Content-Security-Policy': "frame-ancestors 'none'",
+    'Cross-Origin-Opener-Policy': 'same-origin',
+    'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
+    'Referrer-Policy': 'no-referrer',
+    'X-Content-Type-Options': 'nosniff',
+};
 const appRoots = new Map([
     ['write.munetios.com', '/omniwrite'],
     ['accounts.munetios.com', '/signin'],
@@ -59,6 +66,10 @@ export default {
         }
         const isWeather = url.hostname === 'weather.munetios.com';
         const isWebFilter = url.hostname === 'webfilter.munetios.com';
+        if (url.hostname === 'drive.munetios.com' && ['/', '/index.html'].includes(pathname)) {
+            url.pathname = '/drive/';
+            return Response.redirect(url.href, 308);
+        }
         if ((isWeather || url.hostname === 'beta.munetios.com') && weatherApiPath.test(pathname)) {
             url.pathname = pathname;
             return weatherResponse(url, request.method, async () => {
@@ -104,13 +115,21 @@ export default {
         if (!isApi && !isProtectedPage) {
             const root = appRoots.get(url.hostname);
             const target = new URL(request.url);
+            const isDriveShare = /^\/drive\/s\/[A-Za-z0-9_-]{43}\/?$/.test(pathname) && ['GET', 'HEAD'].includes(request.method);
             if ((isWeather || isWebFilter) && siteFiles.has(pathname)) target.pathname = (isWeather ? '/weather' : '/webfilter') + pathname;
             else if (isWeather && pathname === '/') target.pathname = '/weather/';
             else if (isWeather && pathname === '/sw.js') target.pathname = '/weather/sw.js';
             else if (isWebFilter && pathname === '/') target.pathname = '/webfilter/welcome';
+            else if (isDriveShare) target.pathname = '/drive/share';
             else if (photosRoutes.pathPattern.test(pathname) && ['GET', 'HEAD'].includes(request.method)) target.pathname = '/photos/';
             else if (root && !sharedAssets.test(pathname) && pathname !== root && !pathname.startsWith(root + '/')) target.pathname = root + (pathname === '/index.html' ? '/' : pathname);
             const asset = await env.ASSETS.fetch(target.href === request.url ? request : new Request(target, request));
+            if (asset.ok && (isDriveShare || ['/drive/', '/drive/share'].includes(target.pathname))) {
+                const response = new Response(asset.body, asset);
+                for (const [name, value] of Object.entries(drivePageHeaders)) response.headers.set(name, value);
+                if (isDriveShare) response.headers.set('Cache-Control', 'no-store');
+                return response;
+            }
             if (asset.status !== 404 || !['GET', 'HEAD'].includes(request.method)) return asset;
             const accept = request.headers.get('Accept');
             const destination = request.headers.get('Sec-Fetch-Dest');
