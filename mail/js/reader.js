@@ -252,9 +252,9 @@ async function renderBody(message, extra, body, allowRemote = null) {
         if (message.direction !== "in") allowRemote = true;
         if (message.folder === "spam") allowRemote = false;
     }
-    const { html, report } = sanitizeIncoming(message.html, { allowRemote, cidMap: await cidMapFor(message) });
+    const { html, report, bodyFont } = sanitizeIncoming(message.html, { allowRemote, cidMap: await cidMapFor(message) });
     const font = getComputedStyle(document.documentElement).getPropertyValue("--mail-font-message").trim();
-    const mounted = mountFrame(paper, html, { font, onLink: openLink });
+    const mounted = mountFrame(paper, html, { font, bodyFont, onLink: openLink });
     disposers.push(mounted.dispose);
     extra.querySelector(".mail-privacy[data-privacy]")?.remove();
     extra.prepend(privacyPanel(message, report, allowRemote, () => {
@@ -455,8 +455,8 @@ async function openDevice(id) {
     const paper = el("div", { class: "mail-paper" });
     body.append(paper);
     if (message.html) {
-        const { html, report } = sanitizeIncoming(message.html, { allowRemote: false });
-        disposers.push(mountFrame(paper, html, { onLink: openLink }).dispose);
+        const { html, report, bodyFont } = sanitizeIncoming(message.html, { allowRemote: false });
+        disposers.push(mountFrame(paper, html, { bodyFont, onLink: openLink }).dispose);
         extra.append(privacyPanel({ ...message, direction: "in", spamScore: 0 }, report, false, null));
     } else paper.append(plainText(message.text));
     if (message.attachments?.length) body.append(el("p", { class: "mu-muted", style: "padding:0 12px", text: t("deviceAttachmentsHint", { count: message.attachments.length }) }));

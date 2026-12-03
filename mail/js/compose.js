@@ -353,7 +353,7 @@ class ComposeWindow {
     }
 
     previewPane() {
-        this.previewFrame = el("iframe", { sandbox: "", title: t("livePreview"), referrerpolicy: "no-referrer" });
+        this.previewFrame = el("iframe", { sandbox: "allow-same-origin", title: t("livePreview"), referrerpolicy: "no-referrer" });
         this.previewStage = el("div", { class: "mail-preview-stage" }, this.previewFrame);
         const size = el("div", { class: "mu-segmented is-icons", role: "group", "aria-label": t("previewDevice") }, ...[["desktop_windows", "100%", t("desktop")], ["tablet_mac", "768px", t("tablet")], ["smartphone", "375px", t("mobile")]].map(([name, width, label], index) => {
             const node = el("button", { type: "button", "aria-pressed": String(index === 0), "aria-label": label, title: label }, icon(name));
@@ -374,8 +374,8 @@ class ComposeWindow {
         this.previewTimer = setTimeout(() => {
             const source = this.code.value;
             if (this.previewFrame) {
-                const { html } = sanitizeIncoming(source, { allowRemote: true, cidMap: this.cidMap() });
-                this.previewFrame.srcdoc = srcdoc(html, { dark: this.previewDark });
+                const { html, bodyFont } = sanitizeIncoming(source, { allowRemote: true, cidMap: this.cidMap() });
+                this.previewFrame.srcdoc = srcdoc(html, { dark: this.previewDark, bodyFont });
             }
             const issues = validateHtml(source);
             this.code.setIssues(issues);
@@ -387,9 +387,9 @@ class ComposeWindow {
     }
 
     previewDialog() {
-        const frame = el("iframe", { sandbox: "", title: t("preview"), style: "width:100%;height:65vh;border:0;border-radius:16px;background:#fff" });
-        const { html } = sanitizeIncoming(this.currentHtml(false), { allowRemote: true, cidMap: this.cidMap() });
-        frame.srcdoc = srcdoc(html);
+        const frame = el("iframe", { sandbox: "allow-same-origin", title: t("preview"), style: "width:100%;height:65vh;border:0;border-radius:16px;background:#fff" });
+        const { html, bodyFont } = sanitizeIncoming(this.currentHtml(false), { allowRemote: true, cidMap: this.cidMap() });
+        frame.srcdoc = srcdoc(html, { bodyFont });
         const d = dialog({ title: t("preview"), iconName: "visibility", size: "mu-dialog-lg", content: [frame], actions: [button(t("close"), () => d.close(), { primary: true })] });
     }
 

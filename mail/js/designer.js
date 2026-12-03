@@ -3,6 +3,7 @@
 import { t } from "./i18n.js";
 import { el, icon, button, field, select, toast, promptDialog, colorField, stepper, check } from "./ui.js";
 import { VARIABLES } from "./html-tools.js";
+import { builtInFontFace } from "./render-email.js";
 
 const uid = () => "b" + Math.random().toString(36).slice(2, 10);
 const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -109,6 +110,7 @@ export function designToHtml(design) {
 <meta name="color-scheme" content="light dark">
 <title></title>
 <style>
+${builtInFontFace(s.font)}
 a{color:${color(s.linkColor)}}
 @media only screen and (max-width:620px){.mail-container{width:100%!important}.mail-stack .mail-col{display:block!important;width:100%!important;padding:0 0 12px!important}}
 </style>

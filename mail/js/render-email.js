@@ -38,6 +38,19 @@ export function linkRisk(href, text) {
     return "";
 }
 
+const FONT_ASSET_DIRECTORY = "/fonts/google-sans-flex/";
+const FONT_PUBLIC_ORIGIN = "https://api.munetios.com";
+const BUILT_IN_FONTS = new Map([
+    ["Munetios UI v4 Font", "munetios-ui-v4-font.ttf"],
+    ["Google Sans Flex", "googlesansflex.ttf"],
+]);
+
+export function builtInFontFace(stack) {
+    const family = String(stack || "").split(",")[0].trim().replace(/^['"]|['"]$/g, "");
+    const file = BUILT_IN_FONTS.get(family);
+    return file ? `@font-face{font-family:'${family}';src:url('${FONT_PUBLIC_ORIGIN}${FONT_ASSET_DIRECTORY}${file}') format('truetype');font-weight:100 1000;font-display:swap}` : "";
+}
+
 function cleanCss(css, report, allowRemote) {
     let value = String(css).replace(/\/\*[\s\S]*?\*\//g, "");
     if (/@import/i.test(value)) { report.remoteStyles++; value = value.replace(/@import[^;]*;?/gi, ""); }
@@ -52,6 +65,10 @@ function cleanCss(css, report, allowRemote) {
             return 'url("' + url + '")';
         if (!inFontFace && (/^data:image\/(png|gif|jpe?g|webp|bmp);/i.test(url) || /^cid:/i.test(url)))
             return 'url("' + url.replace(/"/g, "") + '")';
+        if (inFontFace && url.startsWith(FONT_PUBLIC_ORIGIN + FONT_ASSET_DIRECTORY)) {
+            const file = url.slice((FONT_PUBLIC_ORIGIN + FONT_ASSET_DIRECTORY).length);
+            if ([...BUILT_IN_FONTS.values()].includes(file)) return 'url("' + FONT_ASSET_DIRECTORY + file + '")';
+        }
         if (isRemote(url)) {
             if (inFontFace) report.remoteFonts++; else report.remoteImages++;
             return allowRemote ? 'url("' + (inFontFace ? "/api/mail/v1/font-proxy?url=" + encodeURIComponent(url.startsWith("//") ? "https:" + url : url) : proxied(url)) + '")' : "none";
@@ -130,24 +147,28 @@ export function sanitizeIncoming(html, { allowRemote = false, cidMap = new Map()
     // Keep <style> blocks from <head> (already cleaned) so legitimate formatting survives.
     const styles = [...doc.head.querySelectorAll("style")].map(node => `<style>${cleanCss(node.textContent, report, allowRemote)}</style>`).join("");
     report.trackers = [...new Set(report.trackers)];
-    return { html: styles + doc.body.innerHTML, report };
+    const bodyFont = document.createElement("body");
+    bodyFont.style.font = doc.body.style.font;
+    if (doc.body.style.fontFamily) bodyFont.style.fontFamily = doc.body.style.fontFamily;
+    return { html: styles + doc.body.innerHTML, report, bodyFont: bodyFont.getAttribute("style") || "" };
 }
 
 const FRAME_CSP = "default-src 'none'; img-src 'self' data: blob:; style-src 'unsafe-inline'; font-src 'self' data:; media-src 'none'; form-action 'none'; base-uri 'none'";
 
-export function srcdoc(bodyHtml, { dark = false, font = "" } = {}) {
+export function srcdoc(bodyHtml, { dark = false, font = "", bodyFont = "" } = {}) {
+    const escapedBodyFont = bodyFont.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
     const color = dark ? "color:#ece9f5;background:#16131f;" : "color:#1d2433;background:#ffffff;";
     return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${FRAME_CSP}"><meta name="referrer" content="no-referrer">` +
         `<style>html,body{margin:0}body{padding:18px 20px;${color}font:16px/1.55 ${font || "system-ui, sans-serif"};overflow-wrap:anywhere;word-break:break-word}` +
         `img{max-width:100%;height:auto}table{max-width:100%}a{color:#5b3df5;cursor:pointer}a[data-risk]{text-decoration:underline wavy #d93a2b}` +
         `img[data-blocked]{display:inline-block;min-width:24px;min-height:24px;background:repeating-linear-gradient(45deg,#eee,#eee 6px,#f7f7f7 6px,#f7f7f7 12px);border-radius:6px}` +
-        `pre{white-space:pre-wrap}blockquote{margin:8px 0;padding-left:12px;border-left:3px solid #ccc}</style></head><body>${bodyHtml}</body></html>`;
+        `pre{white-space:pre-wrap}blockquote{margin:8px 0;padding-left:12px;border-left:3px solid #ccc}</style></head><body style="${escapedBodyFont}">${bodyHtml}</body></html>`;
 }
 
 // Creates the iframe and wires measurement, link destinations, and safe link opening.
-export function mountFrame(container, html, { dark = false, font = "", onLink } = {}) {
+export function mountFrame(container, html, { dark = false, font = "", bodyFont = "", onLink } = {}) {
     const frame = el("iframe", { sandbox: "allow-same-origin", referrerpolicy: "no-referrer", title: t("messageContent"), loading: "lazy" });
-    frame.srcdoc = srcdoc(html, { dark, font });
+    frame.srcdoc = srcdoc(html, { dark, font, bodyFont });
     container.replaceChildren(frame);
     const preview = el("div", { class: "mail-link-preview mu-tooltip", role: "tooltip", hidden: true });
     document.body.append(preview);
