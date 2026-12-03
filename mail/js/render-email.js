@@ -54,7 +54,7 @@ function cleanCss(css, report, allowRemote) {
             return 'url("' + url.replace(/"/g, "") + '")';
         if (isRemote(url)) {
             if (inFontFace) report.remoteFonts++; else report.remoteImages++;
-            return allowRemote ? 'url("' + proxied(url) + '")' : "none";
+            return allowRemote ? 'url("' + (inFontFace ? "/api/mail/v1/font-proxy?url=" + encodeURIComponent(url.startsWith("//") ? "https:" + url : url) : proxied(url)) + '")' : "none";
         }
         return "none";
     });
