@@ -3,7 +3,7 @@ importScripts("/shared/offline-shell.js");
 const dedicatedHost = new URL(self.registration.scope).hostname === "mail.munetios.com";
 
 self.installMunetiosOfflineShell({
-    cacheName: "munetios-mail-shell-v15",
+    cacheName: "munetios-mail-shell-v16",
     obsolete: (name) => name.startsWith("munetios-mail-shell-"),
     assetsOnly: true,
     required: [

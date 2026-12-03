@@ -154,13 +154,16 @@ export function sanitizeIncoming(html, { allowRemote = false, cidMap = new Map()
     return { html: styles + doc.body.innerHTML, report, bodyFont: bodyFont.getAttribute("style") || "" };
 }
 
-const FRAME_CSP = "default-src 'none'; img-src 'self' data: blob:; style-src 'unsafe-inline'; font-src 'self' data:; media-src 'none'; form-action 'none'; base-uri 'none'";
+const BEAUTIFUL_CSS = `${FONT_PUBLIC_ORIGIN}/beautiful-css/beautiful.css`;
+const FRAME_CSP = `default-src 'none'; img-src 'self' data: blob:; style-src 'unsafe-inline' ${BEAUTIFUL_CSS}; font-src 'self' data: ${FONT_PUBLIC_ORIGIN}/fonts/; media-src 'none'; form-action 'none'; base-uri 'none'`;
 
 export function srcdoc(bodyHtml, { dark = false, font = "", bodyFont = "" } = {}) {
     const escapedBodyFont = bodyFont.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
     const color = dark ? "color:#ece9f5;background:#16131f;" : "color:#1d2433;background:#ffffff;";
     return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${FRAME_CSP}"><meta name="referrer" content="no-referrer">` +
-        `<style>${builtInFontFace("Munetios UI v4 Font", { bundled: true })}html,body{margin:0}body{padding:18px 20px;${color}font:16px/1.55 ${font || "system-ui, sans-serif"};overflow-wrap:anywhere;word-break:break-word}` +
+        `<style>${builtInFontFace("Munetios UI v4 Font", { bundled: true })}</style>` +
+        `<link rel="stylesheet" href="${BEAUTIFUL_CSS}" crossorigin="anonymous">` +
+        `<style>html,body{margin:0}body{padding:18px 20px;${color}font-size:16px;line-height:1.55;font-family:${font || "'Munetios UI v4 Font', system-ui, sans-serif"};overflow-wrap:anywhere;word-break:break-word}` +
         `img{max-width:100%;height:auto}table{max-width:100%}a{color:#5b3df5;cursor:pointer}a[data-risk]{text-decoration:underline wavy #d93a2b}` +
         `img[data-blocked]{display:inline-block;min-width:24px;min-height:24px;background:repeating-linear-gradient(45deg,#eee,#eee 6px,#f7f7f7 6px,#f7f7f7 12px);border-radius:6px}` +
         `pre{white-space:pre-wrap}blockquote{margin:8px 0;padding-left:12px;border-left:3px solid #ccc}</style></head><body style="${escapedBodyFont}">${bodyHtml}</body></html>`;
