@@ -269,14 +269,7 @@
         const existing = bindings.get(key);
         if (existing) return;
         const sheet = link.sheet;
-        const [, save, saved, failed, , again, conflict] = strings();
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'mu-btn mu-btn-primary omni-drive-save';
-        button.setAttribute('aria-label', save);
-        button.innerHTML = '<span class="mu-icon" aria-hidden="true">cloud_upload</span><span></span>';
-        button.lastChild.textContent = save;
-        if (!sheet) Object.assign(button.style, { position: 'fixed', insetInlineEnd: '24px', insetBlockEnd: '24px', zIndex: '1050' });
+        const [, , saved, failed, , again, conflict] = strings();
         let lastSave = Promise.resolve(link.fingerprint);
         let confirmedVersion = item.currentVersionId;
         let timer, changedRemotely = false;
@@ -292,7 +285,6 @@
             lastSave = lastSave.then(async previous => {
                 if (changedRemotely) return previous;
                 const savingRevision = revision;
-                button.disabled = true;
                 try {
                     if (!activeAccount(accountId) || links.list(accountId)[editorId]?.driveId !== item.id) return previous;
                     const blob = await snapshot(sheet, editorId, manual);
@@ -330,12 +322,9 @@
                         onClick: () => changedRemotely ? window.open('/omniwrite/?drive=' + item.id + '&driveLatest=1', '_blank', 'noopener') : run(true),
                     }]);
                     return previous;
-                } finally {
-                    button.disabled = changedRemotely;
                 }
             });
         };
-        button.addEventListener('click', () => run(true));
         const saveEvent = sheet ? 'omni-sheets-saved' : 'omni-documents-saved';
         const schedule = event => {
             if (!activeAccount(accountId) || changedRemotely || !event.detail.includes(editorId)) return;
@@ -344,14 +333,7 @@
             clearTimeout(timer);
             timer = setTimeout(run, 1200);
         };
-        if (sheet) {
-            document.querySelector('.sheets-tabs-bar').append(button);
-        } else document.body.appendChild(button);
-        const update = () => {
-            const route = editorRoute();
-            button.hidden = !activeAccount(accountId) || route?.[2] !== editorId || (route[1] === 'sheet') !== sheet ||
-                links.list(accountId)[editorId]?.driveId !== item.id;
-        };
+        const update = () => {};
         const retryOnline = () => run();
         bindings.set(key, {
             driveId: item.id, update,
@@ -364,7 +346,6 @@
                 clearTimeout(timer);
                 window.removeEventListener(saveEvent, schedule);
                 window.removeEventListener('online', retryOnline);
-                button.remove();
             },
         });
         window.addEventListener(saveEvent, schedule);
