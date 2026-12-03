@@ -689,6 +689,46 @@ test('OmniWrite and Sheets create and update Drive files while signed in without
     }
 });
 
+test('OmniWrite picker offers sync unlock and can import Drive copies without the sync key', {
+    skip: !modulePath || !chrome ? 'Set DRIVE_PLAYWRIGHT_MODULE (see the file header) to run browser checks' : false,
+    timeout: 45_000,
+}, async () => {
+    const { chromium } = require(modulePath);
+    const h = await harness();
+    const browser = await chromium.launch({ executablePath: chrome, headless: true });
+    try {
+        const context = await browser.newContext({ serviceWorkers: 'block', locale: 'en-US' });
+        await context.addCookies([{ name: 'drive_test_account', value: 'alice', url: h.origin }]);
+        const page = await context.newPage();
+        await page.goto(h.origin + '/drive/');
+        const open = page.getByRole('button', { name: 'Import from OmniWrite' });
+        const dialog = page.getByRole('dialog');
+        await open.click();
+        await dialog.getByRole('button', { name: 'Turn on sync' }).waitFor();
+        await dialog.getByRole('button', { name: 'Cancel' }).click();
+        for (const [type, name] of [['document', 'Drive copy document'], ['spreadsheet', 'Drive copy spreadsheet']]) {
+            const created = await page.request.post(h.origin + '/api/drive/v1/documents', { data: { type, name }, headers: { origin: h.origin } });
+            assert.equal(created.status(), 201);
+        }
+        await page.evaluate(async () => {
+            const { pickOmniWrite } = await import('/drive/js/omniwrite.js');
+            window.importedCopies = pickOmniWrite();
+        });
+        await dialog.getByRole('checkbox', { name: 'Select Drive copy document.mwrite' }).check();
+        await dialog.getByRole('checkbox', { name: 'Select Drive copy spreadsheet.msheet' }).check();
+        await dialog.getByRole('button', { name: 'Import selected' }).click();
+        await dialog.waitFor({ state: 'hidden' });
+        const contents = await page.evaluate(async () => {
+            const files = await window.importedCopies;
+            return Promise.all(files.map(async file => JSON.parse(await file.text()).format));
+        });
+        assert.deepEqual(contents, ['mwrite', 'msheet']);
+    } finally {
+        await browser.close();
+        await h.close();
+    }
+});
+
 test('Drive imports the Photos and OmniWrite libraries and exposes file controls in both layouts', {
     skip: !modulePath || !chrome ? 'Set DRIVE_PLAYWRIGHT_MODULE (see the file header) to run browser checks' : false,
     timeout: 60_000,
@@ -719,6 +759,8 @@ test('Drive imports the Photos and OmniWrite libraries and exposes file controls
             ['omniwrite:doc:cloud', { id: 'cloud', title: 'Cloud document', headerHtml: '<p>Quarterly report</p>',
                 footerHtml: '<p>Report footer</p>', headersFootersEnabled: true, watermarkText: 'Draft',
                 content: `<section class="omniwrite-page" data-page-index="1"><p>From the encrypted library</p><img data-omniwrite-image-sync-id="${mediaId}" alt="Embedded photo"></section><section class="omniwrite-page" data-page-index="2"><h2>Second page</h2></section>` }],
+            ['omniwrite-sheets:book:cloud-sheet', { id: 'cloud-sheet', title: 'Cloud spreadsheet', activeSheet: 'sheet1',
+                sheets: [{ id: 'sheet1', name: 'Sheet 1', rows: 100, cols: 26, cells: {} }] }],
             [`omniwrite-media:image:${mediaId}:0`, { kind: 'image', syncId: mediaId, index: 0, total: 1,
                 size: Buffer.from(mediaBytes, 'base64').length, type: 'image/png', bytes: mediaBytes }],
         ].map(([keyName, data], index) => {
@@ -726,6 +768,7 @@ test('Drive imports the Photos and OmniWrite libraries and exposes file controls
             return { key: keyName, version: String(index + 1), iv: iv.toString('hex'),
                 ciphertext: encrypt(key, iv, '101|' + keyName, JSON.stringify({ d: data })).toString('base64') };
         });
+        fixtures.unshift({ key: 'omniwrite:doc:unreadable', version: '1', iv: '0'.repeat(24), ciphertext: 'AAAA' });
         await page.route('**/api/auth/sync/items?*', route => {
             const prefix = new URL(route.request().url()).searchParams.get('prefix');
             return route.fulfill({ json: { items: fixtures.filter(item => item.key.startsWith(prefix)) } });
@@ -786,6 +829,7 @@ test('Drive imports the Photos and OmniWrite libraries and exposes file controls
 
         await page.getByRole('button', { name: 'Import from OmniWrite' }).click();
         await dialog.getByRole('checkbox', { name: 'Select Cloud document' }).check();
+        await dialog.getByRole('checkbox', { name: 'Select Cloud spreadsheet' }).waitFor();
         await dialog.getByRole('checkbox', { name: 'Select Local spreadsheet' }).check();
         await dialog.getByRole('button', { name: 'Import selected' }).click();
         const sheet = page.locator('.drive-home-tile:has-text("Local spreadsheet.msheet")').first();

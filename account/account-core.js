@@ -1019,41 +1019,62 @@
     return counts;
   }
 
-  async function readPhotosLibrary({ signal } = {}) {
+  async function readLibraryItems(prefix, { signal, allowUnreadable = false } = {}) {
     signal?.throwIfAborted();
     if (!state.ready || state.offline) await refresh({ scheduleSync: false });
     const accountId = state.account?.id;
     const checkAccount = () => {
       signal?.throwIfAborted();
-      if (!accountId || state.account?.id !== accountId || state.revocation || state.offline || !state.syncEnabled) throw new Error("photosUnavailable");
+      if (!accountId || state.account?.id !== accountId || state.revocation || state.offline || !state.syncEnabled) throw new Error("libraryUnavailable");
     };
     checkAccount();
     const dataKey = await keys.get(accountId);
-    if (!dataKey) throw new Error("photosLocked");
-    const prefix = "munetios-photos:item:";
-    const photos = [];
+    if (!dataKey) throw new Error("libraryLocked");
+    const items = [];
     let cursor = "0";
     for (;;) {
       checkAccount();
       const page = await api(`/sync/items?prefix=${encodeURIComponent(prefix)}&since=${cursor}&paged=1`, undefined, { signal });
       checkAccount();
-      if (!Array.isArray(page?.items)) throw new Error("photosUnavailable");
+      if (!Array.isArray(page?.items)) throw new Error("libraryUnavailable");
       for (const item of page.items) {
         checkAccount();
         if (item.deleted || !item.key.startsWith(prefix)) continue;
-        const { d: photo } = await decryptItem(dataKey, accountId, item);
-        if (photo?.cloud?.blobId && !photo.trashed && !photo.locked) {
-          const { cloud, name, type, thumb, takenAt, date, cloudId, isVideo, archived, color } = photo;
-          photos.push({ cloud, name, type, thumb, takenAt, date, cloudId: cloudId || item.key.slice(prefix.length), isVideo, archived, color });
+        try {
+          const { d: data, u: updatedAt } = await decryptItem(dataKey, accountId, item);
+          items.push({ key: item.key, data, updatedAt });
+        } catch (error) {
+          if (!allowUnreadable) throw error;
         }
       }
       if (!page.hasMore || !page.items.length) break;
       const next = String(page.items.at(-1).version);
-      if (!/^\d+$/.test(next) || BigInt(next) <= BigInt(cursor)) throw new Error("photosUnavailable");
+      if (!/^\d+$/.test(next) || BigInt(next) <= BigInt(cursor)) throw new Error("libraryUnavailable");
       cursor = next;
     }
     checkAccount();
+    return { accountId, items };
+  }
+
+  async function readPhotosLibrary({ signal } = {}) {
+    const prefix = window.MunetiosWorkspaceScope?.syncPrefix("munetios-photos:item:") || "munetios-photos:item:";
+    const { accountId, items } = await readLibraryItems(prefix, { signal });
+    const photos = items.filter(({ data }) => data?.cloud?.blobId && !data.trashed && !data.locked).map(({ key, data }) => {
+      const { cloud, name, type, thumb, takenAt, date, cloudId, isVideo, archived, color, size, updatedAt } = data;
+      return { cloud, name, type, thumb, takenAt, date, cloudId: cloudId || key.slice(prefix.length), isVideo, archived, color, size, updatedAt };
+    });
     return { accountId, photos };
+  }
+
+  function readOmniWriteLibrary(kind, { signal } = {}) {
+    const prefix = { documents: "omniwrite:doc:", spreadsheets: "omniwrite-sheets:book:" }[kind];
+    if (!prefix || typeof prefix !== "string") throw new Error("libraryUnavailable");
+    return readLibraryItems(prefix, { signal, allowUnreadable: true });
+  }
+
+  function readOmniWriteMedia(kind, id, { signal } = {}) {
+    if (!["image", "audio", "video"].includes(kind) || !/^[a-f0-9]{32}$/.test(id)) throw new Error("libraryUnavailable");
+    return readLibraryItems(`omniwrite-media:${kind}:${id}:`, { signal });
   }
 
   /* ---------------------------------------------------------- auto sync */
@@ -1111,6 +1132,7 @@
     sync: { storage, setEnabled: setSyncEnabled, register, now: sync, schedule, deferAutomatic(delay) { automaticSyncDeferredUntil = Date.now() + delay; }, exportLocal, reset: resetSynced, remoteWorkspaceCounts, report: reportChange },
     invalidateSession,
     photos: { readLibrary: readPhotosLibrary },
+    omniwrite: { readLibrary: readOmniWriteLibrary, readMedia: readOmniWriteMedia },
     workspaces
   };
   if (config.autoRefresh !== false) {

@@ -1,7 +1,7 @@
 import { t, formatBytes, formatRelative } from "./i18n.js";
 import { el, icon, check, segmented, fileLayouts, dialog, button, emptyState, toast } from "./ui.js";
 
-export function pickSourceFiles({ title, iconName, label, emptyTitle, emptyDetail, note, url, openLabel, load, toFile, readError, photos = false }) {
+export function pickSourceFiles({ title, iconName, label, emptyTitle, emptyDetail, emptyAction, note, url, openLabel, load, toFile, readError, photos = false }) {
     return new Promise(resolve => {
         const controller = new AbortController();
         const { signal } = controller;
@@ -12,7 +12,7 @@ export function pickSourceFiles({ title, iconName, label, emptyTitle, emptyDetai
         const grid = el("div", { class: "drive-source-items mu-scroll", role: "group", "aria-label": label, dataset: { layout: photos ? "grid" : "list" } });
         const layout = segmented(t("layout"), fileLayouts(), grid.dataset.layout, value => { grid.dataset.layout = value; });
         const controls = el("div", { class: "drive-source-controls", hidden: true }, summary, layout);
-        let result = [], unsubscribe;
+        let result = [], unsubscribe, waitingForUnlock = false;
         const submit = button(t("importSelected"), async () => {
             submit.disabled = true;
             grid.inert = true;
@@ -41,6 +41,7 @@ export function pickSourceFiles({ title, iconName, label, emptyTitle, emptyDetai
         });
         unsubscribe = account?.on(state => {
             if (state.account?.id !== accountId || state.revocation) picker.close();
+            else if (waitingForUnlock && !["locked", "paused", "signed-out"].includes(state.status)) void populate();
         });
 
         function update() {
@@ -65,6 +66,7 @@ export function pickSourceFiles({ title, iconName, label, emptyTitle, emptyDetai
             return control;
         }
         async function populate() {
+            waitingForUnlock = false;
             grid.setAttribute("aria-busy", "true");
             grid.replaceChildren(el("p", { class: "mu-muted drive-source-message", role: "status", text: t("loading") }));
             try {
@@ -76,8 +78,11 @@ export function pickSourceFiles({ title, iconName, label, emptyTitle, emptyDetai
                     for (const record of records) tiles.append(tile(record));
                     grid.replaceChildren(tiles);
                 } else {
-                    grid.replaceChildren(emptyState(iconName, emptyTitle, emptyDetail,
-                        el("a", { class: "mu-btn", href: url, target: "_blank", rel: "noopener" }, icon("open_in_new"), openLabel)));
+                    const action = emptyAction?.();
+                    waitingForUnlock = Boolean(action);
+                    grid.replaceChildren(emptyState(action ? "lock" : iconName, action?.title || emptyTitle, action?.detail || emptyDetail,
+                        action ? button(action.label, action.run, { primary: true }) :
+                            el("a", { class: "mu-btn", href: url, target: "_blank", rel: "noopener" }, icon("open_in_new"), openLabel)));
                 }
                 update();
             } catch {

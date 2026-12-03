@@ -1,5 +1,6 @@
 import { t } from "./i18n.js";
 import { state } from "./state.js";
+import { get, request, query } from "./api.js";
 import { pickSourceFiles } from "./source-picker.js";
 import { openSourceDatabase, readSourceRecord, readSourceRecords } from "./source-storage.js";
 
@@ -49,22 +50,43 @@ async function localItems(source, accountId, signal) {
 }
 
 async function sourceItems(source, accountId, signal) {
-    const sync = accountId && account.state.syncEnabled && !account.state.offline && account.state.status !== "locked" && account.settings.get("syncDocuments");
+    const sync = accountId && account.state.syncEnabled && !account.state.offline && account.settings.get("syncDocuments");
     const [local, remote] = await Promise.allSettled([
         localItems(source, accountId, signal),
-        sync ? account.omniwrite.readLibrary(source.kind, { signal }) : null,
+        sync ? account.omniwrite?.readLibrary(source.kind, { signal }) : null,
     ]);
     signal.throwIfAborted();
     if (remote.value && remote.value.accountId !== accountId) throw new Error("accountChanged");
-    if (!local.value?.length && !remote.value?.items.length && (local.status === "rejected" || remote.status === "rejected")) throw new Error("unavailable");
     const records = new Map();
     for (const { data } of remote.value?.items || []) if (data?.id) records.set(data.id, data);
     for (const item of local.value || []) {
         const synced = records.get(item.id);
         if (!synced || modifiedAt(item) >= modifiedAt(synced)) records.set(item.id, item);
     }
-    return [...records.values()].filter(item => item?.id && (item.workspaceId || personal) === workspace &&
-        !item.trashed && !item.trashedAt && item.collab?.savedToDocuments !== false && !item.collab?.inaccessible);
+    const items = [...records.values()].filter(item => item?.id && (item.workspaceId || personal) === workspace &&
+        !item.trashed && !item.trashedAt && !item.locked && item.collab?.savedToDocuments !== false && !item.collab?.inaccessible &&
+        (item.collab?.viewerAccountId === undefined || String(item.collab.viewerAccountId) === String(accountId)));
+    const issue = remote.status === "rejected" ? remote.reason : local.status === "rejected" ? local.reason : null;
+    return { items, issue };
+}
+
+async function driveItems(sheet, accountId, signal) {
+    const ext = sheet ? "msheet" : "mwrite";
+    const headers = { "x-munetios-drive-account": accountId };
+    const items = [];
+    let cursor;
+    do {
+        const page = await get("/search" + query({ ext, kind: "file", owner: "me", cursor, limit: 100 }), { signal, headers });
+        for (const item of page.items) {
+            if (item.locked || item.encryption) continue;
+            items.push({
+                driveItem: item, sheet, icon: sheet ? "table_chart" : "edit_document",
+                date: item.modifiedAt, name: item.name,
+            });
+        }
+        cursor = page.cursor;
+    } while (cursor);
+    return items;
 }
 
 async function documentMedia(db, kind, id, syncId, accountId, signal) {
@@ -95,23 +117,48 @@ export function pickOmniWrite() {
         if (account.state.account?.id !== accountId || account.state.revocation) throw new Error("accountChanged");
     };
     const enabled = [state.prefs?.apps.omniwrite !== false ? documents : null, state.prefs?.apps.sheets !== false ? spreadsheets : null].filter(Boolean);
+    let libraryLocked = false;
     return pickSourceFiles({
         title: t("importFromOmniWrite"), iconName: "docs", label: t("importFromOmniWrite"),
         emptyTitle: t("omniWriteEmpty"), emptyDetail: t("omniWriteEmptyDetail"), note: t("omniWriteImportNote"),
         url: enabled.includes(documents) ? "/omniwrite/" : "/omniwrite/#/sheets", openLabel: t("openOmniWrite"),
+        emptyAction: () => libraryLocked && window.MunetiosAccountMenu?.openUnlock ? {
+            title: account.t("syncLocked"), detail: account.t("unlockBody"), label: account.t("unlockSync"),
+            run: () => window.MunetiosAccountMenu.openUnlock(),
+        } : null,
         async load(signal) {
-            const results = await Promise.allSettled(enabled.map(source => sourceItems(source, accountId, signal)));
-            checkAccount(signal);
-            const entries = results.flatMap(({ value }, index) => (value || []).map(item => {
-                const sheet = enabled[index] === spreadsheets;
-                return { item, sheet, icon: sheet ? "table_chart" : "edit_document", date: modifiedAt(item) || null,
-                    name: item.title || t(sheet ? "untitledSpreadsheet" : "untitledDocument") };
+            libraryLocked = false;
+            const results = await Promise.allSettled(enabled.map(async source => {
+                const sheet = source === spreadsheets;
+                const { items, issue } = await sourceItems(source, accountId, signal);
+                if (issue?.message === "libraryLocked") libraryLocked = true;
+                const entries = items.map(item => ({
+                    item, sheet, icon: sheet ? "table_chart" : "edit_document", date: modifiedAt(item) || null,
+                    name: item.title || t(sheet ? "untitledSpreadsheet" : "untitledDocument"),
+                }));
+                if (!entries.length && accountId && !account.state.offline) {
+                    const saved = await driveItems(sheet, accountId, signal);
+                    if (saved.length) return saved;
+                }
+                if (!entries.length && issue && issue.message !== "libraryLocked") throw issue;
+                return entries;
             }));
-            if (!entries.length && results.some(result => result.status === "rejected")) throw new Error("unavailable");
+            checkAccount(signal);
+            const entries = results.flatMap(result => result.status === "fulfilled" ? result.value : []);
+            if (!entries.length && !libraryLocked && results.some(result => result.status === "rejected")) throw new Error("unavailable");
             return entries.sort((a, b) => b.date - a.date || a.name.localeCompare(b.name));
         },
         async toFile(record, signal) {
             checkAccount(signal);
+            if (record.driveItem) {
+                const { id, currentVersionId, mime } = record.driveItem;
+                const response = await request("GET", `/items/${id}/content` + query({ version: currentVersionId }), {
+                    raw: true, signal, headers: { "x-munetios-drive-account": accountId },
+                });
+                const blob = await response.blob();
+                checkAccount(signal);
+                return new File([blob], record.name, { type: mime, lastModified: record.date || Date.now() });
+            }
             const native = window.OmniNativeFiles;
             const format = record.sheet ? "msheet" : "mwrite";
             const { item } = record;
