@@ -171,8 +171,9 @@ export function mwrite(json, name) {
     }
     return el("iframe", { class: "drive-preview-frame drive-preview-native-doc", sandbox: "", referrerpolicy: "no-referrer", title: name,
         srcdoc: `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; media-src data:; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; media-src data:; style-src 'unsafe-inline'; font-src https://api.munetios.com; form-action 'none'; base-uri 'none'">
 <style>
+@font-face { font-family: "Munetios UI v4 Font"; src: url("https://api.munetios.com/fonts/google-sans-flex/munetios-ui-v4-font.ttf") format("truetype"); font-style: normal; font-weight: 1 1000; font-display: swap; }
 html { color-scheme: light; background: #eeeaf5; }
 body { margin: 0; padding: clamp(6px, 2vw, 22px); color: #1d2433; font: 18px/1.6 "Munetios UI v4 Font", system-ui, sans-serif; overflow-wrap: anywhere; }
 .document-page { position: relative; box-sizing: border-box; width: min(100%, 816px); min-height: min(1056px, 132vw); margin: 0 auto 16px; padding: clamp(18px, 7vw, 64px); background: #fff; border-radius: 16px; display: flex; flex-direction: column; gap: 18px; }
