@@ -73,6 +73,20 @@ async function setup(options) {
     return { ...ctx, ada, grace, adaBox: a.data.mailboxes[0], graceBox: g.data.mailboxes[0] };
 }
 
+
+test("outgoing email preserves declared font families and safe embedded web fonts", () => {
+    const source = '<style>@font-face{font-family:"Custom Mail";src:url("data:font/woff2;base64,d09GRg==") format("woff2")}p{font-family:"Custom Mail",sans-serif}</style>' +
+        '<p style="font-family:Custom Mail, sans-serif">Hello</p>';
+    const result = sanitizeEmailHtml(source);
+    assert.match(result, /@font-face/);
+    assert.match(result, /data:font\/woff2;base64,d09GRg==/);
+    assert.match(result, /font-family:"Custom Mail",sans-serif/);
+    assert.match(result, /font-family:Custom Mail, sans-serif/);
+    const unsafe = sanitizeEmailHtml('<style>@import url(https://evil.example/style.css);p{font-family:"Custom Mail"}</style><script>alert(1)</script>');
+    assert.doesNotMatch(unsafe, /@import|<script|alert\(1\)/i);
+    assert.match(unsafe, /font-family:"Custom Mail"/);
+});
+
 test("bootstrap provisions mailboxes only for entitled accounts and returns the 50 GB quota", async () => {
     const { env, adaBox } = await setup();
     assert.equal(adaBox.address, "ada@munetios.com");
