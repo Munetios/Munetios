@@ -77,7 +77,7 @@ export function createCollabStore(storage, accounts, documentId, bucket) {
         const alarm = await storage.getAlarm();
         if (alarm === null || alarm > at) await storage.setAlarm(at);
     }
-    async function stageDocument(ciphertext) {
+    async function stageContent(ciphertext) {
         const key = `collab/${documentId}/${randomUUID()}`;
         const at = Date.now() + 60 * 60 * 1000;
         put(garbage + key, at);
@@ -85,15 +85,26 @@ export function createCollabStore(storage, accounts, documentId, bucket) {
         await bucket.put(key, ciphertext, { sha256: createHash('sha256').update(ciphertext, 'ascii').digest('hex') });
         return key;
     }
+    function retainContent(key) {
+        if (key && !remove(garbage + key)) throw new Error('Pending collaboration upload expired');
+    }
+    function retireContent(key) {
+        if (key) put(garbage + key, Date.now() + grace);
+    }
+    async function readObject(key) {
+        const object = await bucket?.get(key);
+        if (!object) throw new Error('Missing collaboration content object');
+        return object.text();
+    }
     function storeContent(doc, priorKey, objectKey, ciphertext) {
-        if (objectKey && !remove(garbage + objectKey)) throw new Error('Pending collaboration upload expired');
-        if (priorKey) put(garbage + priorKey, Date.now() + grace);
+        retainContent(objectKey);
+        retireContent(priorKey);
         put('document', { ...doc, ...(objectKey ? { objectKey } : {}) });
         if (objectKey) clear(documentParts);
         else writeParts(documentParts, ciphertext);
     }
     async function moveInlineDocument(doc, ciphertext) {
-        const key = await stageDocument(ciphertext);
+        const key = await stageContent(ciphertext);
         return atomic(() => {
             const latest = document(doc.id);
             if (!latest || latest.version !== doc.version || latest.objectKey) return false;
@@ -102,11 +113,7 @@ export function createCollabStore(storage, accounts, documentId, bucket) {
         });
     }
     async function readDocumentContent(doc) {
-        if (doc.objectKey) {
-            const object = await bucket?.get(doc.objectKey);
-            if (!object) throw new Error('Missing collaboration document object');
-            return object.text();
-        }
+        if (doc.objectKey) return readObject(doc.objectKey);
         const ciphertext = readParts(documentParts);
         if (bucket && ciphertext) {
             try {
@@ -136,7 +143,7 @@ export function createCollabStore(storage, accounts, documentId, bucket) {
 
     return {
         async createDocument({ id, ownerId, kind, iv, ciphertext }) {
-            const objectKey = bucket ? await stageDocument(ciphertext) : null;
+            const objectKey = bucket ? await stageContent(ciphertext) : null;
             atomic(() => {
                 if (document(id)) throw new Error('Document already exists');
                 storeContent({ id, ownerId, kind, iv, version: 1, linkAccess: 'off', locked: false, updatedAt: Date.now() },
@@ -161,7 +168,7 @@ export function createCollabStore(storage, accounts, documentId, bucket) {
         async updateContent(id, baseVersion, iv, ciphertext) {
             const initial = document(id);
             if (!initial || initial.locked || initial.version !== baseVersion) return null;
-            const objectKey = bucket ? await stageDocument(ciphertext) : null;
+            const objectKey = bucket ? await stageContent(ciphertext) : null;
             if (initial.objectKey && !objectKey) throw new Error('Collaboration media bucket is unavailable');
             if (bucket) await scheduleObjectCleanup(Date.now() + grace);
             return atomic(() => {
@@ -218,8 +225,8 @@ export function createCollabStore(storage, accounts, documentId, bucket) {
                 await directory.removeDocument(id);
                 await scheduleObjectCleanup(Date.now() + grace);
                 atomic(() => {
-                    const key = document(id)?.objectKey;
-                    if (key) put(garbage + key, Date.now() + grace);
+                    retireContent(document(id)?.objectKey);
+                    for (const suggestion of list('suggestion:')) retireContent(suggestion.objectKey);
                     remove('document');
                     remove('link-key');
                     remove('invitation-key');
@@ -276,14 +283,21 @@ export function createCollabStore(storage, accounts, documentId, bucket) {
             const row = await accounts.prepare('SELECT v.picture FROM munetios_profile_pictures v WHERE v.account_id = ? AND ' + publicPicturePredicate).bind(accountId).first();
             return row?.picture ?? null;
         },
-        saveSuggestion({ documentId: id, accountId, tokenHash, baseVersion, iv, ciphertext }) {
+        async saveSuggestion({ documentId: id, accountId, tokenHash, baseVersion, iv, ciphertext }) {
+            if (!document(id)) return null;
+            const objectKey = bucket ? await stageContent(ciphertext) : null;
+            if (bucket) await scheduleObjectCleanup(Date.now() + grace);
             return atomic(() => {
                 if (!document(id)) return null;
                 const current = list('suggestion:').find(row => row.status === 'open' &&
                     (accountId ? row.accountId === accountId : row.tokenHash === tokenHash));
                 const suggestionId = current?.id ?? nextId('suggestion');
-                put('suggestion:' + suggestionId, { id: suggestionId, accountId, tokenHash, baseVersion, iv, status: 'open', updatedAt: Date.now() });
-                writeParts('part:suggestion:' + suggestionId + ':', ciphertext);
+                retainContent(objectKey);
+                retireContent(current?.objectKey);
+                const parts = 'part:suggestion:' + suggestionId + ':';
+                put('suggestion:' + suggestionId, { id: suggestionId, accountId, tokenHash, baseVersion, iv, status: 'open', updatedAt: Date.now(), ...(objectKey ? { objectKey } : {}) });
+                if (objectKey) clear(parts);
+                else writeParts(parts, ciphertext);
                 return suggestionId;
             });
         },
@@ -292,22 +306,42 @@ export function createCollabStore(storage, accounts, documentId, bucket) {
             const suggestions = list('suggestion:').filter(row => row.status === 'open' &&
                 (!accountId || row.accountId === accountId) && (!tokenHash || row.tokenHash === tokenHash));
             const authors = await personMap(suggestions);
-            return suggestions.sort((a, b) => b.updatedAt - a.updatedAt || Number(b.id) - Number(a.id)).flatMap(row => {
+            return suggestions.sort((a, b) => b.updatedAt - a.updatedAt || Number(b.id) - Number(a.id)).flatMap(({ objectKey, ...row }) => {
                 const author = authors.get(row.accountId);
                 return author || row.tokenHash ? [{ ...row, author: author ?? null }] : [];
             });
         },
-        getSuggestion(id, suggestionId) {
-            const row = document(id) && get('suggestion:' + suggestionId);
+        async getSuggestion(id, suggestionId) {
+            const key = 'suggestion:' + suggestionId;
+            const raw = document(id) && read(key);
+            const row = raw && JSON.parse(raw);
             if (!row || row.status !== 'open') return null;
-            return { id: row.id, accountId: row.accountId, tokenHash: row.tokenHash, baseVersion: row.baseVersion, iv: row.iv, ciphertext: readParts('part:suggestion:' + suggestionId + ':') };
+            const parts = 'part:suggestion:' + suggestionId + ':';
+            const ciphertext = row.objectKey ? await readObject(row.objectKey) : readParts(parts);
+            if (bucket && !row.objectKey && ciphertext) {
+                try {
+                    const objectKey = await stageContent(ciphertext);
+                    atomic(() => {
+                        if (read(key) !== raw || readParts(parts) !== ciphertext) return;
+                        retainContent(objectKey);
+                        put(key, { ...row, objectKey });
+                        clear(parts);
+                    });
+                } catch {
+                    // Keep the original payload readable if R2 migration fails.
+                }
+            }
+            return { id: row.id, accountId: row.accountId, tokenHash: row.tokenHash, baseVersion: row.baseVersion, iv: row.iv, ciphertext };
         },
-        resolveSuggestion(id, suggestionId, status) {
+        async resolveSuggestion(id, suggestionId, status) {
+            if (bucket) await scheduleObjectCleanup(Date.now() + grace);
             return atomic(() => {
                 const key = 'suggestion:' + suggestionId;
                 const row = document(id) && get(key);
                 if (!row || row.status !== 'open') return false;
-                put(key, { ...row, status });
+                const { objectKey, ...suggestion } = row;
+                retireContent(objectKey);
+                put(key, { ...suggestion, status });
                 clear('part:suggestion:' + suggestionId + ':');
                 return true;
             });

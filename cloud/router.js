@@ -144,6 +144,10 @@ function createCloudRouter({ store, resolveAccount, lookupAccountByEmail, alloca
     }
 
     /* ---------- spaces ---------- */
+    const contentSnapshot = async space => store.getContentSnapshot
+        ? store.getContentSnapshot(space.id)
+        : { version: space.version, iv: space.iv, ciphertext: await store.getContent(space.id) };
+
     router.get('/spaces', wrap(async (req, res) => {
         const viewer = await signedIn(req, res);
         if (!viewer) return;
@@ -173,9 +177,10 @@ function createCloudRouter({ store, resolveAccount, lookupAccountByEmail, alloca
         const access = await load(req, res);
         if (!access) return;
         const { space, role, viewer } = access;
+        const content = await contentSnapshot(space);
+        if (!content) return fail(res, 404, 'notFound');
         res.json({
-            id: space.id, kind: space.kind, role, version: space.version, key: space.key, iv: space.iv,
-            ciphertext: await store.getContent(space.id), owner: await ownerJson(space),
+            id: space.id, kind: space.kind, role, key: space.key, ...content, owner: await ownerJson(space),
             me: { accountId: String(viewer.id), name: displayName(viewer) },
         });
     }));
@@ -189,7 +194,8 @@ function createCloudRouter({ store, resolveAccount, lookupAccountByEmail, alloca
         if (version === null) {
             const latest = await store.getSpace(access.space.id);
             if (!latest) return fail(res, 404, 'notFound');
-            return res.status(409).json({ error: 'conflict', version: latest.version, iv: latest.iv, ciphertext: await store.getContent(latest.id) });
+            const content = await contentSnapshot(latest);
+            return content ? res.status(409).json({ error: 'conflict', ...content }) : fail(res, 404, 'notFound');
         }
         broadcast(access.space.id, { type: 'content', version, by: String(access.viewer.id) });
         res.json({ version });

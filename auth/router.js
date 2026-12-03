@@ -986,7 +986,7 @@ function createAuthRouter({ env = process.env, database, syncObjects, onBrowserS
                 used = next;
                 const nextVersion = String(++sequence);
                 currentItems.set(item.key, { version: nextVersion, bytes: size });
-                if (size && syncObjects?.appliesTo(item.key) && !staged.has(item)) {
+                if (size && syncObjects && !staged.has(item)) {
                     staged.set(item, await syncObjects.stage(item.ciphertext));
                 }
                 writes.push(...syncItemWrites(accountId, item, nextVersion, size, staged.get(item)));

@@ -19,7 +19,7 @@ import driveObjects from '../../drive-server/objects.js';
 import driveStore from '../../drive-server/store.js';
 import driveRouter from '../../drive-server/router.js';
 import { createDriveDatabase, createDrivePeople } from './drive-storage.mjs';
-import { copyLegacyCloudChunks, createCloudStore, removeExpiredCloudObjects } from './cloud-store.mjs';
+import { createCloudStore, moveLegacyCloudChunks, moveLegacyCloudSpaces, removeExpiredCloudObjects } from './cloud-store.mjs';
 import { createSyncObjects, moveLegacySyncObjects } from './sync-objects.mjs';
 import { createWebFilterDurableStore } from './webfilter-storage.mjs';
 import { createCollabDirectory, createCollabStore } from './collab-storage.mjs';
@@ -198,9 +198,10 @@ export default {
         }
         if (env.CLOUD_MEDIA) ctx.waitUntil(removeExpiredCloudObjects(env.ACCOUNTS_DB, env.CLOUD_MEDIA, controller.scheduledTime));
         if (env.CLOUD_MEDIA && env.CLOUD_MEDIA_BACKFILL === 'true') {
-            ctx.waitUntil(copyLegacyCloudChunks(env.ACCOUNTS_DB, env.CLOUD_MEDIA));
+            ctx.waitUntil(moveLegacyCloudChunks(env.ACCOUNTS_DB, env.CLOUD_MEDIA));
+            ctx.waitUntil(moveLegacyCloudSpaces(env.ACCOUNTS_DB, env.CLOUD_MEDIA));
         }
-        if (env.CLOUD_MEDIA && env.OMNIWRITE_R2_BACKFILL === 'true') {
+        if (env.CLOUD_MEDIA && env.SYNC_R2_BACKFILL === 'true') {
             ctx.waitUntil(moveLegacySyncObjects(env.ACCOUNTS_DB, env.CLOUD_MEDIA));
         }
     },

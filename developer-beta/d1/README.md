@@ -21,7 +21,9 @@ Apply `0008_cloud_media.sql` before deploying Photo and video backup. The beta s
 
 Apply `0009_cloud_objects.sql` before deploying the R2-capable media Worker. To enable 50 GB per account, bind a private R2 bucket as `CLOUD_MEDIA` in Wrangler. New chunks use R2, and previously uploaded D1 chunks remain readable. The existing cron trigger removes unreferenced objects.
 
-Apply `0010_omniwrite_objects.sql` before deploying OmniWrite object storage. With `CLOUD_MEDIA` bound, encrypted personal sync payloads and shared document contents are stored in the private bucket. Set `OMNIWRITE_R2_BACKFILL=true` to move existing personal sync records in scheduled batches. Shared documents move on their next authorized read or save.
+Apply `0010_omniwrite_objects.sql` and `0020_cloud_storage_objects.sql` in order before deploying R2-backed sync and cloud storage. With `CLOUD_MEDIA` bound, new encrypted sync items, shared calendar and album contents, shared OmniWrite documents and suggestions, and media chunks live in the private R2 bucket. D1 keeps versions, sizes, access records, and object references.
+
+The minute cron moves existing inline sync items with `SYNC_R2_BACKFILL=true` and existing inline shared spaces and media with `CLOUD_MEDIA_BACKFILL=true`. It removes an inline copy after the matching R2 object is committed. Older shared documents and suggestions migrate on an authorized read or save. Keep the R2 binding on all Workers that read these records when rolling forward or back.
 
 Apply `0013_account_appearance.sql` before deploying account-wide font and accent preferences.
 
@@ -46,4 +48,4 @@ External accounts receive a separate Munetios forwarding address on their first 
 
 WebFilter workspace state and published extension packages live in the `MunetiosWebFilterStorage` Durable Object. When migrating a deployment that already has WebFilter data outside MySQL, preserve organization IDs, account IDs, enrollment credentials, and CRX bytes so existing devices can continue checking in.
 
-D1 has a 10 GB per-database limit on Workers Paid. The current D1 storage contains the encrypted sync payloads. Supporting the full 50 GB application quota for even one account requires moving those payloads to object storage.
+Drive file and thumbnail contents are already in private R2. The Drive service uses its existing SQLite Durable Object for transactional metadata, including quota reservations and permission changes.

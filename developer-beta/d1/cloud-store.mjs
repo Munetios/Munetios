@@ -39,22 +39,27 @@ async function readInlineChunk(db, id, index) {
     return results.length ? Buffer.from(results.map(row => row.data).join(''), 'base64') : null;
 }
 
-async function stageCloudObject(db, bucket, id, index, body, options) {
-    const key = `media/${id}/${index}/${randomUUID()}`;
+async function stageCloudObject(db, bucket, prefix, body) {
+    const key = `${prefix}/${randomUUID()}`;
     await db.prepare('INSERT INTO munetios_cloud_objects (object_key, delete_after) VALUES (?, ?)')
         .bind(key, Date.now() + 60 * 60 * 1000).run();
-    await bucket.put(key, body, options);
+    await bucket.put(key, body, { sha256: createHash('sha256').update(body).digest('hex') });
     return key;
 }
 
-export async function copyLegacyCloudChunks(db, bucket) {
+const deleteInlineChunk = (db, id, index, key) => db.prepare(`DELETE FROM munetios_cloud_blob_parts
+    WHERE blob_id = ? AND chunk_index = ? AND EXISTS (
+        SELECT 1 FROM munetios_cloud_blob_chunks WHERE blob_id = ? AND chunk_index = ? AND object_key = ?
+    )`).bind(id, index, id, index, key);
+
+export async function moveLegacyCloudChunks(db, bucket) {
     const { results } = await db.prepare(`SELECT c.blob_id, c.chunk_index, c.bytes
         FROM munetios_cloud_blob_chunks c JOIN munetios_cloud_blobs b ON b.id = c.blob_id
         WHERE c.object_key IS NULL AND b.status = 'ready' ORDER BY c.blob_id, c.chunk_index LIMIT ?`).bind(8).all();
     for (const { blob_id: id, chunk_index: index, bytes } of results) {
         const body = await readInlineChunk(db, id, index);
         if (!body || body.length !== bytes) continue;
-        const key = await stageCloudObject(db, bucket, id, index, body, { sha256: createHash('sha256').update(body).digest('hex') });
+        const key = await stageCloudObject(db, bucket, `media/${id}/${index}`, body);
         await db.batch([
             db.prepare(`UPDATE munetios_cloud_objects SET delete_after = NULL
                 WHERE object_key = ? AND delete_after > ? AND EXISTS (
@@ -64,7 +69,51 @@ export async function copyLegacyCloudChunks(db, bucket) {
                 WHERE blob_id = ? AND chunk_index = ? AND object_key IS NULL AND EXISTS (
                     SELECT 1 FROM munetios_cloud_objects WHERE object_key = ? AND delete_after IS NULL
                 )`).bind(key, id, index, key),
+            deleteInlineChunk(db, id, index, key),
         ]);
+    }
+    const copied = await db.prepare(`SELECT c.blob_id, c.chunk_index, c.bytes, c.object_key
+        FROM munetios_cloud_blob_chunks c WHERE c.object_key IS NOT NULL AND EXISTS (
+            SELECT 1 FROM munetios_cloud_blob_parts p WHERE p.blob_id = c.blob_id AND p.chunk_index = c.chunk_index
+        ) ORDER BY c.blob_id, c.chunk_index LIMIT 8`).all();
+    for (const { blob_id: id, chunk_index: index, bytes, object_key: key } of copied.results) {
+        const inline = await readInlineChunk(db, id, index);
+        if (!inline || inline.length !== bytes) continue;
+        const object = await bucket.get(key);
+        if (object && inline.equals(Buffer.from(await object.arrayBuffer()))) {
+            await deleteInlineChunk(db, id, index, key).run();
+        }
+    }
+}
+
+const readInlineSpace = async (db, id) => {
+    const { results } = await db.prepare('SELECT data FROM munetios_cloud_parts WHERE space_id = ? ORDER BY part_index').bind(id).all();
+    return results.map(row => row.data).join('');
+};
+
+async function writeSpaceObject(db, bucket, id, ciphertext, statement) {
+    const key = await stageCloudObject(db, bucket, `spaces/${id}`, ciphertext);
+    const changes = await db.batch([
+        statement(key, Date.now()),
+        db.prepare(`UPDATE munetios_cloud_objects SET delete_after = NULL WHERE object_key = ?
+            AND EXISTS (SELECT 1 FROM munetios_cloud_spaces WHERE id = ? AND object_key = ?)`).bind(key, id, key),
+        db.prepare(`DELETE FROM munetios_cloud_parts WHERE space_id = ?
+            AND EXISTS (SELECT 1 FROM munetios_cloud_spaces WHERE id = ? AND object_key = ?)`).bind(id, id, key),
+    ]);
+    return Boolean(changes[0].meta.changes);
+}
+
+export async function moveLegacyCloudSpaces(db, bucket) {
+    const { results } = await db.prepare(`SELECT id, version FROM munetios_cloud_spaces s
+        WHERE object_key IS NULL AND EXISTS (SELECT 1 FROM munetios_cloud_parts p WHERE p.space_id = s.id)
+        ORDER BY id LIMIT 16`).all();
+    for (const { id, version } of results) {
+        const ciphertext = await readInlineSpace(db, id);
+        if (!ciphertext) continue;
+        await writeSpaceObject(db, bucket, id, ciphertext, (key, now) => db.prepare(`UPDATE munetios_cloud_spaces
+            SET object_key = ? WHERE id = ? AND version = ? AND object_key IS NULL
+            AND EXISTS (SELECT 1 FROM munetios_cloud_objects WHERE object_key = ? AND delete_after > ?)`)
+            .bind(key, id, version, key, now));
     }
 }
 
@@ -77,7 +126,7 @@ export function createCloudStore(db, capacity, bucket) {
     const active = "EXISTS (SELECT 1 FROM munetios_cloud_blobs WHERE id = ? AND status = 'uploading')";
 
     async function putObjectChunk(id, index, body) {
-        const key = await stageCloudObject(db, bucket, id, index, body);
+        const key = await stageCloudObject(db, bucket, `media/${id}/${index}`, body);
         const available = 'EXISTS (SELECT 1 FROM munetios_cloud_objects WHERE object_key = ? AND delete_after IS NULL)';
         const result = await db.batch([
             sql('UPDATE munetios_cloud_objects SET delete_after = NULL WHERE object_key = ? AND delete_after > ? AND ' + active,
@@ -99,6 +148,14 @@ export function createCloudStore(db, capacity, bucket) {
             accountId, accountId, kind, accountId)).map(space);
         },
         async createSpace({ id, ownerId, kind, iv, ciphertext, key }) {
+            if (bucket) {
+                const created = await writeSpaceObject(db, bucket, id, ciphertext, (objectKey, now) => sql(
+                    `INSERT INTO munetios_cloud_spaces (id, owner_id, kind, iv, space_key, updated_at, object_key)
+                    SELECT ?, ?, ?, ?, ?, ?, ? FROM munetios_cloud_objects WHERE object_key = ? AND delete_after > ?`,
+                    id, ownerId, kind, iv, key, now, objectKey, objectKey, now));
+                if (!created) throw new Error('Pending cloud space upload expired');
+                return;
+            }
             await db.batch([
                 sql('INSERT INTO munetios_cloud_spaces (id, owner_id, kind, iv, space_key, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
                     id, ownerId, kind, iv, key, Date.now()),
@@ -108,11 +165,32 @@ export function createCloudStore(db, capacity, bucket) {
         async getSpace(id) {
             return space(await first('SELECT * FROM munetios_cloud_spaces WHERE id = ?', id));
         },
-        async getContent(id) {
-            return (await rows('SELECT data FROM munetios_cloud_parts WHERE space_id = ? ORDER BY part_index', id))
-                .map(row => row.data).join('');
+        async getContentSnapshot(id) {
+            const fields = bucket ? 's.version, s.iv, s.object_key' : 's.version, s.iv, NULL AS object_key';
+            const parts = await rows(`SELECT ${fields}, p.data FROM munetios_cloud_spaces s
+                LEFT JOIN munetios_cloud_parts p ON p.space_id = s.id
+                WHERE s.id = ? ORDER BY p.part_index`, id);
+            const record = parts[0];
+            if (!record) return null;
+            let ciphertext;
+            if (record.object_key) {
+                const object = await bucket.get(record.object_key);
+                if (!object) throw new Error('Missing encrypted cloud space object');
+                ciphertext = await object.text();
+            } else {
+                ciphertext = parts.map(part => part.data).join('');
+            }
+            return { version: record.version, iv: record.iv, ciphertext };
         },
         async updateContent(id, version, iv, ciphertext) {
+            if (bucket) {
+                const updated = await writeSpaceObject(db, bucket, id, ciphertext, (key, now) => sql(
+                    `UPDATE munetios_cloud_spaces SET iv = ?, version = version + 1, updated_at = ?, object_key = ?
+                    WHERE id = ? AND version = ?
+                    AND EXISTS (SELECT 1 FROM munetios_cloud_objects WHERE object_key = ? AND delete_after > ?)`,
+                    iv, now, key, id, version, key, now));
+                return updated ? version + 1 : null;
+            }
             const current = 'EXISTS (SELECT 1 FROM munetios_cloud_spaces WHERE id = ? AND version = ?)';
             const result = await db.batch([
                 sql('DELETE FROM munetios_cloud_parts WHERE space_id = ? AND ' + current, id, id, version),
@@ -173,8 +251,13 @@ export function createCloudStore(db, capacity, bucket) {
                     if (object) return Buffer.from(await object.arrayBuffer());
                 }
                 const inline = await readInlineChunk(db, id, index);
-                if (!inline && chunk.object_key && !bucket) throw new Error('Cloud media bucket is unavailable');
-                return inline;
+                if (inline) return inline;
+                const key = chunk.object_key || (await first('SELECT object_key FROM munetios_cloud_blob_chunks WHERE blob_id = ? AND chunk_index = ?', id, index))?.object_key;
+                if (!key) return null;
+                if (!bucket) throw new Error('Cloud media bucket is unavailable');
+                if (chunk.object_key) return null;
+                const object = await bucket.get(key);
+                return object ? Buffer.from(await object.arrayBuffer()) : null;
             },
         },
         async listChunks(id) {

@@ -1,14 +1,12 @@
 import { createHash, randomUUID } from 'node:crypto';
 
-const isOmniWrite = key => /^(?:omniwrite|omniwrite-sheets|omniwrite-media):/.test(key);
-const legacyWhere = "object_key IS NULL AND deleted = 0 AND (item_key GLOB 'omniwrite:*' OR item_key GLOB 'omniwrite-sheets:*' OR item_key GLOB 'omniwrite-media:*')";
+const legacyWhere = 'object_key IS NULL AND deleted = 0';
 
 export function createSyncObjects(db, bucket) {
     if (!bucket) return null;
     return {
-        appliesTo: isOmniWrite,
         async stage(ciphertext) {
-            const key = 'sync/omniwrite/' + randomUUID();
+            const key = 'sync/items/' + randomUUID();
             await db.prepare('INSERT INTO munetios_cloud_objects (object_key, delete_after) VALUES (?, ?)')
                 .bind(key, Date.now() + 60 * 60 * 1000).run();
             await bucket.put(key, ciphertext, { sha256: createHash('sha256').update(ciphertext, 'ascii').digest('hex') });
@@ -16,7 +14,7 @@ export function createSyncObjects(db, bucket) {
         },
         async read(key) {
             const object = await bucket.get(key);
-            if (!object) throw new Error('Missing encrypted OmniWrite object');
+            if (!object) throw new Error('Missing encrypted sync object');
             return object.text();
         },
     };
@@ -31,7 +29,9 @@ export async function moveLegacySyncObjects(db, bucket) {
     if (!lease.meta.changes) return;
     try {
         const { results } = await db.prepare(`SELECT account_id, item_key, CAST(version AS TEXT) AS version
-            FROM munetios_sync_items WHERE ${legacyWhere} ORDER BY account_id, item_key LIMIT 144`).all();
+            FROM munetios_sync_items i WHERE ${legacyWhere} AND (ciphertext IS NOT NULL OR EXISTS (
+                SELECT 1 FROM munetios_sync_item_chunks c WHERE c.account_id = i.account_id AND c.item_key = i.item_key
+            )) ORDER BY account_id, item_key LIMIT 96`).all();
         for (let index = 0; index < results.length && Date.now() < expires; index += 4) {
             const completed = await Promise.allSettled(results.slice(index, index + 4).map(async item => {
                 const { account_id: account, item_key: key, version } = item;
@@ -62,7 +62,7 @@ export async function moveLegacySyncObjects(db, bucket) {
                 ]);
             }));
             if (completed.some(result => result.status === 'rejected')) {
-                console.error('OmniWrite sync migration encountered an object write failure');
+                console.error('Sync storage migration encountered an object write failure');
                 break;
             }
         }

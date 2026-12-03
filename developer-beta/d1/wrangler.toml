@@ -18,8 +18,8 @@ AUTH_SHARE_MUNETIOS_SESSION = "true"
 MAIL_WORKER_URL = "https://munetios-mail.munetios.workers.dev"
 GOOGLE_CLIENT_URL = "https://beta.munetios.com/api/auth/google/callback"
 CLOUD_STORAGE_QUOTA = "2000000000"
-CLOUD_MEDIA_BACKFILL = "false"
-OMNIWRITE_R2_BACKFILL = "false"
+CLOUD_MEDIA_BACKFILL = "true"
+SYNC_R2_BACKFILL = "true"
 
 [[services]]
 binding = "MUNETIOS_MAIL"

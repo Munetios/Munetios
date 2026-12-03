@@ -49,7 +49,7 @@ function fixtures() {
     return { db, d1, bucket, contents };
 }
 
-test('OmniWrite migration preserves versions, accounting and ciphertext for inline and multipart records', async () => {
+test('Sync migration preserves versions, accounting and ciphertext across app namespaces', async () => {
     const { db, d1, bucket, contents } = fixtures();
     try {
         const insert = db.prepare('INSERT INTO munetios_sync_items(account_id, item_key, version, iv, ciphertext) VALUES (1, ?, ?, ?, ?)');
@@ -63,12 +63,13 @@ test('OmniWrite migration preserves versions, accounting and ciphertext for inli
         await moveLegacySyncObjects(d1, bucket);
         const objects = createSyncObjects(d1, bucket);
         const rows = db.prepare('SELECT item_key, version, object_key, object_bytes, ciphertext FROM munetios_sync_items ORDER BY version').all();
-        assert.equal(contents.size, 2);
+        assert.equal(contents.size, 3);
         assert.deepEqual(rows.map(row => row.version), [3, 4, 5]);
-        assert.deepEqual(rows.map(row => row.object_bytes), [4, 8, null]);
-        assert.deepEqual(rows.map(row => row.ciphertext), [null, null, 'QRST']);
+        assert.deepEqual(rows.map(row => row.object_bytes), [4, 8, 4]);
+        assert.deepEqual(rows.map(row => row.ciphertext), [null, null, null]);
         assert.equal(await objects.read(rows[0].object_key), 'ABCD');
         assert.equal(await objects.read(rows[1].object_key), 'EFGHIJKL');
+        assert.equal(await objects.read(rows[2].object_key), 'QRST');
         assert.equal(db.prepare('SELECT COUNT(*) AS count FROM munetios_sync_item_chunks').get().count, 0);
     } finally { db.close(); }
 });
@@ -104,6 +105,14 @@ test('shared documents lazily move to R2 and keep consistent revisions during co
         const current = await r2.getContentSnapshot(id);
         assert.equal(current.version, 2);
         assert.equal(current.ciphertext, first === 2 ? 'ABCD' : 'EFGH');
+        const suggestion = await legacy.saveSuggestion({ documentId: id, accountId: '1', tokenHash: null, baseVersion: 2, iv, ciphertext: 'MNOP' });
+        assert.equal((await r2.getSuggestion(id, suggestion)).ciphertext, 'MNOP');
+        assert.equal(local.prepare("SELECT COUNT(*) AS count FROM records WHERE key LIKE 'part:suggestion:%'").get().count, 0);
+        const updated = await r2.saveSuggestion({ documentId: id, accountId: '1', tokenHash: null, baseVersion: 2, iv, ciphertext: 'QRST' });
+        assert.equal(updated, suggestion);
+        assert.equal((await r2.getSuggestion(id, suggestion)).ciphertext, 'QRST');
+        assert.equal(await r2.resolveSuggestion(id, suggestion, 'accepted'), true);
+        assert.equal(await r2.getSuggestion(id, suggestion), null);
         assert.ok(alarm);
     } finally { local.close(); db.close(); }
 });
