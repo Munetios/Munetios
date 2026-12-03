@@ -93,3 +93,33 @@ export async function proxyImage(env, value) {
         },
     });
 }
+
+
+const FONT_TYPES = new Set([
+    "font/woff2", "font/woff", "font/ttf", "font/otf", "font/sfnt",
+    "application/font-woff", "application/font-woff2", "application/x-font-woff",
+    "application/x-font-ttf", "application/x-font-opentype", "application/vnd.ms-opentype",
+    "application/octet-stream",
+]);
+
+// Web fonts use the same SSRF-protected proxy as images but are restricted to common
+// font MIME types and extensions, so arbitrary HTML or scripts cannot be served here.
+export async function proxyFont(env, value) {
+    const url = checkUrl(value);
+    if (!/\.(woff2?|ttf|otf)(?:$)/i.test(url.pathname)) fail(415, "notAFont");
+    const result = await safeFetch(env, url.href, {
+        accept: "font/woff2,font/woff,font/ttf,font/otf,application/octet-stream;q=0.5",
+        maxBytes: 5 * 1024 * 1024,
+    });
+    const type = String(result.headers.get("Content-Type") || "").split(";")[0].trim().toLowerCase();
+    if (!result.ok || !FONT_TYPES.has(type)) fail(415, "notAFont");
+    return new Response(result.bytes, {
+        headers: {
+            "Content-Type": type === "application/octet-stream" ? "font/woff2" : type,
+            "Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosniff",
+            "Content-Security-Policy": "default-src 'none'; sandbox",
+            "Cross-Origin-Resource-Policy": "same-origin", "Referrer-Policy": "no-referrer",
+            "Content-Disposition": "inline",
+        },
+    });
+}
