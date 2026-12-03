@@ -41,13 +41,20 @@ export function linkRisk(href, text) {
 function cleanCss(css, report, allowRemote) {
     let value = String(css).replace(/\/\*[\s\S]*?\*\//g, "");
     if (/@import/i.test(value)) { report.remoteStyles++; value = value.replace(/@import[^;]*;?/gi, ""); }
-    if (/@font-face/i.test(value)) { report.remoteFonts++; value = value.replace(/@font-face\s*\{[^}]*\}/gi, ""); }
+    // Preserve safe font-face rules so typography does not depend on locally installed fonts.
     value = value.replace(/expression\s*\(|javascript:|vbscript:|behavior\s*:|-moz-binding|\\/gi, "");
-    value = value.replace(/url\(\s*(['"]?)([^'")]*)\1\s*\)/gi, (match, quote, url) => {
-        if (/^data:image\//i.test(url) || /^cid:/i.test(url)) return `url("${url.replace(/"/g, "")}")`;
+    let inFontFace = false;
+    value = value.replace(/(@font-face\s*\{)|(\})|url\(\s*(['"]?)([^'")]*)\3\s*\)/gi, (match, opening, closing, quote, raw) => {
+        if (opening) { inFontFace = true; return opening; }
+        if (closing) { inFontFace = false; return closing; }
+        const url = raw.trim();
+        if (inFontFace && /^data:(?:font\/(?:woff2?|ttf|otf|sfnt)|application\/(?:font-woff|x-font-ttf|x-font-opentype));base64,[a-z0-9+/=]+$/i.test(url))
+            return 'url("' + url + '")';
+        if (!inFontFace && (/^data:image\/(png|gif|jpe?g|webp|bmp);/i.test(url) || /^cid:/i.test(url)))
+            return 'url("' + url.replace(/"/g, "") + '")';
         if (isRemote(url)) {
-            report.remoteImages++;
-            return allowRemote ? `url("${proxied(url)}")` : "none";
+            if (inFontFace) report.remoteFonts++; else report.remoteImages++;
+            return allowRemote ? 'url("' + proxied(url) + '")' : "none";
         }
         return "none";
     });
@@ -126,7 +133,7 @@ export function sanitizeIncoming(html, { allowRemote = false, cidMap = new Map()
     return { html: styles + doc.body.innerHTML, report };
 }
 
-const FRAME_CSP = "default-src 'none'; img-src 'self' data: blob:; style-src 'unsafe-inline'; font-src data:; media-src 'none'; form-action 'none'; base-uri 'none'";
+const FRAME_CSP = "default-src 'none'; img-src 'self' data: blob:; style-src 'unsafe-inline'; font-src 'self' data:; media-src 'none'; form-action 'none'; base-uri 'none'";
 
 export function srcdoc(bodyHtml, { dark = false, font = "" } = {}) {
     const color = dark ? "color:#ece9f5;background:#16131f;" : "color:#1d2433;background:#ffffff;";
