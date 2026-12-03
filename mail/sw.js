@@ -3,7 +3,7 @@ importScripts("/shared/offline-shell.js");
 const dedicatedHost = new URL(self.registration.scope).hostname === "mail.munetios.com";
 
 self.installMunetiosOfflineShell({
-    cacheName: "munetios-mail-shell-v16",
+    cacheName: "munetios-mail-shell-v17",
     obsolete: (name) => name.startsWith("munetios-mail-shell-"),
     assetsOnly: true,
     required: [
@@ -18,6 +18,7 @@ self.installMunetiosOfflineShell({
     ],
     optional: [
         "https://api.munetios.com/beautiful-css/beautiful.css",
+        "https://api.munetios.com/beautiful-css/beautiful.css?v=944f2a07a27b",
         "https://api.munetios.com/fonts/material-symbols/MaterialSymbolsRounded-VariableFont_FILL,GRAD,opsz,wght.ttf",
     ],
     documentFor(path) {

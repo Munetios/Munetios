@@ -41,14 +41,14 @@ export function linkRisk(href, text) {
 const FONT_ASSET_DIRECTORY = "/fonts/google-sans-flex/";
 const FONT_PUBLIC_ORIGIN = "https://api.munetios.com";
 const BUILT_IN_FONTS = new Map([
-    ["Munetios UI v4 Font", "munetios-ui-v4-font.ttf"],
-    ["Google Sans Flex", "googlesansflex.ttf"],
+    ["Munetios UI v4 Font", { file: "munetios-ui-v4-font.ttf", stretch: "23% 149%" }],
+    ["Google Sans Flex", { file: "googlesansflex.ttf", stretch: "25% 151%" }],
 ]);
 
 export function builtInFontFace(stack, { bundled = false } = {}) {
     const family = String(stack || "").split(",")[0].trim().replace(/^['"]|['"]$/g, "");
-    const file = BUILT_IN_FONTS.get(family);
-    return file ? `@font-face{font-family:'${family}';src:url('${bundled ? "" : FONT_PUBLIC_ORIGIN}${FONT_ASSET_DIRECTORY}${file}') format('truetype');font-weight:100 1000;font-display:swap}` : "";
+    const face = BUILT_IN_FONTS.get(family);
+    return face ? `@font-face{font-family:'${family}';src:url('${bundled ? "" : FONT_PUBLIC_ORIGIN}${FONT_ASSET_DIRECTORY}${face.file}') format('truetype');font-weight:1 1000;font-stretch:${face.stretch};font-display:swap}` : "";
 }
 
 function cleanCss(css, report, allowRemote) {
@@ -66,9 +66,9 @@ function cleanCss(css, report, allowRemote) {
         if (!inFontFace && (/^data:image\/(png|gif|jpe?g|webp|bmp);/i.test(url) || /^cid:/i.test(url)))
             return 'url("' + url.replace(/"/g, "") + '")';
         if (inFontFace) {
-            const bundled = [...BUILT_IN_FONTS.values()].find(file =>
+            const bundled = [...BUILT_IN_FONTS.values()].find(({ file }) =>
                 url === FONT_ASSET_DIRECTORY + file || url === FONT_PUBLIC_ORIGIN + FONT_ASSET_DIRECTORY + file);
-            if (bundled) return 'url("' + FONT_ASSET_DIRECTORY + bundled + '")';
+            if (bundled) return 'url("' + FONT_ASSET_DIRECTORY + bundled.file + '")';
         }
         if (isRemote(url)) {
             if (inFontFace) report.remoteFonts++; else report.remoteImages++;
@@ -162,7 +162,7 @@ export function srcdoc(bodyHtml, { dark = false, font = "", bodyFont = "" } = {}
     const color = dark ? "color:#ece9f5;background:#16131f;" : "color:#1d2433;background:#ffffff;";
     return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${FRAME_CSP}"><meta name="referrer" content="no-referrer">` +
         `<style>${builtInFontFace("Munetios UI v4 Font", { bundled: true })}</style>` +
-        `<link rel="stylesheet" href="${BEAUTIFUL_CSS}" crossorigin="anonymous">` +
+        `<link rel="stylesheet" href="${BEAUTIFUL_CSS}?v=944f2a07a27b" crossorigin="anonymous">` +
         `<style>html,body{margin:0}body{padding:18px 20px;${color}font-size:16px;line-height:1.55;font-family:${font || "'Munetios UI v4 Font', system-ui, sans-serif"};overflow-wrap:anywhere;word-break:break-word}` +
         `img{max-width:100%;height:auto}table{max-width:100%}a{color:#5b3df5;cursor:pointer}a[data-risk]{text-decoration:underline wavy #d93a2b}` +
         `img[data-blocked]{display:inline-block;min-width:24px;min-height:24px;background:repeating-linear-gradient(45deg,#eee,#eee 6px,#f7f7f7 6px,#f7f7f7 12px);border-radius:6px}` +
