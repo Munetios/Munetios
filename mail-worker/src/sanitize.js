@@ -35,8 +35,15 @@ export function sanitizeCss(css) {
     if (/expression\s*\(|javascript:|vbscript:|behavior\s*:|-moz-binding|@import|\\/i.test(value)) {
         value = value.replace(/expression\s*\([^)]*\)?|javascript:|vbscript:|behavior\s*:[^;]*|-moz-binding[^;]*|@import[^;]*;?|\\[0-9a-f]{1,6}\s?|\\/gi, "");
     }
-    // url(...) only for https, cid, and inline images.
-    value = value.replace(/url\(\s*(['"]?)([^'")]*)\1\s*\)/gi, (match, quote, url) => safeUrl(url, { allowData: true }) && !/^\/\//.test(url) ? `url("${url.replace(/"/g, "")}")` : "none");
+    // Preserve safe downloadable font references in @font-face declarations.
+    // A remote font is optional for recipients: unsupported mail clients will use the CSS fallback.
+    value = value.replace(/url\(\s*(['"]?)([^'")]*)\1\s*\)/gi, (match, quote, url) => {
+        const resource = url.trim();
+        if (/^data:(?:font\/(?:woff2?|ttf|otf|sfnt)|application\/(?:font-woff|x-font-ttf|x-font-opentype));base64,[a-z0-9+/=]+$/i.test(resource))
+            return `url("${resource}")`;
+        return safeUrl(resource, { allowData: true }) && !/^\/\//.test(resource)
+            ? `url("${resource.replace(/"/g, "")}")` : "none";
+    });
     return value.replace(/position\s*:\s*fixed/gi, "position: static");
 }
 
