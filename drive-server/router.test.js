@@ -83,6 +83,29 @@ test('uses the existing Munetios Accounts session and gives each account a priva
     } finally { await t.close(); }
 });
 
+test('editor autosave creates one native file per account and retries safely across tabs', async () => {
+    const t = await setup();
+    try {
+        const editor = { type: 'document', id: 'local-editor-id' };
+        const path = '/editor-files/document/' + editor.id;
+        const bytes = Buffer.from('editor fixture');
+        const finish = { editor, sha256: compositeHash([sha(bytes)]) };
+        const headers = { 'x-munetios-drive-account': '101' };
+        const { rootId } = await t.boot('alice');
+        const [first, second] = await Promise.all([1, 2].map(() =>
+            t.upload('alice', rootId, 'Editor fixture.mwrite', bytes, { finish: false })));
+        const complete = ({ body }, as = 'alice') => t.call('POST', `/uploads/${body.id}/complete`, { as, body: finish, headers });
+        const results = await Promise.all([complete(first), complete(second)]);
+        assert.deepEqual(results.map(result => result.status).sort(), [200, 409]);
+        const winner = results[0].status === 200 ? first : second;
+        const saved = (await complete(winner)).body.item;
+        assert.equal((await t.call('GET', path, { as: 'alice', headers })).body.item.id, saved.id);
+        assert.equal((await t.call('GET', path, { as: 'bob' })).status, 404);
+        assert.equal((await complete(winner, 'bob')).body.error, 'accountChanged');
+        assert.equal((await t.call('GET', `/items/${saved.id}/versions`, { as: 'alice' })).body.versions.length, 1);
+    } finally { await t.close(); }
+});
+
 test('uploads in chunks with integrity checks, then downloads with range requests', async () => {
     const t = await setup();
     try {

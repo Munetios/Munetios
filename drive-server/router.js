@@ -11,6 +11,7 @@
  */
 const express = require('express');
 const { once } = require('node:events');
+const { createHash } = require('node:crypto');
 const { expectedBrowserOrigin } = require('../auth/public-hosts');
 const { createRateLimit } = require('../auth/rate-limit');
 const Types = require('../drive/shared/drive-types.js');
@@ -20,6 +21,10 @@ const { createZipWriter } = require('./zip');
 const DriveEncryption = require('./encryption');
 
 const ID = /^[A-Za-z0-9_-]{22}$/;
+const EDITOR_ID = /^[A-Za-z0-9_.-]{1,191}$/;
+const editorExtension = type => type === 'document' ? 'mwrite' : type === 'sheet' ? 'msheet' : null;
+const editorFileId = (accountId, type, id) => createHash('sha256')
+    .update(JSON.stringify(['omniwrite-drive', accountId, type, id])).digest('base64url').slice(0, 22);
 const ACCOUNT_ID = /^\d{1,20}$/;
 const HASH = /^[a-f0-9]{64}$/;
 const COLOR = /^#[0-9a-f]{6}$/i;
@@ -70,6 +75,12 @@ function createDriveRouter({ store, resolveAccount, lookupAccountByEmail, lookup
         if (req.driveViewer !== undefined) return req.driveViewer;
         const account = await resolveAccount(req, res);
         if (!account) { req.driveViewer = null; fail(res, 401, 'signedOut'); return null; }
+        const expectedAccount = req.get('x-munetios-drive-account');
+        if (expectedAccount && expectedAccount !== String(account.id)) {
+            req.driveViewer = null;
+            fail(res, 409, 'accountChanged');
+            return null;
+        }
         req.driveViewer = { id: String(account.id), email: account.email, displayName: account.displayName || '' };
         req.driveLimitKey = 'a:' + req.driveViewer.id;
         req.driveRoot = await store.ensureAccount(req.driveViewer.id);
@@ -376,6 +387,18 @@ function createDriveRouter({ store, resolveAccount, lookupAccountByEmail, lookup
     }));
 
     // New OmniWrite documents and Sheets spreadsheets in their native formats (.mwrite, .msheet).
+    router.get('/editor-files/:type/:editorId', authed(async (req, res, viewer) => {
+        const { type, editorId } = req.params;
+        const ext = editorExtension(type);
+        if (!ext || !EDITOR_ID.test(editorId)) return fail(res, 400, 'invalidRequest');
+        const item = await store.getItem(editorFileId(viewer.id, type, editorId));
+        if (!item) return fail(res, 404, 'notFound');
+        if (item.ownerId !== viewer.id || item.trashedAt || item.locked || item.kind !== 'file' || item.mime !== Types.mimeOf('file.' + ext)) {
+            return fail(res, 409, 'versionChanged');
+        }
+        res.json({ item: await one(item, viewer, 'owner') });
+    }));
+
     router.post('/documents', small, authed(async (req, res, viewer) => {
         const parent = await destination(req, res, viewer, req.body?.parentId || req.driveRoot);
         if (!parent) return;
@@ -496,12 +519,21 @@ function createDriveRouter({ store, resolveAccount, lookupAccountByEmail, lookup
         if (claimed && !HASH.test(claimed)) return fail(res, 400, 'invalidRequest');
         const baseVersion = req.body?.baseVersion;
         if (baseVersion !== undefined && (!upload.itemId || typeof baseVersion !== 'string' || !ID.test(baseVersion))) return fail(res, 400, 'invalidRequest');
+        const editor = req.body?.editor;
+        let newItemId;
+        if (editor !== undefined) {
+            const ext = editorExtension(editor?.type);
+            if (!ext || !EDITOR_ID.test(editor.id || '') || upload.locked || upload.parentId !== req.driveRoot ||
+                Types.extOf(upload.name) !== ext) return fail(res, 400, 'invalidRequest');
+            newItemId = editorFileId(viewer.id, editor.type, editor.id);
+            if (upload.itemId && (upload.status !== 'completed' || upload.itemId !== newItemId)) return fail(res, 400, 'invalidRequest');
+        }
         if (upload.status === 'active') {
             if (upload.itemId) {
                 if (!(await load(req, res, viewer, upload.itemId, 'editor'))) return;
             } else if (!(await destination(req, res, viewer, upload.parentId))) return;
         }
-        const result = await store.completeUpload(viewer.id, upload, claimed, req.body?.grants, baseVersion);
+        const result = await store.completeUpload(viewer.id, upload, claimed, req.body?.grants, baseVersion, newItemId);
         const role = await store.roleFor(result.item, viewer.id);
         res.json({ item: await one(result.item, viewer, role), duplicates: result.duplicates, usage: await store.usage(viewer.id) });
     }));

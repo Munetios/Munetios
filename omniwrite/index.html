@@ -13407,8 +13407,18 @@ try {
 
         // Munetios Drive bridge (drive-bridge.js): the open document in the native .mwrite format.
         window.OmniExportCurrentDocument = async () => { const { doc } = getCurrentDocAndEditor(); return doc ? exportNativeDocument(doc) : null; };
+        window.OmniDriveDocumentTitle = (id, accountId) => {
+            const doc = documents.find(entry => entry.id === id);
+            const owner = window.MunetiosAccount.cloudOwner('omniwrite');
+            if (!doc || doc.trashed || doc.trashedAt || doc.locked || doc.omniRecovery || omniRecoveryDocIds.has(id) ||
+                hiddenCloudDocuments.has(id) || (owner && owner !== accountId) || (doc.localSyncOwner && doc.localSyncOwner !== accountId) ||
+                (doc.collab && (doc.collab.role !== 'owner' || doc.collab.inaccessible ||
+                    (doc.collab.viewerAccountId !== undefined && doc.collab.viewerAccountId !== accountId)))) return null;
+            const workspace = workspaces.find(item => item.id === (doc.workspaceId || PERSONAL_WORKSPACE_ID));
+            return workspace?.locked ? null : doc.title || documentTitleDefault();
+        };
         window.OmniExportDriveDocument = id => {
-            const doc = documents.find(entry => entry.id === id && !entry.trashed);
+            const doc = documents.find(entry => entry.id === id && !entry.trashed && !entry.trashedAt && !entry.locked);
             return doc ? exportNativeDocument(doc) : null;
         };
         window.OmniOpenDriveDocument = id => openDocument(id);

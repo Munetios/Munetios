@@ -11,6 +11,8 @@
     const requestedId = params.get('drive');
     const idPattern = /^[A-Za-z0-9_-]{22}$/;
     const API = '/api/drive/v1';
+    const chunkSize = 8 * 1024 * 1024;
+    const editorIdPattern = /^[A-Za-z0-9_.-]{1,191}$/;
     const STRINGS = {
         'en-US': ['Opened from Munetios Drive', 'Save to Drive', 'Saved to Drive as a new version', "Couldn't save to Drive. Try again", "Couldn't open the file from Drive. Try again", 'Try again', "A newer version is on Drive. Your edits are saved in this editor.", "Saved to Drive"],
         'en-GB': ['Opened from Munetios Drive', 'Save to Drive', 'Saved to Drive as a new version', 'Could not save to Drive. Try again', 'Could not open the file from Drive. Try again', 'Try again', "A newer version is on Drive. Your edits are saved in this editor.", "Saved to Drive"],
@@ -48,11 +50,22 @@
         (function check() { const value = test(); if (value) return resolve(value); if (Date.now() - started > timeout) return reject(new Error('timeout')); setTimeout(check, 100); })();
     });
     const sha256Hex = async buffer => [...new Uint8Array(await crypto.subtle.digest('SHA-256', buffer))].map(b => b.toString(16).padStart(2, '0')).join('');
+    const compositeHash = hashes => sha256Hex(new TextEncoder().encode(hashes.join('')));
+    async function uploadHash(blob) {
+        const hashes = [];
+        for (let offset = 0; offset < blob.size; offset += chunkSize) {
+            hashes.push(await sha256Hex(await blob.slice(offset, offset + chunkSize).arrayBuffer()));
+        }
+        return compositeHash(hashes);
+    }
     const links = window.MunetiosDriveEditorLinks;
     if (!links) return;
     const account = () => window.MunetiosAccount?.state;
     const activeAccount = id => id && account()?.account?.id === id && !account().revocation;
     const bindings = new Map();
+    const publishing = new Map();
+    const importedCopies = new Set();
+    let openingDrive = false;
     const refreshStatus = () => window.dispatchEvent(new Event('omni-drive-status'));
     const editable = item => item.role === 'owner' || item.role === 'editor';
     const editorRoute = () => location.hash.match(/\/(sheet|document)\/([^/]+)$/);
@@ -60,14 +73,21 @@
         const route = editorRoute();
         const accountId = account()?.account?.id;
         if (!route || (route[1] === 'sheet') !== sheet || !activeAccount(accountId)) return null;
-        return bindings.get(accountId + ':' + route[2])?.status();
+        const key = accountId + ':' + route[2];
+        return bindings.get(key)?.status() || publishing.get(key)?.status;
     };
     const ready = async sheet => {
         if (sheet) await (await waitFor(() => window.OmniSheets)).ready;
         else await window.OmniDriveDocumentsReady;
     };
-    async function getItem(id) {
-        const meta = await fetch(`${API}/items/${id}`, { credentials: 'same-origin', cache: 'no-store' });
+    function driveFetch(path, accountId, options = {}) {
+        return fetch(API + path, {
+            ...options, credentials: 'same-origin', cache: 'no-store',
+            headers: { ...options.headers, 'x-munetios-drive-account': accountId },
+        });
+    }
+    async function getItem(id, accountId) {
+        const meta = await driveFetch('/items/' + id, accountId);
         if (!meta.ok) throw new Error('meta');
         const { item } = await meta.json();
         if (item.locked || item.kind !== 'file') throw new Error('unsupported');
@@ -78,6 +98,15 @@
         const data = await window.OmniExportDriveDocument(editorId);
         return data ? window.OmniNativeFiles.encode('mwrite', data) : null;
     }
+    function editorTitle(sheet, editorId, accountId) {
+        return sheet ? window.OmniSheets?.driveTitle(editorId, accountId) : window.OmniDriveDocumentTitle?.(editorId, accountId);
+    }
+    function driveName(title, sheet) {
+        const ext = sheet ? '.msheet' : '.mwrite';
+        const stem = title.replace(/[\\/\u0000-\u001f\u007f]/g, ' ').trim() || 'Untitled';
+        const base = stem.toLowerCase().endsWith(ext) ? stem.slice(0, -ext.length) : stem;
+        return [...base].slice(0, 255 - ext.length).join('') + ext;
+    }
     function clearRequest() {
         const url = new URL(location.href);
         url.searchParams.delete('drive');
@@ -86,11 +115,13 @@
     }
 
     async function openFromDrive() {
+        if (openingDrive) return;
+        openingDrive = true;
         const [opened, , , , failed, again] = strings();
         try {
             const id = requestedId;
             const accountId = account().account?.id;
-            const item = await getItem(id);
+            const item = await getItem(id, accountId);
             if (!activeAccount(accountId)) return;
             const sheet = /\.(msheet|xlsx|csv|tsv)$/i.test(item.name);
             const native = /\.(mwrite|msheet)$/i.test(item.name);
@@ -108,7 +139,7 @@
                     return;
                 }
             }
-            const response = await fetch(`${API}/items/${id}/content?version=${encodeURIComponent(item.currentVersionId)}`, { credentials: 'same-origin' });
+            const response = await driveFetch(`/items/${id}/content?version=${encodeURIComponent(item.currentVersionId)}`, accountId);
             if (!response.ok) throw new Error('content');
             let blob = await response.blob();
             if (item.encryption) {
@@ -135,11 +166,15 @@
                 if (previous) links.set(accountId, previous[0], null);
                 links.set(accountId, imported.id, link);
                 bind(item, accountId, imported.id, link, false);
+            } else if (imported?.id) {
+                importedCopies.add(imported.id);
             }
             clearRequest();
             toast(`${opened}: ${item.name}`, 'success');
         } catch (error) {
             toast(failed, 'error', [{ label: again, onClick: openFromDrive }]);
+        } finally {
+            openingDrive = false;
         }
     }
 
@@ -150,7 +185,11 @@
         if (!route || !activeAccount(accountId)) return;
         const editorId = route[2];
         const link = links.list(accountId)[editorId];
-        if (!link || !idPattern.test(link.driveId) || link.sheet !== (route[1] === 'sheet')) return;
+        if (!link) {
+            void publishEditor(route[1] === 'sheet', editorId, accountId);
+            return;
+        }
+        if (!idPattern.test(link.driveId) || link.sheet !== (route[1] === 'sheet')) return;
         const key = accountId + ':' + editorId;
         const existing = bindings.get(key);
         if (existing?.driveId === link.driveId || existing === null) return;
@@ -158,13 +197,74 @@
         bindings.set(key, null);
         try {
             await ready(link.sheet);
-            const item = await getItem(link.driveId);
+            const item = await getItem(link.driveId, accountId);
             if (activeAccount(accountId) && editable(item) && links.list(accountId)[editorId]?.driveId === link.driveId) bind(item, accountId, editorId, link);
         } catch { /* The next online or navigation event can reconnect the editor. */ }
         finally { if (!bindings.get(key)) bindings.delete(key); }
     }
 
-    function bind(item, accountId, editorId, link, resume = true) {
+    async function publishEditor(sheet, editorId, accountId, edited = false) {
+        if (!activeAccount(accountId) || openingDrive || !editorIdPattern.test(editorId) ||
+            links.list(accountId)[editorId] || importedCopies.has(editorId)) return;
+        const key = accountId + ':' + editorId;
+        const previous = publishing.get(key);
+        if (previous?.status.icon === 'sync') {
+            previous.edited ||= edited;
+            return;
+        }
+        const job = { status: { icon: 'sync' }, sheet, editorId, accountId, edited };
+        publishing.set(key, job);
+        refreshStatus();
+        try {
+            await ready(sheet);
+            const title = editorTitle(sheet, editorId, accountId);
+            if (!title || !activeAccount(accountId) || openingDrive || links.list(accountId)[editorId]) return;
+            const blob = await snapshot(sheet, editorId);
+            if (!blob || !activeAccount(accountId) || !editorTitle(sheet, editorId, accountId)) return;
+            const type = sheet ? 'sheet' : 'document';
+            const name = driveName(title, sheet);
+            const fingerprint = await links.fingerprint(blob);
+            const lookup = async () => {
+                const response = await driveFetch(`/editor-files/${type}/${encodeURIComponent(editorId)}`, accountId);
+                if (response.status === 404) return null;
+                if (!response.ok) throw new Error(response.status === 409 ? 'versionChanged' : 'meta');
+                return (await response.json()).item;
+            };
+            let item = await lookup();
+            let current = false;
+            let competingCreation = false;
+            if (!item) {
+                try {
+                    item = await uploadVersion({ name, mime: blob.type }, blob, accountId, undefined, { type, id: editorId });
+                    current = true;
+                } catch (error) {
+                    if (error.message !== 'versionChanged') throw error;
+                    item = await lookup();
+                    if (!item) throw error;
+                    competingCreation = true;
+                }
+            }
+            if (!current) current = item.contentHash === await uploadHash(blob);
+            if (!activeAccount(accountId) || links.list(accountId)[editorId]) return;
+            const link = { driveId: item.id, sheet, version: item.currentVersionId, fingerprint: current ? fingerprint : null,
+                autoName: item.name === name ? name : null };
+            links.set(accountId, editorId, link);
+            bind(item, accountId, editorId, link, current || (job.edited && !competingCreation), current ? 'saved' : 'error');
+        } catch (error) {
+            job.status = { icon: 'error' };
+            if (activeAccount(accountId) && editorRoute()?.[2] === editorId && navigator.onLine && previous?.status.icon !== 'error') {
+                const labels = strings();
+                toast(error.message === 'versionChanged' ? labels[6] : labels[3], 'error', [
+                    { label: labels[5], onClick: () => publishEditor(sheet, editorId, accountId, job.edited) },
+                ]);
+            }
+        } finally {
+            if (job.status.icon !== 'error' && publishing.get(key) === job) publishing.delete(key);
+            refreshStatus();
+        }
+    }
+
+    function bind(item, accountId, editorId, link, resume = true, initialPhase = 'saved') {
         const key = accountId + ':' + editorId;
         const existing = bindings.get(key);
         if (existing) return;
@@ -180,7 +280,7 @@
         let lastSave = Promise.resolve(link.fingerprint);
         let confirmedVersion = item.currentVersionId;
         let timer, changedRemotely = false;
-        let revision = 0, phase = resume ? 'pending' : 'saved';
+        let revision = 0, phase = resume ? 'pending' : initialPhase;
         const setPhase = value => {
             phase = value;
             refreshStatus();
@@ -198,12 +298,25 @@
                     const blob = await snapshot(sheet, editorId, manual);
                     if (!blob) return previous;
                     const hash = await links.fingerprint(blob);
+                    const title = link.autoName && editorTitle(sheet, editorId, accountId);
                     if (hash !== previous) {
                         const savedItem = await uploadVersion(item, blob, accountId, link.version);
+                        item = savedItem;
                         confirmedVersion = savedItem.currentVersionId;
                         link = { ...link, version: savedItem.currentVersionId, fingerprint: hash };
                         if (links.list(accountId)[editorId]?.driveId === item.id) links.set(accountId, editorId, link);
                         if (manual) toast(saved, 'success');
+                    }
+                    if (title && item.name === link.autoName && driveName(title, sheet) !== item.name) {
+                        const response = await driveFetch('/items/' + item.id, accountId, { method: 'PATCH',
+                            headers: { 'content-type': 'application/json' },
+                            body: JSON.stringify({ name: driveName(title, sheet), baseVersion: item.version }),
+                        }).catch(() => null);
+                        if (response?.ok) {
+                            item = (await response.json()).item;
+                            link = { ...link, autoName: item.name };
+                            if (links.list(accountId)[editorId]?.driveId === item.id) links.set(accountId, editorId, link);
+                        }
                     }
                     if (savingRevision === revision) {
                         setPhase(link.version === confirmedVersion ? 'saved' : 'error');
@@ -262,43 +375,51 @@
     }
 
     // Saves a new version of the Drive file through Drive's upload API (chunked, checksummed).
-    async function uploadVersion(item, blob, accountId, baseVersion) {
+    async function uploadVersion(item, blob, accountId, baseVersion, editor) {
         if (!activeAccount(accountId)) throw new Error('accountChanged');
-        const id = item.id;
-        const chunkSize = 8 * 1024 * 1024;
         const headers = { 'content-type': 'application/json' };
-        const created = await fetch(`${API}/uploads`, { method: 'POST', credentials: 'same-origin', headers, body: JSON.stringify({ itemId: id, size: blob.size, chunkSize, mime: item.mime }) });
+        const created = await driveFetch('/uploads', accountId, { method: 'POST', headers, body: JSON.stringify({
+            ...(item.id ? { itemId: item.id } : { name: item.name }), size: blob.size, chunkSize, mime: item.mime,
+        }) });
         if (!created.ok) throw new Error('create');
         const session = await created.json();
         try {
             const hashes = [];
             for (let index = 0; index < session.chunkCount; index++) {
+                if (!activeAccount(accountId)) throw new Error('accountChanged');
                 const bytes = await blob.slice(index * chunkSize, (index + 1) * chunkSize).arrayBuffer();
                 const hash = await sha256Hex(bytes);
                 hashes.push(hash);
-                const sent = await fetch(`${API}/uploads/${session.id}/chunks/${index}`, { method: 'PUT', credentials: 'same-origin', headers: { 'content-type': 'application/octet-stream', 'x-chunk-sha256': hash }, body: bytes });
+                const sent = await driveFetch(`/uploads/${session.id}/chunks/${index}`, accountId, { method: 'PUT', headers: { 'content-type': 'application/octet-stream', 'x-chunk-sha256': hash }, body: bytes });
                 if (!sent.ok) throw new Error('chunk');
             }
-            const composite = await sha256Hex(new TextEncoder().encode(hashes.join('')));
+            const composite = await compositeHash(hashes);
             if (!activeAccount(accountId)) throw new Error('accountChanged');
-            const done = await fetch(`${API}/uploads/${session.id}/complete`, { method: 'POST', credentials: 'same-origin', headers, body: JSON.stringify({ sha256: composite, baseVersion }) });
+            const done = await driveFetch(`/uploads/${session.id}/complete`, accountId, { method: 'POST', headers,
+                body: JSON.stringify({ sha256: composite, baseVersion, editor }) });
             if (done.status === 409 && (await done.json().catch(() => null))?.error === 'versionChanged') throw new Error('versionChanged');
             if (!done.ok) throw new Error('complete');
             const saved = (await done.json()).item;
             if ('BroadcastChannel' in window) {
                 const updates = new BroadcastChannel('munetios-drive-versions');
-                updates.postMessage(id);
+                updates.postMessage(saved.id);
                 updates.close();
             }
             return saved;
         } catch (error) {
-            await fetch(`${API}/uploads/${session.id}`, { method: 'DELETE', credentials: 'same-origin' }).catch(() => {});
+            await driveFetch(`/uploads/${session.id}`, accountId, { method: 'DELETE' }).catch(() => {});
             throw error;
         }
     }
 
     async function start() {
         await waitFor(() => window.MunetiosAccount?.state.ready);
+        for (const [eventName, sheet] of [['omni-documents-saved', false], ['omni-sheets-saved', true]]) {
+            window.addEventListener(eventName, event => {
+                const accountId = account()?.account?.id;
+                for (const editorId of event.detail) void publishEditor(sheet, editorId, accountId, true);
+            });
+        }
         if (idPattern.test(requestedId || '')) await openFromDrive();
         const reconnect = () => {
             for (const binding of bindings.values()) binding?.update();
@@ -309,7 +430,12 @@
         window.addEventListener('storage', event => {
             if (event.key === links.key(account().account?.id)) reconnect();
         });
-        window.addEventListener('online', reconnect);
+        window.addEventListener('online', () => {
+            for (const job of publishing.values()) {
+                if (job.status.icon === 'error') void publishEditor(job.sheet, job.editorId, job.accountId, job.edited);
+            }
+            reconnect();
+        });
         window.MunetiosAccount.on(reconnect);
         reconnect();
     }

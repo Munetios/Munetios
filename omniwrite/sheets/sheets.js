@@ -5759,9 +5759,18 @@
         isActive: isSheetPageActive,
         create: newBlankBook,
         importFile,
+        driveTitle(id, accountId) {
+            const book = findBook(id);
+            const owner = window.MunetiosAccount.cloudOwner('omniwrite-sheets');
+            if (!book || book.trashed || book.locked || hiddenCloudBooks.has(id) || (owner && owner !== accountId) ||
+                (book.collab && (book.collab.role !== 'owner' || book.collab.inaccessible ||
+                    (book.collab.viewerAccountId !== undefined && book.collab.viewerAccountId !== accountId)))) return null;
+            const workspace = store.json('omniwrite-workspaces', []).find(item => item.id === book.workspaceId);
+            return workspace?.locked ? null : book.title || t('sheets_untitled');
+        },
         exportDriveWorkbook(id, commit = false) {
             const book = findBook(id);
-            if (!book || book.trashed) return null;
+            if (!book || book.trashed || book.locked) return null;
             if (commit && editor.book === book) commitEdit();
             return Files.exportNativeWorkbook(book);
         },

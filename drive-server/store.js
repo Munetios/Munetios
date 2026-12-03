@@ -509,7 +509,7 @@ function createDriveStore({ db, objects, crypto, quota = 50_000_000_000, now: cl
         await db.run('UPDATE drive_uploads SET updated_at = ?, expires_at = ? WHERE id = ?', [t, t + UPLOAD_TTL, upload.id]);
         return actual;
     }
-    async function completeUpload(actorId, upload, claimedHash, grants, baseVersion) {
+    async function completeUpload(actorId, upload, claimedHash, grants, baseVersion, newItemId) {
         actorId = String(actorId);
         // A repeated "complete" (the first response was lost) returns the saved file instead of an error.
         if (upload.status === 'completed' && upload.itemId) {
@@ -535,6 +535,7 @@ function createDriveStore({ db, objects, crypto, quota = 50_000_000_000, now: cl
         const target = await getItem(itemId || upload.parentId);
         await db.tx(async q => {
             if (target) await encryption.lockPaths(q, target.path);
+            if (newItemId && await getItem(newItemId, null, q)) throw new DriveError(409, 'versionChanged');
             const { changes } = await q.run("UPDATE drive_uploads SET status = 'completed', updated_at = ? WHERE id = ? AND status = 'active'", [t, upload.id]);
             if (!changes) throw new DriveError(409, 'uploadClosed');
             await q.run("UPDATE drive_blobs SET status = 'ready', refs = 1, content_hash = ? WHERE id = ?", [hash, blob.id]);
@@ -558,7 +559,7 @@ function createDriveStore({ db, objects, crypto, quota = 50_000_000_000, now: cl
                 if (parent.path !== target?.path) throw new DriveError(409, 'encryptionAccessChanged');
                 if (!atLeast(await roleFor(parent, actorId, { q }), 'editor')) throw new DriveError(403, 'noPermission');
                 if (meta) await encryption.saveAccess(q, meta.keyId, await encryption.audience(parent.path, actorId, q), grants);
-                itemId = newId();
+                itemId = newItemId || newId();
                 await insertItem(q, {
                     id: itemId, owner_id: actorId, parent_id: parent.id, kind: 'file', name: upload.name, ext: Types.extOf(upload.name), mime,
                     category: Types.categoryOf(upload.name, upload.mime), size: upload.size, current_version_id: versionId, content_hash: hash,

@@ -632,6 +632,63 @@ test('Drive previews stay synced when OmniWrite and Sheets reopen the linked edi
     }
 });
 
+test('OmniWrite and Sheets create and update Drive files while signed in without opening Drive first', {
+    skip: !modulePath || !chrome ? 'Set DRIVE_PLAYWRIGHT_MODULE (see the file header) to run browser checks' : false,
+    timeout: 75_000,
+}, async () => {
+    const { chromium } = require(modulePath);
+    const h = await harness();
+    const browser = await chromium.launch({ executablePath: chrome, headless: true });
+    try {
+        const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, serviceWorkers: 'block', locale: 'en-US' });
+        await context.addCookies([{ name: 'drive_test_account', value: 'alice', url: h.origin }]);
+        const page = await context.newPage();
+        await page.goto(h.origin + '/omniwrite/', { waitUntil: 'domcontentloaded' });
+        await page.waitForFunction(() => window.MunetiosAccount?.state?.account?.id === '101' && window.OmniImportFile);
+        const docId = await page.evaluate(async () => {
+            await window.OmniDriveDocumentsReady;
+            const data = window.OmniNativeFiles.encode('mwrite', { title: 'Direct OmniWrite', content: '<p>Direct OmniWrite text</p>' });
+            return (await window.OmniImportFile(new File([data], 'Direct OmniWrite.mwrite', { type: data.type }))).id;
+        });
+        const status = page.locator('#savingStatus').filter({ hasText: /^Saved to Drive$/ });
+        await status.waitFor();
+        const itemFor = async (type, id) => {
+            const response = await page.request.get(h.origin + '/api/drive/v1/editor-files/' + type + '/' + id);
+            assert.equal(response.status(), 200);
+            return (await response.json()).item;
+        };
+        const content = async id => (await page.request.get(h.origin + '/api/drive/v1/items/' + id + '/content')).json();
+        const document = await itemFor('document', docId);
+        assert.equal(document.name, 'Direct OmniWrite.mwrite');
+        assert.match((await content(document.id)).data.content, /Direct OmniWrite text/);
+        await page.reload({ waitUntil: 'domcontentloaded' });
+        await status.waitFor();
+        await page.locator('.document-page-editor[contenteditable="true"]').first().fill('Direct document edit');
+        await status.waitFor({ state: 'hidden' });
+        await status.waitFor();
+        assert.equal((await itemFor('document', docId)).id, document.id);
+        assert.match((await content(document.id)).data.content, /Direct document edit/);
+
+        const sheetId = await page.evaluate(async () => {
+            await window.OmniSheets.ready;
+            return window.OmniSheets.create().id;
+        });
+        const sheetStatus = page.locator('#shSavingStatus').filter({ hasText: /^Saved to Drive$/ });
+        await sheetStatus.waitFor();
+        const sheet = await itemFor('sheet', sheetId);
+        const formula = page.locator('#sheetsFormulaInput');
+        await formula.fill('Direct cell edit');
+        await formula.press('Enter');
+        await sheetStatus.waitFor({ state: 'hidden' });
+        await sheetStatus.waitFor();
+        assert.equal((await itemFor('sheet', sheetId)).id, sheet.id);
+        assert.match(JSON.stringify((await content(sheet.id)).data.sheets[0].cells), /Direct cell edit/);
+    } finally {
+        await browser.close();
+        await h.close();
+    }
+});
+
 test('Drive imports the Photos and OmniWrite libraries and exposes file controls in both layouts', {
     skip: !modulePath || !chrome ? 'Set DRIVE_PLAYWRIGHT_MODULE (see the file header) to run browser checks' : false,
     timeout: 60_000,
