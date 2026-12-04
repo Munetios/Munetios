@@ -7,7 +7,7 @@
  * Storage: IndexedDB "omniwrite-sheets", every workbook AES-GCM encrypted with a key kept on
  * this device (the same model OmniWrite uses for documents).
  * Sync: registers an "omniwrite-sheets" provider with ../account/account-core.js, so
- * workbooks sync end-to-end encrypted with the Munetios account, like OmniWrite documents.
+ * workbooks sync with the Munetios account. Locked workbooks sync end-to-end encrypted.
  */
 (() => {
     'use strict';
@@ -997,8 +997,13 @@
         return status === 'paused' ? account.t('syncOff') : status === 'full' ? account.t('storageFull') : t('sync_failed_saved_locally');
     }
     let lastStatus = [];
+    function workbookProtection() {
+        const book = editor.book;
+        return t(book?.locked || book?.lock || book?.lockPassphraseHash ? 'e2e_encrypted' : 'encrypted_at_rest');
+    }
     function setStatus(text, icon) {
         lastStatus = [text, icon];
+        if (text === t('e2e_encrypted')) text = workbookProtection();
         const label = $('savingStatus'), iconEl = $('savingStatusIcon');
         const account = window.MunetiosAccount;
         if (account?.state.revocation && icon !== 'error') { text = syncFailureText(); icon = 'cloud_off'; }
@@ -4496,7 +4501,7 @@
     function openInfo() {
         if (!editor.book) return;
         const stats = bookStats(editor.book);
-        const encrypted = syncSignedIn() ? t('synced') + ' · ' + t('e2e_encrypted') : t('e2e_encrypted');
+        const encrypted = workbookProtection();
         openDialog({
             title: t('spreadsheet_info'), maxWidth: 560,
             html: `<div class="mu-group"><div class="mu-row"><span class="mu-icon-circle"><span class="mu-icon" aria-hidden="true">schedule</span></span><div class="mu-row-info"><span class="mu-row-title">${esc(t('sheets_created'))}</span><span class="mu-row-subtitle">${esc(formatDateTime(editor.book.created))}</span></div></div><div class="mu-row"><span class="mu-icon-circle"><span class="mu-icon" aria-hidden="true">edit_calendar</span></span><div class="mu-row-info"><span class="mu-row-title">${esc(t('sheets_updated'))}</span><span class="mu-row-subtitle">${esc(formatDateTime(editor.book.updatedAt))}</span></div></div><div class="mu-row"><span class="mu-icon-circle"><span class="mu-icon" aria-hidden="true">tab</span></span><div class="mu-row-info"><span class="mu-row-title">${esc(t('sheets_tabs'))}</span><span class="mu-row-subtitle">${stats.sheets}</span></div></div><div class="mu-row"><span class="mu-icon-circle"><span class="mu-icon" aria-hidden="true">grid_on</span></span><div class="mu-row-info"><span class="mu-row-title">${esc(t('sheets_cells'))}</span><span class="mu-row-subtitle">${new Intl.NumberFormat(numberLocale()).format(stats.cells)}</span></div></div><div class="mu-row"><span class="mu-icon-circle"><span class="mu-icon" aria-hidden="true">bar_chart</span></span><div class="mu-row-info"><span class="mu-row-title">${esc(t('charts'))}</span><span class="mu-row-subtitle">${stats.charts}</span></div></div><div class="mu-row"><span class="mu-icon-circle"><span class="mu-icon" aria-hidden="true">lock</span></span><div class="mu-row-info"><span class="mu-row-title">${esc(t('sheets_encryption'))}</span><span class="mu-row-subtitle">${esc(encrypted)}</span></div></div></div>`
@@ -4623,6 +4628,7 @@
         if (!editor.book || typeof window.showSavingStatusModal !== 'function') return;
         window.showSavingStatusModal({
             status: $('savingStatus').textContent,
+            protection: workbookProtection(),
             icon: $('savingStatusIcon').textContent || 'lock',
             countLabelKey: 'sheets_cells',
             count: new Intl.NumberFormat(numberLocale()).format(bookStats(editor.book).cells),

@@ -1,4 +1,5 @@
 {
+  "encrypted_at_rest": "Šifrováno při uložení",
   "insert_from_munetios_photos": "Vložit z Munetios Photos",
   "photos_insert_load_failed": "Fotky se nepodařilo načíst. Zkuste to znovu",
   "read_aloud": "Číst nahlas",

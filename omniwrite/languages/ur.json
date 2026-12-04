@@ -1,4 +1,5 @@
 {
+  "encrypted_at_rest": "ذخیرہ ہوتے وقت خفیہ کردہ",
   "insert_from_munetios_photos": "Munetios Photos سے شامل کریں",
   "photos_insert_load_failed": "تصاویر لوڈ نہیں ہو سکیں۔ دوبارہ کوشش کریں",
   "read_aloud": "بلند آواز میں پڑھیں",

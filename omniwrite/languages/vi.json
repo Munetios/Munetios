@@ -1,4 +1,5 @@
 {
+  "encrypted_at_rest": "Được mã hóa khi lưu trữ",
   "insert_from_munetios_photos": "Chèn từ Munetios Photos",
   "photos_insert_load_failed": "Không thể tải ảnh. Hãy thử lại",
   "read_aloud": "Đọc to",

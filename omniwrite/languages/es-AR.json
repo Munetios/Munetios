@@ -1,4 +1,5 @@
 {
+  "encrypted_at_rest": "Cifrado en reposo",
   "read_aloud": "Leer en voz alta",
   "import_spreadsheet": "Importar hoja de cálculo",
   "document_status_local": "Local",

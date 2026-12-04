@@ -1,4 +1,5 @@
 {
+  "encrypted_at_rest": "Encrypted at rest",
   "insert_from_munetios_photos": "Insert from Munetios Photos",
   "photos_insert_load_failed": "Couldn't load photos. Try again",
   "read_aloud": "Read aloud",

@@ -17,7 +17,7 @@
     facts: {
       developer: "Munetios",
       type: "Platform security model",
-      encryption: "End-to-end (personal data), AES-GCM (shares and media chunks)",
+      encryption: "End-to-end encryption and server-managed encryption at rest",
       sync: "Encrypted sync through Munetios Accounts",
       storage: "Ciphertext only on Munetios servers",
       license: "Apache License 2.0",
@@ -27,14 +27,16 @@
       {
         id: "summary", title: "Summary", icon: "shield_lock",
         html: `
-<p>Munetios is designed so that the company running the servers can't read your personal content. Data is encrypted on your device with a key derived from your account, and only encrypted bytes (ciphertext) are uploaded. This applies to OmniWrite documents and spreadsheets, SupaNotes notes, Tasks, Meals, Maps markers and Home address, Calendar events and birthdays, Photos details and albums, search history, appearance, shortcuts, and favorites.</p>
-${note("What this means for you", "Munetios can't read your synced data and can't recover it if you forget your password. Keep your password and your authenticator recovery codes safe.", "success")}`,
+<p>Unlocked OmniWrite documents and spreadsheets and regular Drive files are encrypted at rest with server-managed keys. Munetios servers can decrypt them to serve authorized requests. OmniWrite's Lock command and Drive's Locked folder use end-to-end encryption for file content.</p>
+${note("Account recovery", "Keep your password and authenticator recovery codes safe. End-to-end encrypted data requires the original encryption key.", "success")}`,
       },
       {
         id: "what-is-encrypted", title: "What is encrypted, and how", icon: "lock",
         html: `
 ${table(["Data", "Protection", "Who can read it"], [
-  ["Documents, spreadsheets, notes, tasks, meals, events, photo details", "End-to-end encrypted sync", "Only your devices"],
+  ["Unlocked OmniWrite documents and spreadsheets, regular Drive files", "Server-managed encryption at rest", "Authorized users and the Munetios servers that serve the content"],
+  ["Locked OmniWrite documents and spreadsheets, Drive Locked-folder content", "End-to-end encryption", "Devices with the required key"],
+  ["Notes, tasks, meals, events, photo details", "End-to-end encrypted sync", "Only your devices"],
   ["Photo and video bytes", "AES-GCM per item, uploaded in 4 MiB encrypted chunks", "Your devices, and people in an album you share"],
   ["Shared calendars and albums (spaces)", "Encrypted in the browser; Munetios stores the space key so invitees can open it", "You and the people you add by email"],
   ["Shared OmniWrite files", "AES-GCM; the key travels in the link's #fragment", "People with the link or an invitation"],
@@ -43,7 +45,7 @@ ${table(["Data", "Protection", "Who can read it"], [
   ["Passwords", "Salted scrypt hashes", "Nobody; the password itself is never stored"],
   ["Sessions", "Only SHA-256 hashes of random tokens are stored", "Nobody can reuse a stored hash"],
 ])}
-<p>Munetios Mail is the one app that can't be end-to-end encrypted, because servers have to receive, filter, and search messages for you. Mail says so plainly in its privacy information panel, and adds tracker blocking, a privacy image proxy, and sender authentication checks to compensate.</p>`,
+<p>Munetios Mail servers receive, filter, and search messages for you. Mail includes tracker blocking, a privacy image proxy, and sender authentication checks.</p>`,
       },
       {
         id: "sharing", title: "Sharing without giving up privacy", icon: "share",

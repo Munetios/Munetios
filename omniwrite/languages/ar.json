@@ -1,4 +1,5 @@
 {
+  "encrypted_at_rest": "مشفّر أثناء التخزين",
   "insert_from_munetios_photos": "إدراج من Munetios Photos",
   "photos_insert_load_failed": "تعذّر تحميل الصور. حاول مرة أخرى",
   "read_aloud": "القراءة بصوت عالٍ",

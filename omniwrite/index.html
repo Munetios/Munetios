@@ -662,7 +662,7 @@ if ('serviceWorker' in navigator) {
                                 <div class="liquid-glass" id="shDocumentTitle" style="padding: 16px 14px;"><span contenteditable="true" id="shEditableTitle" spellcheck="false" role="textbox" aria-label="Rename Spreadsheet" data-i18n-aria-label="rename_spreadsheet"></span></div>
                                 <div class="saving-time" id="shSavingStatusPill" role="button" tabindex="0" aria-label="Saving status" data-i18n-aria-label="topbar_saving_status">
                                     <icon id="shSavingStatusIcon" style="font-size: 20px; vertical-align: middle; margin-right: 6px;">lock</icon>
-                                    <span id="shSavingStatus" data-omni-no-translate aria-live="polite">End to end encrypted</span>
+                                    <span id="shSavingStatus" data-omni-no-translate aria-live="polite">Encrypted at rest</span>
                                 </div>
                             </div>
                             <div class="navbar__right liquid-glass" style="padding: 6px 14px; display: flex; align-items: center; gap: 15px;">
@@ -784,7 +784,7 @@ if ('serviceWorker' in navigator) {
                             <div id="savingStatusPill">
                                 <div class="saving-time" id="savingStatusDetails" role="button" tabindex="0" aria-label="Saving status" data-i18n-aria-label="topbar_saving_status">
                                     <icon id="savingStatusIcon" aria-hidden="true">lock</icon>
-                                    <span id="savingStatus" data-omni-no-translate aria-live="polite">End to end encrypted</span>
+                                    <span id="savingStatus" data-omni-no-translate aria-live="polite">Encrypted at rest</span>
                                 </div>
                                 <button type="button" id="syncLocalDocumentBtn" class="mu-icon-btn mu-icon-btn-sm" title="Sync document" aria-label="Sync document" data-i18n-title="sync_local_document" data-i18n-aria-label="sync_local_document" hidden>
                                     <span class="mu-icon" aria-hidden="true">sync</span>
@@ -3037,7 +3037,8 @@ if ('serviceWorker' in navigator) {
     function showSavingStatusModal(details) {
         const custom = details && typeof details === 'object' && !(details instanceof Event) ? details : null;
         const metrics = custom ? { words: custom.count } : getDocumentMetrics();
-        const status = custom?.status || document.getElementById('savingStatus')?.textContent || _t('e2e_encrypted');
+        const protection = custom?.protection || documentProtection();
+        const status = custom?.status || document.getElementById('savingStatus')?.textContent || protection;
         const icon = custom?.icon || document.getElementById('savingStatusIcon')?.textContent || 'lock';
         const countLabelKey = custom?.countLabelKey || 'word_count';
         const driveSaving = window.OmniDriveSavingStatus?.(Boolean(custom))?.icon === 'sync';
@@ -3051,7 +3052,7 @@ if ('serviceWorker' in navigator) {
                 <p style="opacity:0.75;margin:8px 0 0;" id="savingStatusModalText">${status}</p>
                 <div class="saving-status-modal-grid">
                     <div class="saving-status-card"><span data-i18n="connection">Connection</span><strong>${navigator.onLine ? _t('online') : _t('you_are_offline')}</strong></div>
-                    <div class="saving-status-card"><span data-i18n="encryption">Encryption</span><strong>${_t('enabled')}</strong></div>
+                    <div class="saving-status-card"><span data-i18n="encryption">Encryption</span><strong>${escapeHtml(protection)}</strong></div>
                     <div class="saving-status-card"><span data-i18n="${countLabelKey}">${escapeHtml(_t(countLabelKey))}</span><strong>${metrics.words}</strong></div>
                     <div class="saving-status-card"><span data-i18n="save_queue">Save Queue</span><strong>${queueText}</strong></div>
                 </div>
@@ -4163,8 +4164,7 @@ if ('serviceWorker' in navigator) {
     }
 
     /* ---------- Munetios account sync bridge ----------
-       OmniWrite folders and documents sync end-to-end encrypted through
-       ../account/account-core.js. Recovery placeholders never sync. */
+       Documents sync through account-core.js. Recovery placeholders never sync. */
     const OMNI_SYNC_ID = /^[A-Za-z0-9:._-]{1,170}$/;
     const OMNI_SYNC_DOC_PREFIX = 'omniwrite:doc:';
     let manualDocumentSync = null;
@@ -4428,6 +4428,12 @@ if ('serviceWorker' in navigator) {
         if (window.MunetiosAccount) start(); else window.addEventListener('load', start, { once: true });
     }
 
+    function documentProtection() {
+        const id = getCurrentDocIdFromHash();
+        const doc = documents.find(item => item?.id === id);
+        return _t(doc?.locked || doc?.lock || doc?.lockPassphraseHash ? 'e2e_encrypted' : 'encrypted_at_rest');
+    }
+
     // Update saving status UI
     function updateSavingStatus(status, iconOverride) {
         latestSavingStatus = status;
@@ -4455,6 +4461,8 @@ if ('serviceWorker' in navigator) {
         } else if (linkShared && status === _t('e2e_encrypted')) {
             status = _t('saved');
             iconOverride = 'cloud_done';
+        } else if (status === _t('e2e_encrypted')) {
+            status = documentProtection();
         }
         const driveStatus = window.OmniDriveSavingStatus?.(false);
         document.getElementById('savingStatusPill')?.classList.toggle('omni-is-drive', Boolean(driveStatus));
@@ -11381,8 +11389,9 @@ try {
                 const pw2 = modal.querySelector('#lockPassphraseConfirmInput').value;
                 if (!pw) { showToast(_t('lock_passphrase_required'), { type: 'error' }); return; }
                 if (pw !== pw2) { showToast(_t('lock_passphrase_mismatch'), { type: 'error' }); return; }
-                doc.locked = true;
                 doc.lockPassphraseHash = await hashPassphrase(pw);
+                doc.locked = true;
+                doc.updatedAt = Date.now();
                 doc.lockPreventViewing = !!modal.querySelector('#lockPreventViewingCheck').checked;
                 _tempUnlockedDocs.delete(doc.id);
                 await persist();
@@ -11444,6 +11453,7 @@ try {
                     showToast(_t('lock_wrong_passphrase'), { type: 'error' }); return;
                 }
                 doc.locked = false;
+                doc.updatedAt = Date.now();
                 delete doc.lockPassphraseHash;
                 delete doc.lockPreventViewing;
                 _tempUnlockedDocs.delete(doc.id);

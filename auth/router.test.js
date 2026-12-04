@@ -638,6 +638,39 @@ test('sync stores only ciphertext, detects conflicts, and resets', async t => {
     assert.deepEqual([empty.seq, empty.items.length], ['0', 0]);
     assert.equal((await request('sync/items', undefined, {})).status, 401);
 });
+test('OmniWrite migrates in place and can switch a record back to end-to-end encryption', async t => {
+    const database = fixtureDatabase();
+    const request = await serve(t, { database, env: { AUTH_SECURITY_KEY: 'a'.repeat(64) } });
+    const owner = jar(), other = jar();
+    owner.update(await request('signup', { email: 'writer@example.com', password: 'unique writer password', keys: KEYS }));
+    other.update(await request('signup', { email: 'reader@example.com', password: 'unique reader password', keys: KEYS }));
+    const key = 'omniwrite:doc:existing';
+    const legacy = { key, baseVersion: '0', iv: 'f'.repeat(24), ciphertext: 'AAAA' };
+    const migration = { key, baseVersion: '1', atRest: true, data: { id: 'existing', content: 'Private draft' }, updatedAt: 123 };
+    const read = headers => request('sync/items?prefix=omniwrite:doc:&format=omni-v1', undefined, headers);
+    const write = (...items) => request('sync/batch', { items }, owner.header);
+    assert.equal((await write(legacy)).body.results[0].version, '1');
+    assert.equal((await read(owner.header)).body.items[0].ciphertext, legacy.ciphertext);
+    assert.equal((await write({ ...migration, key: 'ls:appearance' })).status, 400);
+    assert.equal((await write({ ...migration, data: { ...migration.data, locked: true } })).status, 400);
+    assert.equal((await write({ ...migration, data: { ...migration.data, lockPassphraseHash: 'old-hash' } })).status, 400);
+    assert.equal((await write({ ...migration, baseVersion: '0' })).body.results[0].status, 'conflict');
+    assert.equal((await write(migration)).body.results[0].version, '2');
+    const stored = database.items.get('1|' + key);
+    assert.match(stored.ciphertext, /^r1:/);
+    assert.ok(!stored.ciphertext.includes(migration.data.content));
+    const vault = securityVault({ AUTH_SECURITY_KEY: 'a'.repeat(64) });
+    assert.throws(() => vault.openSyncItem({ ...stored, key }, 2));
+    assert.throws(() => vault.openSyncItem({ ...stored, key: 'omniwrite:doc:other' }, 1));
+    assert.deepEqual((await read(owner.header)).body.items, [{
+        key, version: '2', deleted: false, atRest: true, data: migration.data, updatedAt: 123,
+    }]);
+    assert.deepEqual((await read(other.header)).body.items, []);
+    assert.equal((await request('sync/items?prefix=omniwrite:doc:', undefined, owner.header)).status, 409);
+    assert.equal((await write({ ...legacy, baseVersion: '2', ciphertext: 'BBBB' })).body.results[0].version, '3');
+    assert.equal((await read(owner.header)).body.items[0].ciphertext, 'BBBB');
+});
+
 test('rejects cross-origin and malformed requests and fails closed without MySQL', async t => {
     const request = await serve(t, { env: {} });
     assert.equal((await request('session')).body.account, null);

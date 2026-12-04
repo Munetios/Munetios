@@ -1,4 +1,5 @@
 {
+  "encrypted_at_rest": "Krypterat vid lagring",
   "insert_from_munetios_photos": "Infoga från Munetios Photos",
   "photos_insert_load_failed": "Det gick inte att läsa in bilderna. Försök igen",
   "read_aloud": "Läs upp",

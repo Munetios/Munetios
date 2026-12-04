@@ -1,4 +1,5 @@
 {
+  "encrypted_at_rest": "Bei der Speicherung verschlüsselt",
   "insert_from_munetios_photos": "Aus Munetios Photos einfügen",
   "photos_insert_load_failed": "Fotos konnten nicht geladen werden. Versuche es erneut",
   "read_aloud": "Vorlesen",

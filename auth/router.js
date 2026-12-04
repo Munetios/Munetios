@@ -28,6 +28,7 @@ const SESSION_MS = 30 * 24 * 60 * 60 * 1000;
 const SCRYPT_OPTIONS = { N: 32768, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
 const HEX64 = /^[a-f0-9]{64}$/;
 const ITEM_KEY = /^[A-Za-z0-9:._-]{1,191}$/;
+const OMNI_FILE_KEY = /^(?:omniwrite:doc:([A-Za-z0-9:._-]{1,170})|omniwrite-sheets:book:([A-Za-z0-9._-]{1,150}))$/;
 
 async function hashPassword(password, salt = randomBytes(16).toString('hex')) {
     const key = await derive(password, salt, 64, SCRYPT_OPTIONS);
@@ -356,6 +357,7 @@ function createAuthRouter({ env = process.env, database, syncObjects, onBrowserS
     // Active account plus the other accounts signed in on this browser (Munetios Mail's unified inbox).
     router.sessionAccounts = (req, res) => browserSession(req, res);
     router.database = db;
+    router.requireSensitiveAction = [throttle, requireSession, reauthenticate];
     router.sweepAccounts = async () => sweepAccounts(await db());
     router.syncRateLimit = syncLimit;
 
@@ -696,6 +698,10 @@ function createAuthRouter({ env = process.env, database, syncObjects, onBrowserS
         if (/\bNotComeOne\b/i.test(req.get('user-agent') || '')) return fail(res, 403, 'signOutUnavailable');
         const token = sessionToken(req);
         const connection = await db();
+        if (Object.hasOwn(req.body || {}, 'accountId')) {
+            const active = await accountFor(connection, token);
+            if (active && active.id !== req.body.accountId) return fail(res, 409, 'accountChanged');
+        }
         if (token) await endSession(connection, token);
         res.json(await promoteNext(req, res, connection, token));
     });
@@ -885,7 +891,7 @@ function createAuthRouter({ env = process.env, database, syncObjects, onBrowserS
         res.json({ quota: SYNC_QUOTA, used: Object.values(groups).reduce((sum, n) => sum + n, 0), groups });
     });
 
-    /* ---------- end-to-end encrypted sync ---------- */
+    /* ---------- encrypted sync ---------- */
     // One cheap request that tells a device whether anything changed since its last sync.
     router.get('/sync/state', syncLimit, requireSession, async (req, res) => {
         const [[keyRow]] = await req.session.connection.execute('SELECT sync_seq FROM munetios_account_keys WHERE account_id = ?', [req.session.account.id]);
@@ -923,9 +929,16 @@ function createAuthRouter({ env = process.env, database, syncObjects, onBrowserS
                 if (!parts.length) throw Object.assign(new Error('Missing encrypted sync item'), { code: 'SYNC_ITEM_INCOMPLETE' });
                 item.ciphertext = parts.join('');
             }
+            if (!item.deleted && item.ciphertext.startsWith('r1:')) {
+                if (req.query.format !== 'omni-v1') return fail(res, 409, 'syncClientOutdated');
+                const { d, u } = vault.openSyncItem(item, account.id);
+                items.push({ key: item.key, version: item.version, deleted: false, atRest: true, data: d, updatedAt: u });
+                continue;
+            }
             items.push(item);
         }
-        res.json({ seq: String(keyRow?.sync_seq ?? 0), ...(pageSize ? { hasMore: items.length === pageSize } : {}), items });
+        res.json({ seq: String(keyRow?.sync_seq ?? 0), ...(pageSize ? { hasMore: items.length === pageSize } : {}),
+            ...(req.query.format === 'omni-v1' ? { omniAtRest: true } : {}), items });
     });
     const syncUsageSql = 'SELECT COALESCE(SUM(bytes), 0) AS bytes FROM (' + syncUsageRows + ') usage_bytes';
     const syncItemSql = 'SELECT version, COALESCE(' + (syncObjects ? 'object_bytes, ' : '') + 'OCTET_LENGTH(ciphertext), (SELECT SUM(OCTET_LENGTH(c.ciphertext)) FROM munetios_sync_item_chunks c WHERE c.account_id = munetios_sync_items.account_id AND c.item_key = munetios_sync_items.item_key), 0) AS bytes FROM munetios_sync_items WHERE account_id = ? AND item_key = ?';
@@ -1006,14 +1019,25 @@ function createAuthRouter({ env = process.env, database, syncObjects, onBrowserS
         }
     }
     router.post('/sync/batch', syncLimit, large, requireSession, async (req, res) => {
-        const items = Array.isArray(req.body?.items) ? req.body.items : null;
+        let items = Array.isArray(req.body?.items) ? req.body.items : null;
         if (!items) return fail(res, 400, 'invalidRequest');
         for (const item of items) {
-            const okShape = item && ITEM_KEY.test(item.key || '') && /^\d{1,19}$/.test(String(item.baseVersion ?? '')) &&
-                (item.deleted === true ? true : /^[a-f0-9]{24}$/.test(item.iv || '') && typeof item.ciphertext === 'string' && /^[A-Za-z0-9+/]+={0,2}$/.test(item.ciphertext));
-            if (!okShape) return fail(res, 400, 'invalidRequest');
+            if (typeof item?.key !== 'string' || !ITEM_KEY.test(item.key) || !/^\d{1,19}$/.test(String(item.baseVersion ?? ''))) return fail(res, 400, 'invalidRequest');
+            if (item.atRest === true) {
+                const match = OMNI_FILE_KEY.exec(item.key);
+                const id = match?.[1] || match?.[2];
+                const data = item.data;
+                if (!id || item.deleted === true || !data || Array.isArray(data) || data.id !== id ||
+                    data.locked || data.lock || data.lockPassphraseHash || data.lockPreventViewing ||
+                    !Number.isSafeInteger(item.updatedAt) || item.updatedAt < 0) return fail(res, 400, 'invalidRequest');
+            } else if (item.deleted !== true && (!/^[a-f0-9]{24}$/.test(item.iv || '') || typeof item.ciphertext !== 'string' ||
+                !/^[A-Za-z0-9+/]+={0,2}$/.test(item.ciphertext))) return fail(res, 400, 'invalidRequest');
         }
         const { connection: pooled, account } = req.session;
+        items = items.map(item => item.atRest === true ? {
+            key: item.key, baseVersion: item.baseVersion,
+            ...vault.sealSyncItem({ d: item.data, u: item.updatedAt }, account.id, item.key),
+        } : item);
         if (pooled.atomic) {
             try {
                 const results = await saveD1SyncBatch(pooled, account.id, items);

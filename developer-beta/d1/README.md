@@ -23,6 +23,8 @@ Apply `0009_cloud_objects.sql` before deploying the R2-capable media Worker. To 
 
 Apply `0010_omniwrite_objects.sql` and `0020_cloud_storage_objects.sql` in order before deploying R2-backed sync and cloud storage. With `CLOUD_MEDIA` bound, new encrypted sync items, shared calendar and album contents, shared OmniWrite documents and suggestions, and media chunks live in the private R2 bucket. D1 keeps versions, sizes, access records, and object references.
 
+OmniWrite unlockable sync uses the existing account key for locked documents and spreadsheets. During normal sync, an updated browser migrates unlocked documents and spreadsheets to AES-256-GCM storage under a separate key derived from `AUTH_SECURITY_KEY`. Keep that secret stable. Migration uses the existing item keys and version checks, and requires a device to unlock the legacy account key. Separately stored media, folders, and other apps keep their existing sync encryption.
+
 The minute cron moves existing inline sync items with `SYNC_R2_BACKFILL=true` and existing inline shared spaces and media with `CLOUD_MEDIA_BACKFILL=true`. It removes an inline copy after the matching R2 object is committed. Older shared documents and suggestions migrate on an authorized read or save. Keep the R2 binding on all Workers that read these records when rolling forward or back.
 
 Apply `0013_account_appearance.sql` before deploying account-wide font and accent preferences.

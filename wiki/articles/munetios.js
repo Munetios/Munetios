@@ -20,7 +20,7 @@
       developer: "Munetios",
       type: "Productivity and workspace platform",
       platforms: "Web (desktop and phone), installable apps, OS and phone projects",
-      encryption: "End-to-end encrypted sync for personal data",
+      encryption: "End-to-end encryption and server-managed encryption at rest",
       sync: "One Munetios Account across every app",
       storage: "50 GB encrypted sync storage per account",
       languages: "17 languages",
@@ -61,7 +61,7 @@ ${table(["App", "What it does", "Where"], [
         id: "principles", title: "Design principles", icon: "verified_user",
         html: `
 <h3>Privacy first</h3>
-<p>Munetios keeps personal content end-to-end encrypted. Documents, notes, tasks, events, photo details, and albums are encrypted in the browser, and Munetios servers only store ciphertext. When a feature must involve the server, such as delivering email, it is designed to reveal as little as possible. See ${link("privacy", "Privacy and encryption")} for the details.</p>
+<p>Notes, tasks, events, photo details, and albums sync with end-to-end encryption. Regular Drive files and unlocked OmniWrite documents are encrypted at rest. See ${link("privacy", "Privacy and encryption")} for the details.</p>
 <h3>No tracking</h3>
 <p>Munetios apps don't include analytics, advertising, or profiling. Munetios Search describes itself as a way to "search the web without Google watching". Mail blocks trackers and remote images, and loads images through a privacy proxy when you allow them.</p>
 <h3>Offline and local by default</h3>
@@ -94,7 +94,7 @@ ${fig("calendar-week-desktop.jpg", "Calendar's week view labels hours with NM an
         id: "faq", title: "Frequently asked questions", icon: "help",
         html: faq([
           ["Do I need an account to use Munetios?", "No. Search, OmniWrite, Tasks, SupaNotes, Meals, Calendar, Photos, and Maps work without one. An account adds encrypted sync across devices, sharing, Munetios Cloud backup, and a Munetios Mail mailbox for @munetios.com addresses."],
-          ["Can Munetios read my documents?", "No. Synced documents, notes, tasks, events, and photo details are end-to-end encrypted with a key that only your devices hold. Munetios can't recover them without your password."],
+          ["Can Munetios read my documents?", "Munetios servers can decrypt unlocked documents to serve authorized requests. Locked OmniWrite documents and files in Drive's Locked folder use end-to-end encryption."],
           ["How much storage do I get?", "Each Munetios Account includes 50 GB of encrypted sync storage, measured as stored ciphertext. Munetios Cloud and Munetios Mail show their own usage."],
           ["Is Munetios open source?", "Yes. Munetios source code is licensed under the Apache License, Version 2.0. The Munetios UI v4 Font and Google Sans Flex use the SIL Open Font License 1.1."],
         ]),

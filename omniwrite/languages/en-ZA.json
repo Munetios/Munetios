@@ -1,4 +1,5 @@
 {
+  "encrypted_at_rest": "Encrypted at rest",
   "read_aloud": "Read aloud",
   "import_spreadsheet": "Import Spreadsheet",
   "document_status_local": "Local",

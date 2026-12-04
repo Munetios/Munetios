@@ -28,6 +28,7 @@ function verifyCode(secret, code, last = -1, now = Date.now()) {
 }
 function securityVault(env) {
     let key;
+    let syncKey;
     function getKey() {
         if (key) return key;
         if (env.AUTH_SECURITY_KEY) {
@@ -40,13 +41,29 @@ function securityVault(env) {
         key = readFileSync(file); if (key.length !== 32) throw new Error('AUTH_SECURITY_KEY_INVALID');
         return key;
     }
+    const syncCipherKey = () => syncKey ||= createHmac('sha256', getKey()).update('munetios-omniwrite-sync-at-rest:v1').digest();
+    const syncContext = (accountId, itemKey) => Buffer.from(JSON.stringify([accountId, itemKey]));
     return {
         create: () => encode(randomBytes(20)),
         recoveryHash(code, accountId) {
             return createHmac('sha256', getKey()).update(`recovery:${accountId}:${code}`).digest('hex');
         },
         seal(secret, accountId) { const iv = randomBytes(12), cipher = createCipheriv('aes-256-gcm', getKey(), iv); cipher.setAAD(Buffer.from(String(accountId))); return Buffer.concat([iv, cipher.update(secret, 'utf8'), cipher.final(), cipher.getAuthTag()]).toString('base64'); },
-        open(value, accountId) { const data = Buffer.from(value, 'base64'), cipher = createDecipheriv('aes-256-gcm', getKey(), data.subarray(0, 12)); cipher.setAAD(Buffer.from(String(accountId))); cipher.setAuthTag(data.subarray(-16)); return Buffer.concat([cipher.update(data.subarray(12, -16)), cipher.final()]).toString('utf8'); }
+        open(value, accountId) { const data = Buffer.from(value, 'base64'), cipher = createDecipheriv('aes-256-gcm', getKey(), data.subarray(0, 12)); cipher.setAAD(Buffer.from(String(accountId))); cipher.setAuthTag(data.subarray(-16)); return Buffer.concat([cipher.update(data.subarray(12, -16)), cipher.final()]).toString('utf8'); },
+        sealSyncItem(payload, accountId, itemKey) {
+            const iv = randomBytes(12);
+            const cipher = createCipheriv('aes-256-gcm', syncCipherKey(), iv);
+            cipher.setAAD(syncContext(accountId, itemKey));
+            const ciphertext = Buffer.concat([cipher.update(JSON.stringify(payload), 'utf8'), cipher.final(), cipher.getAuthTag()]);
+            return { iv: iv.toString('hex'), ciphertext: 'r1:' + ciphertext.toString('base64') };
+        },
+        openSyncItem(item, accountId) {
+            const data = Buffer.from(item.ciphertext.slice(3), 'base64');
+            const cipher = createDecipheriv('aes-256-gcm', syncCipherKey(), Buffer.from(item.iv, 'hex'));
+            cipher.setAAD(syncContext(accountId, item.key));
+            cipher.setAuthTag(data.subarray(-16));
+            return JSON.parse(Buffer.concat([cipher.update(data.subarray(0, -16)), cipher.final()]).toString('utf8'));
+        },
     };
 }
 module.exports = { codeAt, verifyCode, securityVault };

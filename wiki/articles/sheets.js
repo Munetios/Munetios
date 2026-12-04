@@ -8,7 +8,7 @@
     short: "Sheets",
     logo: "images/logos/sheets.png",
     category: "productivity",
-    tagline: "Spreadsheets with formulas, live charts, and end-to-end encrypted sync. Part of OmniWrite.",
+    tagline: "Spreadsheets with formulas, live charts, and encrypted storage. Part of OmniWrite.",
     url: "/omniwrite/sheets/",
     updated: "2026-11-27",
     shots: [
@@ -19,7 +19,7 @@
       type: "Spreadsheet",
       path: "/omniwrite/sheets/",
       platforms: "Web, installable app (PWA)",
-      encryption: "End-to-end encrypted autosave",
+      encryption: "Encrypted at rest, with end-to-end encryption for locked spreadsheets",
       sync: "Munetios Account",
       offline: "Yes (saved in IndexedDB)",
       sharing: "Editor, Suggester, Viewer",
@@ -30,7 +30,7 @@
       {
         id: "overview", title: "Overview", icon: "table_view",
         html: `
-<p><strong>Munetios Sheets</strong> brings spreadsheets with formulas, charts, and end-to-end encrypted sync to ${link("omniwrite", "OmniWrite")}. A spreadsheet is a file in your OmniWrite workspace, next to your documents. Links to <code>/omniwrite/sheets/</code> open the right place: <code>#/new</code> creates a spreadsheet, and <code>#/templates</code> opens spreadsheet templates.</p>
+<p><strong>Munetios Sheets</strong> brings spreadsheets with formulas, charts, and encrypted storage to ${link("omniwrite", "OmniWrite")}. A spreadsheet is a file in your OmniWrite workspace, next to your documents. Links to <code>/omniwrite/sheets/</code> open the right place: <code>#/new</code> creates a spreadsheet, and <code>#/templates</code> opens spreadsheet templates.</p>
 ${fig("sheets-desktop.jpg", "Sheets inside OmniWrite: toolbar, name box, formula bar, grid, and sheet tabs.")}`,
       },
       {

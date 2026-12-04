@@ -776,14 +776,19 @@ test('Drive imports the Photos and OmniWrite libraries and exposes file controls
             [`omniwrite-media:image:${mediaId}:0`, { kind: 'image', syncId: mediaId, index: 0, total: 1,
                 size: Buffer.from(mediaBytes, 'base64').length, type: 'image/png', bytes: mediaBytes }],
         ].map(([keyName, data], index) => {
+            if (keyName === 'omniwrite:doc:cloud') {
+                return { key: keyName, version: String(index + 1), atRest: true, data, updatedAt: 0 };
+            }
             const iv = randomBytes(12);
             return { key: keyName, version: String(index + 1), iv: iv.toString('hex'),
                 ciphertext: encrypt(key, iv, '101|' + keyName, JSON.stringify({ d: data })).toString('base64') };
         });
         fixtures.unshift({ key: 'omniwrite:doc:unreadable', version: '1', iv: '0'.repeat(24), ciphertext: 'AAAA' });
         await page.route('**/api/auth/sync/items?*', route => {
-            const prefix = new URL(route.request().url()).searchParams.get('prefix');
-            return route.fulfill({ json: { items: fixtures.filter(item => item.key.startsWith(prefix)) } });
+            const params = new URL(route.request().url()).searchParams;
+            const items = fixtures.filter(item => item.key.startsWith(params.get('prefix')));
+            if (items.some(item => item.atRest) && params.get('format') !== 'omni-v1') return route.fulfill({ status: 409 });
+            return route.fulfill({ json: { items } });
         });
         await page.route('**/blobs/cloud-photo/chunks/0', route => route.fulfill({
             contentType: 'application/octet-stream',

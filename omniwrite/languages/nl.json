@@ -1,4 +1,5 @@
 {
+  "encrypted_at_rest": "Versleuteld bij opslag",
   "insert_from_munetios_photos": "Invoegen vanuit Munetios Photos",
   "photos_insert_load_failed": "Foto’s konden niet worden geladen. Probeer het opnieuw",
   "read_aloud": "Hardop voorlezen",
