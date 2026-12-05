@@ -19,7 +19,7 @@ export async function showHome() {
   refreshTimer = setInterval(() => { if (app.view === "home" && document.visibilityState === "visible") void refresh(); }, 60000);
   if (!homeRendered) {
     homeRendered = true;
-    app.on(type => { if (type === "account" && app.view === "home") { render(); void refresh(); } if (type === "prefs" && app.view === "home") renderSections(); });
+    app.on(type => { if (type === "account" && app.view === "home") { dashboard = null; render(); void refresh(); } if (type === "prefs" && app.view === "home") renderSections(); });
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && app.view === "home") void refresh(); });
   }
 }
@@ -41,9 +41,7 @@ function render() {
   const joinForm = el("form", { class: "meet-join-meeting mu-glass liquid-glass", novalidate: true, onsubmit: event => { event.preventDefault(); joinFromInput(codeInput); } },
     el("label", { for: "joinCode", text: t("codeOrLink") }),
     el("div", { class: "meet-join-field" }, icon("link"), codeInput, joinButton));
-  const newButton = app.signedIn
-    ? el("button", { type: "button", class: "meet-new-meeting mu-glass liquid-glass", "aria-haspopup": "menu", "aria-expanded": "false", onclick: event => openNewMenu(event.currentTarget) }, icon("video_call"), el("span", { text: t("newMeeting") }))
-    : el("a", { class: "meet-new-meeting mu-glass liquid-glass", href: `/signin?continue=${encodeURIComponent("/meet/")}` }, icon("login"), el("span", { text: t("signInToCreate") }));
+  const newButton = el("button", { type: "button", class: "meet-new-meeting mu-glass liquid-glass", "aria-haspopup": "menu", "aria-expanded": "false", onclick: event => openNewMenu(event.currentTarget) }, icon("video_call"), el("span", { text: t("newMeeting") }));
   const hero = el("div", { class: "meet-home-hero" },
     el("div", { class: "meet-home-intro" },
       el("p", { class: "meet-home-eyebrow" }, icon("videocam"), el("span", { text: greeting() })),
@@ -267,7 +265,7 @@ export function linkDialog(meeting, title) {
     ],
     actions: [
       navigator.share ? button(t("share"), () => navigator.share({ title: meeting.title || "Munetios Meet", text: shareText(meeting) }).catch(() => {}), { iconName: "share" }) : null,
-      button(t("invitePeople"), () => { d.close(); inviteDialog(meeting); }, { iconName: "person_add" }),
+      app.signedIn ? button(t("invitePeople"), () => { d.close(); inviteDialog(meeting); }, { iconName: "person_add" }) : null,
       button(t("joinNow"), () => { d.close(); app.navigate(`/meet/${meeting.code}`); }, { primary: true, iconName: "videocam" }),
     ].filter(Boolean),
   });
@@ -275,6 +273,7 @@ export function linkDialog(meeting, title) {
 
 /* ---------------------------------------------------------------- invitations */
 export function inviteDialog(meeting) {
+  if (!app.signedIn) return linkDialog(meeting, t("invitePeople"));
   const emails = el("textarea", { class: "mu-textarea", rows: "3", placeholder: t("inviteEmailsPlaceholder"), "aria-describedby": "inviteHelp", autocomplete: "email" });
   let hours = 168;
   const expiry = select(t("invitationExpires"), [
@@ -403,7 +402,6 @@ export function downloadIcs(meeting) {
 
 /* ---------------------------------------------------------------- dashboard */
 async function refresh() {
-  if (!app.signedIn) { dashboard = null; renderSections(); return; }
   try {
     const next = await api.dashboard();
     notifyChanges(dashboard, next);
@@ -456,8 +454,11 @@ function renderSections() {
     host.replaceChildren(
       el("section", { class: "meet-card mu-glass liquid-glass meet-card-wide" },
         el("div", { class: "meet-card-head" }, el("span", { class: "mu-icon-circle" }, icon("account_circle")), el("h2", { text: t("signedOutTitle") })),
-        el("p", { class: "mu-muted", text: t("signedOutText") }),
+        el("p", { class: "mu-muted", text: t("guestHostingText") }),
         el("div", { class: "meet-card-actions" }, el("a", { class: "mu-btn mu-btn-primary", href: `/signin?continue=${encodeURIComponent("/meet/")}` }, icon("login"), el("span", { text: t("signIn") })), button(t("settings"), () => void openSettings(), { iconName: "settings" }))),
+      dashboard?.upcoming?.length ? section("event_upcoming", t("upcoming"), dashboard.upcoming.map(m => meetingCard(m, { showTime: true })), null, "upcoming") : null,
+      dashboard?.personal ? personalCard(dashboard.personal) : null,
+      dashboard?.scheduled?.length ? section("calendar_month", t("scheduled"), dashboard.scheduled.map(m => meetingCard(m, { showTime: true })), null, "scheduled") : null,
       featureCards());
     return;
   }
@@ -516,7 +517,7 @@ function meetingMenu(anchor, m) {
     navigator.share ? { icon: "share", label: t("share"), action: () => navigator.share({ title: m.title || "Munetios Meet", text: shareText(m) }).catch(() => {}) } : null,
     m.startsAt ? { icon: "calendar_month", label: t("addToCalendar"), action: () => openInCalendar(m) } : null,
     m.startsAt ? { icon: "download", label: t("downloadIcs"), action: () => downloadIcs(m) } : null,
-    { icon: "bookmark_add", label: t("saveLink"), action: () => void api.saveLink(m.code, m.title || "").then(() => { toast(t("linkSaved"), "success"); void refresh(); }, error => toast(errorMessage(error, "errSave"), "error")) },
+    app.signedIn ? { icon: "bookmark_add", label: t("saveLink"), action: () => void api.saveLink(m.code, m.title || "").then(() => { toast(t("linkSaved"), "success"); void refresh(); }, error => toast(errorMessage(error, "errSave"), "error")) } : null,
     m.isHost && !m.startsAt ? { icon: "edit", label: t("renameMeeting"), action: () => void renameMeeting(m) } : null,
     m.isHost && m.startsAt ? { icon: "edit", label: t("editMeeting"), action: () => scheduleDialog({ existing: m, recurring: Boolean(m.recurrence) }) } : null,
     m.isHost ? "sep" : null,

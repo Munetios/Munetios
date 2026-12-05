@@ -132,6 +132,7 @@ function render(view, code, meeting, params) {
 
   /* join card */
   const guest = !app.signedIn;
+  const canJoinAsGuest = meeting.guests || meeting.isHost;
   const nameInput = el("input", { class: "mu-input", type: "text", maxlength: "60", autocomplete: "name", value: local.get("guestName", ""), placeholder: t("yourNamePlaceholder"), "aria-required": "true" });
   const networkNode = el("span", { class: "meet-network", "data-state": "checking" }, icon("network_check"), el("span", { text: t("checkingNetwork") }));
   const askToJoin = !meeting.isHost && (meeting.admission === "everyone" || (meeting.admission === "invited" && !invite && !pass));
@@ -147,11 +148,11 @@ function render(view, code, meeting, params) {
       el("li", {}, icon("lock"), el("span", { text: t("transportEncrypted") })),
       el("li", {}, networkNode)),
     meeting.locked ? el("div", { class: "meet-banner is-warning", role: "status" }, icon("lock"), el("p", { text: t("meetingLockedText") })) : null,
-    guest ? (meeting.guests
+    guest ? (canJoinAsGuest
       ? [field(t("yourName"), nameInput, t("guestNameHelp")), el("p", { class: "mu-muted" }, el("a", { href: `/signin?continue=${encodeURIComponent(location.pathname + location.search)}`, text: t("signInInstead") }))]
       : el("div", { class: "meet-banner is-warning", role: "status" }, icon("no_accounts"), el("p", { text: t("guestsNotAllowedText") }), el("a", { class: "mu-btn mu-btn-primary", href: `/signin?continue=${encodeURIComponent(location.pathname + location.search)}`, text: t("signIn") })))
       : el("p", { class: "meet-joining-as" }, avatar(app.account.displayName || app.account.email, { size: 40 }), el("span", { text: t("joiningAs", { name: app.account.displayName || app.account.email }) })),
-    el("div", { class: "meet-join-actions" }, guest && !meeting.guests ? null : joinButton, button(t("cancel"), () => app.navigate("/meet/"), { ghost: true })),
+    el("div", { class: "meet-join-actions" }, guest && !canJoinAsGuest ? null : joinButton, button(t("cancel"), () => app.navigate("/meet/"), { ghost: true })),
     askToJoin ? el("p", { class: "mu-muted meet-join-note", text: t("askToJoinNote") }) : null);
 
   view.replaceChildren(el("div", { class: "meet-prejoin-grid" }, preview, card));

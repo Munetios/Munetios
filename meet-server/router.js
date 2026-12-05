@@ -60,6 +60,8 @@ const SETTING_RULES = {
     recording: ['hosts', 'everyone'], chatHistory: ['meeting', '30days'], chatExport: ['hosts', 'everyone'], muteOnEntry: 'boolean',
 };
 const DAY = 24 * 3600 * 1000;
+const GUEST_OWNER = '0';
+const GUEST_SESSION_MS = 365 * DAY;
 
 const sha256 = value => createHash('sha256').update(value).digest('hex');
 const token = (bytes = 32) => randomBytes(bytes).toString('base64url');
@@ -122,7 +124,8 @@ function nextOccurrence(meeting, from) {
     return start.getTime();
 }
 function expiryFor(meeting, now) {
-    if (meeting.kind === 'personal' || meeting.recurrence) return null;
+    if (meeting.kind === 'personal' || meeting.recurrence) return meeting.guestHostHash
+        ? Math.max(now + GUEST_SESSION_MS, (meeting.startsAt || now) + 30 * DAY) : null;
     if (meeting.kind === 'breakout') return now + DAY;
     if (meeting.startsAt) return Math.max(meeting.startsAt + (meeting.durationMin || 60) * 60000, now) + 30 * DAY;
     return now + (meeting.kind === 'instant' ? 30 : 365) * DAY;
@@ -197,6 +200,22 @@ function createMeetRouter({
         const viewer = await viewerOf(req, res);
         if (!viewer) { fail(res, 401, 'signedOut'); return null; }
         return viewer;
+    }
+    const guestCookieName = req => req.secure ? '__Host-munetios-meet-guest' : 'munetios-meet-guest';
+    function readGuestToken(req) {
+        const name = guestCookieName(req);
+        const value = (req.get('cookie') || '').split(';').map(part => part.trim())
+            .find(part => part.startsWith(name + '='))?.slice(name.length + 1);
+        return TOKEN.test(value || '') ? value : null;
+    }
+    const guestHash = req => {
+        const secret = readGuestToken(req);
+        return secret ? sha256(secret) : null;
+    };
+    function ownsMeeting(meeting, viewer, hostHash) {
+        return meeting.guestHostHash
+            ? secureEqualHex(hostHash, meeting.guestHostHash)
+            : Boolean(viewer && viewer.id === meeting.ownerId);
     }
     const linkFor = code => `${publicOrigin ? new URL(publicOrigin).origin : ''}/meet/${code}`;
 
@@ -418,19 +437,20 @@ function createMeetRouter({
     }));
 
     /* ================================================================ meetings */
-    async function publicMeeting(meeting, viewer) {
+    async function publicMeeting(meeting, viewer, hostHash) {
         const room = rooms.get(meeting.code);
-        const [owner] = await store.people([meeting.ownerId]);
+        const [owner] = meeting.guestHostHash ? [] : await store.people([meeting.ownerId]);
+        const isHost = ownsMeeting(meeting, viewer, hostHash);
         return {
             code: meeting.code, link: linkFor(meeting.code), title: meeting.title, description: meeting.description || '', kind: meeting.kind,
             startsAt: meeting.startsAt, nextStart: nextOccurrence(meeting, now()), durationMin: meeting.durationMin, recurrence: meeting.recurrence, timeZone: meeting.timeZone,
             organizer: owner ? { name: owner.displayName || owner.email.split('@')[0] } : null,
-            isHost: Boolean(viewer && viewer.id === meeting.ownerId),
+            isHost,
             live: Boolean(room && !room.ended && joined(room).length),
             locked: Boolean(room?.locked),
             guests: mergeSettings(meeting.settings).guests,
             admission: mergeSettings(meeting.settings).admission,
-            settings: viewer && viewer.id === meeting.ownerId ? mergeSettings(meeting.settings) : undefined,
+            settings: isHost ? mergeSettings(meeting.settings) : undefined,
             endedAt: meeting.endedAt,
         };
     }
@@ -463,15 +483,17 @@ function createMeetRouter({
     }
 
     router.post('/meetings', small, wrap(async (req, res) => {
-        const viewer = await signedIn(req, res);
-        if (!viewer) return;
-        const wait = limits.create.take(`a:${viewer.id}`);
+        const viewer = await viewerOf(req, res);
+        const guestToken = viewer ? null : readGuestToken(req) || token();
+        const hostHash = guestToken ? sha256(guestToken) : null;
+        const ownerId = viewer?.id || GUEST_OWNER;
+        const wait = limits.create.take(viewer ? 'a:' + viewer.id : 'ip:' + req.ip);
         if (wait) return limited(res, wait);
         const body = req.body || {};
         const kind = KINDS.includes(body.kind) ? body.kind : 'instant';
         if (kind === 'personal') {
-            const existing = await store.getPersonalRoom(viewer.id);
-            if (existing) return res.json(await publicMeeting(existing, viewer));
+            const existing = await store.getPersonalRoom(ownerId, hostHash);
+            if (existing) return res.json(await publicMeeting(existing, viewer, hostHash));
         }
         const title = cleanText(body.title ?? '', 200);
         const description = cleanText(body.description ?? '', 4000, { multiline: true });
@@ -487,13 +509,16 @@ function createMeetRouter({
         for (let attempt = 0; attempt < 5; attempt++) {
             const code = newCode();
             if (await store.getMeetingByCode(code)) continue;
-            meeting = { id: newMeetingId(), code, ownerId: viewer.id, kind, title, description, ...schedule, settings, createdAt: t };
+            meeting = { id: newMeetingId(), code, ownerId, guestHostHash: hostHash, kind, title, description, ...schedule, settings, createdAt: t };
             meeting.expiresAt = expiryFor(meeting, t);
             await store.createMeeting(meeting);
             break;
         }
         if (!meeting) return fail(res, 503, 'unavailable');
-        res.status(201).json(await publicMeeting(await store.getMeetingByCode(meeting.code), viewer));
+        if (guestToken) res.cookie(guestCookieName(req), guestToken, {
+            httpOnly: true, secure: req.secure, sameSite: 'lax', path: '/', maxAge: GUEST_SESSION_MS,
+        });
+        res.status(201).json(await publicMeeting(await store.getMeetingByCode(meeting.code), viewer, hostHash));
     }));
 
     router.get('/meetings/:code', wrap(async (req, res) => {
@@ -501,15 +526,16 @@ function createMeetRouter({
         if (wait) return limited(res, wait);
         const meeting = await loadMeeting(req, res);
         if (!meeting) return;
-        res.json(await publicMeeting(meeting, await viewerOf(req, res)));
+        res.json(await publicMeeting(meeting, await viewerOf(req, res), guestHash(req)));
     }));
 
     router.post('/meetings/:code/update', small, wrap(async (req, res) => {
-        const viewer = await signedIn(req, res);
-        if (!viewer) return;
+        const viewer = await viewerOf(req, res);
+        const hostHash = guestHash(req);
+        if (!viewer && !hostHash) return fail(res, 401, 'signedOut');
         const meeting = await loadMeeting(req, res);
         if (!meeting) return;
-        if (meeting.ownerId !== viewer.id) return fail(res, 403, 'notAllowed');
+        if (!ownsMeeting(meeting, viewer, hostHash)) return fail(res, 403, 'notAllowed');
         const body = req.body || {};
         const fields = {};
         if ('title' in body) { const title = cleanText(body.title, 200); if (title === null) return fail(res, 400, 'invalidRequest'); fields.title = title; }
@@ -522,23 +548,24 @@ function createMeetRouter({
         if ('settings' in body) { try { fields.settings = mergeSettings(meeting.settings, body.settings); } catch { return fail(res, 400, 'invalidRequest'); } }
         const updated = { ...meeting, ...fields };
         fields.expiresAt = expiryFor(updated, now());
-        await store.updateMeeting(meeting.id, fields);
+        await store.updateMeeting(meeting.id, fields, meeting.guestHostHash);
         const room = rooms.get(meeting.code);
         if (room) {
             room.meeting = { ...room.meeting, ...fields };
             if (fields.settings) { room.settings = fields.settings; broadcast(room, { type: 'settings', settings: room.settings, locked: room.locked }); }
             if ('title' in fields) broadcast(room, { type: 'meeting', title: fields.title });
         }
-        res.json(await publicMeeting(await store.getMeetingByCode(meeting.code), viewer));
+        res.json(await publicMeeting(await store.getMeetingByCode(meeting.code), viewer, hostHash));
     }));
 
     router.delete('/meetings/:code', wrap(async (req, res) => {
-        const viewer = await signedIn(req, res);
-        if (!viewer) return;
+        const viewer = await viewerOf(req, res);
+        const hostHash = guestHash(req);
+        if (!viewer && !hostHash) return fail(res, 401, 'signedOut');
         const code = normalizeCode(req.params.code);
         const meeting = code && await store.getMeetingByCode(code);
         if (!meeting) return fail(res, 404, 'notFound');
-        if (meeting.ownerId !== viewer.id) return fail(res, 403, 'notAllowed');
+        if (!ownsMeeting(meeting, viewer, hostHash)) return fail(res, 403, 'notAllowed');
         const room = rooms.get(code);
         if (room) endRoom(room);
         await store.deleteMeeting(meeting.id);
@@ -547,12 +574,17 @@ function createMeetRouter({
 
     /* ---------------- dashboard */
     router.get('/dashboard', wrap(async (req, res) => {
-        const viewer = await signedIn(req, res);
-        if (!viewer) return;
+        const viewer = await viewerOf(req, res);
+        const hostHash = guestHash(req);
         const t = now();
-        const [owned, invitations, history, saved] = await Promise.all([
-            store.listOwnedMeetings(viewer.id), store.listInvitationsFor(viewer.id), store.listHistory(viewer.id), store.listSaved(viewer.id),
+        const [accountMeetings, guestMeetings, invitations, history, saved] = await Promise.all([
+            viewer ? store.listOwnedMeetings(viewer.id) : [],
+            hostHash ? store.listOwnedMeetings(GUEST_OWNER, hostHash) : [],
+            viewer ? store.listInvitationsFor(viewer.id) : [],
+            viewer ? store.listHistory(viewer.id) : [],
+            viewer ? store.listSaved(viewer.id) : [],
         ]);
+        const owned = [...accountMeetings, ...guestMeetings].filter(meeting => !meeting.expiresAt || meeting.expiresAt >= t || rooms.has(meeting.code));
         const invitedMeetings = await store.listMeetingsByIds(invitations.map(i => i.meetingId));
         const historyMeetings = await store.listMeetingsByIds(history.map(h => h.meetingId));
         const blockedChecks = await Promise.all(invitations.map(i => store.isBlocked(viewer.id, i.inviterId)));
@@ -561,10 +593,11 @@ function createMeetRouter({
         const nameOf = id => { const p = people.find(x => x.accountId === String(id)); return p ? (p.displayName || p.email.split('@')[0]) : ''; };
         const card = m => {
             const room = rooms.get(m.code);
+            const isHost = ownsMeeting(m, viewer, hostHash);
             return {
-                code: m.code, link: linkFor(m.code), title: m.title, kind: m.kind, startsAt: m.startsAt, nextStart: nextOccurrence(m, t), durationMin: m.durationMin,
-                recurrence: m.recurrence, organizer: nameOf(m.ownerId), isHost: m.ownerId === viewer.id, live: Boolean(room && !room.ended && joined(room).length),
-                participants: room && m.ownerId === viewer.id ? joined(room).length : undefined, createdAt: m.createdAt, lastActiveAt: m.lastActiveAt,
+                code: m.code, link: linkFor(m.code), title: m.title, description: m.description, kind: m.kind, startsAt: m.startsAt, nextStart: nextOccurrence(m, t), durationMin: m.durationMin, timeZone: m.timeZone,
+                recurrence: m.recurrence, organizer: nameOf(m.ownerId), isHost, live: Boolean(room && !room.ended && joined(room).length),
+                participants: room && isHost ? joined(room).length : undefined, createdAt: m.createdAt, lastActiveAt: m.lastActiveAt,
             };
         };
         const scheduled = owned.filter(m => m.startsAt || m.recurrence || m.kind === 'later').map(card);
@@ -654,27 +687,28 @@ function createMeetRouter({
         if (!meeting) return;
         const viewer = await viewerOf(req, res);
         const body = req.body || {};
+        const hostHash = guestHash(req);
+        const isOwner = ownsMeeting(meeting, viewer, hostHash);
         const existingRoom = rooms.get(meeting.code);
 
         // Resume after a reload or a network change, within the reconnection grace period.
         if (body.resume && existingRoom && !existingRoom.ended) {
             const [pid, secret] = String(body.resume).split('.');
             const p = PID.test(pid || '') && SECRET.test(secret || '') ? existingRoom.participants.get(pid) : null;
-            if (p && secureEqualHex(sha256(secret), p.secretHash) && (p.accountId || null) === (viewer?.id || null)) {
-                return res.json({ pid: p.pid, secret, status: p.status, rtc: p.rtc || await waitingRtc(p.pid, now()), resumed: true, meeting: await publicMeeting(meeting, viewer) });
+            if (p && secureEqualHex(sha256(secret), p.secretHash) && (p.accountId || null) === (viewer?.id || null) && (p.role !== 'host' || isOwner)) {
+                return res.json({ pid: p.pid, secret, status: p.status, rtc: p.rtc || await waitingRtc(p.pid, now()), resumed: true, meeting: await publicMeeting(meeting, viewer, hostHash) });
             }
         }
         if (meeting.endedAt && meeting.kind === 'breakout') return fail(res, 410, 'ended');
         const settings = mergeSettings(meeting.settings);
-        if (!viewer && !settings.guests) return fail(res, 403, 'guestsNotAllowed');
-        if (viewer && viewer.id !== meeting.ownerId && await store.isBlocked(meeting.ownerId, viewer.id)) return fail(res, 403, 'notAllowed');
+        if (!viewer && !settings.guests && !isOwner) return fail(res, 403, 'guestsNotAllowed');
+        if (viewer && !isOwner && !meeting.guestHostHash && await store.isBlocked(meeting.ownerId, viewer.id)) return fail(res, 403, 'notAllowed');
         let name = viewer ? displayName(viewer) : cleanText(body.name ?? '', 60);
         if (!viewer && !name) return fail(res, 400, 'nameRequired');
         if (!name) name = 'Munetios';
 
         const room = getRoom(meeting);
         room.settings = settings;
-        const isOwner = Boolean(viewer && viewer.id === meeting.ownerId);
         if (room.locked && !isOwner && !(viewer && room.cohostAccounts.has(viewer.id))) return fail(res, 423, 'locked');
 
         // Who joins directly: the host, co-hosts, people with a valid invitation or breakout pass, or anyone when admission is open.
@@ -711,7 +745,7 @@ function createMeetRouter({
         // A waiting participant who never connects is removed after the grace period.
         p.graceTimer = setTimeout(() => { if (!p.connected) removeParticipant(room, p, 'disconnected'); }, graceMs);
         p.graceTimer.unref?.();
-        res.status(201).json({ pid: p.pid, secret, status: p.status, rtc: p.rtc || await waitingRtc(p.pid, now()), meeting: await publicMeeting(meeting, viewer), hostPresent: moderatorsPresent(room) });
+        res.status(201).json({ pid: p.pid, secret, status: p.status, rtc: p.rtc || await waitingRtc(p.pid, now()), meeting: await publicMeeting(meeting, viewer, hostHash), hostPresent: moderatorsPresent(room) });
     }));
 
     router.get('/meetings/:code/stream', wrap(async (req, res) => {
@@ -912,7 +946,7 @@ function createMeetRouter({
                 try { next = mergeSettings(room.settings, value); } catch { return fail(res, 400, 'invalidRequest'); }
                 room.settings = next;
                 room.meeting = { ...room.meeting, settings: next };
-                store.updateMeeting(room.meeting.id, { settings: next }).catch(() => {});
+                store.updateMeeting(room.meeting.id, { settings: next }, room.meeting.guestHostHash).catch(() => {});
                 broadcast(room, { type: 'settings', settings: room.settings, locked: room.locked });
                 if (next.screenShare === 'hosts') for (const x of joined(room)) if (x.screen && !isModerator(x)) send(x, { type: 'stopScreen', by: p.name });
                 break;
@@ -1101,7 +1135,7 @@ function createMeetRouter({
                 let code;
                 for (let attempt = 0; attempt < 5 && !code; attempt++) { const c = newCode(); if (!(await store.getMeetingByCode(c))) code = c; }
                 if (!code) throw new ActivityError('unavailable');
-                const child = { id: newMeetingId(), code, ownerId: room.meeting.ownerId, kind: 'breakout', parentId: room.meeting.id, title: `${room.meeting.title || ''}${room.meeting.title ? ' · ' : ''}${r.name}`.slice(0, 200), description: '', startsAt: null, durationMin: null, recurrence: null, timeZone: null, settings: { ...room.settings, admission: 'everyone', guests: true, chatHistory: 'meeting' }, createdAt: t };
+                const child = { id: newMeetingId(), code, ownerId: room.meeting.ownerId, guestHostHash: room.meeting.guestHostHash, kind: 'breakout', parentId: room.meeting.id, title: `${room.meeting.title || ''}${room.meeting.title ? ' · ' : ''}${r.name}`.slice(0, 200), description: '', startsAt: null, durationMin: null, recurrence: null, timeZone: null, settings: { ...room.settings, admission: 'everyone', guests: true, chatHistory: 'meeting' }, createdAt: t };
                 child.expiresAt = expiryFor(child, t);
                 await store.createMeeting(child);
                 r.code = code;

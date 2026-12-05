@@ -1333,7 +1333,7 @@ class Meeting {
     this.recovering = true;
     const { api } = await import("./api.js");
     try {
-      const join = await api.join(this.code, { invite: this.inviteToken, pass: this.pass });
+      const join = await api.join(this.code, { name: this.state.self?.name, invite: this.inviteToken, pass: this.pass });
       this.session.close();
       const wasIn = this.entered;
       this.joinResult = join;

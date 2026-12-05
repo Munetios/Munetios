@@ -27,7 +27,7 @@
     // home
     greetingMorning: "Buenos días", greetingAfternoon: "Buenas tardes", greetingEvening: "Buenas noches", greetingMorningName: "Buenos días, {name}",
     greetingAfternoonName: "Buenas tardes, {name}", greetingEveningName: "Buenas noches, {name}", heroSubtitle: "Videorreuniones privadas para tu espacio de trabajo de Munetios.",
-    newMeeting: "Nueva reunión", codePlaceholder: "Escribe un código o vínculo", codeOrLink: "Código o vínculo de la reunión", join: "Unirse", signInToCreate: "Accede para crear reuniones",
+    newMeeting: "Nueva reunión", codePlaceholder: "Escribe un código o vínculo", codeOrLink: "Código o vínculo de la reunión", join: "Unirse",
     privacyNote: "Sin anuncios ni rastreadores. El audio y el video se cifran en tránsito.", startInstant: "Iniciar una reunión instantánea", createForLater: "Crear una reunión para más tarde",
     scheduleInCalendar: "Programar en Munetios Calendar", createRecurring: "Crear una reunión periódica", createPersonalRoom: "Crear una sala de reuniones personal",
     meetingReady: "Tu reunión está lista", personalRoom: "Sala de reuniones personal", personalRoomTitle: "Sala de {name}", shareLinkHelp: "Comparte este vínculo con las personas que quieres en la reunión.",
@@ -36,7 +36,8 @@
     errCreateMeeting: "No se pudo crear la reunión. Vuelve a intentarlo.", errSignedOut: "Accede para continuar.", errRateLimited: "Demasiados intentos. Espera un momento y vuelve a intentarlo.",
     errOffline: "No tienes conexión. Revisa tu conexión y vuelve a intentarlo.", errServer: "No se pudo conectar con el servidor de la reunión.", errMeetingNotFound: "No encontramos esa reunión.",
     errMeetingExpired: "El vínculo de esta reunión venció.", errNotAllowed: "No tienes permiso para hacer eso.", signedOutTitle: "Accede para ver más",
-    signedOutText: "Puedes unirte a reuniones como invitado. Accede con tu Cuenta de Munetios para crear, programar y guardar reuniones.",
+    signedOutText: "Accede para ver tu historial de llamadas y los v?nculos guardados.",
+    guestHostingText: "Puedes crear reuniones y unirte a ellas como invitado. Usa este mismo navegador para administrar las reuniones que crees.",
     featurePrivate: "Privada por diseño", featurePrivateText: "Sin anuncios ni seguimiento. El contenido multimedia nunca pasa por nuestros servidores.",
     featureActivities: "Actividades", featureActivitiesText: "Pizarras, encuestas, preguntas y respuestas, notas, salas de grupos y más, sincronizados para todos.",
     featureAccessible: "Accesible", featureAccessibleText: "Subtítulos en vivo, combinaciones de teclas, compatibilidad con lectores de pantalla y alertas visuales.",

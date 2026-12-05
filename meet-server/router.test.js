@@ -53,7 +53,7 @@ async function call(method, url, { as, body, participant, headers = {}, raw } = 
     const text = await response.text();
     let data = null;
     try { data = JSON.parse(text); } catch { data = text; }
-    return { status: response.status, data };
+    return { status: response.status, data, cookie: response.headers.get('set-cookie') };
 }
 
 // Opens an SSE stream and collects events.
@@ -123,8 +123,7 @@ test('meeting codes are normalized and validated', () => {
     assert.equal(normalizeCode('<script>'), null);
 });
 
-test('creating meetings requires a signed-in account and gives secure codes', async () => {
-    assert.equal((await call('POST', '/meetings', { body: { kind: 'instant' } })).status, 401);
+test('signed-in members can create secure codes and reuse a personal room', async () => {
     const created = await call('POST', '/meetings', { as: 'host', body: { kind: 'later', title: 'Roadmap' } });
     assert.equal(created.status, 201);
     assert.match(created.data.code, /^[a-z]{3}-[a-z]{4}-[a-z]{3}$/);
@@ -133,6 +132,61 @@ test('creating meetings requires a signed-in account and gives secure codes', as
     const personal1 = await call('POST', '/meetings', { as: 'host', body: { kind: 'personal' } });
     const personal2 = await call('POST', '/meetings', { as: 'host', body: { kind: 'personal' } });
     assert.equal(personal1.data.code, personal2.data.code);
+});
+
+test('guest creators keep host permissions in their browser and can manage every meeting kind', async () => {
+    const now = Date.now();
+    const options = [
+        { kind: 'instant' },
+        { kind: 'later' },
+        { kind: 'scheduled', startsAt: now + 60000 },
+        { kind: 'recurring', startsAt: now + 60000, recurrence: 'weekly' },
+        { kind: 'personal' },
+    ];
+    const first = await call('POST', '/meetings', { body: { ...options[0], settings: { guests: false } } });
+    assert.equal(first.status, 201);
+    assert.equal(first.data.isHost, true);
+    assert.match(first.cookie, /HttpOnly; SameSite=Lax/);
+    const headers = { cookie: first.cookie.split(';', 1)[0] };
+    const path = '/meetings/' + first.data.code;
+    assert.equal((await call('GET', path, { headers })).data.isHost, true);
+    assert.equal((await call('GET', path)).data.isHost, false);
+    assert.equal((await call('GET', path)).data.settings, undefined);
+    assert.equal((await call('POST', path + '/join', { body: { name: 'Visitor' } })).status, 403);
+    assert.equal((await call('POST', path + '/update', { as: 'alex', body: { title: 'Someone else' } })).status, 403);
+    const updated = await call('POST', path + '/update', { headers, body: { title: 'Guest meeting', settings: { admission: 'everyone' } } });
+    assert.equal(updated.status, 200);
+    assert.equal(updated.data.isHost, true);
+    assert.equal(JSON.stringify(updated.data).includes(headers.cookie.split('=')[1]), false);
+    assert.equal(Object.hasOwn(updated.data.settings, 'guestHostHash'), false);
+
+    const join = await call('POST', path + '/join', { headers, body: { name: 'Guest host' } });
+    assert.equal(join.status, 201);
+    assert.equal(join.data.status, 'joined');
+    const hostStream = await stream(first.data.code, join.data);
+    try {
+        assert.equal((await hostStream.next(type('snapshot'))).self.role, 'host');
+        assert.equal((await call('POST', path + '/host', { participant: join.data, body: { action: 'lock', value: true } })).status, 200);
+        const resume = join.data.pid + '.' + join.data.secret;
+        assert.equal((await call('POST', path + '/join', { body: { resume, name: 'Visitor' } })).status, 403);
+        assert.equal((await call('POST', path + '/join', { headers, body: { resume } })).data.resumed, true);
+    } finally {
+        hostStream.close();
+    }
+
+    for (const body of options.slice(1)) {
+        const created = await call('POST', '/meetings', { headers, body });
+        assert.equal(created.status, 201);
+        assert.equal(created.data.kind, body.kind);
+        assert.equal(created.data.isHost, true);
+    }
+    const dashboard = await call('GET', '/dashboard', { headers });
+    assert.equal(dashboard.data.scheduled.length, 3);
+    assert.ok(dashboard.data.personal.isHost);
+    const personal = await call('POST', '/meetings', { headers, body: { kind: 'personal' } });
+    assert.equal(personal.data.code, dashboard.data.personal.code);
+    assert.equal((await call('GET', '/dashboard')).data.personal, null);
+    assert.equal((await call('DELETE', path, { headers })).status, 200);
 });
 
 test('invalid and unknown meeting codes are rejected', async () => {

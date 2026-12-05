@@ -32,7 +32,7 @@ function createMeetLimits(env = process.env) {
     const scale = Math.max(0.1, Number(env.MEET_RATE_LIMIT_SCALE) || 1);
     const make = (capacity, perSecond) => createLimiter({ capacity: capacity * scale, refillPerSecond: perSecond * scale });
     return {
-        create: make(30, 30 / 600),        // meetings created per account: 30 burst, 30 per 10 minutes
+        create: make(30, 30 / 600),        // meeting creation per account or guest IP
         join: make(40, 40 / 300),          // join and lookup attempts per IP
         lookup: make(120, 2),              // meeting code lookups per IP (slows code guessing)
         invite: make(60, 60 / 3600),       // invitations per account per hour

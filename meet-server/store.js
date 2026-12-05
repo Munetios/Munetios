@@ -14,7 +14,9 @@ const json = (value, fallback) => {
 const num = value => (value === null || value === undefined ? null : Number(value));
 
 function meetingRow(row) {
-    return row && {
+    if (!row) return undefined;
+    const { guestHostHash = null, ...settings } = json(row.settings, {});
+    return {
         id: row.id,
         code: row.code,
         ownerId: String(row.owner_id),
@@ -26,7 +28,8 @@ function meetingRow(row) {
         durationMin: num(row.duration_min),
         recurrence: row.recurrence || null,
         timeZone: row.time_zone || null,
-        settings: json(row.settings, {}),
+        settings,
+        guestHostHash,
         createdAt: Number(row.created_at),
         lastActiveAt: num(row.last_active_at),
         endedAt: num(row.ended_at),
@@ -71,13 +74,15 @@ function createMysqlStore({ database, accountDatabase = database, env = process.
         return connection;
     }
     const run = async (sql, params = []) => (await pool()).execute(sql, params);
+    const guestHostFilter = " AND JSON_UNQUOTE(JSON_EXTRACT(settings, '$.guestHostHash')) = ?";
+    const serializeSettings = (settings, guestHostHash) => JSON.stringify(guestHostHash ? { ...settings, guestHostHash } : settings || {});
     const meetingColumns = 'id, code, owner_id, kind, parent_id, title, description, starts_at, duration_min, recurrence, time_zone, settings, created_at, last_active_at, ended_at, expires_at';
 
     return {
         async createMeeting(m) {
             await run(`INSERT INTO munetios_meet_meetings (${meetingColumns}) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`, [
                 m.id, m.code, m.ownerId, m.kind, m.parentId || null, m.title || '', m.description || '', m.startsAt ?? null, m.durationMin ?? null,
-                m.recurrence || null, m.timeZone || null, JSON.stringify(m.settings || {}), m.createdAt, null, null, m.expiresAt ?? null,
+                m.recurrence || null, m.timeZone || null, serializeSettings(m.settings, m.guestHostHash), m.createdAt, null, null, m.expiresAt ?? null,
             ]);
         },
         async getMeetingByCode(code) {
@@ -88,15 +93,17 @@ function createMysqlStore({ database, accountDatabase = database, env = process.
             const [rows] = await run(`SELECT ${meetingColumns} FROM munetios_meet_meetings WHERE id = ?`, [id]);
             return meetingRow(rows[0]);
         },
-        async getPersonalRoom(ownerId) {
-            const [rows] = await run(`SELECT ${meetingColumns} FROM munetios_meet_meetings WHERE owner_id = ? AND kind = 'personal' ORDER BY created_at LIMIT 1`, [ownerId]);
+        async getPersonalRoom(ownerId, guestHostHash = null) {
+            const filter = guestHostHash ? guestHostFilter : '';
+            const params = guestHostHash ? [ownerId, guestHostHash] : [ownerId];
+            const [rows] = await run(`SELECT ${meetingColumns} FROM munetios_meet_meetings WHERE owner_id = ? AND kind = 'personal'${filter} ORDER BY created_at LIMIT 1`, params);
             return meetingRow(rows[0]);
         },
-        async updateMeeting(id, fields) {
+        async updateMeeting(id, fields, guestHostHash = null) {
             const map = { title: 'title', description: 'description', startsAt: 'starts_at', durationMin: 'duration_min', recurrence: 'recurrence', timeZone: 'time_zone', lastActiveAt: 'last_active_at', endedAt: 'ended_at', expiresAt: 'expires_at' };
             const sets = [], values = [];
             for (const [key, column] of Object.entries(map)) if (key in fields) { sets.push(`${column} = ?`); values.push(fields[key] ?? null); }
-            if ('settings' in fields) { sets.push('settings = ?'); values.push(JSON.stringify(fields.settings || {})); }
+            if ('settings' in fields) { sets.push('settings = ?'); values.push(serializeSettings(fields.settings, guestHostHash)); }
             if (!sets.length) return;
             await run(`UPDATE munetios_meet_meetings SET ${sets.join(', ')} WHERE id = ?`, [...values, id]);
         },
@@ -106,8 +113,10 @@ function createMysqlStore({ database, accountDatabase = database, env = process.
             await db.execute('DELETE FROM munetios_meet_chat_logs WHERE meeting_id = ?', [id]);
             await db.execute('DELETE FROM munetios_meet_meetings WHERE id = ?', [id]);
         },
-        async listOwnedMeetings(ownerId) {
-            const [rows] = await run(`SELECT ${meetingColumns} FROM munetios_meet_meetings WHERE owner_id = ? AND kind <> 'breakout' ORDER BY COALESCE(starts_at, created_at) DESC`, [ownerId]);
+        async listOwnedMeetings(ownerId, guestHostHash = null) {
+            const filter = guestHostHash ? guestHostFilter : '';
+            const params = guestHostHash ? [ownerId, guestHostHash] : [ownerId];
+            const [rows] = await run(`SELECT ${meetingColumns} FROM munetios_meet_meetings WHERE owner_id = ? AND kind <> 'breakout'${filter} ORDER BY COALESCE(starts_at, created_at) DESC`, params);
             return rows.map(meetingRow);
         },
         async listMeetingsByIds(ids) {
@@ -265,13 +274,13 @@ function createMemoryStore() {
         async createMeeting(m) { meetings.set(m.id, copy({ parentId: null, description: '', lastActiveAt: null, endedAt: null, ...m, ownerId: String(m.ownerId) })); },
         async getMeetingByCode(code) { return copy([...meetings.values()].find(m => m.code === code)); },
         async getMeetingById(id) { return copy(meetings.get(id)); },
-        async getPersonalRoom(ownerId) { return copy([...meetings.values()].find(m => m.ownerId === String(ownerId) && m.kind === 'personal')); },
+        async getPersonalRoom(ownerId, guestHostHash = null) { return copy([...meetings.values()].find(m => m.ownerId === String(ownerId) && (m.guestHostHash || null) === guestHostHash && m.kind === 'personal')); },
         async updateMeeting(id, fields) { const m = meetings.get(id); if (m) Object.assign(m, copy(fields)); },
         async deleteMeeting(id) {
             meetings.delete(id); chatLogs.delete(id);
             for (const [key, inv] of invitations) if (inv.meetingId === id) invitations.delete(key);
         },
-        async listOwnedMeetings(ownerId) { return [...meetings.values()].filter(m => m.ownerId === String(ownerId) && m.kind !== 'breakout').map(copy); },
+        async listOwnedMeetings(ownerId, guestHostHash = null) { return [...meetings.values()].filter(m => m.ownerId === String(ownerId) && (m.guestHostHash || null) === guestHostHash && m.kind !== 'breakout').map(copy); },
         async listMeetingsByIds(ids) { return ids.map(id => meetings.get(id)).filter(Boolean).map(copy); },
         async sweepExpired(now) {
             let removed = 0;

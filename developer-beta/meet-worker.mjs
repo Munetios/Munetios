@@ -28,6 +28,7 @@ function sqliteDatabase(storage) {
     return {
         async execute(statement, params) {
             const query = statement.replace(/^INSERT IGNORE /, 'INSERT OR IGNORE ')
+                .replace("JSON_UNQUOTE(JSON_EXTRACT(settings, '$.guestHostHash'))", "JSON_EXTRACT(settings, '$.guestHostHash')")
                 .replace('ON DUPLICATE KEY UPDATE', 'ON CONFLICT DO UPDATE SET')
                 .replace(/VALUES\((\w+)\)/g, 'excluded.$1');
             try {

@@ -32,7 +32,7 @@
     home: {
       greetingMorning: "Good morning", greetingAfternoon: "Good afternoon", greetingEvening: "Good evening", greetingMorningName: "Good morning, {name}",
       greetingAfternoonName: "Good afternoon, {name}", greetingEveningName: "Good evening, {name}", heroSubtitle: "Private video meetings for your Munetios workspace.",
-      newMeeting: "New meeting", codePlaceholder: "Enter a code or link", codeOrLink: "Meeting code or link", join: "Join", signInToCreate: "Sign in to create meetings",
+      newMeeting: "New meeting", codePlaceholder: "Enter a code or link", codeOrLink: "Meeting code or link", join: "Join",
       privacyNote: "No ads, no trackers. Audio and video are encrypted in transit.", startInstant: "Start an instant meeting", createForLater: "Create a meeting for later",
       scheduleInCalendar: "Schedule in Munetios Calendar", createRecurring: "Create a recurring meeting", createPersonalRoom: "Create a personal meeting room",
       meetingReady: "Your meeting is ready", personalRoom: "Personal meeting room", personalRoomTitle: "{name}'s room", shareLinkHelp: "Share this link with the people you want in the meeting.",
@@ -41,7 +41,8 @@
       errCreateMeeting: "Couldn't create the meeting. Try again.", errSignedOut: "Sign in to continue.", errRateLimited: "Too many tries. Wait a moment and try again.",
       errOffline: "You're offline. Check your connection and try again.", errServer: "Couldn't connect to the meeting server.", errMeetingNotFound: "We couldn't find that meeting.",
       errMeetingExpired: "This meeting link has expired.", errNotAllowed: "You don't have permission to do that.", signedOutTitle: "Sign in for more",
-      signedOutText: "You can join meetings as a guest. Sign in with your Munetios Account to create, schedule, and save meetings.",
+      signedOutText: "Sign in to see your call history and saved links.",
+      guestHostingText: "You can create and join meetings as a guest. Keep using this browser to manage the meetings you create.",
       featurePrivate: "Private by design", featurePrivateText: "No ads or tracking. Meeting media never passes through our servers.",
       featureActivities: "Activities", featureActivitiesText: "Whiteboards, polls, Q&A, notes, breakout rooms, and more, in sync for everyone.",
       featureAccessible: "Accessible", featureAccessibleText: "Live captions, keyboard shortcuts, screen reader support, and visual alerts.",
