@@ -45,6 +45,10 @@ export function buildSearch(query, { tzOffsetMinutes = 0 } = {}) {
         const { operator, value, negate } = token;
         if (!value && operator !== "has") continue;
         switch (operator) {
+            case "id":
+                if (/^m_[a-z0-9]{15}$/.test(value)) add(negate, "m.id = ?", value);
+                else where.push("0 = 1");
+                break;
             case "from": add(negate, "m.from_addr LIKE ? ESCAPE '\\' OR m.from_name LIKE ? ESCAPE '\\'", like(value), like(value)); break;
             case "to": add(negate, "m.to_json LIKE ? ESCAPE '\\'", like(value)); break;
             case "cc": add(negate, "m.cc_json LIKE ? ESCAPE '\\'", like(value)); break;

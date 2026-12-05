@@ -1,0 +1,41 @@
+name = "munetios-mcp"
+main = "worker.js"
+compatibility_date = "2026-12-05"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = false
+preview_urls = false
+
+[[routes]]
+pattern = "mcp.munetios.com"
+custom_domain = true
+
+[observability]
+enabled = false
+
+[[kv_namespaces]]
+binding = "OAUTH_KV"
+id = "40633537ddea4a30852898f90b7c8502"
+
+[[services]]
+binding = "ACCOUNTS_BROWSER"
+service = "munetios-developer-beta-db"
+
+[[services]]
+binding = "DRIVE"
+service = "munetios-developer-beta-db"
+entrypoint = "MunetiosAccountsMcp"
+
+[[services]]
+binding = "MAIL"
+service = "munetios-mail"
+entrypoint = "MunetiosMailMcp"
+
+[[ratelimits]]
+name = "OAUTH_LIMIT"
+namespace_id = "4130"
+simple = { limit = 90, period = 60 }
+
+[[ratelimits]]
+name = "TOOL_LIMIT"
+namespace_id = "4131"
+simple = { limit = 120, period = 60 }

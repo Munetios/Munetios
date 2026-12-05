@@ -532,3 +532,16 @@ test("external addresses can be verified and forwarded mail uses the SMTP recipi
     assert.equal(removed.status, 200);
     assert.deepEqual(removed.data.linked, []);
 });
+
+
+test("MCP reads mail only for the connected account and supports its result links", async () => {
+    const { findMailboxMessages, readMailboxMessage } = await import("../src/mcp-read.js");
+    const { env } = await setup();
+    await deliver(env, mime({ subject: "Connector fixture", body: "Private message text" }));
+    const [message] = await findMailboxMessages(env, "1", "Connector", 10);
+    assert.equal(message.subject, "Connector fixture");
+    assert.equal((await readMailboxMessage(env, "1", message.id)).text.trim(), "Private message text");
+    assert.deepEqual(await findMailboxMessages(env, "2", "Connector", 10), []);
+    assert.equal(await readMailboxMessage(env, "2", message.id), null);
+    assert.equal((await findMailboxMessages(env, "1", "id:" + message.id, 10))[0].id, message.id);
+});

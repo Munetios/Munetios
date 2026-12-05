@@ -640,3 +640,24 @@ function readZip(buffer) {
     }
     return entries;
 }
+
+
+test('MCP reads permitted Drive files and excludes private or trashed files', async () => {
+    const { findDriveItems, readDriveItem } = require('./mcp-read.cjs');
+    const t = await setup();
+    try {
+        const alice = await t.boot('alice');
+        await t.boot('bob');
+        const upload = await t.upload('alice', alice.rootId, 'Connector fixture.txt', Buffer.from('Protected text'), { mime: 'text/plain' });
+        const id = upload.body.item.id;
+        assert.equal((await findDriveItems(t.store, accounts.alice.id, 'Connector fixture', 10))[0].id, id);
+        assert.equal((await readDriveItem(t.store, accounts.alice.id, id)).text, 'Protected text');
+        assert.deepEqual(await findDriveItems(t.store, accounts.bob.id, 'Connector fixture', 10), []);
+        assert.equal(await readDriveItem(t.store, accounts.bob.id, id), null);
+        assert.equal((await t.call('POST', '/items/trash', { as: 'alice', body: { ids: [id] } })).status, 200);
+        assert.deepEqual(await findDriveItems(t.store, accounts.alice.id, 'Connector fixture', 10), []);
+        assert.equal(await readDriveItem(t.store, accounts.alice.id, id), null);
+    } finally {
+        await t.close();
+    }
+});

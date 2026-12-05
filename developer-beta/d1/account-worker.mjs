@@ -3,7 +3,7 @@ import { isIP } from 'node:net';
 import { lookup } from 'node:dns/promises';
 import { randomBytes } from 'node:crypto';
 import { httpServerHandler } from 'cloudflare:node';
-import { DurableObject } from 'cloudflare:workers';
+import { DurableObject, WorkerEntrypoint } from 'cloudflare:workers';
 import express from 'express';
 import authModule from '../../auth/router.js';
 import authLifecycle from '../../auth/account-lifecycle.js';
@@ -18,6 +18,7 @@ import driveCrypto from '../../drive-server/crypto.js';
 import driveObjects from '../../drive-server/objects.js';
 import driveStore from '../../drive-server/store.js';
 import driveRouter from '../../drive-server/router.js';
+import driveMcp from '../../drive-server/mcp-read.cjs';
 import { createDriveDatabase, createDrivePeople } from './drive-storage.mjs';
 import { createCloudStore, moveLegacyCloudChunks, moveLegacyCloudSpaces, removeExpiredCloudObjects } from './cloud-store.mjs';
 import { createSyncObjects, moveLegacySyncObjects } from './sync-objects.mjs';
@@ -156,6 +157,21 @@ export class MunetiosWebFilterStorage extends DurableObject {
 
 }
 
+export class MunetiosAccountsMcp extends WorkerEntrypoint {
+    async hasAccount(accountId) {
+        if (typeof accountId !== 'string' || !/^[1-9]\d{0,19}$/.test(accountId)) return false;
+        return Boolean(await this.env.ACCOUNTS_DB.prepare('SELECT 1 FROM munetios_accounts WHERE id = ?').bind(accountId).first());
+    }
+
+    findDriveItems(accountId, query, limit) {
+        return this.env.DRIVE_STORE.getByName('drive').mcpFind(accountId, query, limit);
+    }
+
+    readDriveItem(accountId, id) {
+        return this.env.DRIVE_STORE.getByName('drive').mcpRead(accountId, id);
+    }
+}
+
 export class MunetiosDriveStorage extends DurableObject {
     constructor(ctx, env) {
         super(ctx, env);
@@ -176,12 +192,23 @@ export class MunetiosDriveStorage extends DurableObject {
         }));
         this.handler = httpServerHandler(createServer(app));
         this.maintenance = driveModule.createMaintenance(store);
+        this.store = store;
     }
 
     fetch(request) {
         return this.handler
             ? this.handler.fetch(request, this.env, this.ctx)
             : Response.json({ error: 'unavailable' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+    }
+
+    mcpFind(accountId, query, limit) {
+        if (!this.store) throw new Error('Drive unavailable');
+        return driveMcp.findDriveItems(this.store, accountId, query, limit);
+    }
+
+    mcpRead(accountId, id) {
+        if (!this.store) throw new Error('Drive unavailable');
+        return driveMcp.readDriveItem(this.store, accountId, id);
     }
 
     sweep() {
