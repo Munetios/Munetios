@@ -211,7 +211,7 @@ export default {
         if (/^\/omniwrite(?:\/|$)/.test(path) && path !== '/omniwrite/local-signin.js') {
             return redirect('https://write.munetios.com' + suffix);
         }
-        if (/^\/(?:signin|account|munetios-ui|fonts|shared)(?:\/|$)|^\/(?:omniwrite\/local-signin\.js|munetios-logo(?:-icon)?\.png)$/.test(path)) {
+        if (/^\/(?:signin|account|munetios-ui|fonts|shared)(?:\/|$)|^\/(?:omniwrite\/local-signin\.js|tone\.js|munetios-logo(?:-icon)?\.png)$/.test(path)) {
             const headers = new Headers(request.headers);
             headers.delete('Cookie');
             headers.delete('Authorization');
