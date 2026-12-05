@@ -67,7 +67,7 @@ Every retained version counts toward its owner's storage, and so do items in Tra
 ## Security
 
 - Non-GET requests must come from the Munetios origin and use `application/json` (or `application/octet-stream` for chunks). This protects against CSRF.
-- Downloads and previews use `X-Content-Type-Options: nosniff`, `Cross-Origin-Resource-Policy: same-origin`, and a sandbox CSP. HTML, SVG, XML, and JavaScript are always sent as `text/plain` or as a download, so uploaded files can't run in the app's origin. The app shows HTML in a sandboxed frame with scripts and network access off, and shows SVG through `<img>`.
+- Downloads and previews use `X-Content-Type-Options: nosniff`, `Cross-Origin-Resource-Policy: same-origin`, and a sandbox CSP. HTML, SVG, XML, and JavaScript are always sent as `text/plain` or as a download, so uploaded files can't run in the app's origin. The app renders HTML in an opaque sandbox. Inline classic JavaScript runs in an SES compartment inside a dedicated worker with a virtual DOM. The frame strips embedded documents, external scripts, inline event attributes, and outbound URLs on every render. The compartment omits networking APIs and rejects imports. SVG files are displayed through `<img>`. Font previews load fonts from local bytes and read their OpenType metadata for axis and stylistic set controls.
 - The Drive pages send a strict CSP and `frame-ancestors 'none'`, and load no third-party scripts, analytics, or ads.
 - Object keys are validated segment by segment, which prevents path traversal.
 - The security audit log (`drive_audit`) records sharing changes, link creation and revocation, failed link passwords, ownership transfers, downloads, and permanent deletions. It never records file contents or credentials.

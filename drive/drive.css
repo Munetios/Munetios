@@ -313,6 +313,14 @@ body.drive-preview-open { overflow: hidden; }
 .drive-preview-html { display: grid; gap: 12px; height: calc(100dvh - 170px); grid-template-rows: auto minmax(0, 1fr); }
 .drive-preview-html-body { min-height: 0; display: grid; }
 .drive-preview-html-body .drive-preview-frame { height: 100%; }
+.drive-preview-html-rendered { display: grid; grid-template-rows: auto minmax(0, 1fr); min-height: 0; gap: 8px; }
+.drive-preview-html-note { margin: 0; }
+.drive-font-preview { box-sizing: border-box; display: grid; gap: 18px; }
+.drive-font-preview h3 { margin: 0; overflow-wrap: anywhere; }
+.drive-font-sample { width: 100%; min-width: 0; font-size: clamp(26px, 6vw, 48px); line-height: 1.35; font-synthesis: none; resize: vertical; }
+.drive-font-controls { display: grid; gap: 12px; min-width: 0; padding: 0; border: 0; margin: 0; }
+.drive-font-controls legend { margin-bottom: 8px; }
+
 .drive-preview-nav { position: fixed; top: 50%; transform: translateY(-50%); width: 56px; height: 56px; background: var(--mu-tile-glass); backdrop-filter: var(--mu-blur); -webkit-backdrop-filter: var(--mu-blur); }
 .drive-preview-nav.is-prev { inset-inline-start: 8px; }
 .drive-preview-nav.is-next { inset-inline-end: 8px; }

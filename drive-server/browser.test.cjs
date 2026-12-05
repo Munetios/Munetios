@@ -1014,3 +1014,77 @@ test('Drive imports the Photos and OmniWrite libraries and exposes file controls
         await h.close();
     }
 });
+
+test('Drive previews isolated HTML scripts and the controls supported by an uploaded font', {
+    skip: !modulePath || !chrome ? 'Set DRIVE_PLAYWRIGHT_MODULE (see the file header) to run browser checks' : false,
+    timeout: 60000,
+}, async () => {
+    const { chromium } = require(modulePath);
+    const h = await harness();
+    const browser = await chromium.launch({ executablePath: chrome, headless: true });
+    try {
+        const page = await browser.newPage({ serviceWorkers: 'block' });
+        const outbound = [];
+        page.on('request', request => {
+            if (new URL(request.url()).pathname.startsWith('/preview-network-check')) outbound.push(request.url());
+        });
+        await page.goto(h.origin + '/drive/#/drive');
+        await page.locator('#driveGuest').waitFor();
+        const html = [
+            '<meta http-equiv="refresh" content="0; url=/preview-network-check/refresh">',
+            '<iframe src="/preview-network-check/frame"></iframe>',
+            '<a href="/preview-network-check/link">External link</a>',
+            '<p id="status">Starting</p><button id="run">Update</button>',
+            '<script src="/preview-network-check/script"></script>',
+            '<script>',
+            'const status = document.getElementById("status");',
+            'status.textContent = typeof fetch === "undefined" ? "Ready offline" : "Fetch exposed";',
+            'document.getElementById("run").addEventListener("click", () => {',
+            '  status.textContent = "Updated";',
+            '  status.insertAdjacentHTML("afterend", \'<iframe src="/preview-network-check/dynamic"></iframe>\');',
+            '});',
+            '</script>',
+            '<script>import(' + JSON.stringify(h.origin + '/preview-network-check/module.js') + ').catch(() => {});</script>',
+            '<script>try { document.defaultView.Function(' + JSON.stringify('return import("' + h.origin + '/preview-network-check/eval.js")') + ')(); } catch {}</script>',
+        ].join('\n');
+        const uploads = page.waitForEvent('filechooser');
+        await page.getByRole('button', { name: 'File upload' }).click();
+        await (await uploads).setFiles([
+            { name: 'interactive.html', mimeType: 'text/html', buffer: Buffer.from(html) },
+            { name: 'munetios-ui-v4-font.ttf', mimeType: 'font/ttf', buffer: fs.readFileSync(path.join(root, 'fonts/google-sans-flex/munetios-ui-v4-font.ttf')) },
+        ]);
+        async function open(name) {
+            const file = page.locator('.drive-card').filter({ hasText: name });
+            await file.getByRole('button', { name: 'More actions for ' + name }).click();
+            await page.getByRole('menuitem', { name: 'Preview', exact: true }).click();
+        }
+        await open('interactive.html');
+        const preview = page.locator('.drive-preview');
+        await preview.locator('.drive-code-line').first().waitFor();
+        await preview.getByRole('radio', { name: 'Rendered', exact: true }).click();
+        const frame = preview.frameLocator('iframe');
+        await frame.getByText('Ready offline', { exact: true }).waitFor({ timeout: 12000 });
+        assert.equal(await frame.locator('iframe, meta[http-equiv="refresh"]').count(), 0);
+        assert.equal(await frame.getByText('External link').getAttribute('href'), null);
+        await frame.getByRole('button', { name: 'Update', exact: true }).click();
+        await frame.getByText('Updated', { exact: true }).waitFor();
+        assert.equal(await frame.locator('iframe').count(), 0);
+        assert.deepEqual(outbound, []);
+        await preview.getByRole('button', { name: 'Close preview', exact: true }).click();
+
+        await open('munetios-ui-v4-font.ttf');
+        const sample = preview.getByRole('textbox', { name: 'Preview text' });
+        await sample.waitFor();
+        const weight = preview.getByRole('slider', { name: /\(wght\)/ });
+        assert.ok(await weight.count());
+        await weight.fill('650');
+        assert.match(await sample.evaluate(node => node.style.fontVariationSettings), /"wght" 650/);
+        await preview.getByRole('checkbox', { name: 'SS02', exact: true }).click({ force: true });
+        assert.match(await sample.evaluate(node => node.style.fontFeatureSettings), /"ss02"/);
+        assert.equal(await preview.getByRole('checkbox', { name: 'SS01', exact: true }).count(), 0);
+        assert.match(await sample.evaluate(node => node.style.fontFamily), /^DrivePreviewFont/);
+    } finally {
+        await browser.close();
+        await h.close();
+    }
+});

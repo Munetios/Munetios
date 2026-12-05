@@ -30,6 +30,8 @@
     mp3: ["audio/mpeg", "audio"], wav: ["audio/wav", "audio"], ogg: ["audio/ogg", "audio"], oga: ["audio/ogg", "audio"], opus: ["audio/ogg", "audio"], m4a: ["audio/mp4", "audio"], aac: ["audio/aac", "audio"], flac: ["audio/flac", "audio"],
     // archives
     zip: ["application/zip", "archive"], rar: ["application/vnd.rar", "archive"], "7z": ["application/x-7z-compressed", "archive"], tar: ["application/x-tar", "archive"], gz: ["application/gzip", "archive"], tgz: ["application/gzip", "archive"], bz2: ["application/x-bzip2", "archive"], xz: ["application/x-xz", "archive"],
+    // fonts
+    ttf: ["font/ttf", "other"], otf: ["font/otf", "other"], woff: ["font/woff", "other"], woff2: ["font/woff2", "other"],
     // code
     json: ["application/json", "code"], xml: ["application/xml", "code"], html: ["text/html", "code"], htm: ["text/html", "code"], css: ["text/css", "code"],
     js: ["text/javascript", "code"], mjs: ["text/javascript", "code"], cjs: ["text/javascript", "code"], ts: ["text/plain", "code"], tsx: ["text/plain", "code"], jsx: ["text/plain", "code"],
@@ -86,6 +88,7 @@
     if (ext === "md" || ext === "markdown") return "markdown";
     if (ext === "csv" || ext === "tsv") return "table";
     if (ext === "html" || ext === "htm") return "html";
+    if (["ttf", "otf", "woff", "woff2"].includes(ext) || /^font\/(ttf|otf|woff2?)$/.test(mime)) return "font";
     if (ext === "docx" || ext === "odt") return "document";
     if (ext === "xlsx" || ext === "ods") return "spreadsheet";
     if (ext === "pptx" || ext === "odp") return "presentation";

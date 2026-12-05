@@ -80,8 +80,15 @@
     },
     preview: {
       closePreview: "Close preview", zoomIn: "Zoom in", zoomOut: "Zoom out", fullscreen: "Full screen", previousFile: "Previous file", nextFile: "Next file", fileOfFiles: "{index} of {count}",
-      noPreview: "No preview available", noPreviewDetail: "Download the file or open it with a Munetios app.", htmlView: "HTML view", source: "Source", renderedSafe: "Rendered (scripts off)",
+      noPreview: "No preview available", noPreviewDetail: "Download the file or open it with a Munetios app.", htmlView: "HTML view", source: "Source", renderedSafe: "Rendered",
       emptySpreadsheet: "This spreadsheet is empty", zipSummary: "{count} files, {size} uncompressed", slideNumber: "Slide {count}", noText: "No text on this slide",
+    },
+    extendedPreview: {
+      htmlPreviewIsolation: "Local scripts can run here. Embedded frames and network access are disabled.",
+      fontPreviewText: "Preview text",
+      fontPreviewSample: "Type your own text here.",
+      fontPreviewAxes: "Variable font axes",
+      fontPreviewStyles: "Stylistic sets",
     },
     details: {
       closeDetails: "Close details", selectForDetails: "Select a file or folder to see its details", activity: "Activity", versions: "Versions", type: "Type", location: "Location",

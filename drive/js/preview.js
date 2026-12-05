@@ -1,6 +1,5 @@
 // File preview: images, video, audio, PDF, text, Markdown, code, CSV/TSV, Office documents, OmniWrite and
-// Sheets files, and ZIP contents. Uploaded HTML and SVG never run in the app: HTML renders in a sandboxed
-// frame with scripts and network access off, and SVG is shown as an image (which can't run script).
+// Sheets files, fonts, and ZIP contents. HTML runs in an isolated preview, and SVG is shown as an image.
 import { state, emit } from "./state.js";
 import { contentUrl, get } from "./api.js";
 import { t, formatBytes, formatDate } from "./i18n.js";
@@ -94,7 +93,7 @@ async function show(item) {
     zoom = 1;
     const index = list.findIndex(entry => entry.id === item.id);
     const kind = item.locked ? Types.previewKind(item.name, JSON.parse(item.lockMeta || "{}").mime) : Types.previewKind(item.name, item.mime);
-    const zoomable = ["image", "svg", "text", "code", "markdown", "document", "mwrite", "table", "spreadsheet", "msheet", "presentation", "zip", "html"].includes(kind);
+    const zoomable = ["image", "svg", "text", "code", "markdown", "document", "mwrite", "table", "spreadsheet", "msheet", "presentation", "zip", "html", "font"].includes(kind);
     const body = el("div", { class: "drive-preview-body", "data-kind": kind });
     const stage = el("div", { class: "drive-preview-stage" });
     body.append(stage);
@@ -176,17 +175,20 @@ async function render(item, kind, signal) {
         case "markdown": return el("div", { class: "drive-preview-doc" }, Formats.markdown(await text()));
         case "table": return Formats.table(Formats.parseDelimited(await text(), item.ext === "tsv" ? "\t" : null));
         case "text": case "code": return Formats.codeView(await text());
+        case "font": {
+            const { fontPreview } = await import("./font-preview.js");
+            return fontPreview(item.publicUrl ? await (await fetchOk(item.publicUrl, { signal })).blob() : await readBlob(), item.name, signal);
+        }
         case "html": {
+            const { htmlPreview } = await import("./html-preview.js");
             const html = await text();
             const holder = el("div", { class: "drive-preview-html" });
             const sourceView = Formats.codeView(html);
             const isNote = /<meta name="generator" content="SupaNotes">/i.test(html.slice(0, 2048));
-            const noteStyles = isNote ? "<style>body{margin:0;padding:clamp(16px,4vw,40px);font:18px/1.6 system-ui,sans-serif;overflow-wrap:anywhere}img,audio,video{max-width:100%}</style>" : "";
-            // Sandboxed: no scripts, no forms, no same-origin access, and a CSP that blocks every network request.
-            const frame = () => el("iframe", { class: "drive-preview-frame is-light", sandbox: "", referrerpolicy: "no-referrer", title: item.name,
-                srcdoc: `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; media-src data:; style-src 'unsafe-inline'; form-action 'none'; base-uri 'none'">${noteStyles}${html}` });
-            const body = el("div", { class: "drive-preview-html-body" }, isNote ? frame() : sourceView);
-            holder.append(segmented(t("htmlView"), [{ value: "source", label: t("source") }, { value: "rendered", label: t("renderedSafe") }], isNote ? "rendered" : "source", value => body.replaceChildren(value === "source" ? sourceView : frame())), body);
+            const rendered = () => el("div", { class: "drive-preview-html-rendered" },
+                el("p", { class: "mu-muted drive-preview-html-note", text: t("htmlPreviewIsolation") }), htmlPreview(html, item.name, isNote));
+            const body = el("div", { class: "drive-preview-html-body" }, isNote ? rendered() : sourceView);
+            holder.append(segmented(t("htmlView"), [{ value: "source", label: t("source") }, { value: "rendered", label: t("renderedSafe") }], isNote ? "rendered" : "source", value => body.replaceChildren(value === "source" ? sourceView : rendered())), body);
             return holder;
         }
         case "mwrite": return Formats.mwrite(JSON.parse(await text()), item.name);

@@ -4,8 +4,11 @@
  * and only for files the person marked "Available offline"). Background Sync wakes the app to send changes
  * queued while offline.
  */
-const SHELL = "munetios-drive-shell-v18";
+const SHELL = "munetios-drive-shell-v19";
+const HTML_PREVIEW_FRAME = "/drive/html-preview-frame/";
 const ASSETS = [
+  HTML_PREVIEW_FRAME, "/drive/js/html-preview.js", "/drive/vendor/preview-runtime.js",
+  "/drive/js/font-preview.js", "/drive/js/font-preview-worker.js", "/drive/vendor/fontkit.js",
   "/drive/", "/drive/drive.css", "/drive/manifest.json",
   "/drive/munetios-drive-32.png", "/drive/munetios-drive-192.png", "/drive/munetios-drive-512.png",
   "/drive/js/thumbnails.js",
@@ -37,7 +40,7 @@ self.addEventListener("fetch", event => {
   const shared = sameOrigin && (url.pathname.startsWith("/drive/") || ASSETS.includes(url.pathname));
   const remoteStyle = url.origin === "https://api.munetios.com";
   if (!shared && !remoteStyle) return;
-  if (request.mode === "navigate") {
+  if (request.mode === "navigate" && url.pathname !== HTML_PREVIEW_FRAME) {
     // Network first for the page (it needs a signed-in session); the cached shell opens while offline.
     event.respondWith(fetch(request).then(response => {
       if (response.ok && response.type === "basic" && !response.redirected) caches.open(SHELL).then(cache => cache.put("/drive/", response.clone()));

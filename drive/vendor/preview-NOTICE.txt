@@ -1,0 +1,8 @@
+﻿preview-runtime.js bundles LinkeDOM 0.18.15 (worker export) and SES 2.3.1.
+https://github.com/WebReflection/linkedom
+https://github.com/endojs/endo/tree/master/packages/ses
+
+fontkit.js bundles the browser build of Fontkit 2.0.4.
+https://github.com/foliojs/fontkit
+
+Licenses are kept with the corresponding bundles.
