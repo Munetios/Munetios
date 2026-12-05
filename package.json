@@ -14,6 +14,8 @@
     "test:sheets": "node --test omniwrite/sheets/storage.browser.test.cjs",
     "test:drive": "node --test drive-server/router.test.js",
     "test:drive:browser": "node --test drive-server/browser.test.cjs",
+    "test:meet": "node --test meet-server/router.test.js meet-server/sound-definitions.test.js",
+    "test:meet:browser": "node --test meet-server/browser.test.cjs",
     "i18n:validate": "node scripts/validate-locales.cjs && node scripts/validate-drive-locales.cjs",
     "test:webfilter": "node --test webfilter-api/engine.test.js webfilter-api/router.test.js"
   },

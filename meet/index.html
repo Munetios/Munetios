@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="dark light">
+  <meta name="theme-color" content="#110736">
+  <meta name="description" content="Munetios Meet: private video meetings for the Munetios workspace.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://api.munetios.com; font-src 'self' https://api.munetios.com; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; frame-src https://www.munetios.com/apps/; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Munetios Meet</title>
+  <link rel="manifest" href="/meet/manifest.json">
+  <link rel="icon" type="image/png" sizes="32x32" href="/meet/icons/meet-icon-32.png">
+  <link rel="icon" type="image/png" sizes="64x64" href="/meet/icons/meet-icon-64.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="/meet/icons/meet-icon-180.png">
+  <link rel="stylesheet" href="https://api.munetios.com/beautiful-css/beautiful.css">
+  <link rel="stylesheet" href="/munetios-ui/munetios-ui-v4.css">
+  <link rel="stylesheet" href="/account/account-menu.css">
+  <link rel="stylesheet" href="/meet/meet.css">
+  <script src="/account/workspace-scope.js"></script>
+</head>
+<body class="mu-root meet-app" data-view="loading">
+  <a class="mu-skip-link mu-skip-link-floating" href="#meetMain" data-label="skipToContent">Skip to content</a>
+  <div class="meet-backdrop" aria-hidden="true"></div>
+
+  <!-- Top bar (home and call history) -->
+  <header class="meet-topbar" id="homeHeader">
+    <div class="meet-topbar-left">
+      <a class="meet-brand mu-glass liquid-glass" href="/meet/" id="brandLink" aria-label="Munetios Meet">
+        <img class="meet-logo" src="/meet/icons/meet-icon-192.png" srcset="/meet/icons/meet-icon-64.png 1x, /meet/icons/meet-icon-192.png 3x" width="48" height="48" alt="">
+        <span class="meet-brand-name" translate="no">Munetios Meet</span>
+      </a>
+    </div>
+    <nav class="meet-topbar-actions mu-glass liquid-glass" data-label-aria="meetNavigation" aria-label="Munetios Meet">
+      <span class="meet-connection" id="connectionStatus" role="status" hidden><span class="mu-icon" aria-hidden="true">wifi</span><span id="connectionText" data-label="online">Online</span></span>
+      <button type="button" class="mu-icon-btn meet-topbar-button" id="historyButton" data-label-aria="callHistory" data-tip><span class="mu-icon" aria-hidden="true">history</span></button>
+      <button type="button" class="mu-icon-btn meet-topbar-button" id="settingsButton" data-label-aria="settings" data-tip><span class="mu-icon" aria-hidden="true">settings</span></button>
+      <button type="button" class="mu-icon-btn meet-topbar-button" id="helpButton" aria-haspopup="menu" data-label-aria="helpFeedback" data-tip><span class="mu-icon" aria-hidden="true">help</span></button>
+      <button type="button" class="mu-icon-btn meet-topbar-button" id="appLauncherButton" aria-haspopup="dialog" data-label-aria="appLauncher" data-tip><span class="mu-icon" aria-hidden="true">apps</span></button>
+      <div data-munetios-account></div>
+    </nav>
+  </header>
+
+  <main class="meet-main" id="meetMain" tabindex="-1">
+    <section class="meet-view meet-home" id="homeView" aria-labelledby="homeHeading" hidden></section>
+    <section class="meet-view meet-history-page" id="historyView" aria-labelledby="historyHeading" hidden></section>
+    <section class="meet-view meet-prejoin" id="prejoinView" aria-labelledby="prejoinHeading" hidden></section>
+    <section class="meet-view meet-waiting" id="waitingView" aria-labelledby="waitingHeading" hidden></section>
+    <section class="meet-view meet-room" id="meetingView" aria-label="Meeting" hidden></section>
+    <section class="meet-view meet-ended" id="endedView" aria-labelledby="endedHeading" hidden></section>
+  </main>
+
+  <div class="meet-loading" id="loadingView" role="status"><span class="meet-spinner" aria-hidden="true"></span><span class="mu-visually-hidden" data-label="loading">Loading…</span></div>
+  <div class="mu-visually-hidden" id="liveRegion" role="status" aria-live="polite"></div>
+  <div class="mu-visually-hidden" id="alertRegion" role="alert" aria-live="assertive"></div>
+  <div class="meet-visual-cue" id="visualCue" aria-hidden="true"></div>
+  <div id="modalRoot"></div>
+
+  <script src="/munetios-ui/munetios-ui-v4.js"></script>
+  <script src="/account/account-i18n.js"></script>
+  <script src="/account/account-core.js"></script>
+  <script src="/account/account-menu.js"></script>
+  <script src="/shared/munetios-locales.js"></script>
+  <script src="/meet/i18n/en.js"></script>
+  <script src="/meet/i18n/es.js"></script>
+  <script src="/meet/i18n/fr.js"></script>
+  <script src="/meet/i18n/de.js"></script>
+  <script src="/meet/i18n/it.js"></script>
+  <script src="/meet/i18n/pt.js"></script>
+  <script src="/meet/i18n/zh.js"></script>
+  <script src="/meet/i18n/ko.js"></script>
+  <script src="/meet/i18n/ar.js"></script>
+  <script src="/meet/i18n/hi.js"></script>
+  <script src="/meet/i18n/co.js"></script>
+  <script src="/meet/i18n/index.js"></script>
+  <script type="module" src="/meet/js/app.js"></script>
+</body>
+</html>

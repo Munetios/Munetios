@@ -104,6 +104,20 @@ app.use('/api/cloud', require('./cloud/router').createCloudRouter({
   rateLimit: auth.syncRateLimit,
 }));
 
+// Munetios Meet: meetings, admission, presence, WebRTC signaling, chat, activities, and recording status.
+// Uses the existing account sessions and database. Media never passes through this server.
+let meet = null;
+try {
+  meet = require('./meet-server').createMeet({ auth, env: authEnv });
+  setInterval(() => void meet.sweep(), 60 * 60 * 1000).unref();
+} catch (error) {
+  console.error('Munetios Meet is unavailable.', error.message);
+}
+app.use('/api/meet/v1', (req, res, next) => {
+  if (!meet) return res.status(503).set('Cache-Control', 'no-store').json({ error: 'unavailable' });
+  return meet.router(req, res, next);
+});
+
 // Munetios Maps: self-hosted satellite tiles and live traffic from anonymous, opt-in speed reports.
 app.use('/api/maps', require('./maps-server/router').createMapsRouter());
 
@@ -147,7 +161,7 @@ app.use('/api/weather', async (req, res) => {
 });
 
 // Keep server-side files out of the static site.
-const PRIVATE_PATHS = /^\/(server\.js|favicon-proxy\.js|package(-lock)?\.json|claude\.md|(?:auth|cloud|collab|youtube|supervidplayer-server|webfilter-api|mail-worker|developer-beta|maps-server|drive-server)(\/|$)|node_modules(\/|$)|\.)/i;
+const PRIVATE_PATHS = /^\/(server\.js|favicon-proxy\.js|package(-lock)?\.json|claude\.md|(?:auth|cloud|collab|youtube|supervidplayer-server|webfilter-api|mail-worker|developer-beta|maps-server|drive-server|meet-server)(\/|$)|node_modules(\/|$)|\.)/i;
 app.use((req, res, next) => {
   try {
     const pathname = path.posix.normalize(decodeURIComponent(req.path).replace(/\\/g, "/"));
@@ -178,6 +192,19 @@ app.get(["/drive", "/drive/", "/drive/index.html"], (req, res) => {
   res.set(DRIVE_PAGE_HEADERS).sendFile(path.join(ROOT, "drive", "index.html"), { cacheControl: false, lastModified: false });
 });
 app.get("/drive/sw.js", (req, res) => res.set({ "Cache-Control": "no-cache", "Service-Worker-Allowed": "/drive/" }).sendFile(path.join(ROOT, "drive", "sw.js")));
+
+// Munetios Meet pages. Camera, microphone, and screen capture are allowed only here, and only for this origin.
+const MEET_PAGE_HEADERS = {
+  "Content-Security-Policy": "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://api.munetios.com; font-src 'self' https://api.munetios.com; img-src 'self' data: blob:; media-src 'self' blob: mediastream:; connect-src 'self'; frame-src https://www.munetios.com/apps/; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "no-referrer",
+  "Permissions-Policy": "camera=(self), microphone=(self), display-capture=(self), speaker-selection=(self), fullscreen=(self), picture-in-picture=(self), geolocation=(), payment=(), usb=()",
+  "Cross-Origin-Opener-Policy": "same-origin",
+};
+app.get(/^\/meet(?:\/(?:index\.html|history|[A-Za-z]{3}-?[A-Za-z]{4}-?[A-Za-z]{3})?)?\/?$/, (req, res) => {
+  if (req.path === "/meet" || req.path === "/meet/index.html") return res.redirect("/meet/" + req.originalUrl.slice(req.path.length));
+  res.set({ ...MEET_PAGE_HEADERS, "Cache-Control": "no-cache" }).sendFile(path.join(ROOT, "meet", "index.html"), { lastModified: false });
+});
 
 app.get("/emailto", (req, res) => {
   const url = new URL(req.originalUrl, "http://localhost");

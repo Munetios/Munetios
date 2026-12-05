@@ -1,0 +1,55 @@
+name = "munetios-meet"
+main = "meet-worker.mjs"
+compatibility_date = "2026-12-04"
+compatibility_flags = ["nodejs_compat"]
+workers_dev = false
+preview_urls = false
+
+[[routes]]
+pattern = "meet.munetios.com"
+custom_domain = true
+
+[vars]
+MEET_STUN_URLS = "stun:stun.cloudflare.com:3478"
+
+[triggers]
+crons = ["17 * * * *"]
+
+[observability]
+enabled = true
+
+[observability.traces]
+enabled = true
+head_sampling_rate = 0.01
+
+[assets]
+directory = "../meet"
+binding = "ASSETS"
+html_handling = "none"
+run_worker_first = true
+
+[[rules]]
+type = "Text"
+globs = ["**/*.sql"]
+fallthrough = true
+
+[[services]]
+binding = "ACCOUNTS"
+service = "munetios-developer-beta-db"
+
+[[d1_databases]]
+binding = "ACCOUNTS_DB"
+database_name = "munetios-developer-beta"
+database_id = "ef28124a-df15-4a19-b9bf-d1ad5bbf509f"
+
+[[r2_buckets]]
+binding = "ATTACHMENTS"
+bucket_name = "munetios-beta-photos-media"
+
+[[durable_objects.bindings]]
+name = "ROOMS"
+class_name = "MeetRooms"
+
+[[migrations]]
+tag = "meet-v1"
+new_sqlite_classes = ["MeetRooms"]
