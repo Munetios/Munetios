@@ -48,6 +48,9 @@ async function harness() {
         lookupPeople: async ids => Object.values(accounts).filter(account => ids.includes(account.id)),
     }));
     app.get(/^\/drive\/s\/[A-Za-z0-9_-]{43}\/?$/, (req, res) => res.sendFile(path.join(root, 'drive', 'share.html')));
+    app.get('/drive/html-preview-frame/', (req, res) => {
+        res.set('Content-Security-Policy', "sandbox allow-scripts; frame-ancestors 'self'").sendFile(path.join(root, 'drive', 'html-preview-frame', 'index.html'));
+    });
     app.use(express.static(root, { dotfiles: 'ignore', index: 'index.html' }));
     const server = http.createServer(app);
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
@@ -1023,7 +1026,7 @@ test('Drive previews isolated HTML scripts and the controls supported by an uplo
     const h = await harness();
     const browser = await chromium.launch({ executablePath: chrome, headless: true });
     try {
-        const page = await browser.newPage({ serviceWorkers: 'block' });
+        const page = await browser.newPage();
         const outbound = [];
         page.on('request', request => {
             if (new URL(request.url()).pathname.startsWith('/preview-network-check')) outbound.push(request.url());
@@ -1064,6 +1067,7 @@ test('Drive previews isolated HTML scripts and the controls supported by an uplo
         await preview.getByRole('radio', { name: 'Rendered', exact: true }).click();
         const frame = preview.frameLocator('iframe');
         await frame.getByText('Ready offline', { exact: true }).waitFor({ timeout: 12000 });
+        assert.equal(await frame.locator('body').evaluate(() => self.origin), 'null');
         assert.equal(await frame.locator('iframe, meta[http-equiv="refresh"]').count(), 0);
         assert.equal(await frame.getByText('External link').getAttribute('href'), null);
         await frame.getByRole('button', { name: 'Update', exact: true }).click();
@@ -1083,6 +1087,14 @@ test('Drive previews isolated HTML scripts and the controls supported by an uplo
         assert.match(await sample.evaluate(node => node.style.fontFeatureSettings), /"ss02"/);
         assert.equal(await preview.getByRole('checkbox', { name: 'SS01', exact: true }).count(), 0);
         assert.match(await sample.evaluate(node => node.style.fontFamily), /^DrivePreviewFont/);
+        await preview.getByRole('button', { name: 'Close preview', exact: true }).click();
+        await page.evaluate(() => navigator.serviceWorker.ready.then(() => true));
+        await page.waitForFunction(() => Boolean(navigator.serviceWorker.controller));
+        await page.context().setOffline(true);
+        await open('interactive.html');
+        await preview.getByRole('radio', { name: 'Rendered', exact: true }).click();
+        await preview.frameLocator('iframe').getByText('Ready offline', { exact: true }).waitFor({ timeout: 10000 });
+
     } finally {
         await browser.close();
         await h.close();

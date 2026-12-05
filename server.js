@@ -177,6 +177,10 @@ app.get(["/drive", "/drive/", "/drive/index.html"], (req, res) => {
   if (req.path !== "/drive/") return res.redirect("/drive/" + req.originalUrl.slice(req.path.length));
   res.set(DRIVE_PAGE_HEADERS).sendFile(path.join(ROOT, "drive", "index.html"), { cacheControl: false, lastModified: false });
 });
+app.get("/drive/html-preview-frame/", (req, res) => {
+  res.set("Content-Security-Policy", "sandbox allow-scripts; frame-ancestors 'self'").sendFile(path.join(ROOT, "drive", "html-preview-frame", "index.html"));
+});
+
 app.get("/drive/sw.js", (req, res) => res.set({ "Cache-Control": "no-cache", "Service-Worker-Allowed": "/drive/" }).sendFile(path.join(ROOT, "drive", "sw.js")));
 
 app.get("/emailto", (req, res) => {

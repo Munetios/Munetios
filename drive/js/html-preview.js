@@ -91,12 +91,13 @@ function previewWorker() {
 
 export function htmlPreview(markup, name, note) {
     const frame = el("iframe", {
-        class: "drive-preview-frame is-light", sandbox: "allow-scripts", referrerpolicy: "no-referrer",
+        class: "drive-preview-frame is-light", referrerpolicy: "no-referrer",
         title: name, src: "/drive/html-preview-frame/",
     });
     frame.addEventListener("load", async () => {
         const workerLibrary = /<script[\s/>]/i.test(markup) ? await loadLibrary() : "";
-        if (!frame.isConnected) return;
+        // This navigation can be served offline by the service worker. Its response CSP must create an opaque origin.
+        if (!frame.isConnected || frame.contentDocument) return;
         frame.contentWindow.postMessage({
             type: "drive-html-preview", markup, note, workerLibrary, workerBootstrap: previewWorker.toString(),
         }, "*");
