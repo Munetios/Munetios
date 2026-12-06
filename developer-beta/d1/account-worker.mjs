@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import { isIP } from 'node:net';
 import { lookup } from 'node:dns/promises';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { httpServerHandler } from 'cloudflare:node';
 import { DurableObject, WorkerEntrypoint } from 'cloudflare:workers';
 import express from 'express';
@@ -82,7 +82,14 @@ function accountHandler(env) {
     app.set('trust proxy', 1);
     const auth = createAuth(env);
     app.use('/api/youtube', youtubeModule.createYouTubeRouter({ env }));
-    app.get('/api/favicon', faviconModule.createFaviconRoute({ lookup, sharePending: false }));
+    app.get('/api/favicon', faviconModule.createFaviconRoute({
+        lookup,
+        sharePending: false,
+        rateLimit(ip) {
+            const key = createHash('sha256').update(ip).digest('hex');
+            return env.FAVICON_QUOTA.getByName(key).consume();
+        },
+    }));
     app.post('/api/mail/inbound', express.json({ limit: '2mb' }), auth.mailInbound);
     app.use('/api/auth', auth);
     const mediaBucket = env.CLOUD_MEDIA;
@@ -117,6 +124,12 @@ function existingCollabId(ctx, env) {
     const queued = sql.exec("SELECT key FROM records WHERE key GLOB 'r2-delete:collab/*' LIMIT 1").toArray()[0]?.key;
     const id = savedId ? JSON.parse(savedId) : doc ? JSON.parse(doc)?.id : queued?.split('/')[1];
     return collabId.test(id || '') && env.WEBFILTER.idFromName(collabObjectPrefix + id).toString() === ctx.id.toString() ? id : null;
+}
+
+export class MunetiosFaviconQuota extends DurableObject {
+    consume() {
+        return faviconModule.consumeFaviconQuota(this.ctx.storage.kv, 'window');
+    }
 }
 
 export class MunetiosWebFilterStorage extends DurableObject {
