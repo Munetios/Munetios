@@ -354,7 +354,7 @@
   let retryWeatherAt = 0;
   async function getJSON(url, opts) {
     if (Date.now() < retryWeatherAt) throw Object.assign(new Error("HTTP 429"), { status: 429 });
-    const res = await fetch(url, Object.assign({ referrerPolicy: "no-referrer", credentials: "omit" }, opts));
+    const res = await fetch(url, Object.assign({ referrerPolicy: "no-referrer", credentials: "omit", signal: AbortSignal.timeout(8000) }, opts));
     if (res.status === 429) {
       const now = Date.now();
       if (now >= retryWeatherAt) UI.toast(t("rateLimited"), { type: "error" });
@@ -579,7 +579,7 @@
   function invalidCoordinateInput(q) {
     const raw = q.trim();
     if (!raw || raw.length > 160) return null;
-    const looksNumeric = /\d/.test(raw) &&
+    const looksNumeric = /^[\s\d.,;°′'"NSEW+\-]+$/i.test(raw) && /\d/.test(raw) || /\d/.test(raw) &&
       (/[°,;′'"NSEW]/i.test(raw) || /^[-+\d.]+\s+[-+\d.]+$/.test(raw));
     if (!looksNumeric && !/^(?:lat(?:itude)?|lon(?:gitude)?|coords?)(?:\s*[:=]|\s)/i.test(raw)) return null;
     return { name: raw, admin: "Coordinates · UTC fallback", country: "",
@@ -726,23 +726,14 @@
   }
   function renderAll() {
     const loc = activeLocation();
-    const d = loc && store.data[loc.id];
-    $("#main").setAttribute("aria-busy", d ? "false" : "true");
+    const d = loc && (store.data[loc.id] ||= makeFallbackForecast(loc));
+    $("#main").setAttribute("aria-busy", "false");
     if (!loc) { renderEmpty(); return; }
     $("#placeName").textContent = locationName(loc);
     $("#placeSub").textContent = placeSubtitle(loc);
     renderSun();
     renderAlerts();
     updateSky();
-    if (!d) {
-      const spinner = `<div class="spinner-container gw-loading" role="status" aria-label="${esc(t("loading"))}"><svg class="google-spinner" viewBox="0 0 50 50" aria-hidden="true" focusable="false"><circle class="spinner-circle" cx="25" cy="25" r="20" fill="none" stroke-width="5"></circle></svg></div>`;
-      ["#hourly", "#details", "#daily", "#chart"].forEach((sel) => { $(sel).innerHTML = spinner; });
-      ["#nowTemp", "#nowCond", "#nowHiLo", "#nowFeels", "#nowcast"].forEach((sel) => { $(sel).textContent = ""; });
-      $("#nowIcon").innerHTML = "";
-      $("#chartLegend").innerHTML = "";
-      $("#nwsCard").hidden = true;
-      return;
-    }
     renderNow(loc, d);
     renderHourly(loc, d);
     renderDetails(loc, d);
@@ -1476,10 +1467,7 @@
     }
     const choose = async (i) => {
       let pl = results[i];
-      if (pl.coords && !pl.invalidCoords) {
-        list.innerHTML = `<li class="gw-result-msg mu-muted" role="presentation">${esc(t("lookingUp"))}</li>`;
-        pl = await reversePlace(pl.lat, pl.lon);
-      }
+      if (!pl) return;
       onChoose(pl);
       if (opts.floating) { input.value = ""; results = []; list.innerHTML = ""; setOpen(false); input.blur(); input.closest(".mu-topbar-search")?.classList.remove("has-value", "is-open"); }
     };
@@ -1613,20 +1601,22 @@
   // ------------------------------------------------------------ refresh
   async function refresh(force) {
     const loc = activeLocation();
+    const cached = loc && store.data[loc.id];
+    if (loc && (!cached || !validCoordinates(loc) || !forecastNow(loc, cached))) store.data[loc.id] = makeFallbackForecast(loc);
     renderLocations();
     renderAll();
     if (!loc) return;
-    const cached = store.data[loc.id];
-    if (cached && !force && Date.now() - cached.fetchedAt < 10 * 60000) { loadSummaries(); return; }
+    if (!validCoordinates(loc)) { $("#refreshBtn").classList.remove("is-spinning"); return; }
+    if (cached && !cached.fallback && !force && Date.now() - cached.fetchedAt < 10 * 60000) { loadSummaries(); return; }
     const id = loc.id;
     const revision = zoneRevision;
     const isCurrent = () => revision === zoneRevision && activeId === id;
-    $("#refreshBtn").classList.add("is-spinning");
+    $("#refreshBtn").classList.remove("is-spinning");
     try {
       await Promise.all([
-        loadForecast(loc, revision).then(() => { if (isCurrent()) { renderLocations(); renderAll(); } }),
-        loadAirQuality(loc, revision).catch(() => {}).then(() => { if (isCurrent() && store.data[id]) renderDetails(loc, store.data[id]); }),
-        loadNWS(loc).then(() => { if (isCurrent()) { renderAlerts(); if (store.data[id]) renderNWS(loc); } }),
+        loadForecast(loc, revision).then(() => { if (isCurrent()) { renderLocations(); renderAll(); } if (revision === zoneRevision && !store.data[id]?.fallback) { loadAirQuality(loc, revision).catch(() => {}).then(() => { if (isCurrent()) renderDetails(loc, store.data[id]); }); loadNWS(loc).catch(() => {}).then(() => { if (isCurrent()) { renderAlerts(); renderNWS(loc); } }); } }),
+        
+        
       ]);
     } catch (e) {
       if (isCurrent() && e.status !== 429) {
