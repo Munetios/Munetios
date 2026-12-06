@@ -229,7 +229,7 @@
   const validCoordinates = (loc) => !loc?.invalidCoords && Number.isFinite(loc?.lat) &&
     Number.isFinite(loc?.lon) && Math.abs(loc.lat) <= 90 && Math.abs(loc.lon) <= 180;
   const isFallback = (loc) => Boolean(loc && (!validCoordinates(loc) ||
-    store.data[loc.id]?.fallback || store.summary[loc.id]?.fallback));
+    (store.data[loc.id] ? !!store.data[loc.id].fallback : !!store.summary[loc.id]?.fallback)));
   function fallbackDST(ms) {
     const m = new Date(ms).getUTCMonth();
     return m >= 2 && m < 10; // March 1 inclusive through November 1 exclusive.
@@ -378,12 +378,30 @@
   }
   async function requestForecast(loc, timezone, includePast) {
     const data = await getJSON(forecastURL(loc, timezone, includePast));
+    // Incomplete responses must not reach charts/details that expect aligned arrays.
+    const hourlyFields = ["temperature_2m", "apparent_temperature", "relative_humidity_2m",
+      "dew_point_2m", "precipitation_probability", "precipitation", "snowfall",
+      "weather_code", "cloud_cover", "pressure_msl", "visibility", "wind_speed_10m",
+      "wind_direction_10m", "wind_gusts_10m", "uv_index", "is_day"];
+    const dailyFields = ["weather_code", "temperature_2m_max", "temperature_2m_min",
+      "apparent_temperature_max", "apparent_temperature_min", "daylight_duration",
+      "sunshine_duration", "uv_index_max", "precipitation_sum", "precipitation_probability_max",
+      "precipitation_hours", "snowfall_sum", "wind_speed_10m_max", "wind_gusts_10m_max",
+      "wind_direction_10m_dominant"];
     if (!data?.current || !data.hourly?.time?.length || !data.daily?.time?.length ||
         !Number.isFinite(data.current.temperature_2m) || !Number.isFinite(data.current.weather_code) ||
         !Array.isArray(data.hourly.temperature_2m) || !Array.isArray(data.hourly.weather_code) ||
         !Array.isArray(data.daily.temperature_2m_max) || !Array.isArray(data.daily.temperature_2m_min) ||
         data.hourly.time.length !== data.hourly.temperature_2m.length ||
-        data.daily.time.length !== data.daily.temperature_2m_max.length) {
+        data.daily.time.length !== data.daily.temperature_2m_max.length ||
+        !hourlyFields.every((key) => Array.isArray(data.hourly[key]) &&
+          data.hourly[key].length === data.hourly.time.length) ||
+        !dailyFields.every((key) => Array.isArray(data.daily[key]) &&
+          data.daily[key].length === data.daily.time.length) ||
+        !data.hourly.time.every(Number.isFinite) ||
+        !data.daily.time.every(Number.isFinite) ||
+        !data.hourly.temperature_2m.every((v) => v == null || Number.isFinite(v)) ||
+        !data.daily.temperature_2m_max.every((v) => v == null || Number.isFinite(v))) {
       throw new Error("Invalid weather data");
     }
     return data;
@@ -467,8 +485,11 @@
       res.forEach((r, i) => {
         const loc = list[i];
         if (!loc) return;
-        store.summary[loc.id] = r;
-        if (timezone === "auto" && r.timezone && !loc.tz) loc.tz = r.timezone;
+        const good = r?.current && Number.isFinite(r.current.temperature_2m) &&
+          Number.isFinite(r.current.weather_code) &&
+          Array.isArray(r.daily?.temperature_2m_max) && Array.isArray(r.daily?.temperature_2m_min);
+        store.summary[loc.id] = good ? r : makeFallbackForecast(loc);
+        if (good && timezone === "auto" && r.timezone && !loc.tz) loc.tz = r.timezone;
       });
       saveLocations();
       renderLocations();
@@ -839,7 +860,7 @@
     const trend = c.pressure_msl - p3;
     const trendKey = trend > 1 ? "pressureRising" : trend < -1 ? "pressureFalling" : "pressureSteady";
     const precip24 = h.precipitation.slice(i, i + 24).reduce((a, b) => a + (b || 0), 0);
-    const aq = store.aq[loc.id]?.current;
+    const aq = d.fallback ? null : store.aq[loc.id]?.current;
     const usAqi = inUS(loc);
     const aqiV = aq ? (usAqi ? aq.us_aqi : aq.european_aqi) : null;
     const moon = d.fallback ? { phase: 0.5, illumination: 1 } : Sun.moon(Date.now());
@@ -1075,7 +1096,7 @@
 
   // ------------------------------------------------------------ NWS text forecast
   function renderNWS(loc) {
-    const periods = store.nws[loc.id];
+    const periods = isFallback(loc) ? null : store.nws[loc.id];
     $("#nwsCard").hidden = !periods?.length;
     if (!periods?.length) return;
     $("#nwsPeriods").innerHTML = periods.map((p, i) => `<details lang="en"${i === 0 ? " open" : ""}><summary><span class="gw-nws-name">${esc(p.name)}</span><span class="mu-muted">${esc(p.shortForecast)}</span></summary><div class="mu-accordion-body">${esc(p.detailedForecast)}</div></details>`).join("");
@@ -1093,6 +1114,7 @@
     strip.hidden = true;
     if (!loc) { body.innerHTML = `<p class="mu-muted">${esc(t("alertsNoLocation"))}</p>`; return; }
     if (!a) { body.innerHTML = `<div class="spinner-container" role="status" aria-label="${esc(t("loading"))}"><svg class="google-spinner" viewBox="0 0 50 50" aria-hidden="true" focusable="false"><circle class="spinner-circle" cx="25" cy="25" r="20" fill="none" stroke-width="5"></circle></svg></div>`; return; }
+    if (isFallback(loc)) { body.innerHTML = `<div class="mu-empty gw-alert-empty">${iconHtml("cloud_off")}<span>Weather fallback is simulated; live alerts are unavailable.</span></div>`; return; }
     if (!a.supported) { body.innerHTML = `<div class="mu-empty gw-alert-empty"><span class="mu-icon-circle"><span class="mu-icon" aria-hidden="true">public</span></span><span>${esc(t("alertsUnsupported"))}</span></div>`; return; }
     if (a.error) { body.innerHTML = `<div class="mu-alert"><span class="mu-icon" aria-hidden="true">cloud_off</span><div class="mu-alert-body"><span class="mu-alert-title">${esc(t("alertsError"))}</span></div></div>`; return; }
     if (!a.features.length) { body.innerHTML = `<div class="mu-empty gw-alert-empty"><span class="mu-icon-circle"><span class="mu-icon" aria-hidden="true">verified_user</span></span><span>${esc(t("noAlerts"))}</span></div><p class="gw-source">${esc(t("sourceNws"))}</p>`; return; }
@@ -1333,7 +1355,7 @@
     let moonAlt = 30;
     if (loc) {
       alt = sunPosition(now, loc).altitude;
-      const lp = Sun.localParts(now, loc.tz, loc.lon);
+      const lp = Sun.localParts(now, zoneOf(loc), loc.lon);
       const info = dayInfo(loc, lp.year, lp.month, lp.day);
       if (info.sunrise && info.sunset) progress = (now - info.sunrise) / (info.sunset - info.sunrise);
       else progress = (now - info.start) / info.length;
