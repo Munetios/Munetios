@@ -242,7 +242,7 @@
     // Noon: 11:50–12:10 (standard), 12:50–1:10 (fallback DST).
     const noonMinute = 720 + (fallbackDST(start) ? 60 : 0) +
       Math.round(10 * Math.sin(2 * Math.PI * doy / 365.2425));
-    const daylightMinutes = Math.round(660 + 120 * seasonal);
+    const daylightMinutes = Math.max(30, Math.min(1440, Math.round(735 + 705 * seasonal)));
     return { start, end: start + 86400000, noonMinute, daylightMinutes,
       riseMinute: noonMinute - daylightMinutes / 2,
       setMinute: noonMinute + daylightMinutes / 2 };
@@ -251,12 +251,14 @@
     const date = new Date(ms);
     const solar = fallbackSolarTimes(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
     const minute = (ms - solar.start) / 60000;
+    if (solar.daylightMinutes === 1440) return { altitude: 25 + 24 * Math.cos(2 * Math.PI * (minute - solar.noonMinute) / 1440), azimuth: ((minute - solar.noonMinute) / 4 + 180 + 360) % 360 };
+    const phaseMinute = ((minute - solar.riseMinute) % 1440 + 1440) % 1440;
     let altitude;
-    if (minute >= solar.riseMinute && minute <= solar.setMinute) {
-      altitude = -0.833 + 56 * Math.sin(Math.PI * (minute - solar.riseMinute) / solar.daylightMinutes);
+    if (phaseMinute < solar.daylightMinutes) {
+      altitude = -0.833 + 56 * Math.sin(Math.PI * phaseMinute / solar.daylightMinutes);
     } else {
       const span = 1440 - solar.daylightMinutes;
-      const phase = (minute < solar.riseMinute ? minute + 1440 - solar.setMinute : minute - solar.setMinute) / span;
+      const phase = (phaseMinute - solar.daylightMinutes) / span;
       altitude = -0.833 - 35 * Math.sin(Math.PI * phase);
     }
     return { altitude, azimuth: ((90 + 180 * (minute - solar.riseMinute) / solar.daylightMinutes) % 360 + 360) % 360 };
@@ -271,6 +273,7 @@
       const t = f.start + i * 15 * 60000;
       return { t, alt: fallbackPosition(t).altitude };
     });
+    if (f.daylightMinutes === 1440) return { start: f.start, end: f.end, length: 86400000, samples, veryDawn: null, astroDawn: null, dawn: null, sunrise: null, solarNoon: at(f.noonMinute), noonAltitude: 49, sunset: null, dusk: null, astroDusk: null, veryDusk: null, minAltitude: 1, polarDay: true, polarNight: false, daylight: 86400000 };
     return { start: f.start, end: f.end, length: 86400000, samples,
       veryDawn: at(f.riseMinute - 105), astroDawn: at(f.riseMinute - 75),
       dawn: at(f.riseMinute - 35), sunrise: at(f.riseMinute),
@@ -306,7 +309,7 @@
       const date = new Date(ms);
       const solar = fallbackSolarTimes(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
       const minute = (ms - solar.start) / 60000;
-      const day = minute >= solar.riseMinute && minute < solar.setMinute;
+      const day = solar.daylightMinutes === 1440 || ((minute - solar.riseMinute) % 1440 + 1440) % 1440 < solar.daylightMinutes;
       const f = Math.round(50 + 10 * Math.sin(2 * Math.PI * (minute - 360) / 1440));
       const values = { temperature_2m: temp(f), apparent_temperature: temp(f),
         relative_humidity_2m: 50, dew_point_2m: temp(40),
