@@ -127,7 +127,7 @@
     const hour = Number(new Intl.DateTimeFormat("en-US", { timeZone: o.timeZone, hour: "numeric", hourCycle: "h23" }).format(new Date(ms))) % 24;
     return parts.map((p) => (p.type === "dayPeriod" ? meridiem(hour) : p.value)).join("").replace(/\s+/g, " ").trim();
   }
-  const zoneOf = (loc) => (settings.useDeviceTimezone ? deviceZone : loc?.tz) || null;
+  const zoneOf = (loc) => (loc && isFallback(loc) ? "UTC" : (settings.useDeviceTimezone ? deviceZone : loc?.tz)) || null;
   function timeStr(ms, loc) {
     if (ms == null) return "—";
     if (loc && !zoneOf(loc)) {
@@ -217,13 +217,124 @@
   }
   const iconHtml = (name, cls = "") => `<span class="mu-icon ${cls}" aria-hidden="true">${name}</span>`;
   /** Night icon: the moon at its real phase, with the weather as a small badge when it isn't clear. */
-  function nightIcon(code, ms, lat, size) {
-    const m = Sun.moon(ms);
+  function nightIcon(code, ms, lat, size, fallback = false) {
+    const m = fallback ? { phase: 0.5 } : Sun.moon(ms);
     const badge = code > 1 ? `<span class="mu-icon gw-moon-badge" aria-hidden="true">${condIcon(code, false) === "partly_cloudy_night" ? "cloud" : condIcon(code, false)}</span>` : "";
     return `<span class="gw-moon-icon" style="--s:${size}px">${Sun.moonSVG(m.phase, size, lat < 0)}${badge}</span>`;
   }
 
   // ------------------------------------------------------------ network
+
+  // Simulated UTC weather is deliberately marked as fallback, never observed weather.
+  const validCoordinates = (loc) => !loc?.invalidCoords && Number.isFinite(loc?.lat) &&
+    Number.isFinite(loc?.lon) && Math.abs(loc.lat) <= 90 && Math.abs(loc.lon) <= 180;
+  const isFallback = (loc) => Boolean(loc && (!validCoordinates(loc) ||
+    store.data[loc.id]?.fallback || store.summary[loc.id]?.fallback));
+  function fallbackDST(ms) {
+    const m = new Date(ms).getUTCMonth();
+    return m >= 2 && m < 10; // March 1 inclusive through November 1 exclusive.
+  }
+  function fallbackSolarTimes(y, m, day) {
+    const date = new Date(Date.UTC(y, m, day));
+    const start = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+    const doy = Math.floor((start - Date.UTC(date.getUTCFullYear(), 0, 1)) / 86400000);
+    const seasonal = Math.cos(2 * Math.PI * (doy - 172) / 365.2425);
+    // Noon: 11:50–12:10 (standard), 12:50–1:10 (fallback DST).
+    const noonMinute = 720 + (fallbackDST(start) ? 60 : 0) +
+      Math.round(10 * Math.sin(2 * Math.PI * doy / 365.2425));
+    const daylightMinutes = Math.round(660 + 120 * seasonal);
+    return { start, end: start + 86400000, noonMinute, daylightMinutes,
+      riseMinute: noonMinute - daylightMinutes / 2,
+      setMinute: noonMinute + daylightMinutes / 2 };
+  }
+  function fallbackPosition(ms) {
+    const date = new Date(ms);
+    const solar = fallbackSolarTimes(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+    const minute = (ms - solar.start) / 60000;
+    let altitude;
+    if (minute >= solar.riseMinute && minute <= solar.setMinute) {
+      altitude = -0.833 + 56 * Math.sin(Math.PI * (minute - solar.riseMinute) / solar.daylightMinutes);
+    } else {
+      const span = 1440 - solar.daylightMinutes;
+      const phase = (minute < solar.riseMinute ? minute + 1440 - solar.setMinute : minute - solar.setMinute) / span;
+      altitude = -0.833 - 35 * Math.sin(Math.PI * phase);
+    }
+    return { altitude, azimuth: ((90 + 180 * (minute - solar.riseMinute) / solar.daylightMinutes) % 360 + 360) % 360 };
+  }
+  function sunPosition(ms, loc) {
+    return isFallback(loc) ? fallbackPosition(ms) : Sun.position(ms, loc.lat, loc.lon);
+  }
+  function fallbackSunDay(y, m, day) {
+    const f = fallbackSolarTimes(y, m, day);
+    const at = (minutes) => f.start + minutes * 60000;
+    const samples = Array.from({ length: 97 }, (_, i) => {
+      const t = f.start + i * 15 * 60000;
+      return { t, alt: fallbackPosition(t).altitude };
+    });
+    return { start: f.start, end: f.end, length: 86400000, samples,
+      veryDawn: at(f.riseMinute - 105), astroDawn: at(f.riseMinute - 75),
+      dawn: at(f.riseMinute - 35), sunrise: at(f.riseMinute),
+      solarNoon: at(f.noonMinute), noonAltitude: 55.167,
+      sunset: at(f.setMinute), dusk: at(f.setMinute + 35),
+      astroDusk: at(f.setMinute + 75), veryDusk: at(f.setMinute + 105),
+      minAltitude: -35.833, polarDay: false, polarNight: false,
+      daylight: f.daylightMinutes * 60000 };
+  }
+  function dayInfo(loc, y, m, day) {
+    return isFallback(loc) ? fallbackSunDay(y, m, day) :
+      Sun.day(y, m, day, loc.lat, loc.lon, zoneOf(loc));
+  }
+  function makeFallbackForecast(loc) {
+    const now = Date.now();
+    const today = Math.floor(now / 86400000) * 86400000;
+    const start = today - 86400000;
+    const hourly = { time: [] }, daily = { time: [] };
+    const hourKeys = ["temperature_2m", "apparent_temperature", "relative_humidity_2m",
+      "dew_point_2m", "precipitation_probability", "precipitation", "snowfall",
+      "weather_code", "cloud_cover", "pressure_msl", "visibility", "wind_speed_10m",
+      "wind_direction_10m", "wind_gusts_10m", "uv_index", "is_day"];
+    const dayKeys = ["weather_code", "temperature_2m_max", "temperature_2m_min",
+      "apparent_temperature_max", "apparent_temperature_min", "daylight_duration",
+      "sunshine_duration", "uv_index_max", "precipitation_sum",
+      "precipitation_probability_max", "precipitation_hours", "snowfall_sum",
+      "wind_speed_10m_max", "wind_gusts_10m_max", "wind_direction_10m_dominant"];
+    hourKeys.forEach((k) => { hourly[k] = []; });
+    dayKeys.forEach((k) => { daily[k] = []; });
+    const temp = (f) => settings.temp === "fahrenheit" ? f : (f - 32) * 5 / 9;
+    for (let i = 0; i < 17 * 24; i++) {
+      const ms = start + i * HOUR;
+      const date = new Date(ms);
+      const solar = fallbackSolarTimes(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+      const minute = (ms - solar.start) / 60000;
+      const day = minute >= solar.riseMinute && minute < solar.setMinute;
+      const f = Math.round(50 + 10 * Math.sin(2 * Math.PI * (minute - 360) / 1440));
+      const values = { temperature_2m: temp(f), apparent_temperature: temp(f),
+        relative_humidity_2m: 50, dew_point_2m: temp(40),
+        precipitation_probability: 0, precipitation: 0, snowfall: 0, weather_code: 0,
+        cloud_cover: 0, pressure_msl: 1013, visibility: 16000,
+        wind_speed_10m: 0, wind_direction_10m: 0, wind_gusts_10m: 0,
+        uv_index: day ? 3 : 0, is_day: day ? 1 : 0 };
+      hourly.time.push(Math.floor(ms / 1000));
+      hourKeys.forEach((k) => hourly[k].push(values[k]));
+    }
+    for (let i = 0; i < 16; i++) {
+      const ms = today + i * 86400000, dt = new Date(ms);
+      const solar = fallbackSolarTimes(dt.getUTCFullYear(), dt.getUTCMonth(), dt.getUTCDate());
+      const values = { weather_code: 0, temperature_2m_max: temp(60),
+        temperature_2m_min: temp(40), apparent_temperature_max: temp(60),
+        apparent_temperature_min: temp(40), daylight_duration: solar.daylightMinutes * 60,
+        sunshine_duration: solar.daylightMinutes * 60, uv_index_max: 3,
+        precipitation_sum: 0, precipitation_probability_max: 0,
+        precipitation_hours: 0, snowfall_sum: 0, wind_speed_10m_max: 0,
+        wind_gusts_10m_max: 0, wind_direction_10m_dominant: 0 };
+      daily.time.push(Math.floor(ms / 1000));
+      dayKeys.forEach((k) => daily[k].push(values[k]));
+    }
+    const index = Math.max(0, Math.min(hourly.time.length - 1, Math.floor((now - start) / HOUR)));
+    const current = Object.fromEntries(hourKeys.map((k) => [k, hourly[k][index]]));
+    return { fallback: true, timezone: "UTC", utc_offset_seconds: 0,
+      current, hourly, daily, fetchedAt: now };
+  }
   const WEATHER_API = "/api/weather";
   // Place search and names come straight from Photon; the Weather server is only the backup
   // (it retries Photon and then Open-Meteo's geocoder).
@@ -267,12 +378,23 @@
   }
   async function requestForecast(loc, timezone, includePast) {
     const data = await getJSON(forecastURL(loc, timezone, includePast));
-    if (!data?.current || !data.hourly?.time?.length || !data.daily?.time?.length) {
+    if (!data?.current || !data.hourly?.time?.length || !data.daily?.time?.length ||
+        !Number.isFinite(data.current.temperature_2m) || !Number.isFinite(data.current.weather_code) ||
+        !Array.isArray(data.hourly.temperature_2m) || !Array.isArray(data.hourly.weather_code) ||
+        !Array.isArray(data.daily.temperature_2m_max) || !Array.isArray(data.daily.temperature_2m_min) ||
+        data.hourly.time.length !== data.hourly.temperature_2m.length ||
+        data.daily.time.length !== data.daily.temperature_2m_max.length) {
       throw new Error("Invalid weather data");
     }
     return data;
   }
   async function loadForecast(loc, revision) {
+    if (!validCoordinates(loc)) {
+      const fallback = makeFallbackForecast(loc);
+      if (revision === zoneRevision) store.data[loc.id] = fallback;
+      return fallback;
+    }
+    try {
     const timezone = settings.useDeviceTimezone ? deviceZone : "auto";
     let data;
     if (timezone !== "auto") {
@@ -302,14 +424,23 @@
     data.fetchedAt = Date.now();
     store.data[loc.id] = data;
     return data;
+    } catch (error) {
+      if (revision !== zoneRevision) return;
+      console.warn("Weather unavailable; using simulated UTC fallback:", error);
+      const fallback = makeFallbackForecast(loc);
+      store.data[loc.id] = fallback;
+      return fallback;
+    }
   }
   async function loadAirQuality(loc, revision) {
+    if (!validCoordinates(loc) || store.data[loc.id]?.fallback) return;
     const p = new URLSearchParams({ latitude: loc.lat.toFixed(4), longitude: loc.lon.toFixed(4), timezone: settings.useDeviceTimezone ? deviceZone : "auto", timeformat: "unixtime", current: "us_aqi,european_aqi,pm2_5,pm10,ozone,nitrogen_dioxide", hourly: "us_aqi,european_aqi", forecast_days: "7" });
     const data = await getJSON(WEATHER_API + "/air-quality?" + p);
     if (revision === zoneRevision) store.aq[loc.id] = data;
   }
   const inUS = (loc) => (loc.countryCode ? US_CODES.has(loc.countryCode.toUpperCase()) : (loc.lat > 18 && loc.lat < 72 && loc.lon > -180 && loc.lon < -64) || (loc.lat > 13 && loc.lat < 21 && loc.lon > 144 && loc.lon < 146));
   async function loadNWS(loc) {
+    if (!validCoordinates(loc) || store.data[loc.id]?.fallback) { store.alerts[loc.id] = { supported: false, features: [] }; store.nws[loc.id] = null; return; }
     if (!inUS(loc)) { store.alerts[loc.id] = { supported: false, features: [] }; store.nws[loc.id] = null; return; }
     const pt = loc.lat.toFixed(4) + "," + loc.lon.toFixed(4);
     const alertsP = getJSON(WEATHER_API + "/nws/alerts?point=" + pt)
@@ -322,8 +453,10 @@
     await Promise.all([alertsP, forecastP]);
   }
   async function loadSummaries() {
-    const list = locations.filter((l) => l.id !== activeId);
-    if (!list.length) return;
+    const others = locations.filter((l) => l.id !== activeId);
+    others.filter((l) => !validCoordinates(l)).forEach((loc) => { store.summary[loc.id] = makeFallbackForecast(loc); });
+    const list = others.filter(validCoordinates);
+    if (!list.length) { renderLocations(); return; }
     const revision = zoneRevision;
     const timezone = settings.useDeviceTimezone ? list.map(() => deviceZone).join(",") : "auto";
     const p = new URLSearchParams({ latitude: list.map((l) => l.lat.toFixed(4)).join(","), longitude: list.map((l) => l.lon.toFixed(4)).join(","), timezone, timeformat: "unixtime", current: "temperature_2m,weather_code,is_day", daily: "temperature_2m_max,temperature_2m_min", forecast_days: "1", temperature_unit: settings.temp });
@@ -339,7 +472,10 @@
       });
       saveLocations();
       renderLocations();
-    } catch (e) { /* the sidebar keeps its last values */ }
+    } catch (e) {
+      list.forEach((loc) => { store.summary[loc.id] = makeFallbackForecast(loc); });
+      renderLocations();
+    }
   }
 
   // ------------------------------------------------------------ Photon search
@@ -417,18 +553,33 @@
     return { lat: a.v, lon: b.v };
   }
 
+
+  // Coordinate-like strings are retained even if malformed or out of bounds.
+  function invalidCoordinateInput(q) {
+    const raw = q.trim();
+    if (!raw || raw.length > 160) return null;
+    const looksNumeric = /\d/.test(raw) &&
+      (/[°,;′'"NSEW]/i.test(raw) || /^[-+\d.]+\s+[-+\d.]+$/.test(raw));
+    if (!looksNumeric && !/^(?:lat(?:itude)?|lon(?:gitude)?|coords?)(?:\s*[:=]|\s)/i.test(raw)) return null;
+    return { name: raw, admin: "Coordinates · UTC fallback", country: "",
+      lat: 0, lon: 0, invalidCoords: true, rawCoords: raw, coords: true };
+  }
+
   // ------------------------------------------------------------ locations
   const activeLocation = () => locations.find((l) => l.id === activeId) || null;
   const locationName = (loc) => loc.isCurrent ? t("myLocation") : loc.name;
   function saveLocations() { write(KEYS.locations, locations); write(KEYS.active, activeId); }
   function addLocation(pl, { current = false, select = true } = {}) {
-    const existing = locations.find((l) => Boolean(l.isCurrent) === current && Math.abs(l.lat - pl.lat) < 0.01 && Math.abs(l.lon - pl.lon) < 0.01);
+    const existing = locations.find((l) => Boolean(l.isCurrent) === current &&
+      (pl.invalidCoords ? l.invalidCoords && l.rawCoords === pl.rawCoords :
+        !l.invalidCoords && Math.abs(l.lat - pl.lat) < 0.01 && Math.abs(l.lon - pl.lon) < 0.01));
     if (existing) {
       if (select) setActive(existing.id);
       if (!current) UI.toast(t("alreadySaved", { name: existing.name }));
       return existing;
     }
-    const loc = { id: "loc-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: pl.name, admin: pl.admin || "", country: pl.country || "", countryCode: pl.countryCode || "", lat: Number(pl.lat), lon: Number(pl.lon), tz: pl.tz || null };
+    const loc = { id: "loc-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), name: pl.name, admin: pl.admin || "", country: pl.country || "", countryCode: pl.countryCode || "", lat: Number.isFinite(Number(pl.lat)) ? Number(pl.lat) : 0, lon: Number.isFinite(Number(pl.lon)) ? Number(pl.lon) : 0, tz: pl.tz || null };
+    if (pl.invalidCoords) { loc.invalidCoords = true; loc.rawCoords = pl.rawCoords || pl.name; loc.tz = "UTC"; }
     if (current) {
       loc.isCurrent = true;
       const index = locations.findIndex((l) => l.isCurrent);
@@ -486,7 +637,7 @@
       const cur = d?.current;
       const now = Date.now();
       const temp = cur ? deg(cur.temperature_2m) : "";
-      const icon = cur ? (cur.is_day ? iconHtml(condIcon(cur.weather_code, true)) : nightIcon(cur.weather_code, now, loc.lat, 26)) : "";
+      const icon = cur ? (cur.is_day ? iconHtml(condIcon(cur.weather_code, true)) : nightIcon(cur.weather_code, now, loc.lat, 26, d?.fallback)) : "";
       const hi = d?.daily ? deg(d.daily.temperature_2m_max[0]) : "";
       const lo = d?.daily ? deg(d.daily.temperature_2m_min[0]) : "";
       return `<li class="gw-loc${loc.id === activeId ? " is-active" : ""}">
@@ -549,7 +700,7 @@
       temperature_2m: h.temperature_2m[i],
       apparent_temperature: h.apparent_temperature?.[i],
       weather_code: h.weather_code[i],
-      is_day: h.is_day?.[i] ?? (Sun.position(now * 1000, loc.lat, loc.lon).altitude >= Sun.H.sunrise)
+      is_day: h.is_day?.[i] ?? (sunPosition(now * 1000, loc).altitude >= Sun.H.sunrise)
     };
   }
   function renderAll() {
@@ -580,7 +731,7 @@
   }
   function placeSubtitle(loc) {
     const place = [loc.isCurrent ? loc.name : "", loc.admin, loc.country].filter(Boolean);
-    return [[...new Set(place)].join(", "), dateStr(Date.now(), loc, { weekday: "long", month: "long", day: "numeric" }), timeStr(Date.now(), loc)].filter(Boolean).join(" · ");
+    return [[...new Set(place)].join(", "), isFallback(loc) ? "Simulated fallback · UTC · DST Mar 1–Nov 1" : "", dateStr(Date.now(), loc, { weekday: "long", month: "long", day: "numeric" }), timeStr(Date.now(), loc)].filter(Boolean).join(" · ");
   }
   function renderEmpty() {
     $("#placeName").textContent = t("welcomeTitle");
@@ -613,8 +764,8 @@
     $("#nowCond").textContent = available ? condText(c.weather_code) : t("forecastUnavailable") === "forecastUnavailable" ? "" : t("forecastUnavailable");
     $("#nowHiLo").textContent = t("hiLo", { hi: deg(d.daily.temperature_2m_max[0]), lo: deg(d.daily.temperature_2m_min[0]) });
     $("#nowFeels").textContent = available && c.apparent_temperature != null ? t("feelsLikeValue", { v: deg(c.apparent_temperature) }) : "";
-    $("#nowIcon").innerHTML = available ? (c.is_day ? iconHtml(condIcon(c.weather_code, true), "mu-icon-filled") : nightIcon(c.weather_code, Date.now(), loc.lat, 72)) : "";
-    $("#nowcast").textContent = available ? nowcastText(d) : "";
+    $("#nowIcon").innerHTML = available ? (c.is_day ? iconHtml(condIcon(c.weather_code, true), "mu-icon-filled") : nightIcon(c.weather_code, Date.now(), loc.lat, 72, d?.fallback)) : "";
+    $("#nowcast").textContent = d.fallback ? "Simulated clear-sky weather (not a live forecast) · 40–60°F" : available ? nowcastText(d) : "";
   }
   function nowcastText(d) {
     const m = d.minutely_15;
@@ -643,7 +794,7 @@
     const zone = zoneOf(loc);
     const lp = Sun.localParts(start, zone, loc.lon);
     for (let k = 0; k <= 2; k++) {
-      const info = Sun.day(lp.year, lp.month, lp.day + k, loc.lat, loc.lon, zone);
+      const info = dayInfo(loc, lp.year, lp.month, lp.day + k);
       [["sunrise", info.sunrise], ["sunset", info.sunset]].forEach(([kind, ms]) => {
         if (ms && ms > Date.now() && ms < end && !items.some((x) => x.kind === kind && Math.abs(x.t - ms) < HOUR)) items.push({ kind, t: ms });
       });
@@ -657,7 +808,7 @@
       const isDay = h.is_day[i];
       const code = h.weather_code[i];
       const pp = h.precipitation_probability[i];
-      const icon = isDay ? iconHtml(condIcon(code, true), "mu-icon-filled") : nightIcon(code, it.t, loc.lat, 34);
+      const icon = isDay ? iconHtml(condIcon(code, true), "mu-icon-filled") : nightIcon(code, it.t, loc.lat, 34, d?.fallback);
       const label = n === 0 && it.t <= Date.now() ? t("now") : hourStr(it.t, loc);
       return `<div class="gw-hour${isDay ? "" : " is-night"}" role="listitem" aria-label="${esc(label + ", " + condText(code) + ", " + deg(h.temperature_2m[i]))}">
         <span class="gw-hour-time">${esc(label)}</span>${icon}<span class="gw-hour-temp">${deg(h.temperature_2m[i])}</span>
@@ -691,9 +842,9 @@
     const aq = store.aq[loc.id]?.current;
     const usAqi = inUS(loc);
     const aqiV = aq ? (usAqi ? aq.us_aqi : aq.european_aqi) : null;
-    const moon = Sun.moon(Date.now());
+    const moon = d.fallback ? { phase: 0.5, illumination: 1 } : Sun.moon(Date.now());
     const today = Sun.localParts(Date.now(), zoneOf(loc), loc.lon);
-    const sunInfo = Sun.day(today.year, today.month, today.day, loc.lat, loc.lon, zoneOf(loc));
+    const sunInfo = dayInfo(loc, today.year, today.month, today.day);
     const tiles = [
       tile("device_thermostat", t("feelsLike"), deg(c.apparent_temperature), esc(c.apparent_temperature < c.temperature_2m - 1 ? t("feelsColder") : c.apparent_temperature > c.temperature_2m + 1 ? t("feelsWarmer") : t("feelsSame"))),
       tile("humidity_percentage", t("humidity"), pct(c.relative_humidity_2m), esc(t("dewPointValue", { v: deg(dew) }))),
@@ -898,7 +1049,7 @@
     const dl = d.daily;
     const ms = dl.time[i] * 1000 + 12 * HOUR;
     const lp = Sun.localParts(ms, zoneOf(loc), loc.lon);
-    const info = Sun.day(lp.year, lp.month, lp.day, loc.lat, loc.lon, zoneOf(loc));
+    const info = dayInfo(loc, lp.year, lp.month, lp.day);
     const st = sunTimes(loc, info, lp.year, lp.month, lp.day);
     const rise = info.polarDay ? solarClockStr(0, 0) : info.polarNight ? solarClockStr(12, 0) : st.riseText;
     const set = info.polarDay ? solarClockStr(0, 0) : info.polarNight ? solarClockStr(12, 0) : st.setText;
@@ -937,7 +1088,7 @@
     const body = $("#alertsBody");
     const count = $("#alertCount");
     const strip = $("#alertStrip");
-    const a = loc && store.alerts[loc.id];
+    const a = loc && (isFallback(loc) ? { supported: false, features: [] } : store.alerts[loc.id]);
     count.hidden = true;
     strip.hidden = true;
     if (!loc) { body.innerHTML = `<p class="mu-muted">${esc(t("alertsNoLocation"))}</p>`; return; }
@@ -972,7 +1123,7 @@
   // ------------------------------------------------------------ sunrise & sunset
   function sunDay(loc) {
     const lp = view.sunDate || Sun.localParts(Date.now(), zoneOf(loc), loc.lon);
-    return { lp, info: Sun.day(lp.year, lp.month, lp.day, loc.lat, loc.lon, zoneOf(loc)) };
+    return { lp, info: dayInfo(loc, lp.year, lp.month, lp.day) };
   }
   /**
    * Sunrise and sunset for a local date, following them across midnight in white-night seasons:
@@ -985,11 +1136,11 @@
     let setShift = 0;
     if (!settings.useDeviceTimezone && !info.polarDay && !info.polarNight) {
       if (rise && (!set || set < rise)) {
-        const n = Sun.day(y, m, d + 1, loc.lat, loc.lon, zoneOf(loc));
+        const n = dayInfo(loc, y, m, d + 1);
         if (n.sunset && (!n.sunrise || n.sunset < n.sunrise)) { set = n.sunset; setShift = 1; }
       }
       if (set && (!rise || rise > set) && !setShift) {
-        const p = Sun.day(y, m, d - 1, loc.lat, loc.lon, zoneOf(loc));
+        const p = dayInfo(loc, y, m, d - 1);
         if (p.sunrise && (!p.sunset || p.sunrise > p.sunset)) { rise = p.sunrise; riseShift = -1; }
       }
     }
@@ -1066,7 +1217,7 @@
     if (nowMs && nowMs >= info.start && nowMs <= info.end) {
       const f = (nowMs - info.start) / info.length;
       const [sx, sy] = pt(f, R);
-      const alt = Sun.position(nowMs, loc.lat, loc.lon).altitude;
+      const alt = sunPosition(nowMs, loc).altitude;
       sun = `<line x1="${c}" y1="${c}" x2="${sx}" y2="${sy}" class="gw-dial-hand"/><circle cx="${sx}" cy="${sy}" r="14" class="gw-dial-sun${alt < Sun.H.sunrise ? " is-below" : ""}"/>`;
     }
     const center = info.polarDay ? t("polarDay") : info.polarNight ? t("polarNight") : durationStr(info.daylight);
@@ -1108,7 +1259,7 @@
     svg += `<path d="${path}" class="gw-sun-curve"/>`;
     if (info.solarNoon) svg += `<circle cx="${x(info.solarNoon)}" cy="${y(info.noonAltitude)}" r="5" class="gw-sun-noon"/>`;
     if (nowMs && nowMs >= info.start && nowMs <= info.end) {
-      const a = Sun.position(nowMs, loc.lat, loc.lon).altitude;
+      const a = sunPosition(nowMs, loc).altitude;
       svg += `<circle cx="${x(nowMs)}" cy="${y(a)}" r="11" class="gw-dial-sun${a < Sun.H.sunrise ? " is-below" : ""}"/>`;
     }
     svg += `<g class="gw-hover" hidden><line class="gw-crosshair" y1="${pad.t}" y2="${pad.t + ph}"/><circle r="6" class="gw-dot gw-c1"/></g><rect class="gw-hit" x="${pad.l}" y="${pad.t}" width="${pw}" height="${ph}" fill="transparent"/></svg>`;
@@ -1120,7 +1271,7 @@
       const r = svgEl.getBoundingClientRect();
       const px = ((clientX - r.left) / r.width) * W;
       const ms = info.start + clamp((px - pad.l) / pw, 0, 1) * info.length;
-      const pos = Sun.position(ms, loc.lat, loc.lon);
+      const pos = sunPosition(ms, loc);
       hover.hidden = false;
       hover.querySelector("line").setAttribute("x1", x(ms));
       hover.querySelector("line").setAttribute("x2", x(ms));
@@ -1135,7 +1286,7 @@
     svgEl.addEventListener("pointerleave", () => { hover.hidden = true; tip.hidden = true; });
   }
   function renderSunEvents(loc, info, lp) {
-    const prev = Sun.day(lp.year, lp.month, lp.day - 1, loc.lat, loc.lon, zoneOf(loc));
+    const prev = dayInfo(loc, lp.year, lp.month, lp.day - 1);
     const polarRise = info.polarDay ? solarClockStr(0, 0) : info.polarNight ? solarClockStr(12, 0) : null;
     const tm = (ms, fallback) => (ms ? solarTimeStr(ms, loc) : fallback);
     const none = t("doesNotOccur");
@@ -1144,9 +1295,9 @@
       ["veryDawn", "brightness_4", tm(info.veryDawn, none), t("sunBelow", { n: num(-Sun.H.veryDawn) })],
       ["almostLight", "brightness_3", tm(info.astroDawn, none), t("sunBetweenBelow", { a: num(-Sun.H.astro), b: num(-Sun.H.veryDawn) })],
       ["dawn", "brightness_5", tm(info.dawn, none), t("sunBelow", { n: num(6) })],
-      ["sunrise", "wb_twilight", polarRise ?? st.riseText, st.rise ? compass(Sun.position(st.rise, loc.lat, loc.lon).azimuth) + " · " + num(Sun.position(st.rise, loc.lat, loc.lon).azimuth) + "°" : ""],
+      ["sunrise", "wb_twilight", polarRise ?? st.riseText, st.rise ? compass(sunPosition(st.rise, loc).azimuth) + " · " + num(sunPosition(st.rise, loc).azimuth) + "°" : ""],
       ["solarNoon", "light_mode", tm(info.solarNoon, none), t("sunAt", { n: num(info.noonAltitude, 1) })],
-      ["sunset", "wb_twilight", polarRise ?? st.setText, st.set ? compass(Sun.position(st.set, loc.lat, loc.lon).azimuth) + " · " + num(Sun.position(st.set, loc.lat, loc.lon).azimuth) + "°" : ""],
+      ["sunset", "wb_twilight", polarRise ?? st.setText, st.set ? compass(sunPosition(st.set, loc).azimuth) + " · " + num(sunPosition(st.set, loc).azimuth) + "°" : ""],
       ["dusk", "brightness_5", tm(info.dusk, none), t("sunBelow", { n: num(6) })],
       ["almostDark", "brightness_3", tm(info.astroDusk, none), t("sunBetweenBelow", { a: num(-Sun.H.astro), b: num(-Sun.H.veryDawn) })],
       ["veryDusk", "brightness_4", tm(info.veryDusk, none), t("sunBelow", { n: num(-Sun.H.veryDawn) })],
@@ -1162,7 +1313,7 @@
     host.innerHTML = Array.from({ length: 12 }, (_, m) => {
       const lastDay = new Date(Date.UTC(year, m + 1, 0)).getUTCDate();
       const dayN = Math.min(view.monthDay, lastDay);
-      const info = Sun.day(year, m, dayN, loc.lat, loc.lon, zoneOf(loc));
+      const info = dayInfo(loc, year, m, dayN);
       const segs = Sun.daySegments(info);
       const bar = segs.map((s) => `<span class="${s.day ? "is-day" : "is-night"}" style="inset-inline-start:${(s.from * 100).toFixed(2)}%;inline-size:${((s.to - s.from) * 100).toFixed(2)}%"></span>`).join("");
       let times;
@@ -1181,19 +1332,19 @@
     let progress = 0.5;
     let moonAlt = 30;
     if (loc) {
-      alt = Sun.position(now, loc.lat, loc.lon).altitude;
+      alt = sunPosition(now, loc).altitude;
       const lp = Sun.localParts(now, loc.tz, loc.lon);
-      const info = Sun.day(lp.year, lp.month, lp.day, loc.lat, loc.lon, loc.tz);
+      const info = dayInfo(loc, lp.year, lp.month, lp.day);
       if (info.sunrise && info.sunset) progress = (now - info.sunrise) / (info.sunset - info.sunrise);
       else progress = (now - info.start) / info.length;
       // The moon trails the sun by its phase: about 24.8 hours per full cycle.
-      moonAlt = Sun.position(now - Sun.moon(now).phase * 24.8 * HOUR, loc.lat, loc.lon).altitude;
+      moonAlt = sunPosition(now - Sun.moon(now).phase * 24.8 * HOUR, loc).altitude;
     }
     const m = Sun.moon(now);
     const c = d?.current;
     return {
-      scene: c ? SkyLib.sceneForCode(c.weather_code) : "partly", altitude: alt, dayProgress: progress, moonPhase: m.phase, moonIllumination: m.illumination,
-      moonAltitude: moonAlt, southern: loc ? loc.lat < 0 : false, wind: c ? c.wind_speed_10m : 10,
+      scene: d?.fallback ? "clear" : c ? SkyLib.sceneForCode(c.weather_code) : "partly", altitude: alt, dayProgress: progress, moonPhase: d?.fallback ? 0.5 : m.phase, moonIllumination: d?.fallback ? 1 : m.illumination,
+      moonAltitude: d?.fallback ? 35 : moonAlt, southern: loc ? loc.lat < 0 : false, wind: c ? c.wind_speed_10m : 10,
     };
   }
   function updateSky() {
@@ -1269,9 +1420,9 @@
       const q = input.value.trim();
       ctrl?.abort();
       if (!q) { results = []; list.innerHTML = ""; setOpen(false); return; }
-      const coords = parseCoords(q);
+      const coords = parseCoords(q) || invalidCoordinateInput(q);
       if (coords) {
-        results = [{ name: coordsLabel(coords.lat, coords.lon), admin: t("coordinates"), country: "", lat: coords.lat, lon: coords.lon, coords: true }];
+        results = [{ name: coords.invalidCoords ? coords.rawCoords : coordsLabel(coords.lat, coords.lon), admin: coords.invalidCoords ? "Coordinates · UTC fallback" : t("coordinates"), country: "", lat: coords.lat, lon: coords.lon, coords: true, invalidCoords: !!coords.invalidCoords, rawCoords: coords.rawCoords }];
         render();
         return;
       }
@@ -1303,7 +1454,7 @@
     }
     const choose = async (i) => {
       let pl = results[i];
-      if (pl.coords) {
+      if (pl.coords && !pl.invalidCoords) {
         list.innerHTML = `<li class="gw-result-msg mu-muted" role="presentation">${esc(t("lookingUp"))}</li>`;
         pl = await reversePlace(pl.lat, pl.lon);
       }
@@ -1325,7 +1476,7 @@
     $("#modalSelected").hidden = false;
     $("#modalSelectedName").textContent = pl.name;
     $("#modalSelectedSub").textContent = [pl.admin, pl.country].filter(Boolean).join(", ") || coordsLabel(pl.lat, pl.lon);
-    if (picker) { picker.flyTo(pl.lon, pl.lat, 10); picker.mark(pl.lon, pl.lat); }
+    if (picker && !pl.invalidCoords) { picker.flyTo(pl.lon, pl.lat, 10); picker.mark(pl.lon, pl.lat); }
   }
   let pickerLanguage;
   async function openLocationModal() {
