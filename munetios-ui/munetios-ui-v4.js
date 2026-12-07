@@ -9,7 +9,7 @@
  * - .mu-segmented buttons and .mu-chip toggles manage aria-pressed
  * - .mu-tabs buttons manage aria-selected and show [data-mu-panel]
  * - [data-mu-resizable] sidebars get a drag / keyboard resize handle; the width is remembered per key
- * - [data-mu-site-menu] buttons open and close the .mu-site-nav they control (public site pages, below 1200px)
+ * - [data-mu-site-menu] buttons open and close the .mu-site-nav they control (public site pages, below 1200px or when the header doesn't fit)
  * No tracking, no network requests.
  */
 (function () {
@@ -2016,7 +2016,7 @@
   void refreshAppearance();
 
   // ------------------------------------------------------------- site navigation menu
-  // [data-mu-site-menu] buttons open and close the .mu-site-nav they control (public site pages, below 1200px).
+  // [data-mu-site-menu] buttons open and close the .mu-site-nav they control (public site pages, below 1200px or when the header doesn't fit).
   function closeSiteMenus(except) {
     document.querySelectorAll("[data-mu-site-menu][aria-expanded='true']").forEach((button) => {
       if (button === except) return;
@@ -2043,11 +2043,52 @@
     if (open) { closeSiteMenus(); open.focus(); }
   });
 
+  // Site headers fold their nav into the menu button (.is-compact) whenever the brand, nav, and actions
+  // don't fit side by side, so long app names, more links, or longer translations never overlap.
+  function fitSiteHeaders() {
+    document.querySelectorAll(".mu-site-header").forEach((header) => {
+      const nav = header.querySelector(".mu-site-nav");
+      const brand = header.querySelector(".mu-site-brand");
+      const actions = header.querySelector(".mu-site-actions");
+      if (!nav || !brand || !actions) return;
+      const wasCompact = header.classList.contains("is-compact");
+      header.classList.remove("is-compact", "is-tight");
+      let compact = matchMedia("(width < 1200px)").matches, tight = false;
+      if (!compact) {
+        const width = (node) => node.getBoundingClientRect().width;
+        const label = brand.querySelector("span");
+        const brandWidth = [...brand.children].reduce((sum, node) => sum + (node === label ? label.scrollWidth : width(node)), 0) + 12 * Math.max(0, brand.children.length - 1);
+        const shown = [...actions.children].filter((node) => !node.hidden && getComputedStyle(node).display !== "none");
+        const actionsWidth = shown.reduce((sum, node) => sum + width(node), 0) + 8 * Math.max(0, shown.length - 1);
+        const style = getComputedStyle(header);
+        const room = header.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - 2 * (parseFloat(style.columnGap) || 0);
+        // Centered nav first; if it doesn't fit, the nav sits after the brand (.is-tight); otherwise it folds into the menu.
+        if (nav.scrollWidth + 2 * Math.max(brandWidth, actionsWidth) > room) {
+          tight = nav.scrollWidth + brandWidth + actionsWidth <= room;
+          compact = !tight;
+        }
+      }
+      header.classList.toggle("is-compact", compact);
+      header.classList.toggle("is-tight", tight);
+      if (wasCompact && !compact) closeSiteMenus();
+    });
+  }
+  let fitQueued = false;
+  // The fit's own class changes are dropped with takeRecords, so it never retriggers itself.
+  const queueFit = () => { if (!fitQueued) { fitQueued = true; requestAnimationFrame(() => { fitQueued = false; fitSiteHeaders(); headerWatch.takeRecords(); }); } };
+  addEventListener("resize", queueFit);
+  document.fonts?.ready.then(queueFit);
+  const headerWatch = new MutationObserver((records) => {
+    if (records.some((r) => (r.target.closest ? r.target : r.target.parentElement)?.closest?.(".mu-site-header") || [...r.addedNodes].some((n) => n.nodeType === 1 && (n.matches(".mu-site-header") || n.querySelector(".mu-site-header"))))) queueFit();
+  });
+  headerWatch.observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ["hidden"] });
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", queueFit, { once: true }); else queueFit();
+
   window.MunetiosUI = Object.freeze({
     appearance: Object.freeze({ get: () => appearance && { ...appearance }, save: saveAppearance }),
     enhanceTopbarSearch,
     press,
-    version: "4.6.0",
+    version: "4.6.1",
     pickFromList,
     uploadTray,
     theme,

@@ -1919,12 +1919,25 @@ html.mu-resizing, html.mu-resizing * { cursor: col-resize !important; user-selec
     .mu-site-menu-btn { display: inline-grid; }
     .mu-site-nav {
         position: absolute; inset-block-start: calc(100% + 10px); inset-inline: 0; display: none; flex-direction: column; align-items: stretch;
-        padding: 10px; border-radius: var(--mu-radius-lg); background: var(--mu-glass); border: 1px solid var(--mu-border);
-        box-shadow: var(--mu-shadow); backdrop-filter: var(--mu-blur); -webkit-backdrop-filter: var(--mu-blur);
+        padding: 10px; border-radius: var(--mu-radius-lg); background: linear-gradient(var(--mu-tile-glass), var(--mu-tile-glass)), linear-gradient(var(--mu-tile-glass), var(--mu-tile-glass)), var(--mu-glass); border: 1px solid var(--mu-border);
+        box-shadow: var(--mu-shadow), 0 18px 48px rgba(0, 0, 0, 0.18); backdrop-filter: var(--mu-blur); -webkit-backdrop-filter: var(--mu-blur);
     }
     .mu-site-nav.is-open { display: flex; }
     .mu-site-nav a { min-height: 56px; }
 }
+/* Applied by munetios-ui-v4.js when a centered nav doesn't fit but the nav still fits right after the brand. */
+.mu-site-header.is-tight { grid-template-columns: auto minmax(0, 1fr) auto; }
+.mu-site-header.is-tight .mu-site-nav { justify-self: center; }
+/* Same as below 1200px, applied by munetios-ui-v4.js when the brand, nav, and actions don't fit side by side. */
+.mu-site-header.is-compact { grid-template-columns: minmax(0, 1fr) auto; }
+.mu-site-header.is-compact .mu-site-menu-btn { display: inline-grid; }
+.mu-site-header.is-compact .mu-site-nav {
+    position: absolute; inset-block-start: calc(100% + 10px); inset-inline: 0; display: none; flex-direction: column; align-items: stretch;
+    padding: 10px; border-radius: var(--mu-radius-lg); background: linear-gradient(var(--mu-tile-glass), var(--mu-tile-glass)), linear-gradient(var(--mu-tile-glass), var(--mu-tile-glass)), var(--mu-glass); border: 1px solid var(--mu-border);
+    box-shadow: var(--mu-shadow), 0 18px 48px rgba(0, 0, 0, 0.18); backdrop-filter: var(--mu-blur); -webkit-backdrop-filter: var(--mu-blur);
+}
+.mu-site-header.is-compact .mu-site-nav.is-open { display: flex; }
+.mu-site-header.is-compact .mu-site-nav a { min-height: 56px; }
 @media (width < 560px) {
     .mu-site-header { padding-inline-start: 10px; }
     .mu-site-actions .mu-site-hide-narrow { display: none; }
