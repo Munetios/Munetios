@@ -166,5 +166,19 @@
     errInvalidEmails: "이메일 주소를 확인하고 다시 시도하세요.", errInvalidGrade: "0 이상의 성적을 입력하세요.", errEventFields: "제목과 시작 시간을 입력하세요.",
     errQuestionsIncomplete: "모든 질문과 선택 사항을 입력하세요.", errRubricIncomplete: "모든 기준표 기준과 수준에 제목을 부여하세요.", errPickStudents: "학생을 한 명 이상 선택하세요.",
     errCategoryName: "모든 성적 카테고리에 이름을 지정하세요.", errInvalidSite: "example.com와 같은 웹사이트를 입력하세요.", errPolicyChanged: "다른 사람이 WebFilter 규칙을 변경했습니다. 다시 시도해 보세요.",
+    // Documents in Classroom, document access, and the Drive picker
+    accessGranted: "학생들과 과제 문서를 공유했습니다({count}).", accessPending: "일부 학생은 아직 과제 문서에 액세스할 수 없습니다. 해당 학생이 Munetios Classroom을 열면 Classroom이 자동으로 공유합니다.", allTypes: "모든 유형", typeDocuments: "문서",
+    typeSpreadsheets: "스프레드시트", typePresentations: "프레젠테이션", typePdfs: "PDF 파일", typeImages: "이미지",
+    typeVideos: "동영상", sharedWithMe: "나와 공유됨", starred: "별표", sizeKb: "{size}KB",
+    sizeMb: "{size}MB", sizeGb: "{size}GB", searchDrive: "Drive 검색", fileType: "파일 유형",
+    folderPath: "폴더 경로", addCount: "추가({count})", selectedCount: "선택됨: {count}", noDriveResults: "검색과 일치하는 파일이 없습니다.",
+    loadMore: "더 보기", starterTextHint: "학생이 볼 시작 텍스트를 입력하세요. 각 학생의 사본은 이 텍스트로 시작합니다.", accessModeLocked: "학생들이 이미 액세스 권한을 갖고 있습니다. 받는 방식을 바꾸려면 파일을 삭제한 후 다시 추가하세요.", editStarterText: "시작 텍스트 수정",
+    editDocument: "문서 수정", documentEditor: "문서 편집기", done: "완료", documentSaved: "문서를 Drive에 저장했습니다.",
+    errSaveDocument: "문서를 Drive에 저장하지 못했습니다. 다시 시도하세요.", document: "문서", backToAssignment: "과제로 돌아가기", viewOnly: "보기 전용",
+    sharedDocument: "모두 편집", openInOmniWrite: "OmniWrite에서 열기", openInDrive: "Munetios Drive에서 열기", turnInDocumentText: "선생님이 이 문서를 보게 됩니다. 제출 후 수정하려면 먼저 제출을 취소하세요.",
+    noDocumentAccess: "아직 이 문서에 액세스할 수 없습니다", noDocumentAccessText: "선생님의 Classroom이 자동으로 액세스 권한을 줍니다. 지금 선생님께 알리려면 액세스를 요청하세요.", askForAccess: "액세스 요청", accessRequested: "액세스 요청됨",
+    accessRequestSent: "선생님께 액세스 권한을 요청했습니다.", fixingAccess: "학생에게 액세스 권한을 주는 중…", fixingAccessText: "Classroom이 이 문서가 필요한 학생들과 공유하고 있습니다.", errOpenDocument: "문서를 열지 못했습니다. 다시 시도하세요.",
+    previewUnavailable: "이 파일은 여기에서 표시할 수 없습니다", turnedInReadOnly: "{date}에 제출했습니다. 수정하려면 제출을 취소하세요.", errDocumentKey: "이 문서는 내 계정용으로 암호화되어 있습니다. 계정 메뉴에서 동기화를 켠 후 다시 시도하세요.", mediaInOmniWrite: "오디오와 동영상을 재생하려면 OmniWrite에서 문서를 여세요.",
+    emptyDocument: "이 문서는 비어 있습니다.", notify_accessRequest: "{student} 님이 {title}의 문서에 대한 액세스를 요청했습니다",
   };
 })();

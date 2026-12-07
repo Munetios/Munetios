@@ -97,12 +97,17 @@ In the editor, choose Schedule and pick a date and time in the future. Scheduled
 ## Drafts
 Save draft keeps work visible only to teachers. Published work can't go back to a draft.`,
     r: ["classroom-create-assignment"] },
-  { s: "classroom-attachments", t: "Attach Drive files and OmniWrite documents", k: "attachments drive omniwrite copy each student upload link",
-    d: "Share files with students, or give each student a copy.",
+  { s: "classroom-attachments", t: "Attach Drive files and OmniWrite documents", k: "attachments drive omniwrite copy each student upload link starter text pre type search folders access request",
+    d: "Share files with students, give each student a copy, and type starter text.",
     b: `## Add attachments
 Use Drive to pick files from Munetios Drive, Upload to add files (they're saved in your Drive under Munetios Classroom), New document to create an OmniWrite document, or Link.
+## Add from Drive
+Search your Drive, or browse Recent, My Drive, Shared with me, and Starred. Filter by file type, open folders, and select as many files as you need. Each file shows its owner, date, and size.
+## Starter text
+Choose Edit document on one of your OmniWrite documents (New document opens it right away) and type the text students should start with, then choose Done. When each student gets a copy, every copy starts with your text.
 ## Student access for documents
-For OmniWrite documents and Office files, choose Students can view, Students can edit, or Make a copy for each student. When you assign the work, Classroom shares the file with the assigned students in Munetios Drive, or makes a copy for each student and shares it with them as an editor.
+For OmniWrite documents and Office files, choose Students can view, Students can edit, or Make a copy for each student (the default for documents). When you assign the work, Classroom shares the file with the assigned students in Munetios Drive, or makes a copy for each student in the class folder and shares it with them as an editor. Encrypted files are shared with the keys students need.
+Students who join later get access automatically the next time a teacher opens the class. A student can also choose Ask for access, which notifies the teachers, and their Classroom shares the document right away.
 > Locked Drive files can't be shared, so students can't open them.`,
     r: ["classroom-turn-in", "drive-share-people"] },
   { s: "classroom-turn-in", t: "Turn in an assignment", p: true, k: "turn in submit mark as done unsubmit student",
@@ -115,10 +120,12 @@ When you turn in Drive files, your teachers get comment access to them.
 ## Unsubmit
 Choose Unsubmit to change your work, then turn it in again. Your teacher may turn this off, and some work doesn't accept late submissions.`,
     r: ["classroom-turn-in-omniwrite", "classroom-private-comments"] },
-  { s: "classroom-turn-in-omniwrite", t: "Turn in work from OmniWrite", k: "omniwrite turn in floating button document assignment",
-    d: "Use the floating Turn in button while you write.",
-    b: `## The Turn in button
-When you open a document from an assignment, OmniWrite shows a floating Turn in button at the bottom right, next to a button that opens the assignment in Classroom.
+  { s: "classroom-turn-in-omniwrite", t: "Write and turn in documents", k: "omniwrite turn in floating button document assignment your copy view only",
+    d: "Write in OmniWrite inside Classroom, then turn in from the same page.",
+    b: `## Documents open in Classroom
+Documents from an assignment open on their own page in Classroom, with the full OmniWrite editor inside it. Your copy is listed in Your work as "Your copy of" the teacher's document. Files you can only view open read-only, and PDFs, images, and text files open in Classroom too. Use the open button at the top to open the file in OmniWrite or Drive instead.
+## Turn in
+Choose Turn in at the top of the page. In OmniWrite on its own, use the floating Turn in button at the bottom right.
 ## What it does
 1. Waits for OmniWrite to finish saving to Drive.
 2. Attaches the document to your work if it isn't attached yet.

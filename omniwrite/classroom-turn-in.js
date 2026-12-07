@@ -12,6 +12,8 @@
   const classId = params.get("classroom"), postId = params.get("assignment");
   const ID = /^[A-Za-z0-9_-]{8,64}$/;
   if (!ID.test(classId || "") || !ID.test(postId || "")) return;
+  // Inside Classroom's document page, Classroom shows Turn in in its own header.
+  if (window.OmniClassroomEmbed) return;
 
   const STRINGS = {
     en: ["Turn in", "Turned in", "Unsubmit", "Assignment turned in.", "Failed to submit assignment. Try again.", "Turn in this document?", "Your teachers get comment access to it in Munetios Drive.", "Cancel", "Open in Classroom", "Assignment unsubmitted.", "Failed to unsubmit. Try again.", "Turn in again", "Saving to Drive…"],

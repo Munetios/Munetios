@@ -73,10 +73,19 @@ function cleanAttachments(list) {
             const mime = cleanText(item.mime, 200) ?? '';
             const mode = ['view', 'edit', 'copy'].includes(item.mode) ? item.mode : 'view';
             const ownerId = ACCOUNT_ID.test(String(item.ownerId || '')) ? String(item.ownerId) : null;
-            out.push({ type: 'drive', itemId: item.itemId, name, mime, mode, ...(ownerId ? { ownerId } : {}), ...(item.copies && typeof item.copies === 'object' ? { copies: cleanCopies(item.copies) } : {}) });
+            out.push({ type: 'drive', itemId: item.itemId, name, mime, mode, ...(ownerId ? { ownerId } : {}), ...(item.copies && typeof item.copies === 'object' ? { copies: cleanCopies(item.copies) } : {}), ...(Array.isArray(item.sharedWith) ? { sharedWith: cleanAccountIds(item.sharedWith) } : {}) });
         } else return null;
     }
     return out;
+}
+// Students who were given access to a "view" or "edit" document (kept so access can be given to anyone added later).
+function cleanAccountIds(ids) {
+    return [...new Set(ids.map(String).filter(id => ACCOUNT_ID.test(id)))];
+}
+// What a student may see of a post's attachments: their own copy only, and not who else has access.
+function attachmentsFor(attachments, perms, viewerId) {
+    if (perms.seeAllWork) return attachments || [];
+    return (attachments || []).map(({ copies, sharedWith, ...item }) => (copies?.[viewerId] ? { ...item, copies: { [viewerId]: copies[viewerId] } } : item));
 }
 function cleanCopies(copies) {
     const out = {};
@@ -267,14 +276,14 @@ function createClassroomRouter({ store, env = {}, resolveAccount, lookupAccountB
         if (post.status !== 'published') return false;
         return post.kind === 'announcement' || L.isAssignedTo(post, viewer.id);
     }
-    function postJson(post, perms, names, extra = {}) {
+    function postJson(post, perms, names, extra = {}, viewerId = null) {
         const reveal = perms.seeAllWork;
         return {
             id: post.id, classId: post.classId, kind: post.kind, title: post.title, body: post.body || '', topicId: post.topicId || null, categoryId: post.categoryId || null,
             points: post.points, dueAt: post.dueAt, status: post.status, scheduledAt: post.scheduledAt, publishedAt: post.publishedAt, createdAt: post.createdAt, updatedAt: post.updatedAt,
             author: { id: post.authorId, name: nameOf(names, post.authorId) },
             assignees: reveal ? post.assignees || { mode: 'all' } : { mode: post.assignees?.mode === 'some' ? 'some' : 'all' },
-            attachments: post.attachments || [], rubric: post.rubric || null,
+            attachments: attachmentsFor(post.attachments, perms, viewerId), rubric: post.rubric || null,
             questions: L.studentQuestions(post.questions, reveal || extra.revealAnswers),
             options: post.options || {}, ...extra,
         };
@@ -742,7 +751,7 @@ function createClassroomRouter({ store, env = {}, resolveAccount, lookupAccountB
         const counts = await store.commentCounts(loaded.cls.id);
         const names = await people(posts.map(post => post.authorId));
         const items = posts.filter(post => post.status === 'published' && (post.kind === 'announcement' || settings.classworkOnStream !== 'hidden'))
-            .map(post => postJson(post, perms, names, { comments: counts[post.id] || 0 }));
+            .map(post => postJson(post, perms, names, { comments: counts[post.id] || 0 }, viewer.id));
         const upcoming = posts.filter(post => post.status === 'published' && L.WORK_KINDS.has(post.kind) && post.dueAt && post.dueAt > now()).sort((a, b) => a.dueAt - b.dueAt)
             .map(post => ({ id: post.id, title: post.title, dueAt: post.dueAt, kind: post.kind }));
         res.json({ items, upcoming, scheduled: perms.teach ? posts.filter(post => post.status !== 'published' && post.kind === 'announcement').map(post => postJson(post, perms, names)) : [] });
@@ -771,7 +780,7 @@ function createClassroomRouter({ store, env = {}, resolveAccount, lookupAccountB
                 counts[post.id] = { assigned: assigned.length - mine.filter(sub => sub.state !== 'assigned').length, turnedIn: mine.filter(sub => sub.state === 'turned_in').length, returned: mine.filter(sub => sub.state === 'returned').length };
             }
         }
-        res.json({ topics: await store.topics(loaded.cls.id), posts: posts.map(post => postJson(post, perms, names)), statuses, counts });
+        res.json({ topics: await store.topics(loaded.cls.id), posts: posts.map(post => postJson(post, perms, names, {}, viewer.id)), statuses, counts });
     }));
 
     router.post('/classes/:id/posts', small, authed(async (req, res, viewer) => {
@@ -785,7 +794,7 @@ function createClassroomRouter({ store, env = {}, resolveAccount, lookupAccountB
         const post = await store.createPost(loaded.cls.id, viewer.id, result.fields);
         if (post.status === 'published') await notifyPublished(post);
         const names = await people([viewer.id]);
-        res.status(201).json({ post: postJson(post, loaded.perms, names) });
+        res.status(201).json({ post: postJson(post, loaded.perms, names, {}, viewer.id) });
     }));
 
     async function loadPost(req, res, viewer, need = 'view') {
@@ -825,7 +834,7 @@ function createClassroomRouter({ store, env = {}, resolveAccount, lookupAccountB
             const students = (await store.studentIds(post.classId)).filter(id => L.isAssignedTo(post, id));
             out.counts = { assigned: students.length - subs.filter(sub => students.includes(sub.studentId) && sub.state !== 'assigned').length, turnedIn: subs.filter(sub => sub.state === 'turned_in').length, returned: subs.filter(sub => sub.state === 'returned').length };
         }
-        res.json({ post: postJson(post, perms, names, { revealAnswers: out.revealAnswers }), ...out });
+        res.json({ post: postJson(post, perms, names, { revealAnswers: out.revealAnswers }, viewer.id), ...out });
     }));
 
     // Students who answered a question can see classmates' answers when the teacher allows it.
@@ -844,7 +853,20 @@ function createClassroomRouter({ store, env = {}, resolveAccount, lookupAccountB
         const wasPublished = loaded.post.status === 'published';
         const post = await store.updatePost(loaded.post.id, result.fields);
         if (!wasPublished && post.status === 'published') await notifyPublished(post);
-        res.json({ post: postJson(post, loaded.perms, await people([post.authorId])) });
+        res.json({ post: postJson(post, loaded.perms, await people([post.authorId]), {}, viewer.id) });
+    }));
+
+    // A student who can't open a document attached to their work asks the teachers for access. Teachers' Classroom then
+    // shares it (or makes the student's copy) the next time it opens the class.
+    router.post('/classes/:id/posts/:postId/access-request', small, authed(async (req, res, viewer) => {
+        const loaded = await loadPost(req, res, viewer);
+        if (!loaded) return;
+        const { post, perms } = loaded;
+        if (!perms.student || post.status !== 'published') return fail(res, 403, 'forbidden');
+        const itemId = req.body?.itemId;
+        if (!ID.test(itemId || '') || !(post.attachments || []).some(item => item.type === 'drive' && item.itemId === itemId)) return fail(res, 400, 'invalidRequest');
+        await store.notify(await store.teacherIds(post.classId), post.classId, 'accessRequest', post.id, { title: post.title, student: viewer.displayName || viewer.email.split('@')[0], className: loaded.cls.name });
+        res.json({ ok: true });
     }));
 
     router.delete('/classes/:id/posts/:postId', authed(async (req, res, viewer) => {
@@ -1186,7 +1208,7 @@ function createClassroomRouter({ store, env = {}, resolveAccount, lookupAccountB
         if (!loaded) return;
         const posts = (await store.postsFor(loaded.cls.id)).filter(post => visiblePost(post, viewer, loaded.perms) && post.attachments?.length);
         const files = [];
-        for (const post of posts) for (const attachment of post.attachments) files.push({ ...attachment, postId: post.id, postTitle: post.title, kind: post.kind, addedAt: post.publishedAt || post.createdAt });
+        for (const post of posts) for (const attachment of attachmentsFor(post.attachments, loaded.perms, viewer.id)) files.push({ ...attachment, postId: post.id, postTitle: post.title, kind: post.kind, addedAt: post.publishedAt || post.createdAt });
         if (loaded.perms.student) {
             const subs = await store.submissionsForStudent(viewer.id, [loaded.cls.id]);
             for (const sub of subs) {

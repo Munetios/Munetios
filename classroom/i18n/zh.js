@@ -166,5 +166,19 @@
     errInvalidEmails: "检查电子邮件地址并重试。", errInvalidGrade: "输入 0 或更高的等级。", errEventFields: "输入标题和开始时间。",
     errQuestionsIncomplete: "填写每个问题和选择。", errRubricIncomplete: "给每个标题标准和级别一个标题。", errPickStudents: "至少选择一名学生。",
     errCategoryName: "为每个年级类别命名。", errInvalidSite: "输入网站，例如 example.com。", errPolicyChanged: "其他人更改了 WebFilter 规则。再试一次。",
+    // Documents in Classroom, document access, and the Drive picker
+    accessGranted: "已与学生共享作业文档（{count}）。", accessPending: "部分学生还无法访问作业文档。这些学生打开 Munetios Classroom 后，Classroom 会自动共享。", allTypes: "所有类型", typeDocuments: "文档",
+    typeSpreadsheets: "电子表格", typePresentations: "演示文稿", typePdfs: "PDF 文件", typeImages: "图片",
+    typeVideos: "视频", sharedWithMe: "与我共享", starred: "已加星标", sizeKb: "{size} KB",
+    sizeMb: "{size} MB", sizeGb: "{size} GB", searchDrive: "在 Drive 中搜索", fileType: "文件类型",
+    folderPath: "文件夹路径", addCount: "添加（{count}）", selectedCount: "已选择：{count}", noDriveResults: "没有与搜索匹配的文件。",
+    loadMore: "加载更多", starterTextHint: "输入学生将看到的开头文字。每位学生的副本都会以此开头。", accessModeLocked: "学生已有访问权限。要更改访问方式，请移除该文件后重新添加。", editStarterText: "编辑开头文字",
+    editDocument: "编辑文档", documentEditor: "文档编辑器", done: "完成", documentSaved: "文档已保存到 Drive。",
+    errSaveDocument: "无法将文档保存到 Drive。请重试。", document: "文档", backToAssignment: "返回作业", viewOnly: "仅查看",
+    sharedDocument: "所有人可编辑", openInOmniWrite: "在 OmniWrite 中打开", openInDrive: "在 Munetios Drive 中打开", turnInDocumentText: "你的老师将看到此文档。提交后如需修改，请先取消提交。",
+    noDocumentAccess: "你还没有此文档的访问权限", noDocumentAccessText: "你老师的 Classroom 会自动为你提供访问权限。请求访问即可立即通知你的老师。", askForAccess: "请求访问", accessRequested: "已请求访问",
+    accessRequestSent: "已请老师为你提供访问权限。", fixingAccess: "正在为学生提供访问权限…", fixingAccessText: "Classroom 正在与需要此文档的学生共享它。", errOpenDocument: "无法打开文档。请重试。",
+    previewUnavailable: "此文件无法在这里显示", turnedInReadOnly: "已于 {date} 提交。取消提交后即可修改。", errDocumentKey: "此文档已为你的账号加密。请在账号菜单中开启同步，然后重试。", mediaInOmniWrite: "在 OmniWrite 中打开文档即可播放音频和视频。",
+    emptyDocument: "此文档为空。", notify_accessRequest: "{student} 请求访问 {title} 中的文档",
   };
 })();

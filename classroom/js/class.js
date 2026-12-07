@@ -5,7 +5,8 @@ import { api, request } from "./api.js";
 import { esc, icon, el, enhance, toast, errorText, dialog, confirmDialog, busy, loading, empty, errorState, menu, copy, avatar, richEditor } from "./ui.js";
 import { state, navigate, refreshDashboard, KIND_ICONS, statusBadge, BANNERS, COLORS, archiveClass, upcomingOccurrences, eventRow, monthCalendar, bindMonth } from "./app.js";
 import { renderPostView, renderEditor } from "./work.js";
-import { attachmentHref, attachmentIcon, attachmentPicker, ensureClassFolder, driveFolderUrl, mailDraft, calendarSyncUrl, calendarFeedUrl, createMeeting, webfilterWorkspaces, webfilterStatus, webfilterUpdateClass, newWebfilterRule } from "./integrations.js";
+import { renderDocument } from "./docs.js";
+import { linkTarget, syncClassAccess, attachmentHref, attachmentIcon, attachmentPicker, ensureClassFolder, driveFolderUrl, mailDraft, calendarSyncUrl, calendarFeedUrl, createMeeting, webfilterWorkspaces, webfilterStatus, webfilterUpdateClass, newWebfilterRule } from "./integrations.js";
 
 const TABS = [["stream", "forum"], ["classwork", "assignment"], ["people", "group"], ["grades", "grading"], ["calendar", "calendar_month"], ["files", "folder"], ["settings", "settings"]];
 let current = null; // { cls }
@@ -26,6 +27,10 @@ export async function renderClass(node, parts) {
   document.title = `${cls.name} · Munetios Classroom`;
   document.getElementById("crBrandClass").textContent = cls.name;
   const p = cls.permissions;
+  // Teachers' Classroom gives students access to assignment documents they don't have yet (once per visit, in the background).
+  if (p.manage && !cls.archived) syncClassAccess(cls).catch(() => {});
+  // Documents get the whole page, with Classroom's own header around them.
+  if (tab === "p" && postId && sub === "doc" && studentId) return renderDocument(node, cls, postId, studentId);
   const tabs = TABS.filter(([key]) => key !== "settings" || p.teach);
   const active = tab === "p" || tab === "new" ? "classwork" : tabs.some(([key]) => key === tab) ? tab : "stream";
   node.innerHTML = `${banner(cls)}
@@ -108,14 +113,14 @@ function streamItem(cls, post) {
     <header class="cr-post-head">${avatar(post.author.name)}<div class="mu-row-info"><span class="mu-row-title">${esc(post.author.name)}</span><span class="mu-row-subtitle">${esc(formatDateTime(post.publishedAt) || formatDateTime(post.createdAt))}</span></div>
       <button type="button" class="mu-icon-btn" data-post-menu="${esc(post.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(t("moreOptions"))}">${icon("more_vert")}</button></header>
     <div class="cr-rich">${post.body}</div>
-    ${attachmentsHtml(post.attachments)}
+    ${attachmentsHtml(post.attachments, { classId: cls.id, postId: post.id })}
     <div class="cr-comments-toggle"><button type="button" class="mu-btn mu-btn-ghost" data-comments="${esc(post.id)}" aria-expanded="false">${icon("chat_bubble")}${esc(t("classComments", { count: post.comments }))}</button></div>
     <div class="cr-comments" data-comments-for="${esc(post.id)}" hidden></div>
   </article>`;
 }
 export function attachmentsHtml(list, context) {
   if (!list?.length) return "";
-  return `<div class="cr-attachment-list">${list.map(item => `<a class="cr-attachment" href="${esc(attachmentHref(item, context))}" target="_blank" rel="noopener"><span class="mu-icon-circle">${icon(attachmentIcon(item))}</span><span class="cr-attachment-name">${esc(item.name)}</span>${icon("open_in_new")}</a>`).join("")}</div>`;
+  return `<div class="cr-attachment-list">${list.map(item => { const href = attachmentHref(item, context); return `<a class="cr-attachment" href="${esc(href)}"${linkTarget(href)}><span class="mu-icon-circle">${icon(attachmentIcon(item))}</span><span class="cr-attachment-name">${esc(item.name)}</span>${icon(href.startsWith("#") ? "chevron_right" : "open_in_new")}</a>`; }).join("")}</div>`;
 }
 async function toggleComments(button, cls) {
   const box = button.closest("article").querySelector("[data-comments-for]");
@@ -257,7 +262,7 @@ function workItem(cls, post, data) {
   }
   const sub = [post.status === "scheduled" ? t("scheduledFor", { date: formatDateTime(post.scheduledAt) }) : post.dueAt ? dueText(post.dueAt) : post.kind === "material" ? t("postedOn", { date: formatDate(post.publishedAt || post.createdAt) }) : t("noDueDate"),
     post.points ? t("pointsCount", { count: post.points }) : ""].filter(Boolean).join(" · ");
-  return `<a class="mu-row cr-work-row" href="${esc(href)}"${openDocument ? ' target="_blank" rel="noopener"' : ""}><span class="mu-icon-circle">${icon(KIND_ICONS[post.kind])}</span><span class="mu-row-info"><span class="mu-row-title">${esc(post.title)}</span><span class="mu-row-subtitle">${esc(t("kind_" + post.kind))} · ${esc(sub)}</span></span>${trailing}</a>`;
+  return `<a class="mu-row cr-work-row" href="${esc(href)}"${linkTarget(href)}><span class="mu-icon-circle">${icon(KIND_ICONS[post.kind])}</span><span class="mu-row-info"><span class="mu-row-title">${esc(post.title)}</span><span class="mu-row-subtitle">${esc(t("kind_" + post.kind))} · ${esc(sub)}</span></span>${trailing}</a>`;
 }
 async function newTopic(cls, after) {
   const d = dialog({ title: t("addTopic"), iconName: "topic", body: `<label class="mu-field"><span class="mu-field-label">${esc(t("topicName"))}</span><input class="mu-input" data-name maxlength="200"></label>`,
@@ -482,7 +487,7 @@ async function renderFiles(body, cls) {
   const p = cls.permissions;
   body.innerHTML = `<div class="cr-toolbar">${p.teach ? (data.driveFolderId ? `<a class="mu-btn mu-btn-primary" href="${esc(driveFolderUrl(data.driveFolderId))}" target="_blank" rel="noopener">${icon("folder_open")}${esc(t("openClassFolder"))}</a>` : `<button type="button" class="mu-btn mu-btn-primary" data-folder>${icon("create_new_folder")}${esc(t("createClassFolder"))}</button>`) : ""}</div>
     <p class="mu-muted">${esc(t("filesText"))}</p>
-    <div class="mu-glass cr-list">${data.files.length ? data.files.map(file => `<a class="mu-row" href="${esc(attachmentHref(file, { classId: cls.id, postId: file.kind === "submission" ? file.postId : "" }))}" target="_blank" rel="noopener"><span class="mu-icon-circle">${icon(attachmentIcon(file))}</span><span class="mu-row-info"><span class="mu-row-title">${esc(file.name)}</span><span class="mu-row-subtitle">${esc(file.kind === "submission" ? t("yourWorkFor", { title: file.postTitle }) : file.postTitle || t("announcement"))} · ${esc(formatDate(file.addedAt))}</span></span>${icon("open_in_new")}</a>`).join("") : empty("folder_open", t("noFiles"))}</div>`;
+    <div class="mu-glass cr-list">${data.files.length ? data.files.map(file => { const href = attachmentHref(file, { classId: cls.id, postId: file.postId }); return `<a class="mu-row" href="${esc(href)}"${linkTarget(href)}><span class="mu-icon-circle">${icon(attachmentIcon(file))}</span><span class="mu-row-info"><span class="mu-row-title">${esc(file.name)}</span><span class="mu-row-subtitle">${esc(file.kind === "submission" ? t("yourWorkFor", { title: file.postTitle }) : file.postTitle || t("announcement"))} · ${esc(formatDate(file.addedAt))}</span></span>${icon("open_in_new")}</a>`; }).join("") : empty("folder_open", t("noFiles"))}</div>`;
   body.querySelector("[data-folder]")?.addEventListener("click", event => busy(event.currentTarget, async () => {
     try {
       const folder = await ensureClassFolder(cls.name);

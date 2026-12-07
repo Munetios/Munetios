@@ -10,7 +10,7 @@ const root = path.join(__dirname, '..');
 const LANGS = ['es', 'fr', 'de', 'it', 'pt', 'zh', 'ko', 'ar', 'hi', 'co'];
 const placeholders = text => [...String(text).matchAll(/\{(\w+)\}/g)].map(m => m[1]).sort().join(',');
 // Product names, codes, units, and words that are the same in many languages.
-const SAME_OK = /^(.*Munetios.*|.*WebFilter.*|.*OmniWrite.*|.*SupaNotes.*|OK|CSV|Drive|Grid|Orbit|Aurora|Total.*|Description|Notifications|Section|Classes|Calendar|Bloom|Circuit|Normal|Standard|Questions|Question|Agenda|Date|Photos|Mail|Meet|Maps|Tasks|Weather|Meals|Calculator|Games Hub|SafeSearch.*|Email|Online|\{.*\}.*|\d.*|.*\.ics|.*\.edu.*|.*@munetios\.com.*|Code)$/;
+const SAME_OK = /^(.*Munetios.*|.*WebFilter.*|.*OmniWrite.*|.*SupaNotes.*|OK|CSV|Drive|Grid|Orbit|Aurora|Total.*|Description|Notifications|Section|Classes|Calendar|Bloom|Circuit|Normal|Standard|Questions|Question|Documents|Document|Images|Videos|Agenda|Date|Photos|Mail|Meet|Maps|Tasks|Weather|Meals|Calculator|Games Hub|SafeSearch.*|Email|Online|\{.*\}.*|\d.*|.*\.ics|.*\.edu.*|.*@munetios\.com.*|Code)$/;
 const SHARED_SITE_WORDS = {
     fr: new Set(['mail_demoPromotions', 'mail_c_signatures']),
     it: new Set(['nav_privacy']),

@@ -166,5 +166,19 @@
     errInvalidEmails: "Überprüfen Sie die E-Mail-Adressen und versuchen Sie es erneut.", errInvalidGrade: "Geben Sie eine Note von 0 oder mehr ein.", errEventFields: "Geben Sie einen Titel und eine Startzeit ein.",
     errQuestionsIncomplete: "Füllen Sie alle Fragen und Auswahlmöglichkeiten aus.", errRubricIncomplete: "Geben Sie jedem Rubrikkriterium und jeder Ebene einen Titel.", errPickStudents: "Wählen Sie mindestens einen Schüler aus.",
     errCategoryName: "Geben Sie jeder Notenkategorie einen Namen.", errInvalidSite: "Geben Sie eine Website ein, z. B. example.com.", errPolicyChanged: "Jemand anderes hat die WebFilter-Regeln geändert. Versuchen Sie es erneut.",
+    // Documents in Classroom, document access, and the Drive picker
+    accessGranted: "Aufgabendokumente mit Lernenden geteilt ({count}).", accessPending: "Einige Lernende haben noch keinen Zugriff auf Aufgabendokumente. Classroom teilt sie automatisch, sobald diese Lernenden Munetios Classroom öffnen.", allTypes: "Alle Typen", typeDocuments: "Dokumente",
+    typeSpreadsheets: "Tabellen", typePresentations: "Präsentationen", typePdfs: "PDF-Dateien", typeImages: "Bilder",
+    typeVideos: "Videos", sharedWithMe: "Für mich freigegeben", starred: "Markiert", sizeKb: "{size} KB",
+    sizeMb: "{size} MB", sizeGb: "{size} GB", searchDrive: "In Drive suchen", fileType: "Dateityp",
+    folderPath: "Ordnerpfad", addCount: "Hinzufügen ({count})", selectedCount: "Ausgewählt: {count}", noDriveResults: "Keine Dateien passen zu deiner Suche.",
+    loadMore: "Mehr laden", starterTextHint: "Gib den Anfangstext ein, den Lernende sehen. Jede Kopie beginnt damit.", accessModeLocked: "Lernende haben bereits Zugriff. Entferne die Datei und füge sie erneut hinzu, um die Art des Zugriffs zu ändern.", editStarterText: "Anfangstext bearbeiten",
+    editDocument: "Dokument bearbeiten", documentEditor: "Dokumenteditor", done: "Fertig", documentSaved: "Dokument in Drive gespeichert.",
+    errSaveDocument: "Das Dokument konnte nicht in Drive gespeichert werden. Versuche es noch einmal.", document: "Dokument", backToAssignment: "Zurück zur Aufgabe", viewOnly: "Nur ansehen",
+    sharedDocument: "Alle bearbeiten", openInOmniWrite: "In OmniWrite öffnen", openInDrive: "In Munetios Drive öffnen", turnInDocumentText: "Deine Lehrkräfte sehen dieses Dokument. Um es nach der Abgabe zu ändern, ziehe die Abgabe zuerst zurück.",
+    noDocumentAccess: "Du hast noch keinen Zugriff auf dieses Dokument", noDocumentAccessText: "Das Classroom deiner Lehrkraft gibt dir automatisch Zugriff. Bitte um Zugriff, um deine Lehrkräfte jetzt zu informieren.", askForAccess: "Zugriff anfragen", accessRequested: "Zugriff angefragt",
+    accessRequestSent: "Deine Lehrkräfte wurden um Zugriff gebeten.", fixingAccess: "Lernende erhalten Zugriff…", fixingAccessText: "Classroom teilt dieses Dokument mit den Lernenden, die es brauchen.", errOpenDocument: "Das Dokument konnte nicht geöffnet werden. Versuche es noch einmal.",
+    previewUnavailable: "Diese Datei kann hier nicht angezeigt werden", turnedInReadOnly: "Abgegeben am {date}. Ziehe die Abgabe zurück, um Änderungen vorzunehmen.", errDocumentKey: "Dieses Dokument ist für dein Konto verschlüsselt. Aktiviere die Synchronisierung im Kontomenü und versuche es dann noch einmal.", mediaInOmniWrite: "Öffne das Dokument in OmniWrite, um Audio und Video abzuspielen.",
+    emptyDocument: "Dieses Dokument ist leer.", notify_accessRequest: "{student} bittet um Zugriff auf ein Dokument in {title}",
   };
 })();

@@ -166,5 +166,19 @@
     errInvalidEmails: "Check the email addresses and try again.", errInvalidGrade: "Enter a grade of 0 or more.", errEventFields: "Enter a title and a start time.",
     errQuestionsIncomplete: "Fill in every question and choice.", errRubricIncomplete: "Give every rubric criterion and level a title.", errPickStudents: "Choose at least one student.",
     errCategoryName: "Give every grade category a name.", errInvalidSite: "Enter a website, such as example.com.", errPolicyChanged: "Someone else changed WebFilter rules. Try again.",
+    // Documents in Classroom, document access, and the Drive picker
+    accessGranted: "Shared assignment documents with students ({count}).", accessPending: "Some students don't have access to assignment documents yet. Classroom shares them automatically once those students open Munetios Classroom.", allTypes: "All types", typeDocuments: "Documents",
+    typeSpreadsheets: "Spreadsheets", typePresentations: "Presentations", typePdfs: "PDFs", typeImages: "Images",
+    typeVideos: "Videos", sharedWithMe: "Shared with me", starred: "Starred", sizeKb: "{size} KB",
+    sizeMb: "{size} MB", sizeGb: "{size} GB", searchDrive: "Search Drive", fileType: "File type",
+    folderPath: "Folder path", addCount: "Add ({count})", selectedCount: "Selected: {count}", noDriveResults: "No files match your search.",
+    loadMore: "Load more", starterTextHint: "Type the starting text students will see. Each student's copy starts with it.", accessModeLocked: "Students already have access. Remove the file and add it again to change how they get it.", editStarterText: "Edit starting text",
+    editDocument: "Edit document", documentEditor: "Document editor", done: "Done", documentSaved: "Document saved to Drive.",
+    errSaveDocument: "Couldn't save the document to Drive. Try again.", document: "Document", backToAssignment: "Back to the assignment", viewOnly: "View only",
+    sharedDocument: "Everyone edits", openInOmniWrite: "Open in OmniWrite", openInDrive: "Open in Munetios Drive", turnInDocumentText: "Your teachers will see this document. To make changes after turning it in, unsubmit first.",
+    noDocumentAccess: "You don't have access to this document yet", noDocumentAccessText: "Your teacher's Classroom gives you access automatically. Ask for access to let your teachers know now.", askForAccess: "Ask for access", accessRequested: "Access requested",
+    accessRequestSent: "Your teachers were asked to give you access.", fixingAccess: "Giving students access…", fixingAccessText: "Classroom is sharing this document with the students who need it.", errOpenDocument: "Couldn't open the document. Try again.",
+    previewUnavailable: "This file can't be shown here", turnedInReadOnly: "Turned in on {date}. Unsubmit to make changes.", errDocumentKey: "This document is encrypted for your account. Turn on sync in the account menu, then try again.", mediaInOmniWrite: "Open in OmniWrite to play audio and video.",
+    emptyDocument: "This document is empty.", notify_accessRequest: "{student} asked for access to a document in {title}",
   };
 })();

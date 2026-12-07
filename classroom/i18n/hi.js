@@ -166,5 +166,19 @@
     errInvalidEmails: "ईमेल पते जांचें और पुनः प्रयास करें।", errInvalidGrade: "0 या अधिक का ग्रेड दर्ज करें.", errEventFields: "एक शीर्षक और प्रारंभ समय दर्ज करें.",
     errQuestionsIncomplete: "प्रत्येक प्रश्न और विकल्प भरें.", errRubricIncomplete: "प्रत्येक रूब्रिक मानदंड दें और एक शीर्षक समतल करें।", errPickStudents: "कम से कम एक छात्र चुनें.",
     errCategoryName: "प्रत्येक ग्रेड श्रेणी को एक नाम दें।", errInvalidSite: "एक वेबसाइट दर्ज करें, जैसे example.com.", errPolicyChanged: "किसी और ने WebFilter नियम बदल दिए। पुनः प्रयास करें।",
+    // Documents in Classroom, document access, and the Drive picker
+    accessGranted: "असाइनमेंट के दस्तावेज़ छात्रों के साथ शेयर किए गए ({count})।", accessPending: "कुछ छात्रों के पास अभी असाइनमेंट के दस्तावेज़ों का ऐक्सेस नहीं है। वे छात्र जैसे ही Munetios Classroom खोलेंगे, Classroom अपने-आप शेयर कर देगा।", allTypes: "सभी प्रकार", typeDocuments: "दस्तावेज़",
+    typeSpreadsheets: "स्प्रेडशीट", typePresentations: "प्रज़ेंटेशन", typePdfs: "PDF फ़ाइलें", typeImages: "इमेज",
+    typeVideos: "वीडियो", sharedWithMe: "मेरे साथ शेयर किए गए", starred: "तारांकित", sizeKb: "{size} केबी",
+    sizeMb: "{size} एमबी", sizeGb: "{size} जीबी", searchDrive: "Drive में खोजें", fileType: "फ़ाइल का प्रकार",
+    folderPath: "फ़ोल्डर का पाथ", addCount: "जोड़ें ({count})", selectedCount: "चुने गए: {count}", noDriveResults: "आपकी खोज से कोई फ़ाइल मेल नहीं खाती।",
+    loadMore: "और लोड करें", starterTextHint: "वह शुरुआती टेक्स्ट लिखें जो छात्र देखेंगे। हर छात्र की कॉपी इसी से शुरू होगी।", accessModeLocked: "छात्रों के पास पहले से ऐक्सेस है। उन्हें फ़ाइल मिलने का तरीका बदलने के लिए फ़ाइल हटाकर फिर से जोड़ें।", editStarterText: "शुरुआती टेक्स्ट में बदलाव करें",
+    editDocument: "दस्तावेज़ में बदलाव करें", documentEditor: "दस्तावेज़ एडिटर", done: "हो गया", documentSaved: "दस्तावेज़ Drive में सेव हो गया।",
+    errSaveDocument: "दस्तावेज़ Drive में सेव नहीं हो सका। फिर से कोशिश करें।", document: "दस्तावेज़", backToAssignment: "असाइनमेंट पर वापस जाएं", viewOnly: "सिर्फ़ देखने के लिए",
+    sharedDocument: "सभी बदलाव कर सकते हैं", openInOmniWrite: "OmniWrite में खोलें", openInDrive: "Munetios Drive में खोलें", turnInDocumentText: "आपके शिक्षक यह दस्तावेज़ देखेंगे। सबमिट करने के बाद बदलाव करने के लिए, पहले सबमिशन रद्द करें।",
+    noDocumentAccess: "आपके पास अभी इस दस्तावेज़ का ऐक्सेस नहीं है", noDocumentAccessText: "आपके शिक्षक का Classroom आपको अपने-आप ऐक्सेस देता है। अभी अपने शिक्षकों को बताने के लिए ऐक्सेस मांगें।", askForAccess: "ऐक्सेस मांगें", accessRequested: "ऐक्सेस मांगा गया",
+    accessRequestSent: "आपके शिक्षकों से ऐक्सेस देने के लिए कहा गया है।", fixingAccess: "छात्रों को ऐक्सेस दिया जा रहा है…", fixingAccessText: "Classroom यह दस्तावेज़ उन छात्रों के साथ शेयर कर रहा है जिन्हें इसकी ज़रूरत है।", errOpenDocument: "दस्तावेज़ नहीं खुल सका। फिर से कोशिश करें।",
+    previewUnavailable: "यह फ़ाइल यहां नहीं दिखाई जा सकती", turnedInReadOnly: "{date} को सबमिट किया गया। बदलाव करने के लिए सबमिशन रद्द करें।", errDocumentKey: "यह दस्तावेज़ आपके खाते के लिए एन्क्रिप्ट किया गया है। खाता मेन्यू में सिंक चालू करें, फिर से कोशिश करें।", mediaInOmniWrite: "ऑडियो और वीडियो चलाने के लिए दस्तावेज़ को OmniWrite में खोलें।",
+    emptyDocument: "यह दस्तावेज़ खाली है।", notify_accessRequest: "{student} ने {title} के एक दस्तावेज़ का ऐक्सेस मांगा",
   };
 })();

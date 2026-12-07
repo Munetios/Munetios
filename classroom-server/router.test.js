@@ -364,3 +364,48 @@ test('works without CLASSROOM_MASTER_KEY, and a key added later still reads earl
     assert.throws(() => plain.open(sealed, 'private:b'), /CLASSROOM_MASTER_KEY_MISSING/);
     assert.throws(() => loadClassroomKey({ CLASSROOM_MASTER_KEY: 'not-hex' }), /CLASSROOM_MASTER_KEY_INVALID/);
 });
+
+test('document access: students see only their own copy, teachers keep who has access, and students can ask for access', async () => {
+    const t = await setup();
+    try {
+        const cls = await classWithStudents(t);
+        const people = await t.call('GET', `/classes/${cls.id}/people`, { as: 'teacher' });
+        const ana = people.body.students.find(s => s.name === 'Ana').id, ben = people.body.students.find(s => s.name === 'Ben').id;
+        const template = 'Tmpl0000000000000000aa', anaCopy = 'AnaCopy000000000000aaa', benCopy = 'BenCopy000000000000aaa', reading = 'Reading0000000000000aa';
+        const created = await t.call('POST', `/classes/${cls.id}/posts`, { as: 'teacher', body: {
+            kind: 'assignment', title: 'Essay', status: 'published', attachments: [
+                { type: 'drive', itemId: template, name: 'Essay.mwrite', mode: 'copy', copies: { [ana]: anaCopy, [ben]: benCopy }, sharedWith: [ana, ben, ana, 'not-an-id'] },
+                { type: 'drive', itemId: reading, name: 'Reading.mwrite', mode: 'view', sharedWith: [ana] },
+            ],
+        } });
+        assert.equal(created.status, 201, JSON.stringify(created.body));
+        const post = created.body.post;
+        // Teachers see every copy and who has access (duplicates and invalid IDs dropped).
+        assert.deepEqual(post.attachments[0].copies, { [ana]: anaCopy, [ben]: benCopy });
+        assert.deepEqual(post.attachments[0].sharedWith, [ana, ben]);
+        // A student sees only their own copy, and not who else has access.
+        const asAna = await t.call('GET', `/classes/${cls.id}/posts/${post.id}`, { as: 'ana' });
+        assert.deepEqual(asAna.body.post.attachments[0].copies, { [ana]: anaCopy });
+        assert.equal(asAna.body.post.attachments[0].sharedWith, undefined);
+        assert.equal(asAna.body.post.attachments[1].sharedWith, undefined);
+        const work = await t.call('GET', `/classes/${cls.id}/classwork`, { as: 'ben' });
+        assert.deepEqual(work.body.posts.find(p => p.id === post.id).attachments[0].copies, { [ben]: benCopy });
+        const files = await t.call('GET', `/classes/${cls.id}/files`, { as: 'ben' });
+        assert.ok(!JSON.stringify(files.body).includes(anaCopy), 'students never see a classmate\'s copy');
+        // Teachers keep access lists up to date when students are added later.
+        const patched = await t.call('PATCH', `/classes/${cls.id}/posts/${post.id}`, { as: 'teacher', body: { attachments: [{ ...post.attachments[0] }, { ...post.attachments[1], sharedWith: [ana, ben] }] } });
+        assert.equal(patched.status, 200, JSON.stringify(patched.body));
+        assert.deepEqual(patched.body.post.attachments[1].sharedWith, [ana, ben]);
+        // Asking for access notifies the teachers; only students may ask, and only for this post's files.
+        assert.equal((await t.call('POST', `/classes/${cls.id}/posts/${post.id}/access-request`, { as: 'ana', body: { itemId: 'Unknown0000000000000aa' } })).status, 400);
+        assert.equal((await t.call('POST', `/classes/${cls.id}/posts/${post.id}/access-request`, { as: 'teacher', body: { itemId: template } })).status, 403);
+        assert.equal((await t.call('POST', `/classes/${cls.id}/posts/${post.id}/access-request`, { as: 'outsider', body: { itemId: template } })).status, 404);
+        const asked = await t.call('POST', `/classes/${cls.id}/posts/${post.id}/access-request`, { as: 'ana', body: { itemId: template } });
+        assert.equal(asked.status, 200, JSON.stringify(asked.body));
+        const notes = await t.call('GET', '/notifications', { as: 'teacher' });
+        const note = notes.body.notifications.find(n => n.kind === 'accessRequest');
+        assert.ok(note, 'the teacher is notified');
+        assert.equal(note.postId, post.id);
+        assert.equal(note.data.student, 'Ana');
+    } finally { await t.close(); }
+});

@@ -166,5 +166,19 @@
     errInvalidEmails: "Verificate l'indirizzi email è pruvate di novu.", errInvalidGrade: "Inserite una nota di 0 o più.", errEventFields: "Inserite un titulu è un tempu di iniziu.",
     errQuestionsIncomplete: "Fate ogni dumanda è scelta.", errRubricIncomplete: "Dà ogni criteriu di rubrica è livellu un titulu.", errPickStudents: "Sceglie almenu un studiente.",
     errCategoryName: "Dà un nome à ogni categuria di gradu.", errInvalidSite: "Entre in un situ web, cum'è example.com.", errPolicyChanged: "Qualchissia altru hà cambiatu e regule WebFilter. Prova dinò.",
+    // Documents in Classroom, document access, and the Drive picker
+    accessGranted: "Ducumenti di i compiti sparti cù i sculari ({count}).", accessPending: "Certi sculari ùn anu ancu accessu à i ducumenti di i compiti. Classroom i sparte autumaticamente appena chì sti sculari apranu Munetios Classroom.", allTypes: "Tutti i tipi", typeDocuments: "Ducumenti",
+    typeSpreadsheets: "Fogli di calculu", typePresentations: "Prisentazioni", typePdfs: "Schedarii PDF", typeImages: "Fiure",
+    typeVideos: "Video", sharedWithMe: "Sparti cun mè", starred: "Cù stella", sizeKb: "{size} Ko",
+    sizeMb: "{size} Mo", sizeGb: "{size} Go", searchDrive: "Circà in Drive", fileType: "Tipu di schedariu",
+    folderPath: "Chjassu di u cartulare", addCount: "Aghjunghje ({count})", selectedCount: "Selezziunati : {count}", noDriveResults: "Nisun schedariu currisponde à a vostra ricerca.",
+    loadMore: "Carcà di più", starterTextHint: "Scrivite u testu di partenza chì vedenu i sculari. A copia di ogni sculare principia cù stu testu.", accessModeLocked: "I sculari anu digià accessu. Cacciate u schedariu è aghjunghjitelu torna per cambià cumu u ricevenu.", editStarterText: "Mudificà u testu di partenza",
+    editDocument: "Mudificà u ducumentu", documentEditor: "Editore di ducumenti", done: "Fattu", documentSaved: "Ducumentu arregistratu in Drive.",
+    errSaveDocument: "Ùn hè micca statu pussibule d'arregistrà u ducumentu in Drive. Pruvate torna.", document: "Ducumentu", backToAssignment: "Vultà à u compitu", viewOnly: "Lettura solu",
+    sharedDocument: "Tutti mudificanu", openInOmniWrite: "Apre in OmniWrite", openInDrive: "Apre in Munetios Drive", turnInDocumentText: "I vostri prufessori vederanu stu ducumentu. Per mudificallu dopu à a rimessa, annullate prima a rimessa.",
+    noDocumentAccess: "Ùn avete ancu accessu à stu ducumentu", noDocumentAccessText: "U Classroom di u vostru prufessore vi dà accessu autumaticamente. Dumandate l'accessu per avvisà i vostri prufessori avà.", askForAccess: "Dumandà l'accessu", accessRequested: "Accessu dumandatu",
+    accessRequestSent: "I vostri prufessori anu ricevutu a vostra dumanda d'accessu.", fixingAccess: "Accessu pè i sculari in corsu…", fixingAccessText: "Classroom sparte stu ducumentu cù i sculari chì ne anu bisognu.", errOpenDocument: "Ùn hè micca statu pussibule d'apre u ducumentu. Pruvate torna.",
+    previewUnavailable: "Stu schedariu ùn pò micca esse mustratu quì", turnedInReadOnly: "Resu u {date}. Annullate a rimessa per fà cambiamenti.", errDocumentKey: "Stu ducumentu hè cifratu pè u vostru contu. Attivate a sincrunizazione in u menu di u contu, è pruvate torna.", mediaInOmniWrite: "Aprite u ducumentu in OmniWrite per sente l'audio è vede i video.",
+    emptyDocument: "Stu ducumentu hè viotu.", notify_accessRequest: "{student} hà dumandatu l'accessu à un ducumentu di {title}",
   };
 })();

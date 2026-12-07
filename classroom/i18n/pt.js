@@ -166,5 +166,19 @@
     errInvalidEmails: "Verifique os endereços de e-mail e tente novamente.", errInvalidGrade: "Insira uma nota de 0 ou mais.", errEventFields: "Insira um título e uma hora de início.",
     errQuestionsIncomplete: "Preencha todas as perguntas e escolhas.", errRubricIncomplete: "Dê um título a cada critério de rubrica e nível.", errPickStudents: "Escolha pelo menos um aluno.",
     errCategoryName: "Dê um nome a cada categoria de notas.", errInvalidSite: "Insira um site, como example.com.", errPolicyChanged: "Alguém alterou as regras WebFilter. Tente novamente.",
+    // Documents in Classroom, document access, and the Drive picker
+    accessGranted: "Documentos das atividades compartilhados com os estudantes ({count}).", accessPending: "Alguns estudantes ainda não têm acesso aos documentos das atividades. O Classroom compartilha automaticamente assim que esses estudantes abrirem o Munetios Classroom.", allTypes: "Todos os tipos", typeDocuments: "Documentos",
+    typeSpreadsheets: "Planilhas", typePresentations: "Apresentações", typePdfs: "Arquivos PDF", typeImages: "Imagens",
+    typeVideos: "Vídeos", sharedWithMe: "Compartilhados comigo", starred: "Com estrela", sizeKb: "{size} KB",
+    sizeMb: "{size} MB", sizeGb: "{size} GB", searchDrive: "Pesquisar no Drive", fileType: "Tipo de arquivo",
+    folderPath: "Caminho da pasta", addCount: "Adicionar ({count})", selectedCount: "Selecionados: {count}", noDriveResults: "Nenhum arquivo corresponde à sua pesquisa.",
+    loadMore: "Carregar mais", starterTextHint: "Digite o texto inicial que os estudantes verão. A cópia de cada estudante começa com ele.", accessModeLocked: "Os estudantes já têm acesso. Remova o arquivo e adicione de novo para mudar como eles o recebem.", editStarterText: "Editar texto inicial",
+    editDocument: "Editar documento", documentEditor: "Editor de documentos", done: "Concluído", documentSaved: "Documento salvo no Drive.",
+    errSaveDocument: "Não foi possível salvar o documento no Drive. Tente novamente.", document: "Documento", backToAssignment: "Voltar para a atividade", viewOnly: "Somente leitura",
+    sharedDocument: "Todos editam", openInOmniWrite: "Abrir no OmniWrite", openInDrive: "Abrir no Munetios Drive", turnInDocumentText: "Seus professores verão este documento. Para alterá-lo depois de entregar, cancele a entrega primeiro.",
+    noDocumentAccess: "Você ainda não tem acesso a este documento", noDocumentAccessText: "O Classroom do seu professor dá acesso automaticamente. Peça acesso para avisar seus professores agora.", askForAccess: "Pedir acesso", accessRequested: "Acesso solicitado",
+    accessRequestSent: "Seus professores receberam seu pedido de acesso.", fixingAccess: "Dando acesso aos estudantes…", fixingAccessText: "O Classroom está compartilhando este documento com os estudantes que precisam dele.", errOpenDocument: "Não foi possível abrir o documento. Tente novamente.",
+    previewUnavailable: "Este arquivo não pode ser mostrado aqui", turnedInReadOnly: "Entregue em {date}. Cancele a entrega para fazer alterações.", errDocumentKey: "Este documento está criptografado para sua conta. Ative a sincronização no menu da conta e tente novamente.", mediaInOmniWrite: "Abra o documento no OmniWrite para reproduzir áudio e vídeo.",
+    emptyDocument: "Este documento está vazio.", notify_accessRequest: "{student} pediu acesso a um documento em {title}",
   };
 })();

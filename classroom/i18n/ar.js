@@ -166,5 +166,19 @@
     errInvalidEmails: "تحقق من عناوين البريد الإلكتروني وحاول مرة أخرى.", errInvalidGrade: "أدخل درجة 0 أو أكثر.", errEventFields: "أدخل عنوانًا ووقت البدء.",
     errQuestionsIncomplete: "املأ كل سؤال واختيار.", errRubricIncomplete: "قم بإعطاء كل معيار من معايير التقييم ومستوى عنوانًا.", errPickStudents: "اختر طالبًا واحدًا على الأقل.",
     errCategoryName: "قم بتسمية كل فئة من فئات الصف.", errInvalidSite: "أدخل موقع ويب، مثل example.com.", errPolicyChanged: "قام شخص آخر بتغيير قواعد WebFilter. حاول ثانية.",
+    // Documents in Classroom, document access, and the Drive picker
+    accessGranted: "تمت مشاركة مستندات الواجبات مع الطلاب ({count}).", accessPending: "لا يملك بعض الطلاب إذنًا بالوصول إلى مستندات الواجبات بعد. يشاركها Classroom تلقائيًا بمجرد أن يفتح هؤلاء الطلاب Munetios Classroom.", allTypes: "كل الأنواع", typeDocuments: "المستندات",
+    typeSpreadsheets: "جداول البيانات", typePresentations: "العروض التقديمية", typePdfs: "ملفات PDF", typeImages: "الصور",
+    typeVideos: "الفيديوهات", sharedWithMe: "تمت مشاركتها معي", starred: "المميّزة بنجمة", sizeKb: "{size} كيلوبايت",
+    sizeMb: "{size} ميغابايت", sizeGb: "{size} غيغابايت", searchDrive: "البحث في Drive", fileType: "نوع الملف",
+    folderPath: "مسار المجلد", addCount: "إضافة ({count})", selectedCount: "المحدد: {count}", noDriveResults: "لا توجد ملفات تطابق بحثك.",
+    loadMore: "تحميل المزيد", starterTextHint: "اكتب النص الافتتاحي الذي سيراه الطلاب. تبدأ نسخة كل طالب به.", accessModeLocked: "لدى الطلاب إذن بالوصول بالفعل. أزل الملف ثم أضفه مرة أخرى لتغيير طريقة حصولهم عليه.", editStarterText: "تعديل النص الافتتاحي",
+    editDocument: "تعديل المستند", documentEditor: "محرر المستندات", done: "تم", documentSaved: "تم حفظ المستند في Drive.",
+    errSaveDocument: "تعذّر حفظ المستند في Drive. حاول مرة أخرى.", document: "مستند", backToAssignment: "العودة إلى الواجب", viewOnly: "عرض فقط",
+    sharedDocument: "يعدّل الجميع", openInOmniWrite: "فتح في OmniWrite", openInDrive: "فتح في Munetios Drive", turnInDocumentText: "سيرى معلموك هذا المستند. لتعديله بعد تسليمه، ألغِ التسليم أولًا.",
+    noDocumentAccess: "لا تملك إذنًا بالوصول إلى هذا المستند بعد", noDocumentAccessText: "يمنحك Classroom الخاص بمعلمك إذن الوصول تلقائيًا. اطلب الوصول لإبلاغ معلميك الآن.", askForAccess: "طلب الوصول", accessRequested: "تم طلب الوصول",
+    accessRequestSent: "تم إرسال طلب الوصول إلى معلميك.", fixingAccess: "جارٍ منح الطلاب إذن الوصول…", fixingAccessText: "يشارك Classroom هذا المستند مع الطلاب الذين يحتاجون إليه.", errOpenDocument: "تعذّر فتح المستند. حاول مرة أخرى.",
+    previewUnavailable: "لا يمكن عرض هذا الملف هنا", turnedInReadOnly: "تم التسليم في {date}. ألغِ التسليم لإجراء تغييرات.", errDocumentKey: "هذا المستند مشفّر لحسابك. فعّل المزامنة من قائمة الحساب، ثم حاول مرة أخرى.", mediaInOmniWrite: "افتح المستند في OmniWrite لتشغيل الصوت والفيديو.",
+    emptyDocument: "هذا المستند فارغ.", notify_accessRequest: "طلب {student} الوصول إلى مستند في {title}",
   };
 })();

@@ -191,6 +191,7 @@ test('teacher and student complete an assignment end to end', async () => {
         const shares = [];
         let shareFails = true;
         await teacher.route('**/api/drive/v1/recent?*', route => route.fulfill({ json: { items: [file] } }));
+        await teacher.route(`**/api/drive/v1/items/${driveId}`, route => route.fulfill({ json: { item: { ...file, role: 'owner', ownedByMe: true, encryption: null } } }));
         await teacher.route(`**/api/drive/v1/items/${driveId}/permissions`, route => {
             if (shareFails) return route.fulfill({ status: 404, json: { error: 'notFound' } });
             shares.push(route.request().postDataJSON());
@@ -217,16 +218,21 @@ test('teacher and student complete an assignment end to end', async () => {
             });
             await modal.locator('[data-ok]').click();
         };
-        await schedule();
-        await toast(teacher, "Some Drive files couldn't be shared with students.");
-        assert.equal(scheduledShareCount, undefined);
-
-        shareFails = false;
+        // Sharing that can't happen yet doesn't block posting; the teacher's Classroom keeps trying.
         const scheduled = teacher.waitForResponse(res => res.url().endsWith(`/classes/${classId}/posts`) && res.request().method() === 'POST');
         await schedule();
+        await toast(teacher, "Some students don't have access to assignment documents yet.");
         const { post: pendingPost } = await (await scheduled).json();
         assert.equal(pendingPost.status, 'scheduled');
-        assert.equal(scheduledShareCount, 2);
+        assert.equal(scheduledShareCount, 0);
+
+        // Once Drive can share, the next teacher visit gives every student access.
+        shareFails = false;
+        await teacher.goto(`${origin}/classroom/#/c/${classId}/stream`);
+        await teacher.reload();
+        await toast(teacher, 'Shared assignment documents with students (2).');
+        // A sync still running from the page before the reload may share again; Drive keeps one permission per person.
+        assert.deepEqual([...new Set(shares.map(share => share.email))].sort(), ['ana@example.com', 'ben@example.com']);
         assert.ok(shares.every(share => share.role === 'editor'));
 
         const published = await teacher.request.patch(`${origin}/api/classroom/v1/classes/${classId}/posts/${pendingPost.id}`, {
@@ -234,10 +240,12 @@ test('teacher and student complete an assignment end to end', async () => {
         });
         assert.equal(published.status(), 200);
         const { post } = await published.json();
+        assert.deepEqual(post.attachments[0].sharedWith?.length, 2);
+        // Students open documents inside Classroom.
         await ana.goto(`${origin}/classroom/#/c/${classId}/classwork`);
         const sharedWork = ana.getByRole('link', { name: /Shared assignment/ });
-        assert.equal(await sharedWork.getAttribute('href'), `/omniwrite/?drive=${driveId}&classroom=${classId}&assignment=${post.id}`);
-        assert.equal(await sharedWork.getAttribute('target'), '_blank');
+        assert.equal(await sharedWork.getAttribute('href'), `#/c/${classId}/p/${post.id}/doc/${driveId}`);
+        assert.equal(await sharedWork.getAttribute('target'), null);
     } finally {
         await browser.close();
     }

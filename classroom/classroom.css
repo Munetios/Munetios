@@ -137,7 +137,19 @@ a.cr-attachment:hover { background: var(--mu-field-hover); }
 .cr-attachment-mode { min-width: 240px; }
 .cr-attachment-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .cr-inline-attachment { display: inline-flex; align-items: center; gap: 6px; margin-inline-end: 10px; color: var(--mu-current-text); }
-.cr-drive-crumbs { display: flex; flex-wrap: wrap; gap: 4px; }
+.cr-drive-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
+.cr-drive-crumbs > .mu-icon { color: var(--mu-text-muted); }
+.cr-drive-crumbs [aria-current="location"] { color: var(--mu-text); background: var(--mu-current-bg); }
+/* Drive picker: search, sources, and file type chips */
+.cr-picker-top { display: grid; gap: 12px; }
+.cr-picker-sources { flex-wrap: wrap; }
+.cr-picker-sources button { display: inline-flex; align-items: center; gap: 8px; }
+.cr-picker-types { display: flex; flex-wrap: wrap; gap: 8px; }
+.cr-picker-types .mu-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; font-size: var(--mu-fs-body); }
+.cr-picker-more { display: flex; justify-content: center; }
+.cr-picker-more:empty { display: none; }
+.cr-picker-count { margin-inline-end: auto; }
+@media (width < 640px) { .cr-picker-sources button span:not(.mu-icon) { display: none; } }
 .cr-drive-list { display: grid; max-height: 50vh; overflow-y: auto; border-radius: var(--mu-radius-md); border: 1px solid var(--mu-border); }
 .cr-drive-row { width: 100%; border: 0; background: transparent; color: var(--mu-text); font: inherit; text-align: start; cursor: pointer; justify-content: flex-start !important; }
 .cr-drive-row .mu-row-info { flex: 1 1 auto; }
@@ -251,3 +263,32 @@ a.mu-icon-btn, a.mu-btn { text-decoration: none; }
 
 @media print { .cr-topbar, .cr-sidebar, .cr-notifications, .cr-class-tabs, .cr-toolbar { display: none !important; } .cr-layout { display: block; } }
 @media (prefers-reduced-motion: reduce) { .cr-body * { transition: none !important; animation: none !important; } }
+
+/* Document page: Classroom's header around an OmniWrite frame or a read-only view */
+.cr-doc-page { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 12px; height: calc(100dvh - 120px); min-height: 520px; }
+.cr-doc-bar { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 10px 14px; border-radius: var(--mu-radius-pill); }
+.cr-doc-titles { flex: 1 1 auto; min-width: 0; }
+.cr-doc-title { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--mu-fs-title); font-weight: 300; }
+.cr-doc-sub { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--mu-text-muted); }
+.cr-doc-status, .cr-doc-actions { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cr-doc-stage { position: relative; display: grid; min-height: 0; overflow: auto; padding: 16px; border-radius: var(--mu-radius-lg); }
+.cr-doc-stage.is-frame { grid-template-rows: auto minmax(0, 1fr); padding: 0; overflow: hidden; }
+.cr-doc-stage.is-frame > :only-child { grid-row: 1 / -1; }
+.cr-doc-stage > .mu-empty { align-content: center; }
+.cr-doc-stage > .mu-alert { align-self: start; }
+.cr-omni-frame { display: block; width: 100%; height: 100%; min-height: 0; border: 0; border-radius: inherit; background: transparent; }
+.cr-doc-image { max-width: 100%; max-height: 100%; margin: auto; padding: 16px; object-fit: contain; }
+.cr-doc-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 400 var(--mu-fs-body)/1.6 var(--mu-font-family); }
+.cr-doc-note { margin: 12px; }
+@media (width < 760px) {
+    .cr-doc-page { height: calc(100dvh - 96px); }
+    .cr-doc-bar { flex-wrap: wrap; border-radius: var(--mu-radius-lg); }
+    .cr-doc-bar > .mu-icon-circle, .cr-doc-status { display: none; }
+    .cr-doc-titles { flex-basis: calc(100% - 64px); }
+    .cr-doc-actions { width: 100%; justify-content: flex-end; }
+}
+/* Document dialog (starting text for new documents) */
+.mu-dialog-doc { width: min(1400px, 100%); height: calc(100dvh - 48px); overflow: hidden; }
+.mu-dialog-doc .cr-dialog-body { display: grid; grid-template-rows: auto minmax(0, 1fr); flex: 1 1 auto; min-height: 0; }
+.mu-dialog-doc .cr-dialog-body > :only-child { grid-row: 1 / -1; }
+.cr-doc-dialog-stage { min-height: 0; overflow: hidden; border: 1px solid var(--mu-border); border-radius: var(--mu-radius-md); }

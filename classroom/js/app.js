@@ -2,7 +2,7 @@
 import { setLanguage, t, translateDom, formatDate, formatTime, formatDateTime, dueText, relativeTime, languages, currentLocale, setHourCycle, currentHourCycle, formatMonth } from "./i18n.js";
 import { api, setAccount, request } from "./api.js";
 import { esc, icon, el, enhance, toast, errorText, dialog, confirmDialog, busy, loading, empty, errorState, menu, copy, avatar } from "./ui.js";
-import { calendarSyncUrl, calendarFeedUrl } from "./integrations.js";
+import { calendarSyncUrl, calendarFeedUrl, prepareDriveKeys, syncClassAccess } from "./integrations.js";
 import { renderClass } from "./class.js";
 
 export const BANNERS = ["waves", "aurora", "grid", "peaks", "bloom", "orbit", "paper", "circuit"];
@@ -28,6 +28,8 @@ async function start() {
     return fatal(error);
   }
   document.getElementById("crActions").hidden = false;
+  // Teachers can only share encrypted Drive files with people who have a Drive encryption key; make sure this account has one.
+  prepareDriveKeys();
   updateBell();
   bindShell();
   addEventListener("hashchange", route);
@@ -103,7 +105,22 @@ function updateBell() {
 }
 async function pollNotifications() {
   if (document.hidden || navigator.onLine === false) return;
-  try { const data = await api.get("/notifications"); state.unread = data.unread; updateBell(); } catch { /* next poll */ }
+  try {
+    const data = await api.get("/notifications"); state.unread = data.unread; updateBell();
+    syncRequestedAccess(data.notifications || []);
+  } catch { /* next poll */ }
+}
+// When a student asks for access to a document, the teacher's open Classroom shares it (or makes their copy) right away.
+const handledRequests = new Set();
+async function syncRequestedAccess(notifications) {
+  for (const item of notifications) {
+    if (item.kind !== "accessRequest" || item.read || !item.postId || handledRequests.has(item.id)) continue;
+    handledRequests.add(item.id);
+    try {
+      const cls = (await api.get(`/classes/${item.classId}`)).class;
+      await syncClassAccess(cls, { postId: item.postId });
+    } catch { handledRequests.delete(item.id); }
+  }
 }
 
 export async function refreshDashboard(rerender = true) {
@@ -475,7 +492,7 @@ async function toggleNotifications() {
   };
   const href = item => item.kind === "invited" ? "#/" : item.postId ? `#/c/${item.classId}/p/${item.postId}${item.kind === "turnedIn" ? "/work" : item.kind === "privateComment" && item.data.studentId ? `/work/${item.data.studentId}` : ""}` : `#/c/${item.classId}`;
   const list = el("div", { class: "cr-notification-list" });
-  list.innerHTML = data.notifications.length ? data.notifications.map(item => `<a class="mu-notification${item.read ? "" : " is-unread"}" href="${esc(href(item))}" data-id="${esc(item.id)}">${icon({ posted: "assignment", announcement: "campaign", returned: "assignment_return", gradeUpdated: "grading", privateComment: "chat", turnedIn: "assignment_turned_in", invited: "mail" }[item.kind] || "notifications")}<span><span>${esc(text(item))}</span><span class="mu-notification-time">${esc(relativeTime(item.createdAt))}</span></span></a>`).join("")
+  list.innerHTML = data.notifications.length ? data.notifications.map(item => `<a class="mu-notification${item.read ? "" : " is-unread"}" href="${esc(href(item))}" data-id="${esc(item.id)}">${icon({ posted: "assignment", announcement: "campaign", returned: "assignment_return", gradeUpdated: "grading", privateComment: "chat", turnedIn: "assignment_turned_in", invited: "mail", accessRequest: "front_hand" }[item.kind] || "notifications")}<span><span>${esc(text(item))}</span><span class="mu-notification-time">${esc(relativeTime(item.createdAt))}</span></span></a>`).join("")
     : empty("notifications_off", t("noNotifications"));
   panel.querySelector(".cr-loading")?.remove();
   if (data.unread) {

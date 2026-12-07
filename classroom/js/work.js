@@ -5,7 +5,7 @@ import { api } from "./api.js";
 import { esc, icon, el, enhance, toast, errorText, dialog, confirmDialog, busy, loading, empty, errorState, menu, copy, avatar, richEditor } from "./ui.js";
 import { state, navigate, KIND_ICONS, statusBadge } from "./app.js";
 import { attachmentsHtml, renderComments, toLocalInput, fromLocalInput } from "./class.js";
-import { attachmentPicker, ensureClassFolder, shareWith, distributeCopies, mailDraft, attachmentHref, attachmentIcon } from "./integrations.js";
+import { attachmentPicker, ensureClassFolder, grantAccess, shareWorkWithTeachers, syncClassAccess, linkTarget, opensInClassroom, mailDraft, attachmentHref, attachmentIcon } from "./integrations.js";
 
 const GRADED = new Set(["assignment", "quiz", "question", "project"]);
 const WORK = new Set([...GRADED, "ungraded"]);
@@ -60,6 +60,7 @@ export async function renderPostView(body, cls, postId, sub, studentId) {
     } }] : []),
   ]));
   if (data.submission) renderYourWork(body.querySelector("#crYourWork"), cls, post, data);
+  if (p.manage && post.attachments.some(item => item.type === "drive")) syncClassAccess(cls, { postId: post.id }).catch(() => {});
 }
 
 function questionsPreview(post) {
@@ -96,6 +97,14 @@ function renderYourWork(box, cls, post, data) {
   const attachments = structuredClone(sub.attachments || []);
   const answer = structuredClone(sub.answer || {});
   const hasQuestions = post.questions?.length > 0;
+  // The student's own copy of a "make a copy for each student" document is part of their work, like any file they add.
+  const myCopies = post.attachments.filter(item => item.type === "drive" && item.copies?.[sub.studentId] && !attachments.some(a => a.itemId === item.copies[sub.studentId]))
+    .map(item => ({ type: "drive", itemId: item.copies[sub.studentId], name: t("yourCopyOf", { name: item.name }), mime: item.mime || "" }));
+  if (myCopies.length && editable && !hasQuestions) {
+    attachments.unshift(...myCopies);
+    api.put(`/classes/${cls.id}/posts/${post.id}/submission`, { attachments }).catch(() => {});
+  }
+  const docHref = attachment => `#/c/${cls.id}/p/${post.id}/doc/${attachment.itemId}`;
   box.innerHTML = `<section class="mu-glass cr-panel cr-your-work" aria-labelledby="ywTitle">
     <div class="cr-panel-head"><h2 class="mu-h-title" id="ywTitle">${icon("work")}${esc(t("yourWork"))}</h2>${statusBadge(sub.status)}</div>
     ${returned && sub.grade !== null && sub.grade !== undefined ? `<p class="cr-grade">${esc(t("gradeOf", { grade: formatNumber(sub.grade), points: post.points ?? "" }))}</p>` : ""}
@@ -113,7 +122,8 @@ function renderYourWork(box, cls, post, data) {
     attachBox.append(attachmentPicker(attachments, async list => {
       try { await api.put(`/classes/${cls.id}/posts/${post.id}/submission`, { attachments: list }); refreshActions(); }
       catch (error) { toast.error(errorText(error, t("errUpload"))); }
-    }, { folder: () => ensureClassFolder(cls.name), context: { classId: cls.id, postId: post.id, title: `${post.title} · ${state.account.name}` } }).node);
+    }, { folder: () => ensureClassFolder(cls.name), context: { classId: cls.id, postId: post.id, title: `${post.title} · ${state.account.name}` },
+      onOpen: attachment => { if (opensInClassroom(attachment)) navigate(docHref(attachment)); } }).node);
   } else if (attachments.length) attachBox.innerHTML = attachmentsHtml(attachments, { classId: cls.id, postId: post.id });
   const form = box.querySelector(".cr-answer-form");
   const collect = () => {
@@ -143,13 +153,10 @@ function renderYourWork(box, cls, post, data) {
       clearTimeout(saveTimer);
       try {
         await api.post(`/classes/${cls.id}/posts/${post.id}/submission/turn-in`, hasQuestions ? { answer: collect() } : {});
-        // Teachers need access to the files in Drive to review them.
-        if (attachments.some(a => a.type === "drive")) {
-          const people = await api.get(`/classes/${cls.id}/people`).catch(() => null);
-          const emails = (people?.teachers || []).map(teacher => teacher.email).filter(Boolean);
-          const failed = emails.length ? await shareWith(attachments, emails, "commenter") : [];
-          if (failed.some(f => f.code === "lockedNotShareable")) toast.warning(t("lockedNotShared"), { icon: "lock" });
-        }
+        // Teachers need access to the student's own files in Drive to review them (copies of the teacher's document are already theirs).
+        const copies = new Set(post.attachments.flatMap(item => Object.values(item.copies || {})));
+        const failed = await shareWorkWithTeachers(cls.id, attachments.filter(a => a.type === "drive" && !copies.has(a.itemId)));
+        if (failed.some(f => f.code === "lockedNotShareable")) toast.warning(t("lockedNotShared"), { icon: "lock" });
         toast.success(t("assignmentTurnedIn"), { icon: "assignment_turned_in" });
         renderPostView(box.closest("#crTabBody"), cls, post.id);
       } catch (error) { toast.error(errorText(error, t("errSubmit"))); }
@@ -228,7 +235,7 @@ async function renderStudentWork(body, cls, postId) {
       <th scope="row"><a href="#/c/${esc(cls.id)}/p/${esc(post.id)}/work/${esc(s.studentId)}">${esc(s.student)}</a></th>
       <td>${statusBadge(s.status)}${s.turnedInAt ? `<span class="cr-th-sub">${esc(formatDateTime(s.turnedInAt))}</span>` : ""}</td>
       ${canGrade ? `<td><label class="cr-grade-input"><input class="mu-input" type="number" min="0" step="0.5" inputmode="decimal" data-grade="${esc(s.studentId)}" value="${esc(s.grade ?? s.draftGrade ?? "")}" aria-label="${esc(t("gradeFor", { name: s.student }))}"${s.state === "returned" ? ` data-returned="1"` : ""}><span class="mu-muted">/ ${esc(post.points ?? "—")}</span></label>${s.grade === null && s.draftGrade !== null ? `<span class="cr-th-sub">${esc(t("draft"))}</span>` : ""}</td>` : ""}
-      <td>${s.attachments.length ? s.attachments.map(a => `<a class="cr-inline-attachment" href="${esc(attachmentHref(a))}" target="_blank" rel="noopener">${icon(attachmentIcon(a))}<span>${esc(a.name)}</span></a>`).join("") : `<span class="mu-muted">${esc(t("noAttachments"))}</span>`}</td></tr>`).join("")
+      <td>${s.attachments.length ? s.attachments.map(a => { const href = attachmentHref(a, { classId: cls.id, postId: post.id }); return `<a class="cr-inline-attachment" href="${esc(href)}"${linkTarget(href)}>${icon(attachmentIcon(a))}<span>${esc(a.name)}</span></a>`; }).join("") : `<span class="mu-muted">${esc(t("noAttachments"))}</span>`}</td></tr>`).join("")
       : `<tr><td colspan="5">${empty("group", t("noStudentsMatch"))}</td></tr>`;
     tbody.querySelectorAll("[data-pick]").forEach(box => box.addEventListener("change", sync));
     tbody.querySelectorAll("[data-grade]").forEach(input => input.addEventListener("change", () => saveGrade(input)));
@@ -287,7 +294,7 @@ async function renderGrading(body, cls, postId, studentId) {
     <p class="mu-muted">${esc(post.title)}${sub.turnedInAt ? " · " + esc(t(sub.late ? "turnedInLateOn" : "turnedInOn", { date: formatDateTime(sub.turnedInAt) })) : ""}</p>
     <div class="cr-post-layout">
       <section class="mu-glass cr-post-main"><h2 class="mu-h-title">${icon("work")}${esc(t("work"))}</h2>
-        ${sub.attachments.length ? attachmentsHtml(sub.attachments, {}) : `<p class="mu-muted">${esc(t("noAttachments"))}</p>`}
+        ${sub.attachments.length ? attachmentsHtml(sub.attachments, { classId: cls.id, postId: post.id }) : `<p class="mu-muted">${esc(t("noAttachments"))}</p>`}
         ${post.questions?.length ? `<div class="cr-answers">${post.questions.map(q => { const a = sub.answer?.[q.id]; const right = q.type === "choice" ? a === q.correct?.[0] : q.type === "checkbox" ? JSON.stringify([...(a || [])].sort()) === JSON.stringify([...(q.correct || [])].sort()) : q.accepted?.length ? q.accepted.map(x => x.toLowerCase()).includes(String(a || "").trim().toLowerCase()) : null; return `<div class="mu-row"><span class="mu-icon-circle${right === false ? " mu-icon-circle-danger" : ""}">${icon(right === null ? "help" : right ? "check" : "close")}</span><div class="mu-row-info"><span class="mu-row-title">${esc(q.prompt)}</span><span class="mu-row-subtitle">${esc(formatAnswer(q, a))}</span></div></div>`; }).join("")}${sub.autoScore !== null && sub.autoScore !== undefined ? `<p class="mu-muted">${esc(t("autoScore", { score: formatNumber(sub.autoScore), points: post.points ?? "" }))}</p>` : ""}</div>` : ""}
       </section>
       <aside class="cr-post-side">
@@ -495,24 +502,15 @@ export async function renderEditor(body, cls, postId, newKind) {
   });
 }
 
-// Prepare access before work becomes visible, including work scheduled to publish later.
+// Prepare access before work becomes visible, including work scheduled to publish later: each assigned student gets
+// their own copy or access to the file, with Drive's encryption keys sealed for them. Anyone still missing (for example a
+// student who hasn't opened Munetios yet) gets access automatically later, so publishing never waits on them.
 async function shareAttachments(cls, post, people) {
-  const drive = post.attachments.filter(a => a.type === "drive");
-  if (!drive.length) return true;
-  const ids = post.assignees?.mode === "some" ? new Set(post.assignees.students) : null;
-  const students = people.students.filter(s => !ids || ids.has(s.id));
-  const emails = students.map(s => s.email).filter(Boolean);
-  const failed = [];
-  try {
-    if (students.some(student => !student.email)) throw new Error("missingEmail");
-    for (const attachment of drive) {
-      if (attachment.mode === "copy") {
-        const folder = students.some(student => !attachment.copies?.[student.id]) ? await ensureClassFolder(cls.name) : null;
-        await distributeCopies(attachment, students, folder?.id);
-      } else if (emails.length) failed.push(...await shareWith([attachment], emails, attachment.mode === "edit" ? "editor" : "viewer"));
-    }
-  } catch (error) { failed.push(error); }
-  if (!failed.length) return true;
-  toast.warning(t(failed.some(f => f.code === "lockedNotShareable") ? "lockedNotShared" : "someFilesNotShared"), { icon: "folder_shared", duration: 6000 });
-  return false;
+  if (!post.attachments.some(a => a.type === "drive")) return true;
+  let failed = [];
+  try { ({ failed } = await grantAccess(cls, post, people.students)); }
+  catch (error) { failed = [{ code: error.code || "failed" }]; }
+  if (failed.some(f => f.code === "lockedNotShareable")) { toast.warning(t("lockedNotShared"), { icon: "lock", duration: 8000 }); return false; }
+  if (failed.length) toast.warning(t("accessPending"), { icon: "key", duration: 8000 });
+  return true;
 }
