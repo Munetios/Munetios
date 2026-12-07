@@ -6,7 +6,7 @@ import * as Uploads from "./uploads.js";
 const Account = window.MunetiosAccount;
 const trustedOrigin = location.origin;
 const requests = new Map();
-const waiters = new Map();
+
 const sanitize = input => {
   if(typeof input!=="string" || input.length>4096 || input.startsWith("/") || input.includes("\\") || input.split("/").some(p=>p==="." || p===".." || !p))return null;
   return input;
@@ -36,11 +36,11 @@ async function handle(data,port){
   // Unique per-import directory. A retry from the Account page needs a new transfer.
   const prefix="Google Takeout "+new Date().toISOString().replace(/[:.]/g,"-");
   const uploaded=new Set();
-  const failed=new Set();
+
   const pending=new Set(accepted.map(entry=>entry.key));
   const finish=()=>{
     if(pending.size)return;
-    send(port,{type:"finished",uploaded:uploaded.size,failed:[...failed]});
+    send(port,{type:"finished",uploaded:uploaded.size});
     port.close();requests.delete(port);
   };
   requests.set(port,{accountId,pending});
@@ -49,8 +49,8 @@ async function handle(data,port){
     if(!active(accountId))throw new Error("Account changed during import.");
     // Uploads.upload queues in the existing Drive uploader, with pause/resume/retry.
     // onComplete reports confirmed server writes; no false completed status for enqueued files.
-    const list=accepted.map(item=>({file:item.file,path:prefix+"/"+item.path,key:item.key}));
-    await Uploads.upload(list,{parentId:state.rootId,onComplete:(item,file)=>{
+    const list=accepted.map(item=>({file:item.file,path:item.path,key:item.key}));
+    await Uploads.upload(list,{parentId:folder.item.id,onComplete:(item,file)=>{
       const key=accepted.find(entry=>entry.file===file)?.key;
       if(key && pending.has(key)){pending.delete(key);uploaded.add(key);send(port,{type:"progress",status:"completed",key,name:file.name});finish();}
     }});
