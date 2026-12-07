@@ -138,6 +138,10 @@
           imported.add(message.key);
           progress(imported.size, entries.length, message.name || "");
         }
+        if (message.type === "progress" && message.status === "failed") {
+          failed.add(message.key);
+          $("takeoutResult").textContent = t("failure", { failed: number(failed.size) });
+        }
         if (message.type === "queued") {
           handedOff = true;
           cleanup();
@@ -145,7 +149,7 @@
         }
         if (message.type === "finished") {
           progress(entries.length, entries.length, "");
-          $("takeoutResult").textContent = t("done");
+          $("takeoutResult").textContent = message.failed?.length ? t("failure", { failed: number(message.failed.length) }) : t("done");
           $("takeoutProgressText").textContent = t("completed", { done: number(imported.size), total: number(entries.length) });
           $("takeoutProgressBar").value = 100;
           channel.port1.close();
