@@ -36,11 +36,12 @@ async function handle(data,port){
   // Unique per-import directory. A retry from the Account page needs a new transfer.
   const prefix="Google Takeout "+new Date().toISOString().replace(/[:.]/g,"-");
   const uploaded=new Set();
+  const failed=new Set();
 
   const pending=new Set(accepted.map(entry=>entry.key));
   const finish=()=>{
     if(pending.size)return;
-    send(port,{type:"finished",uploaded:uploaded.size});
+    send(port,{type:"finished",uploaded:uploaded.size,failed:[...failed]});
     port.close();requests.delete(port);
   };
   requests.set(port,{accountId,pending});
@@ -52,7 +53,10 @@ async function handle(data,port){
     const list=accepted.map(item=>({file:item.file,path:item.path,key:item.key}));
     await Uploads.upload(list,{parentId:folder.item.id,onComplete:(item,file)=>{
       const key=accepted.find(entry=>entry.file===file)?.key;
-      if(key && pending.has(key)){pending.delete(key);uploaded.add(key);send(port,{type:"progress",status:"completed",key,name:file.name});finish();}
+      if(key && pending.has(key)){pending.delete(key);uploaded.add(key);failed.delete(key);send(port,{type:"progress",status:"completed",key,name:file.name});finish();}
+    },onFailure:(file,reason)=>{
+      const key=accepted.find(entry=>entry.file===file)?.key;
+      if(key && pending.has(key)){failed.add(key);send(port,{type:"progress",status:"failed",key,name:file.name,reason:reason?.code||"uploadFailed"});}
     }});
     // Drive upload tasks remain in the existing tray, where users may retry failures.
     // Do not claim the entire import completed until each file has actually finished.
