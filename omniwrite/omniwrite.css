@@ -5613,12 +5613,12 @@
             padding: 0 22px !important;
             box-sizing: border-box;
             border-radius: var(--ow-radius-md) !important;
-            font-size: var(--ow-fs-label) !important;
+            font-size: 18px !important;
             font-weight: 400;
             color: var(--ow-text);
         }
         #editorContent #documentTitle * {
-            font-size: var(--ow-fs-label) !important;
+            font-size: 18px !important;
         }
         #editorContent #savingStatusPill {
             min-height: 48px;
@@ -6079,7 +6079,7 @@
             min-height: 52px;
             padding: 0 16px !important;
             border-radius: var(--ow-radius-pill) !important;
-            font-size: var(--ow-fs-label) !important;
+            font-size: 18px !important;
             font-weight: 400;
             color: var(--ow-text) !important;
             transition: background-color 0.14s ease;
@@ -6098,7 +6098,7 @@
             overflow: hidden;
             text-overflow: ellipsis;
             white-space: nowrap;
-            font-size: var(--ow-fs-label) !important;
+            font-size: 18px !important;
             font-weight: 400;
             line-height: 1.3;
         }
