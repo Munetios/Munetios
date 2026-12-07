@@ -1579,6 +1579,7 @@
       else if (name === "DESCRIPTION") ev.description = unescape(value);
       else if (name === "LOCATION") ev.location = unescape(value);
       else if (name === "URL") ev.url = value;
+      else if (name === "UID") ev.uid = value;
       else if (name === "CATEGORIES") ev.labels = unescape(value).split(",").map((s) => s.trim()).filter(Boolean);
       else if (name === "ATTENDEE") { const mail = value.replace(/^mailto:/i, ""); if (mail.includes("@")) (ev.guests = ev.guests || []).push(mail); }
       else if (name === "DTSTART" || name === "DTEND") {
@@ -2147,6 +2148,68 @@
     });
     if (signedIn() && !A.state.offline) { loadedShared = true; loadSharedCalendars(); }
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+    openMeetHandoff();
+    syncClassroom();
+  }
+
+  // Munetios Classroom hands over its calendar with #classroomSync=1. Due dates and class meetings go into a
+  // "Munetios Classroom" calendar on this device; syncing again updates those events instead of adding copies.
+  async function syncClassroom() {
+    const params = new URLSearchParams(location.hash.slice(1));
+    if (!params.has("classroomSync")) return;
+    history.replaceState(history.state, "", location.pathname + location.search);
+    let text;
+    try {
+      const response = await fetch("/api/classroom/v1/calendar.ics", { credentials: "same-origin", cache: "no-store", signal: AbortSignal.timeout(15000) });
+      if (response.status === 401) { notify(t("classroomSignIn"), "info"); return; }
+      if (!response.ok) throw new Error("classroom");
+      text = await response.text();
+    } catch { notify(t("classroomSyncFailed"), "error"); return; }
+    const parsed = parseIcs(text).filter((ev) => ev.uid);
+    let cal = calendars.find((c) => c.classroom && !c.shared);
+    if (!cal) {
+      cal = { id: uid(), name: "Munetios Classroom", color: "#8f5cff", visible: true, classroom: true, updatedAt: Date.now() };
+      calendars.push(cal);
+      await saveCalendars();
+    }
+    const existing = new Map([...items.values()].filter((i) => i.calendarId === cal.id && i.classroomUid).map((i) => [i.classroomUid, i]));
+    let count = 0;
+    try {
+      for (const p of parsed) {
+        const current = existing.get(p.uid);
+        const fields = { calendarId: cal.id, title: p.title || t("untitled"), start: p.start, end: p.end || p.start, startTime: p.startTime, endTime: p.endTime || p.startTime, allDay: p.allDay, tz: p.tz,
+          location: p.location || "", url: p.url || "", description: p.description || "", recurrence: p.recurrence || { freq: "none", interval: 1, byDay: [], until: "", count: 0 }, classroomUid: p.uid, deletedAt: null };
+        const ev = current ? Object.assign(current, fields) : newEvent(Object.assign(fields, { reminders: [60] }));
+        await commitItem(ev);
+        existing.delete(p.uid);
+        count++;
+      }
+      // Work that was deleted or unassigned in Classroom leaves this calendar too.
+      for (const stale of existing.values()) await purgeItem(stale);
+    } catch { notify(t("classroomSyncFailed"), "error"); render(); return; }
+    render();
+    notify(count ? t("classroomSynced", { n: num(count) }) : t("classroomNothing"), count ? "success" : "info");
+  }
+
+  // Munetios Meet hands over a meeting in the URL fragment (never sent to a server). The event editor opens
+  // prefilled; nothing is saved until the person saves it.
+  function openMeetHandoff() {
+    const params = new URLSearchParams(location.hash.slice(1));
+    if (!params.has("meetCode")) return;
+    history.replaceState(history.state, "", location.pathname + location.search);
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(params.get("meetDate") || "") ? params.get("meetDate") : current;
+    const endDate = /^\d{4}-\d{2}-\d{2}$/.test(params.get("meetEndDate") || "") ? params.get("meetEndDate") : date;
+    const time = value => (/^\d{2}:\d{2}$/.test(value || "") ? value : null);
+    const url = params.get("meetUrl") || "";
+    const safeUrl = /^https?:\/\//i.test(url) ? url : "";
+    const freq = { daily: "daily", weekdays: "weekdays", weekly: "weekly", biweekly: "weekly", monthly: "monthly" }[params.get("meetRepeat")] || "none";
+    const recurrence = { freq, interval: params.get("meetRepeat") === "biweekly" ? 2 : 1, byDay: [], until: "", count: 0 };
+    const event = newEvent({
+      title: (params.get("meetTitle") || "").slice(0, 200), start: date, end: endDate,
+      startTime: time(params.get("meetStart")) || "09:00", endTime: time(params.get("meetEnd")) || undefined,
+      location: safeUrl, url: safeUrl, description: `Munetios Meet · ${String(params.get("meetCode") || "").replace(/[^a-z-]/g, "")}`, recurrence,
+    });
+    openEventEditor(event, { isNew: true });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();

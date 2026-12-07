@@ -63,8 +63,9 @@ if (authEnv.MYSQL_HOST && authEnv.MYSQL_USER && authEnv.MYSQL_DATABASE) {
   void sweep();
   setInterval(sweep, 60 * 60 * 1000).unref();
 }
-const requireWebFilterPage = auth.requireBrowserPage("/webfilter/");
-const requireMailPage = auth.requireBrowserPage("/mail/");
+// Signed-out visitors see each app's public overview instead of the sign-in page.
+const requireWebFilterPage = auth.requireBrowserPage("/webfilter/", { overview: "/webfilter/welcome" });
+const requireMailPage = auth.requireBrowserPage("/mail/", { overview: "/mail/overview" });
 app.post('/api/mail/inbound', express.json({ limit: '2mb' }), auth.mailInbound);
 app.use('/api/auth', auth);
 superVidPlayer.install(app, auth, authEnv);
@@ -103,6 +104,19 @@ app.use('/api/cloud', require('./cloud/router').createCloudRouter({
   env: authEnv,
   rateLimit: auth.syncRateLimit,
 }));
+
+// Munetios Classroom: classes, classwork, submissions, grades, and calendars. Uses the existing account sessions and database.
+let classroom = null;
+try {
+  classroom = require('./classroom-server').createClassroom({ auth, env: authEnv });
+  setInterval(() => void classroom.sweep(), 24 * 60 * 60 * 1000).unref();
+} catch (error) {
+  console.error('Munetios Classroom is unavailable.', error.message);
+}
+app.use('/api/classroom/v1', (req, res, next) => {
+  if (!classroom) return res.status(503).set('Cache-Control', 'no-store').json({ error: 'unavailable' });
+  return classroom.router(req, res, next);
+});
 
 // Munetios Maps: self-hosted satellite tiles and live traffic from anonymous, opt-in speed reports.
 app.use('/api/maps', require('./maps-server/router').createMapsRouter());
@@ -147,7 +161,7 @@ app.use('/api/weather', async (req, res) => {
 });
 
 // Keep server-side files out of the static site.
-const PRIVATE_PATHS = /^\/(server\.js|favicon-proxy\.js|package(-lock)?\.json|claude\.md|(?:auth|cloud|collab|youtube|supervidplayer-server|webfilter-api|mail-worker|developer-beta|maps-server|drive-server)(\/|$)|node_modules(\/|$)|\.)/i;
+const PRIVATE_PATHS = /^\/(server\.js|favicon-proxy\.js|package(-lock)?\.json|claude\.md|(?:auth|cloud|collab|youtube|supervidplayer-server|webfilter-api|mail-worker|developer-beta|maps-server|drive-server|classroom-server)(\/|$)|node_modules(\/|$)|\.)/i;
 app.use((req, res, next) => {
   try {
     const pathname = path.posix.normalize(decodeURIComponent(req.path).replace(/\\/g, "/"));
@@ -210,6 +224,12 @@ app.use((req, res, next) => {
 });
 
 app.get("/omniwrite/overview", (req, res) => res.sendFile(path.join(ROOT, "omniwrite", "overview.html")));
+// Public overview pages for apps that need an account, and the Help Center.
+app.get(["/mail/overview", "/mail/overview.html"], (req, res) => res.sendFile(path.join(ROOT, "mail", "overview.html")));
+app.get(["/webfilter/welcome", "/webfilter/overview"], (req, res) => res.sendFile(path.join(ROOT, "webfilter", "welcome.html")));
+app.get(["/classroom/overview", "/classroom/overview.html"], (req, res) => res.sendFile(path.join(ROOT, "classroom", "overview.html")));
+app.get([/^\/classroom$/, /^\/classroom\/index\.html$/], (req, res) => res.redirect("/classroom/" + req.originalUrl.slice(req.path.length)));
+app.get([/^\/help$/, /^\/help\/index\.html$/], (req, res) => res.redirect("/help/" + req.originalUrl.slice(req.path.length)));
 app.get(require("./photos/routes.js").pathPattern, (req, res) => res.sendFile(path.join(ROOT, "photos", "index.html")));
 app.use(express.static(ROOT, { dotfiles: "ignore", index: "index.html" }));
 

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en-US" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="referrer" content="same-origin">
+  <title>Munetios Classroom</title>
+  <meta name="description" content="Munetios Classroom: classes, classwork, submissions, and grades.">
+  <link rel="icon" href="/classroom/munetios-classroom-logo-192.png" type="image/png" sizes="192x192">
+  <link rel="apple-touch-icon" href="/classroom/munetios-classroom-logo-192.png">
+  <link rel="manifest" href="/classroom/manifest.webmanifest">
+  <link rel="stylesheet" href="https://api.munetios.com/beautiful-css/beautiful.css">
+  <link rel="stylesheet" href="/munetios-ui/munetios-ui-v4.css">
+  <link rel="stylesheet" href="/account/account-menu.css">
+  <link rel="stylesheet" href="/classroom/classroom.css">
+  <script src="/shared/munetios-locales.js" defer></script>
+  <script src="/account/workspace-scope.js"></script>
+  <script src="/munetios-ui/munetios-ui-v4.js" defer></script>
+  <script src="/account/account-i18n.js" defer></script>
+  <script src="/account/account-core.js" defer></script>
+  <script src="/account/account-menu.js" defer></script>
+  <script src="/shared/app-links.js" defer></script>
+  <script src="/webfilter/webfilter-engine.js" defer></script>
+  <script src="/classroom/i18n/en.js" defer></script>
+  <script type="module" src="/classroom/js/app.js"></script>
+</head>
+<body class="mu-root cr-body">
+  <a class="mu-skip-link mu-skip-link-floating" href="#crMain" data-i18n="skipToContent">Skip to content</a>
+  <header class="mu-topbar cr-topbar">
+    <button type="button" class="mu-capsule-btn" id="crMenu" aria-controls="crSidebar" aria-expanded="false" data-i18n-aria="mainMenu" aria-label="Main menu"><span class="mu-icon" aria-hidden="true">menu</span></button>
+    <a class="mu-capsule cr-brand" href="#/" id="crBrand">
+      <img src="/classroom/munetios-classroom-logo-192.png" alt="" width="40" height="40">
+      <span class="mu-topbar-title" translate="no">Munetios Classroom</span>
+      <span class="cr-brand-class" id="crBrandClass"></span>
+    </a>
+    <div class="mu-capsule cr-actions" id="crActions" hidden>
+      <button type="button" class="mu-icon-btn" id="crAdd" aria-haspopup="menu" aria-expanded="false" data-i18n-aria="joinOrCreate" aria-label="Join or create a class"><span class="mu-icon" aria-hidden="true">add</span></button>
+      <span class="mu-divider-v"></span>
+      <button type="button" class="mu-icon-btn cr-bell" id="crBell" aria-controls="crNotifications" aria-expanded="false" data-i18n-aria="notifications" aria-label="Notifications"><span class="mu-icon" aria-hidden="true">notifications</span><span class="cr-bell-count" id="crBellCount" hidden></span></button>
+      <a class="mu-icon-btn" id="crHelp" href="/help/#/c/classroom" target="_blank" rel="noopener" data-i18n-aria="help" aria-label="Help"><span class="mu-icon" aria-hidden="true">help</span></a>
+      <div class="cr-account-slot" data-munetios-account></div>
+    </div>
+  </header>
+  <div class="cr-layout">
+    <nav class="mu-glass cr-sidebar" id="crSidebar" data-i18n-aria="mainMenu" aria-label="Main menu"></nav>
+    <main id="crMain" class="cr-main" tabindex="-1" aria-live="polite">
+      <div class="cr-loading" role="status"><span class="mu-visually-hidden" data-i18n="loading">Loading…</span><div class="mu-skeleton cr-skeleton"></div><div class="mu-skeleton cr-skeleton"></div></div>
+    </main>
+  </div>
+  <aside class="mu-side-panel mu-glass cr-notifications" id="crNotifications" hidden data-i18n-aria="notifications" aria-label="Notifications"></aside>
+  <noscript><p class="cr-noscript">Munetios Classroom needs JavaScript.</p></noscript>
+</body>
+</html>

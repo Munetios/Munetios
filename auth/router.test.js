@@ -880,3 +880,17 @@ test('protected pages open for an invalid session and redirect only when signed 
     assert.equal(never.status, 302);
     assert.match(never.headers.get('location'), /^\/signin\?continue=/);
 });
+
+test('signed-out visitors see the public overview and keep their destination', async t => {
+    const app = express();
+    const auth = createAuthRouter({ database: fixtureDatabase(), env: {} });
+    app.get('/mail/', auth.requireBrowserPage('/mail/', { overview: '/mail/overview' }), (req, res) => res.send('mail page'));
+    const server = app.listen(0, '127.0.0.1');
+    await new Promise(resolve => server.once('listening', resolve));
+    t.after(() => new Promise(resolve => server.close(resolve)));
+    const response = await fetch(`http://127.0.0.1:${server.address().port}/mail/?compose=1`, { redirect: 'manual' });
+    assert.equal(response.status, 302);
+    const location = new URL(response.headers.get('location'), 'http://localhost');
+    assert.equal(location.pathname, '/mail/overview');
+    assert.equal(location.searchParams.get('continue'), '/mail/?compose=1');
+});

@@ -22,10 +22,15 @@ const appRoots = new Map([
     ['tasks.munetios.com', '/tasks'],
     ['maps.munetios.com', '/maps'],
     ['wiki.munetios.com', '/wiki'],
+    ['classroom.munetios.com', '/classroom'],
+    ['help.munetios.com', '/help'],
 ]);
-const sharedAssets = /^\/(?:signin|omniwrite|account|fonts|munetios-ui|shared|blocked|mail|calendar|photos|webfilter|maps)(?:\/|$)|^\/(?:tone\.js|ganetios-logo-icon\.png|munetios-logo(?:-icon)?\.png|404(?:\.html|\.css|-i18n\.js)?)$/;
+const sharedAssets = /^\/(?:signin|omniwrite|account|fonts|munetios-ui|shared|blocked|mail|calendar|photos|webfilter|maps|classroom|help)(?:\/|$)|^\/(?:tone\.js|ganetios-logo-icon\.png|munetios-logo(?:-icon)?\.png|404(?:\.html|\.css|-i18n\.js)?)$/;
 const weatherAssets = /^\/(?:weather|fonts|munetios-ui)(?:\/|$)|^\/(?:sw\.js|404(?:\.html|\.css|-i18n\.js)?|shared\/(?:offline-(?:shell|register)|munetios-locales|test-error)\.js)$/;
 const siteFiles = new Set(['/sitemap.xml', '/robots.txt']);
+// Munetios Classroom and the Help Center open at /classroom and /help on every host, including weather.munetios.com,
+// with the shared files and APIs they use.
+const anyHostApps = /^\/(?:classroom|help|shared|munetios-ui|fonts|webfilter\/webfilter-engine\.js|account\/(?:account-(?:i18n|core|menu)\.(?:js|css)|workspace-scope\.js)|api\/(?:classroom|auth|drive\/v1|webfilter))(?:\/|$)|^\/munetios-logo(?:-icon)?\.png$/;
 
 export class WeatherRateLimiter extends DurableObject {
     async fetch() {
@@ -84,7 +89,7 @@ export default {
             url.pathname = '/';
             return Response.redirect(url.href, 308);
         }
-        if (isWeather && !weatherAssets.test(pathname) && !siteFiles.has(pathname) && pathname !== '/') {
+        if (isWeather && !weatherAssets.test(pathname) && !siteFiles.has(pathname) && pathname !== '/' && !anyHostApps.test(pathname)) {
             return new Response('Not found', { status: 404, headers: noStore });
         }
         // Munetios Maps: satellite tiles and live traffic.

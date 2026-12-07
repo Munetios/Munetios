@@ -594,6 +594,8 @@
     if (params.get('google') === 'failed') message('googleSignInFailed');
     if (params.get('google') === 'signup-rate') message('signupRateLimited');
     if (googleSignupCaptcha && !resetStep) setMode(true);
+    // Overview pages link to /signin?mode=signup for "Create an account".
+    else if (params.get('mode') === 'signup' && !resetStep) setMode(true);
     if (googleFactor) {
         updateVerificationFields();
         for (const element of [document.getElementById('modeGroup'), forgot, forgotEmail]) element.hidden = true;

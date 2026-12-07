@@ -47,3 +47,8 @@ coverage/
 !/mail-worker/migrations/*.sql
 !/drive-server/schema.mysql.sql
 !/drive-server/schema.sqlite.sql
+
+# Munetios Classroom local data and optional key file
+/classroom-server/.master-key
+/classroom-server/data/
+!/classroom-server/schema.sql

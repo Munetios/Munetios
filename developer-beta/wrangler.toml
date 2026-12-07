@@ -56,6 +56,14 @@ custom_domain = true
 pattern = "wiki.munetios.com"
 custom_domain = true
 
+[[routes]]
+pattern = "classroom.munetios.com"
+custom_domain = true
+
+[[routes]]
+pattern = "help.munetios.com"
+custom_domain = true
+
 [observability]
 enabled = false
 

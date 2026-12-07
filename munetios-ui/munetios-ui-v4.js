@@ -9,6 +9,7 @@
  * - .mu-segmented buttons and .mu-chip toggles manage aria-pressed
  * - .mu-tabs buttons manage aria-selected and show [data-mu-panel]
  * - [data-mu-resizable] sidebars get a drag / keyboard resize handle; the width is remembered per key
+ * - [data-mu-site-menu] buttons open and close the .mu-site-nav they control (public site pages, below 1200px)
  * No tracking, no network requests.
  */
 (function () {
@@ -326,19 +327,27 @@
     for (const layer of layers) { dialogLayers.get(layer)?.disconnect(); dialogLayers.delete(layer); }
     if (layers.length) syncModalLock();
   }
-  function openModal(id) {
-    const modal = document.getElementById(id);
+  const detachedModals = new WeakSet();
+  const boundModals = new WeakMap();
+  function bindModal(trigger, modal) {
+    boundModals.set(trigger, modal);
+  }
+  function openModal(target) {
+    const modal = typeof target === "string" ? document.getElementById(target) : target;
     if (!modal) return;
+    if (typeof target !== "string") detachedModals.add(modal);
     document.dispatchEvent(new CustomEvent("mu-before-modal-open", { detail: { modal } }));
     focusStack.push(document.activeElement);
     // Fixed elements inside a glass (backdrop-filter) parent are positioned
     // against that parent, not the screen. Move modals to <body> so every
     // modal and duplicate always sits in the same screen position.
-    if (modal.parentElement !== document.body) document.body.appendChild(modal);
     let shown = modal;
-    if (!modal.hidden) shown = duplicateModal(modal);
+    const alreadyOpen = modal.isConnected && !modal.hidden;
+    if (!alreadyOpen && detachedModals.has(modal)) modal.hidden = false;
+    if (modal.parentElement !== document.body) document.body.appendChild(modal);
+    if (alreadyOpen) shown = duplicateModal(modal);
     else modal.hidden = false;
-    lastOpen = { id, time: Date.now() };
+    lastOpen = { id: modal.id, time: Date.now() };
     syncModalLock();
     focusFirst(shown);
     return shown;
@@ -346,7 +355,10 @@
   function closeModal(modal) {
     if (!modal) return;
     if (modal.classList.contains("is-duplicate")) modal.remove();
-    else modal.hidden = true;
+    else {
+      modal.hidden = true;
+      if (detachedModals.has(modal)) modal.remove();
+    }
     syncModalLock();
     const back = focusStack.pop();
     if (back && back.focus && back.isConnected) back.focus();
@@ -664,7 +676,7 @@
   document.addEventListener("click", (e) => {
     const opener = e.target.closest("[data-mu-open]");
     if (opener) {
-      openModal(opener.getAttribute("data-mu-open"));
+      openModal(boundModals.get(opener) || opener.getAttribute("data-mu-open"));
       return;
     }
     const closer = e.target.closest("[data-mu-close]");
@@ -2003,16 +2015,45 @@
   window.addEventListener('online', refreshAppearance);
   void refreshAppearance();
 
+  // ------------------------------------------------------------- site navigation menu
+  // [data-mu-site-menu] buttons open and close the .mu-site-nav they control (public site pages, below 1200px).
+  function closeSiteMenus(except) {
+    document.querySelectorAll("[data-mu-site-menu][aria-expanded='true']").forEach((button) => {
+      if (button === except) return;
+      button.setAttribute("aria-expanded", "false");
+      document.getElementById(button.getAttribute("aria-controls"))?.classList.remove("is-open");
+    });
+  }
+  document.addEventListener("click", (event) => {
+    const button = event.target.closest && event.target.closest("[data-mu-site-menu]");
+    if (button) {
+      const nav = document.getElementById(button.getAttribute("aria-controls"));
+      const open = button.getAttribute("aria-expanded") !== "true";
+      closeSiteMenus(button);
+      button.setAttribute("aria-expanded", String(open));
+      if (nav) nav.classList.toggle("is-open", open);
+      if (open && nav) nav.querySelector("a, button")?.focus();
+      return;
+    }
+    if (event.target.closest && (event.target.closest(".mu-site-nav a") || !event.target.closest(".mu-site-nav"))) closeSiteMenus();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Escape") return;
+    const open = document.querySelector("[data-mu-site-menu][aria-expanded='true']");
+    if (open) { closeSiteMenus(); open.focus(); }
+  });
+
   window.MunetiosUI = Object.freeze({
     appearance: Object.freeze({ get: () => appearance && { ...appearance }, save: saveAppearance }),
     enhanceTopbarSearch,
     press,
-    version: "4.5.0",
+    version: "4.6.0",
     pickFromList,
     uploadTray,
     theme,
     toast,
     openModal,
+    bindModal,
     closeModal: (id) =>
       closeModal(typeof id === "string" ? document.getElementById(id) : id),
     enhanceSelect,

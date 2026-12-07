@@ -367,7 +367,9 @@ function createAuthRouter({ env = process.env, database, syncObjects, onBrowserS
         return row ? { id: String(row.id), email: row.email } : null;
     };
 
-    router.requireBrowserPage = returnPath => async (req, res, next) => {
+    // options.overview: a public overview page for signed-out visitors (instead of the sign-in page). The overview's
+    // Sign in button keeps the intended destination through ?continue=.
+    router.requireBrowserPage = (returnPath, options = {}) => async (req, res, next) => {
         res.set('Cache-Control', 'no-store').vary('Cookie');
         try {
             if (!(await browserSession(req, res)).account) {
@@ -375,7 +377,7 @@ function createAuthRouter({ env = process.env, database, syncObjects, onBrowserS
                 if (readCookie(req, SEEN_COOKIE)) return next();
                 const queryAt = req.originalUrl.indexOf('?');
                 const returnTo = returnPath + (queryAt < 0 ? '' : req.originalUrl.slice(queryAt));
-                return res.redirect('/signin?continue=' + encodeURIComponent(returnTo));
+                return res.redirect((options.overview || '/signin') + '?continue=' + encodeURIComponent(returnTo));
             }
             next();
         } catch (error) {
