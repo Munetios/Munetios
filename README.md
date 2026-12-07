@@ -1,6 +1,6 @@
 # Munetios
 
-This repository contains the Munetios Search, Munetios Accounts, OmniWrite and Sheets, Munetios Calendar, Munetios Photos, Munetios Mail, SuperVidPlayer, Ganetios Weather, WebFilter, and the shared Munetios UI v4 components. The local server uses Express and serves the browser apps and their API routes from one origin.
+This repository contains the Munetios Search, Munetios Accounts, OmniWrite and Sheets, Munetios Calendar, Munetios Photos, Munetios Mail, Munetios Weather, WebFilter, and the shared Munetios UI v4 components. The local server uses Express and serves the browser apps and their API routes from one origin.
 
 ## Run locally
 
