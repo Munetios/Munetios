@@ -116,42 +116,63 @@
     $("takeoutProgressText").textContent=t("importing",{done:number(done),total:number(total),name});
   }
   function batch() {
-    // A browser cannot retain selected File objects across a page reload.
-    // Transfer them to the Drive app over a same-origin MessageChannel; original
-    // File objects never enter localStorage, sessionStorage or URL query strings.
-    return new Promise((resolve,reject)=>{
-      const channel=new MessageChannel();
+    return new Promise((resolve, reject) => {
+      const receiver = window.open("/drive/#/drive", "munetios-takeout-drive");
+      if (!receiver) { reject(new Error("Allow the Munetios Drive tab to open, then retry.")); return; }
+      const channel = new MessageChannel();
+      let handedOff = false;
       let timer;
-      channel.port1.onmessage=event=>{
-        const message=event.data||{};
-        if (message.type==="progress") {
-          if (message.status==="completed") imported.add(message.key);
-          if (message.status==="failed") failed.add(message.key);
-          progress(imported.size+failed.size,entries.length,message.name||"");
-        }
-        if (message.type==="finished") { clearTimeout(timer);channel.port1.close();resolve(message); }
-        if (message.type==="error") { clearTimeout(timer);channel.port1.close();reject(new Error(message.reason||"failed")); }
-      };
-      const receiver=window.open("/drive/#/drive","munetios-takeout-drive");
-      if (!receiver) {channel.port1.close();reject(new Error("popupBlocked"));return;}
-      const challenge=crypto.randomUUID();
-      const onReady=event=>{
-        if(event.origin!==location.origin || event.source!==receiver || event.data?.type!=="munetios-takeout-ready" || event.data?.challenge!==challenge)return;
-        window.removeEventListener("message",onReady);
+      let interval;
+      const cleanup = () => {
         clearTimeout(timer);
-        const payload=entries.filter(entry=>!imported.has(entry.path)).map(entry=>({file:entry.file,path:entry.path,key:entry.path}));
-        receiver.postMessage({type:"munetios-takeout-import",challenge,accountId,entries:payload},location.origin,[channel.port2]);
-        // The Drive uploader runs in its own tab and retains the files until completed.
-        resolve({handoff:true,count:payload.length});
+        clearInterval(interval);
+        window.removeEventListener("message", onReady);
       };
-      window.addEventListener("message",onReady);
-      timer=setTimeout(()=>{window.removeEventListener("message",onReady);channel.port1.close();reject(new Error("timeout"));},25000);
-      const announce=()=>{
-        try{if(!receiver.closed)receiver.postMessage({type:"munetios-takeout-hello",challenge},location.origin);}catch{}
+      const fail = reason => {
+        cleanup();
+        if (!handedOff) { channel.port1.close(); reject(new Error(reason)); }
       };
-      announce();
-      const interval=setInterval(()=>{if(receiver.closed){clearInterval(interval);return;}announce();},750);
-      setTimeout(()=>clearInterval(interval),25000);
+      channel.port1.onmessage = event => {
+        const message = event.data || {};
+        if (message.type === "progress" && message.status === "completed") {
+          imported.add(message.key);
+          progress(imported.size, entries.length, message.name || "");
+        }
+        if (message.type === "queued") {
+          handedOff = true;
+          cleanup();
+          resolve({ handoff: true, count: message.count });
+        }
+        if (message.type === "finished") {
+          progress(entries.length, entries.length, "");
+          $("takeoutResult").textContent = t("done");
+          $("takeoutProgressText").textContent = t("completed", { done: number(imported.size), total: number(entries.length) });
+          $("takeoutProgressBar").value = 100;
+          channel.port1.close();
+        }
+        if (message.type === "error") {
+          cleanup();
+          $("takeoutResult").textContent = message.reason || t("failed");
+          $("retryTakeout").hidden = false;
+          if (!handedOff) { channel.port1.close(); reject(new Error(message.reason || t("failed"))); }
+        }
+      };
+      const challenge = crypto.randomUUID();
+      const onReady = event => {
+        if (event.origin !== location.origin || event.source !== receiver || event.data?.type !== "munetios-takeout-ready" || event.data?.challenge !== challenge) return;
+        cleanup();
+        const payload = entries.filter(entry => !imported.has(entry.path)).map(entry => ({ file: entry.file, path: entry.path, key: entry.path }));
+        receiver.postMessage({ type: "munetios-takeout-import", challenge, accountId, entries: payload }, location.origin, [channel.port2]);
+        timer = setTimeout(() => fail("Munetios Drive didn't confirm the upload. Please try again."), 30000);
+      };
+      window.addEventListener("message", onReady);
+      const hello = () => {
+        if (receiver.closed) { fail("The Munetios Drive tab was closed."); return; }
+        receiver.postMessage({ type: "munetios-takeout-hello", challenge }, location.origin);
+      };
+      hello();
+      interval = setInterval(hello, 750);
+      timer = setTimeout(() => fail("Munetios Drive didn't respond. Please try again."), 30000);
     });
   }
   async function start() {
@@ -168,7 +189,7 @@
       if(result.handoff){
         $("takeoutResult").textContent="The files were handed to Munetios Drive. Keep the Drive tab open to finish uploads and review any failures there.";
         $("takeoutProgressText").textContent="Upload started in Munetios Drive";
-        $("takeoutProgressBar").removeAttribute("value");
+        $("takeoutProgressBar").value = 0;
       }else{
         $("takeoutResult").textContent=t("done");
       }
