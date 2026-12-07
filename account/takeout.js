@@ -51,7 +51,7 @@
   const recognize = path => {
     const parts = path.split("/");
     const index = parts.findIndex(part => /^takeout$/i.test(part));
-    const normalized = (index >= 0 ? parts.slice(index + 1) : parts.slice(1)).join("/");
+    const normalized = (index >= 0 ? parts.slice(index + 1) : parts.slice(/^takeout$/i.test(parts[0] || "") ? 1 : 0)).join("/");
     return services.find(item => item[1].test(normalized)) || ["Other Google data",null,"inventory_2"];
   };
   const ready = () => A?.state?.account && !A.state.revocation && A.state.account.id === accountId;
@@ -88,6 +88,7 @@
       withPaths.some(entry=>services.some(service=>service[1].test(entry.path.split("/").slice(1).join("/"))));
     if (!isTakeout) { error(t("invalid")); return; }
     entries=withPaths.map(entry=>({...entry,service:recognize(entry.path)[0]}));
+    if(entries.length>50000){entries=[];error("This folder contains more than 50,000 files. Import smaller folders separately.");return;}
     imported.clear(); failed.clear();
     const bytes=entries.reduce((sum,entry)=>sum+entry.file.size,0);
     const groups=new Map();
