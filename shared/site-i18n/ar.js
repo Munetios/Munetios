@@ -7,6 +7,7 @@
     skipToContent: "الانتقال إلى المحتوى", menu: "القائمة", signIn: "تسجيل الدخول", createAccount: "إنشاء حساب", language: "اللغة",
     theme: "المظهر", themeSystem: "النظام", themeLight: "فاتح", themeDark: "داكن",
     footerApps: "التطبيقات", footerHelp: "المساعدة", footerMunetios: "Munetios", footerLegal: "الشؤون القانونية",
+    footerSocial: "التواصل الاجتماعي",
     helpCenter: "مركز المساعدة", privacyPolicy: "سياسة الخصوصية", termsOfService: "بنود الخدمة", allApps: "كل التطبيقات", wiki: "Munetios Wiki",
     copyright: "© {year} Munetios", faqTitle: "الأسئلة الشائعة", helpTitle: "مقالات المساعدة", helpText: "أدلة خطوة بخطوة في مركز مساعدة Munetios.",
     viewAllHelp: "عرض كل مساعدة {app}", privacyTitle: "الخصوصية والأمان", featuresTitle: "الميزات", openApp: "فتح {app}",

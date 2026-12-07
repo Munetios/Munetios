@@ -1983,8 +1983,8 @@ html.mu-resizing, html.mu-resizing * { cursor: col-resize !important; user-selec
 .mu-site-footer-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 28px; }
 .mu-site-footer h2 { font-size: var(--mu-fs-label); font-weight: 300; margin: 0 0 12px; }
 .mu-site-footer ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
-.mu-site-footer a { display: inline-flex; align-items: center; min-height: 44px; color: var(--mu-text-muted); text-decoration: none; }
-.mu-site-footer a:hover { color: var(--mu-text); text-decoration: underline; }
+.mu-site-footer a:not(.mu-icon-btn) { display: inline-flex; align-items: center; min-height: 44px; color: var(--mu-text-muted); text-decoration: none; }
+.mu-site-footer a:not(.mu-icon-btn):hover { color: var(--mu-text); text-decoration: underline; }
 .mu-site-footer-bottom { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; margin-top: 28px; padding-top: 20px; border-top: 1px solid var(--mu-divider); color: var(--mu-text-muted); }
 .mu-site-footer-bottom .mu-field { min-width: 260px; }
 

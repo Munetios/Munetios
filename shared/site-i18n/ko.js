@@ -7,6 +7,7 @@
     skipToContent: "본문으로 건너뛰기", menu: "메뉴", signIn: "로그인", createAccount: "계정 만들기", language: "언어",
     theme: "테마", themeSystem: "시스템", themeLight: "라이트", themeDark: "다크",
     footerApps: "앱", footerHelp: "도움말", footerMunetios: "Munetios", footerLegal: "법적 고지",
+    footerSocial: "소셜 미디어",
     helpCenter: "고객센터", privacyPolicy: "개인정보처리방침", termsOfService: "서비스 약관", allApps: "모든 앱", wiki: "Munetios Wiki",
     copyright: "© {year} Munetios", faqTitle: "자주 묻는 질문", helpTitle: "도움말 문서", helpText: "Munetios 고객센터의 단계별 안내입니다.",
     viewAllHelp: "{app} 도움말 모두 보기", privacyTitle: "개인정보 보호 및 보안", featuresTitle: "기능", openApp: "{app} 열기",

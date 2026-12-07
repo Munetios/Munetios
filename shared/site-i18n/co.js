@@ -7,6 +7,7 @@
     skipToContent: "Andà à u cuntenutu", menu: "Menù", signIn: "Cunnettesi", createAccount: "Creà un contu", language: "Lingua",
     theme: "Tema", themeSystem: "Sistema", themeLight: "Chjaru", themeDark: "Scuru",
     footerApps: "Applicazioni", footerHelp: "Aiutu", footerMunetios: "Munetios", footerLegal: "Infurmazioni legali",
+    footerSocial: "Rete suciale",
     helpCenter: "Centru d'aiutu", privacyPolicy: "Pulitica di cunfidenzialità", termsOfService: "Cundizioni di serviziu", allApps: "Tutte l'applicazioni", wiki: "Munetios Wiki",
     copyright: "© {year} Munetios", faqTitle: "Dumande frequente", helpTitle: "Articuli d'aiutu", helpText: "Guide passu à passu in u Centru d'aiutu di Munetios.",
     viewAllHelp: "Vede tuttu l'aiutu per {app}", privacyTitle: "Cunfidenzialità è sicurezza", featuresTitle: "Funzioni", openApp: "Apre {app}",

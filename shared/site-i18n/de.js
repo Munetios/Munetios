@@ -7,6 +7,7 @@
     skipToContent: "Zum Inhalt springen", menu: "Menü", signIn: "Anmelden", createAccount: "Konto erstellen", language: "Sprache",
     theme: "Design", themeSystem: "Systemdesign", themeLight: "Hell", themeDark: "Dunkel",
     footerApps: "Anwendungen", footerHelp: "Hilfe", footerMunetios: "Munetios", footerLegal: "Rechtliches",
+    footerSocial: "Soziale Medien",
     helpCenter: "Hilfe-Center", privacyPolicy: "Datenschutzerklärung", termsOfService: "Nutzungsbedingungen", allApps: "Alle Anwendungen", wiki: "Munetios Wiki",
     copyright: "© {year} Munetios", faqTitle: "Häufige Fragen", helpTitle: "Hilfeartikel", helpText: "Schritt-für-Schritt-Anleitungen im Munetios Hilfe-Center.",
     viewAllHelp: "Alle Hilfeartikel zu {app}", privacyTitle: "Datenschutz und Sicherheit", featuresTitle: "Funktionen", openApp: "{app} öffnen",

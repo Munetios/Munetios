@@ -7,6 +7,7 @@
     skipToContent: "跳到主要内容", menu: "菜单", signIn: "登录", createAccount: "创建帐户", language: "语言",
     theme: "主题", themeSystem: "跟随系统", themeLight: "浅色", themeDark: "深色",
     footerApps: "应用", footerHelp: "帮助", footerMunetios: "Munetios", footerLegal: "法律信息",
+    footerSocial: "社交媒体",
     helpCenter: "帮助中心", privacyPolicy: "隐私政策", termsOfService: "服务条款", allApps: "所有应用", wiki: "Munetios Wiki",
     copyright: "© {year} Munetios", faqTitle: "常见问题", helpTitle: "帮助文章", helpText: "Munetios 帮助中心里的分步指南。",
     viewAllHelp: "查看 {app} 的全部帮助", privacyTitle: "隐私和安全", featuresTitle: "功能", openApp: "打开 {app}",

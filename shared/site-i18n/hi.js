@@ -7,6 +7,7 @@
     skipToContent: "मुख्य सामग्री पर जाएं", menu: "मेन्यू", signIn: "साइन इन करें", createAccount: "खाता बनाएं", language: "भाषा",
     theme: "थीम", themeSystem: "सिस्टम", themeLight: "हल्की", themeDark: "गहरी",
     footerApps: "ऐप्स", footerHelp: "सहायता", footerMunetios: "Munetios", footerLegal: "कानूनी",
+    footerSocial: "सोशल मीडिया",
     helpCenter: "सहायता केंद्र", privacyPolicy: "निजता नीति", termsOfService: "सेवा की शर्तें", allApps: "सभी ऐप्स", wiki: "Munetios Wiki",
     copyright: "© {year} Munetios", faqTitle: "अक्सर पूछे जाने वाले सवाल", helpTitle: "सहायता लेख", helpText: "Munetios सहायता केंद्र में चरण-दर-चरण गाइड।",
     viewAllHelp: "{app} की पूरी सहायता देखें", privacyTitle: "निजता और सुरक्षा", featuresTitle: "सुविधाएं", openApp: "{app} खोलें",
