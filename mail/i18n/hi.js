@@ -146,7 +146,7 @@
     pref_appearance_background_size: "चित्र का स्केल", pref_appearance_background_brightness: "चित्र की चमक", pref_appearance_background_opacity: "पृष्ठभूमि की अपारदर्शिता", pref_appearance_glass_alpha: "ग्लास पारदर्शिता",
     pref_appearance_glass_saturation: "ग्लास संतृप्ति", pref_appearance_glass_brightness: "ग्लास की चमक", pref_appearance_glass_blur: "पृष्ठभूमि धुंधलापन", pref_appearance_border_color: "बॉर्डर का रंग",
     pref_appearance_border_opacity: "बॉर्डर की अपारदर्शिता", pref_appearance_shadow: "छाया की तीव्रता", pref_appearance_radius: "कोनों की गोलाई", pref_appearance_hover: "होवर प्रभाव", pref_appearance_animationSpeed: "एनिमेशन की गति",
-    pref_typography_uiFont: "इंटरफ़ेस फ़ॉन्ट", pref_typography_messageFont: "संदेश फ़ॉन्ट", pref_typography_composeFont: "लिखने का फ़ॉन्ट", pref_typography_size: "टेक्स्ट आकार", pref_typography_weight: "फ़ॉन्ट मोटाई",
+    pref_typography_uiFont: "इंटरफ़ेस फ़ॉन्ट", pref_typography_forceInterfaceFont: "सभी ईमेल में इंटरफ़ेस का फ़ॉन्ट अनिवार्य करें", pref_typography_messageFont: "संदेश फ़ॉन्ट", pref_typography_composeFont: "लिखने का फ़ॉन्ट", pref_typography_size: "टेक्स्ट आकार", pref_typography_weight: "फ़ॉन्ट मोटाई",
     pref_typography_opsz: "ऑप्टिकल आकार", pref_typography_width: "अक्षर चौड़ाई", pref_typography_slant: "झुकाव", pref_typography_roundness: "गोलाई", pref_typography_stylisticSets: "शैलीगत सेट",
     pref_typography_features: "फ़ॉन्ट सुविधाएँ", pref_typography_letterSpacing: "अक्षर अंतर", pref_typography_lineHeight: "पंक्ति ऊँचाई",
     pref_layout_sidebarWidth: "साइडबार की चौड़ाई", pref_layout_sidebarPosition: "साइडबार की स्थिति", pref_layout_sidebarCollapsed: "साइडबार समेटें", pref_layout_listWidth: "संदेश सूची की चौड़ाई", pref_layout_readingPane: "पठन पैनल",

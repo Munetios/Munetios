@@ -169,6 +169,19 @@ export function srcdoc(bodyHtml, { dark = false, font = "", bodyFont = "" } = {}
         `pre{white-space:pre-wrap}blockquote{margin:8px 0;padding-left:12px;border-left:3px solid #ccc}</style></head><body style="${escapedBodyFont}">${bodyHtml}</body></html>`;
 }
 
+function interfaceFontFace(stack) {
+    const asset = /^"mail-asset-(as_[a-z0-9]{15})",/.exec(stack);
+    if (asset) return '@font-face{font-family:"mail-asset-' + asset[1] + '";src:url("/api/mail/v1/assets/' + asset[1] + '");font-display:swap}';
+    if (stack.startsWith('"Google Sans Code",')) {
+        return '@font-face{font-family:"Google Sans Code";src:url("/fonts/google-sans-code/google-sans-code.ttf") format("truetype");font-weight:300 800;font-display:swap}';
+    }
+    if (stack.startsWith('"Google Sans Flex",')) {
+        const face = builtInFontFace(stack, { bundled: true });
+        return face.slice(0, -1) + ';font-feature-settings:"ss01" on}';
+    }
+    return builtInFontFace(stack, { bundled: true });
+}
+
 // Creates the iframe and wires measurement, link destinations, and safe link opening.
 export function mountFrame(container, html, { dark = false, font = "", bodyFont = "", onLink } = {}) {
     const frame = el("iframe", { sandbox: "allow-same-origin", referrerpolicy: "no-referrer", title: t("messageContent"), loading: "lazy" });
@@ -177,9 +190,31 @@ export function mountFrame(container, html, { dark = false, font = "", bodyFont 
     const preview = el("div", { class: "mail-link-preview mu-tooltip", role: "tooltip", hidden: true });
     document.body.append(preview);
     let observer;
+    let interfaceFont = "";
+    let frameDocument;
+    let fontFace;
+    let originalFonts;
+    function applyInterfaceFont() {
+        if (!frameDocument || (!interfaceFont && !fontFace)) return;
+        fontFace ??= frameDocument.head.appendChild(frameDocument.createElement("style"));
+        fontFace.textContent = interfaceFontFace(interfaceFont);
+        if (!interfaceFont) {
+            for (const [style, value, priority] of originalFonts || []) style.setProperty("font-family", value, priority);
+            originalFonts = null;
+            return;
+        }
+        // Preserve sender declarations, including inline !important, for a live switch back.
+        originalFonts ??= [...fontFace.ownerDocument.querySelectorAll("html, body, body *")]
+            .map(({ style }) => [style, style.getPropertyValue("font-family"), style.getPropertyPriority("font-family")]);
+        for (const [style] of originalFonts) style.setProperty("font-family", interfaceFont, "important");
+    }
     frame.addEventListener("load", () => {
         const doc = frame.contentDocument;
         if (!doc) return;
+        frameDocument = doc;
+        fontFace = undefined;
+        originalFonts = null;
+        applyInterfaceFont();
         const resize = () => { frame.style.height = Math.min(doc.documentElement.scrollHeight + 4, 60_000) + "px"; };
         resize();
         observer = new ResizeObserver(resize);
@@ -206,7 +241,15 @@ export function mountFrame(container, html, { dark = false, font = "", bodyFont 
         });
         doc.addEventListener("mouseleave", () => { preview.hidden = true; });
     });
-    return { frame, dispose: () => { observer?.disconnect(); preview.remove(); } };
+    return {
+        frame,
+        setInterfaceFont(stack) {
+            if (stack === interfaceFont) return;
+            interfaceFont = stack;
+            applyInterfaceFont();
+        },
+        dispose: () => { observer?.disconnect(); preview.remove(); },
+    };
 }
 
 // Plain-text messages: escaped text with links created by this page (never from message HTML).

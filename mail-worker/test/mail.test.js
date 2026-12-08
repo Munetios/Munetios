@@ -441,8 +441,10 @@ test("imported themes keep only typed values and cannot carry CSS or scripts", (
 
 test("preferences and themes persist per account with conflict detection", async () => {
     const { ada, grace } = await setup();
-    const saved = await ada("PUT", "/preferences", { body: { data: { appearance: { accent: "#22c55e" }, layout: { density: "compact" } } } });
+    const saved = await ada("PUT", "/preferences", { body: { data: { appearance: { accent: "#22c55e" }, typography: { forceInterfaceFont: true }, layout: { density: "compact" } } } });
     assert.equal(saved.data.data.appearance.accent, "#22c55e");
+    assert.equal((await ada("GET", "/preferences")).data.data.typography.forceInterfaceFont, true);
+    assert.equal((await grace("GET", "/preferences")).data.data.typography?.forceInterfaceFont, undefined);
     assert.equal((await ada("PUT", "/preferences", { body: { data: {}, baseVersion: 0 } })).status, 409);
     assert.equal((await grace("GET", "/preferences")).data.data.appearance, undefined);
     const theme = await ada("POST", "/themes", { body: { name: "Forest", data: { appearance: { accent: "#228b22" } } } });

@@ -146,7 +146,7 @@
     pref_appearance_background_size: "图片缩放", pref_appearance_background_brightness: "图片亮度", pref_appearance_background_opacity: "背景不透明度", pref_appearance_glass_alpha: "玻璃透明度",
     pref_appearance_glass_saturation: "玻璃饱和度", pref_appearance_glass_brightness: "玻璃亮度", pref_appearance_glass_blur: "背景模糊", pref_appearance_border_color: "边框颜色",
     pref_appearance_border_opacity: "边框不透明度", pref_appearance_shadow: "阴影强度", pref_appearance_radius: "圆角程度", pref_appearance_hover: "悬停效果", pref_appearance_animationSpeed: "动画速度",
-    pref_typography_uiFont: "界面字体", pref_typography_messageFont: "邮件字体", pref_typography_composeFont: "撰写字体", pref_typography_size: "文字大小", pref_typography_weight: "字重",
+    pref_typography_uiFont: "界面字体", pref_typography_forceInterfaceFont: "强制所有电子邮件使用界面字体", pref_typography_messageFont: "邮件字体", pref_typography_composeFont: "撰写字体", pref_typography_size: "文字大小", pref_typography_weight: "字重",
     pref_typography_opsz: "光学尺寸", pref_typography_width: "字宽", pref_typography_slant: "倾斜", pref_typography_roundness: "圆润度", pref_typography_stylisticSets: "样式集",
     pref_typography_features: "字体特性", pref_typography_letterSpacing: "字间距", pref_typography_lineHeight: "行高",
     pref_layout_sidebarWidth: "侧边栏宽度", pref_layout_sidebarPosition: "侧边栏位置", pref_layout_sidebarCollapsed: "收起侧边栏", pref_layout_listWidth: "邮件列表宽度", pref_layout_readingPane: "阅读窗格",

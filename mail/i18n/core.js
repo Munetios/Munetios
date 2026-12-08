@@ -147,7 +147,7 @@
     pref_appearance_background_size: "Image scaling", pref_appearance_background_brightness: "Image brightness", pref_appearance_background_opacity: "Background opacity", pref_appearance_glass_alpha: "Glass transparency",
     pref_appearance_glass_saturation: "Glass saturation", pref_appearance_glass_brightness: "Glass brightness", pref_appearance_glass_blur: "Backdrop blur", pref_appearance_border_color: "Border color",
     pref_appearance_border_opacity: "Border opacity", pref_appearance_shadow: "Shadow strength", pref_appearance_radius: "Corner roundness", pref_appearance_hover: "Hover effect", pref_appearance_animationSpeed: "Animation speed",
-    pref_typography_uiFont: "Interface font", pref_typography_messageFont: "Message font", pref_typography_composeFont: "Compose font", pref_typography_size: "Text size", pref_typography_weight: "Font weight",
+    pref_typography_uiFont: "Interface font", pref_typography_forceInterfaceFont: "Force ALL emails to use the interface font", pref_typography_messageFont: "Message font", pref_typography_composeFont: "Compose font", pref_typography_size: "Text size", pref_typography_weight: "Font weight",
     pref_typography_opsz: "Optical size", pref_typography_width: "Font width", pref_typography_slant: "Slant", pref_typography_roundness: "Roundness", pref_typography_stylisticSets: "Stylistic sets",
     pref_typography_features: "Font features", pref_typography_letterSpacing: "Letter spacing", pref_typography_lineHeight: "Line height",
     pref_layout_sidebarWidth: "Sidebar width", pref_layout_sidebarPosition: "Sidebar position", pref_layout_sidebarCollapsed: "Collapse sidebar", pref_layout_listWidth: "Message list width", pref_layout_readingPane: "Reading pane",

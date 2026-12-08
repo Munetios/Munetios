@@ -146,7 +146,7 @@
     pref_appearance_background_size: "تحجيم الصورة", pref_appearance_background_brightness: "سطوع الصورة", pref_appearance_background_opacity: "عتامة الخلفية", pref_appearance_glass_alpha: "شفافية الزجاج",
     pref_appearance_glass_saturation: "تشبّع الزجاج", pref_appearance_glass_brightness: "سطوع الزجاج", pref_appearance_glass_blur: "تمويه الخلفية", pref_appearance_border_color: "لون الحدود",
     pref_appearance_border_opacity: "عتامة الحدود", pref_appearance_shadow: "قوة الظل", pref_appearance_radius: "استدارة الزوايا", pref_appearance_hover: "تأثير التمرير", pref_appearance_animationSpeed: "سرعة الحركة",
-    pref_typography_uiFont: "خط الواجهة", pref_typography_messageFont: "خط الرسائل", pref_typography_composeFont: "خط الكتابة", pref_typography_size: "حجم النص", pref_typography_weight: "سُمك الخط",
+    pref_typography_uiFont: "خط الواجهة", pref_typography_forceInterfaceFont: "فرض استخدام خط الواجهة في جميع رسائل البريد الإلكتروني", pref_typography_messageFont: "خط الرسائل", pref_typography_composeFont: "خط الكتابة", pref_typography_size: "حجم النص", pref_typography_weight: "سُمك الخط",
     pref_typography_opsz: "الحجم البصري", pref_typography_width: "عرض الخط", pref_typography_slant: "الميل", pref_typography_roundness: "الاستدارة", pref_typography_stylisticSets: "المجموعات الأسلوبية",
     pref_typography_features: "ميزات الخط", pref_typography_letterSpacing: "تباعد الأحرف", pref_typography_lineHeight: "ارتفاع السطر",
     pref_layout_sidebarWidth: "عرض الشريط الجانبي", pref_layout_sidebarPosition: "موضع الشريط الجانبي", pref_layout_sidebarCollapsed: "طي الشريط الجانبي", pref_layout_listWidth: "عرض قائمة الرسائل", pref_layout_readingPane: "جزء القراءة",

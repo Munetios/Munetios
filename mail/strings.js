@@ -56,6 +56,8 @@
     "hi": ["Munetios ऐप्स","ऐप लॉन्चर खोलने के लिए इंटरनेट से कनेक्ट करें।"],
     "co": ["App di Munetios","Cunnettati à Internet per apre u lanciatore d’app."],
   };
+  if (out.co) out.co.pref_typography_forceInterfaceFont = "Impone a fonte di l’interfaccia à tutti i currieri elettronichi";
+  if (out["pt-PT"]) out["pt-PT"].pref_typography_forceInterfaceFont = "Forçar a utilização do tipo de letra da interface em todos os e-mails";
   for (const [code, catalog] of Object.entries(out)) {
     [catalog.appLauncher, catalog.appLauncherOffline] = launcher[code];
     [catalog.previewSound, catalog.soundPreviewFailed] = soundPreview[code];

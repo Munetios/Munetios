@@ -146,7 +146,7 @@
     pref_appearance_background_size: "이미지 크기 조절", pref_appearance_background_brightness: "이미지 밝기", pref_appearance_background_opacity: "배경 불투명도", pref_appearance_glass_alpha: "유리 투명도",
     pref_appearance_glass_saturation: "유리 채도", pref_appearance_glass_brightness: "유리 밝기", pref_appearance_glass_blur: "배경 흐림", pref_appearance_border_color: "테두리 색상",
     pref_appearance_border_opacity: "테두리 불투명도", pref_appearance_shadow: "그림자 강도", pref_appearance_radius: "모서리 둥글기", pref_appearance_hover: "마우스 오버 효과", pref_appearance_animationSpeed: "애니메이션 속도",
-    pref_typography_uiFont: "인터페이스 글꼴", pref_typography_messageFont: "메일 글꼴", pref_typography_composeFont: "작성 글꼴", pref_typography_size: "텍스트 크기", pref_typography_weight: "글꼴 굵기",
+    pref_typography_uiFont: "인터페이스 글꼴", pref_typography_forceInterfaceFont: "모든 이메일에 인터페이스 글꼴 강제 적용", pref_typography_messageFont: "메일 글꼴", pref_typography_composeFont: "작성 글꼴", pref_typography_size: "텍스트 크기", pref_typography_weight: "글꼴 굵기",
     pref_typography_opsz: "광학 크기", pref_typography_width: "글자 너비", pref_typography_slant: "기울기", pref_typography_roundness: "둥글기", pref_typography_stylisticSets: "스타일 세트",
     pref_typography_features: "글꼴 기능", pref_typography_letterSpacing: "자간", pref_typography_lineHeight: "줄 높이",
     pref_layout_sidebarWidth: "사이드바 너비", pref_layout_sidebarPosition: "사이드바 위치", pref_layout_sidebarCollapsed: "사이드바 접기", pref_layout_listWidth: "메일 목록 너비", pref_layout_readingPane: "읽기 창",

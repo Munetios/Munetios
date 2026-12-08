@@ -232,6 +232,19 @@ async function cidMapFor(message) {
     return map;
 }
 
+function mountMessageFrame(paper, html, { font, bodyFont }) {
+    const mounted = mountFrame(paper, html, { font, bodyFont, onLink: openLink });
+    const updateFont = () => mounted.setInterfaceFont(state.prefs?.typography?.forceInterfaceFont
+        ? getComputedStyle(document.documentElement).getPropertyValue("--mail-font").trim() : "");
+    const unsubscribe = on("prefsChanged", path => {
+        if (path === "*" || path === "typography.forceInterfaceFont" || path === "typography.uiFont") updateFont();
+    });
+    updateFont();
+    const dispose = () => { unsubscribe(); mounted.dispose(); };
+    disposers.push(dispose);
+    return dispose;
+}
+
 async function renderBody(message, extra, body, allowRemote = null) {
     const paper = el("div", { class: "mail-paper" });
     body.prepend(paper);
@@ -254,11 +267,11 @@ async function renderBody(message, extra, body, allowRemote = null) {
     }
     const { html, report, bodyFont } = sanitizeIncoming(message.html, { allowRemote, cidMap: await cidMapFor(message) });
     const font = getComputedStyle(document.documentElement).getPropertyValue("--mail-font-message").trim();
-    const mounted = mountFrame(paper, html, { font, bodyFont, onLink: openLink });
-    disposers.push(mounted.dispose);
+    if (!paper.isConnected) return;
+    const dispose = mountMessageFrame(paper, html, { font, bodyFont });
     extra.querySelector(".mail-privacy[data-privacy]")?.remove();
     extra.prepend(privacyPanel(message, report, allowRemote, () => {
-        mounted.dispose();
+        dispose();
         paper.remove();
         renderBody(message, extra, body, true);
     }));
@@ -456,7 +469,7 @@ async function openDevice(id) {
     body.append(paper);
     if (message.html) {
         const { html, report, bodyFont } = sanitizeIncoming(message.html, { allowRemote: false });
-        disposers.push(mountFrame(paper, html, { bodyFont, onLink: openLink }).dispose);
+        mountMessageFrame(paper, html, { bodyFont });
         extra.append(privacyPanel({ ...message, direction: "in", spamScore: 0 }, report, false, null));
     } else paper.append(plainText(message.text));
     if (message.attachments?.length) body.append(el("p", { class: "mu-muted", style: "padding:0 12px", text: t("deviceAttachmentsHint", { count: message.attachments.length }) }));

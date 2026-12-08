@@ -51,6 +51,7 @@ export const SCHEMA = {
     "appearance.animationSpeed": { type: "number", min: 0, max: 2, step: 0.1, default: 1 },
 
     "typography.uiFont": { type: "font", default: "Munetios UI v4 Font" },
+    "typography.forceInterfaceFont": { type: "bool", default: false },
     "typography.messageFont": { type: "font", default: "Munetios UI v4 Font" },
     "typography.composeFont": { type: "font", default: "Munetios UI v4 Font" },
     "typography.size": { type: "number", min: 18, max: 28, step: 1, default: 18 },
