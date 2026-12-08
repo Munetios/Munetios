@@ -69,6 +69,12 @@ export default {
         } catch {
             return new Response('Bad request', { status: 400, headers: noStore });
         }
+        if (url.hostname === 'accounts.munetios.com' && pathname === '/supervidplayer-return'
+            && ['GET', 'HEAD'].includes(request.method)) {
+            return new Response(null, { status: 303, headers: {
+                ...noStore, Location: 'https://video.munetios.com/', 'Referrer-Policy': 'no-referrer',
+            } });
+        }
         const isWeather = url.hostname === 'weather.munetios.com';
         const isWebFilter = url.hostname === 'webfilter.munetios.com';
         if (url.hostname === 'drive.munetios.com' && ['/', '/index.html'].includes(pathname)) {

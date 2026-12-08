@@ -1957,6 +1957,7 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", scanTopbarSearch);
   else scanTopbarSearch();
 
+  const localAppearance = document.currentScript?.hasAttribute("data-mu-local-appearance");
   const appearancePath = '/api/auth/appearance';
   const appearanceRoot = document.documentElement;
   let appearance = null;
@@ -1976,6 +1977,7 @@
   }
 
   async function refreshAppearance() {
+    if (localAppearance) return;
     const request = ++appearanceRequest;
     try {
       const response = await fetch(appearancePath, { cache: 'no-store' });

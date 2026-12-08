@@ -21,3 +21,9 @@
 
 /drive/html-preview-frame/
   Content-Security-Policy: sandbox allow-scripts; frame-ancestors 'self'
+
+/account/supervidplayer-connect
+  Cache-Control: no-store, no-transform
+  Content-Security-Policy: default-src 'none'; script-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors https://video.munetios.com
+  Referrer-Policy: no-referrer
+  X-Content-Type-Options: nosniff
