@@ -2,7 +2,7 @@ importScripts("/shared/offline-shell.js");
 
 const scope = new URL(self.registration.scope);
 const root = scope.pathname;
-const cacheName = "omniwrite-cache-v116";
+const cacheName = "omniwrite-cache-v117";
 
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
@@ -26,7 +26,7 @@ self.installMunetiosOfflineShell({
     "omniwrite.css", "mobile-layout.css", "omniwrite-late.css", "omniwrite-v4.css",
     "video-player.js", "mobile-layout.js", "media-sync.js", "account-link.js",
     "omni-ui.js", "omni-select.js", "formatting.js", "panel-resize.js", "icon-picker.js",
-    "command-palette.js", "native-files.js", "spellcheck.js", "dictionary.js", "collab.js", "drive-bridge.js", "/shared/drive-editor-links.js",
+    "command-palette.js", "native-files.js", "omni-ai-i18n.js", "omni-ai.js", "/shared/munetios-ai-assist.js", "/shared/munetios-locales.js", "spellcheck.js", "dictionary.js", "collab.js", "drive-bridge.js", "/shared/drive-editor-links.js",
     "languages/index.json", "languages/en.json", "material-symbols.json", "sheets/", "sheets/redirect.js",
     "/fonts/material-symbols/material-symbols-rounded.woff2", "/fonts/google-sans-flex/munetios-ui-v4-font.ttf",
     "/fonts/google-sans-code/google-sans-code.ttf", "/fonts/google-sans-code/google-sans-code-italic.ttf", "/tone.js", "spellcheck-en.txt",

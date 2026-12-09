@@ -2,7 +2,7 @@
 // (rich text, HTML source, split HTML + live preview, visual designer, plain text), attachments with progress,
 // cancel, and retry, Munetios Photos, inline and pasted images, signatures, templates, priority, scheduled sending,
 // undo send, attachment reminders, personalization, and autosave to this device and the server.
-import { state, emit, mailboxes, mailboxById, primaryMailbox } from "./state.js";
+import { state, emit, on, mailboxes, mailboxById, primaryMailbox } from "./state.js";
 import { get, post, del, upload, fetchBlob, idempotencyKey, ApiError } from "./api.js";
 import { t, formatBytes, formatDateTime } from "./i18n.js";
 import { el, icon, iconButton, button, menu, closeMenu, toast, confirmDialog, dialog, select, pickFiles, download, debounce, promptDialog } from "./ui.js";
@@ -13,6 +13,7 @@ import { formatHtml, validateHtml, inlineCss, htmlToText, textToHtml, emailDocum
 import { builtInFontFace, sanitizeIncoming, srcdoc } from "./render-email.js";
 import { showUndo, pickDateTime, errorText, failText } from "./actions.js";
 import * as offline from "./offline.js";
+import { aiEnabled, helpMeWrite } from "./ai.js";
 
 const windows = [];
 let focused = null;
@@ -20,6 +21,8 @@ const signatureCache = new Map();
 const dock = () => document.getElementById("composeDock");
 
 export function init() {
+    // Help me write follows Settings > Munetios AI in every open Write window.
+    on("prefsChanged", () => { for (const win of windows) if (win.aiButton) win.aiButton.hidden = !aiEnabled(); });
     window.addEventListener("beforeunload", event => { if (windows.some(win => win.dirty || win.uploading())) { windows.forEach(win => win.saveLocal()); event.preventDefault(); } });
 }
 export const hasOpen = () => windows.length > 0;
@@ -286,7 +289,9 @@ class ComposeWindow {
             "sep",
             { icon: "delete", label: t("discardDraft"), danger: true, action: () => this.discard() },
         ], { label: t("more") }));
-        return el("div", { class: "mail-compose-foot" }, el("div", { class: "mail-send-group" }, sendButton, scheduleButton), attach, signature, templates, priority, more, el("span", { class: "mail-spacer" }), this.status);
+        this.aiButton = el("button", { type: "button", class: "mu-btn mail-ai-write", hidden: !aiEnabled(), "aria-haspopup": "dialog", "data-tooltip": t("helpMeWrite") }, icon("auto_awesome"), el("span", { class: "mail-ai-write-label", text: t("helpMeWrite") }));
+        this.aiButton.addEventListener("click", () => helpMeWrite(this));
+        return el("div", { class: "mail-compose-foot" }, el("div", { class: "mail-send-group" }, sendButton, scheduleButton), this.aiButton, attach, signature, templates, priority, more, el("span", { class: "mail-spacer" }), this.status);
     }
 
     /* ---------------------------------------------------------------- editors */

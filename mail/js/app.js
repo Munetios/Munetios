@@ -74,19 +74,16 @@ async function boot() {
         const signedOut = error instanceof ApiError && error.code === "signedOut";
         if (signedOut) state.signedOut = true;
         data = await cachedBoot();
-        if (!data) {
-            setLanguage("system");
-            document.getElementById("reader").replaceChildren(signedOut
-                ? alertBox("warning", "logout", t("signedOut"), t("offlineNoCacheDetail"), [button(t("signInAction"), signIn, { primary: true, iconName: "login" })])
-                : alertBox("danger", "error", t("mailUnavailable"), t("tryAgainLater"), [button(t("retry"), () => location.reload())]));
-            return;
-        }
+        if (!data) return bootFailed(signedOut);
         stale = true;
     }
     state.boot = data;
     state.accountId = data.account.id;
     state.counts = data.counts;
-    applyPreferences(data.preferences.data);
+    // Preferences changed while Mail was unavailable are merged into the synced copy.
+    const merged = stale ? { data: data.preferences.data, changed: false } : customize.mergeLocalPreferences(data.preferences.data);
+    applyPreferences(merged.data);
+    if (merged.changed) customize.replacePreferences(merged.data);
     if (!data.mailboxes.length) {
         document.getElementById("reader").replaceChildren(alertBox("warning", "mail_lock", t("noMailbox"), t("noMailboxDetail")));
         return;
@@ -113,6 +110,28 @@ async function boot() {
     if (stale) return; // saved mail only; the warning comes from the list (showingCached)
     refreshStorage();
     offline.cachePrune((state.prefs.behavior.offlineDays || 30) * 86_400_000).catch(() => {});
+}
+
+// Mail couldn't load and nothing is saved on this device. The app still opens with no mailbox, so the header, navigation,
+// search, Customize, Settings (sections that work without a mailbox), keyboard shortcuts, and the app launcher keep
+// working. Preferences are kept on this device until Mail is back.
+function bootFailed(signedOut) {
+    state.failed = true;
+    state.boot = { account: { id: null }, counts: {}, mailboxes: [], folders: [], labels: [], themes: [], assets: [], linked: [], savedSearches: [], senders: [], accounts: [],
+        preferences: { data: customize.localPreferences() || {}, version: 0 } };
+    state.counts = {};
+    applyPreferences(state.boot.preferences.data);
+    if (!booted) init();
+    booted = true;
+    restoreRoute();
+    sidebar.render();
+    renderHead();
+    list.reload();
+    // The reading pane keeps showing why Mail is unavailable, also after moving between views.
+    state.failureNotice = () => signedOut
+        ? alertBox("warning", "logout", t("signedOut"), t("offlineNoCacheDetail"), [button(t("signInAction"), signIn, { primary: true, iconName: "login" })])
+        : alertBox("danger", "error", t("mailUnavailable"), t("tryAgainLater"), [button(t("retry"), () => location.reload())]);
+    reader.showEmpty();
 }
 
 export function applyPreferences(data) {
@@ -152,7 +171,10 @@ function init() {
         customize.savePreference("layout.sidebarCollapsed", collapsed);
     });
     document.addEventListener("click", event => { if (document.body.classList.contains("nav-open") && !event.target.closest("#mailSidebar, #navToggle")) document.body.classList.remove("nav-open"); });
-    document.getElementById("composeButton").addEventListener("click", () => compose?.open());
+    document.getElementById("composeButton").addEventListener("click", () => {
+        if (state.failed) { toast(state.signedOut ? t("signedOut") : t("mailUnavailable"), "error"); return; }
+        compose?.open();
+    });
     document.getElementById("settingsButton").addEventListener("click", () => openSettings());
     document.getElementById("customizeButton").addEventListener("click", () => lazy.studio().then(module => module.open()));
     on("openStorage", () => lazy.storage().then(module => module.open()));

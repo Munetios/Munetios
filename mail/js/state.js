@@ -18,6 +18,8 @@ export const state = {
     tabs: [],                // [{ id, title, pinned }]
     counts: {},
     prefs: null,             // resolved preferences
+    failed: false,           // Mail couldn't load and nothing was saved on this device
+    failureNotice: null,     // builds the reading-pane notice shown while failed
     online: navigator.onLine,
     storage: {},             // mailboxId -> summary
     deviceMessages: [],      // mail kept only on this device

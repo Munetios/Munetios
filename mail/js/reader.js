@@ -7,6 +7,7 @@ import { el, icon, iconButton, stamp, menu, dialog, button, toast, confirmDialog
 import { sanitizeIncoming, mountFrame, plainText, linkRisk } from "./render-email.js";
 import * as actions from "./actions.js";
 import * as offline from "./offline.js";
+import { overviewCard } from "./ai.js";
 
 const reader = () => document.getElementById("reader");
 const tabsNode = () => document.getElementById("readerTabs");
@@ -31,6 +32,7 @@ export function init() {
 
 export function showEmpty() {
     cleanup();
+    if (state.failureNotice) { reader().replaceChildren(state.failureNotice()); return; }
     reader().replaceChildren(el("div", { class: "mail-empty-reader" }, emptyState("mark_email_read", t("selectMessage"), t("selectMessageDetail"))));
 }
 
@@ -146,7 +148,7 @@ function render({ message, others }) {
     for (const other of others.filter(item => item.date >= message.date)) thread.append(collapsed(other));
     const labelChips = (message.labels || []).map(labelById).filter(Boolean).map(label => el("span", { class: "mail-chip" }, el("span", { class: "mail-swatch-dot", style: `background:${label.color}` }), label.name));
     reader().replaceChildren(toolbar(message), el("h2", { class: "mail-subject", text: message.subject || t("noSubject") }),
-        labelChips.length ? el("div", { class: "mail-row-meta", style: "margin:-4px 0 12px" }, labelChips) : null, thread);
+        labelChips.length ? el("div", { class: "mail-row-meta", style: "margin:-4px 0 12px" }, labelChips) : null, overviewCard(message), thread);
     reader().scrollTop = 0;
 }
 

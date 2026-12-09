@@ -18021,6 +18021,7 @@ try {
                     <div class="settings-sidebar-nav liquid-glass">
                         <div class="settings-sidebar-item active" data-target="appearanceSettingsCard"><icon>palette</icon><div class="settings-sidebar-copy"><strong>${_t('settings_nav_appearance')}</strong><span>${_t('settings_nav_appearance_desc')}</span></div></div>
                         <div class="settings-sidebar-item" data-target="editorSettingsCard"><icon>edit_square</icon><div class="settings-sidebar-copy"><strong>${_t('settings_nav_editor')}</strong><span>${_t('settings_nav_editor_desc')}</span></div></div>
+                        ${window.OmniAI ? window.OmniAI.settingsNavHtml() : ''}
                         <div class="settings-sidebar-item" data-target="backupSettingsCard"><icon>inventory</icon><div class="settings-sidebar-copy"><strong>${_t('settings_nav_backup')}</strong><span>${_t('settings_nav_backup_desc')}</span></div></div>
                         <div class="settings-sidebar-item" data-target="dangerSettingsCard"><icon>warning</icon><div class="settings-sidebar-copy"><strong>${_t('settings_nav_danger')}</strong><span>${_t('settings_nav_danger_desc')}</span></div></div>
                         <button type="button" class="settings-sidebar-item mu-btn mu-btn-ghost" data-settings-help><icon aria-hidden="true">help</icon><span>${_t('help')}</span></button>
@@ -18160,6 +18161,7 @@ try {
                             </div>
                         </div>
                     </div>
+                    ${window.OmniAI ? window.OmniAI.settingsCardHtml() : ''}
                     <div class="settings-card" id="backupSettingsCard">
                         <h3><icon class="omni-settings-section-icon" aria-hidden="true">inventory</icon><span>${_t('backup_restore')}</span></h3>
                         <p>${_t('backup_settings_desc')}</p>
@@ -18182,6 +18184,7 @@ try {
             </div>
             `;
             document.body.appendChild(settingsModal);
+            try { window.OmniAI?.bindSettings(currentSettingsModal); } catch (e) { console.warn('Munetios AI settings unavailable:', e); }
             restoreDocumentViewState(documentViewState);
             const activateSettingsModalInstance = () => { settingsModal = currentSettingsModal; };
             currentSettingsModal.addEventListener('pointerdown', activateSettingsModalInstance, true);
@@ -22868,6 +22871,9 @@ try {
     <script src="drive-bridge.js"></script>
     <script src="/shared/app-links.js"></script>
     <script src="/shared/munetios-locales.js"></script>
+    <script src="omni-ai-i18n.js"></script>
+    <script src="/shared/munetios-ai-assist.js"></script>
+    <script src="omni-ai.js"></script>
     <script src="classroom-turn-in.js"></script>
 </body>
 </html>

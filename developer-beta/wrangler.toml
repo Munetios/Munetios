@@ -75,6 +75,11 @@ service = "munetios-developer-beta-db"
 binding = "MAIL_API"
 service = "munetios-mail"
 
+[[services]]
+binding = "AI_ASSIST"
+service = "munetios-ai"
+entrypoint = "Assist"
+
 [[durable_objects.bindings]]
 name = "WEATHER_RATE_LIMITER"
 class_name = "WeatherRateLimiter"

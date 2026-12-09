@@ -160,6 +160,11 @@ const site = {
             response.headers.set('Cache-Control', 'no-store, no-transform');
             return response;
         }
+        // Munetios AI (Help me write and AI overviews in Mail and OmniWrite) runs in the munetios-ai Worker on Cloudflare
+        // Workers AI, reached over a private service binding (entrypoint Assist).
+        if (/^\/api\/ai\/assist(?:\/|$)/.test(pathname) && env.AI_ASSIST) {
+            try { return await env.AI_ASSIST.fetch(request); } catch { return unavailable(true); }
+        }
         // Munetios Mail API (mail-worker) is a separate Worker reached over a service binding.
         if (/^\/api\/mail\/v1(?:\/|$)/.test(pathname) && env.MAIL_API) {
             try { return await env.MAIL_API.fetch(request); } catch { return unavailable(true); }

@@ -661,3 +661,40 @@
     .omni-thread-replies { margin-left: 12px; }
     .omni-thread-actions, .omni-reply-form { margin-left: 0; }
 }
+
+/* Munetios AI: the AI button at the top right of the editor, and its panel. The panel uses the Comments panel's classes
+   (mu-side-panel omni-comments-panel, omni-comment-composer, mu-comment bubbles), so it looks and docks the same way. */
+#editorContent .navbar__right .omni-ai-btn { order: 99; min-height: 44px; padding: 0 16px; gap: 6px; flex: none; }
+#editorContent .navbar__right .omni-ai-btn[hidden] { display: none; }
+.omni-ai-btn .mu-icon { color: var(--mu-accent); }
+.omni-ai-btn[aria-expanded="true"] { background: var(--mu-current-bg); border-color: var(--mu-current-border); color: var(--mu-current-text); }
+.omni-ai-btn[aria-expanded="true"] .mu-icon { color: inherit; }
+.omni-ai-section { display: grid; gap: 8px; }
+.omni-ai-scope { margin: 0; }
+.omni-ai-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.omni-ai-actions .mu-chip .mu-icon { font-size: 20px; }
+.omni-ai-actions .mu-chip:disabled { opacity: 0.55; cursor: progress; }
+.omni-ai-result { gap: 12px; }
+.omni-ai-result[hidden] { display: none; }
+.omni-ai-avatar { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--mu-current-bg); color: var(--mu-current-text); }
+.omni-ai-result .mu-comment-meta { flex-wrap: wrap; align-items: center; }
+.omni-ai-status { margin: 0; }
+.omni-ai-status:empty { display: none; }
+.omni-ai-output { max-height: min(40dvh, 380px); overflow-y: auto; line-height: 1.6; overflow-wrap: anywhere; }
+.omni-ai-output:empty { display: none; }
+.omni-ai-output :is(p, ul, ol) { margin: 4px 0 10px; }
+.omni-ai-output > :last-child { margin-bottom: 0; }
+.omni-ai-output :is(ul, ol) { padding-inline-start: 24px; }
+.omni-ai-skeleton { display: grid; gap: 10px; padding-block: 4px; }
+.omni-ai-result-actions { flex-wrap: wrap; }
+.omni-ai-result-actions [hidden] { display: none; }
+.omni-ai-error { display: flex; align-items: center; gap: 8px; margin: 0; }
+.omni-ai-error .mu-icon { color: var(--mu-warning); }
+.omni-ai-footnote { display: flex; align-items: center; gap: 8px; margin: 0; }
+.omni-ai-footnote .mu-icon, .omni-ai-safety > .mu-icon { color: var(--mu-success); }
+.omni-ai-model-status { display: inline-flex; align-items: center; gap: 8px; }
+#aiSettingsCard .omni-ai-safety { margin-top: 14px; }
+#aiSettingsCard .omni-ai-privacy { margin: 12px 0 0; opacity: 0.8; }
+@media (width < 600px) { #editorContent .navbar__right .omni-ai-btn .omni-ai-label { display: none; } #editorContent .navbar__right .omni-ai-btn { padding: 0 12px; } }
+@media (prefers-reduced-motion: reduce) { .omni-ai-skeleton .mu-skeleton { animation: none; } }
+.omni-ai-result .mu-comment-meta .mu-muted { white-space: normal; }

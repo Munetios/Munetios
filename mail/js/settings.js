@@ -11,14 +11,19 @@ import { errorText, failText } from "./actions.js";
 import { RichEditor } from "./editor.js";
 import { moveAllDeviceMail } from "./reader.js";
 import { editFolder, editLabel, deleteFolder, deleteLabel } from "./sidebar.js";
+import { aiSettings } from "./ai.js";
 
 const SECTIONS = [
     ["general", "tune"], ["appearance", "palette"], ["customization", "blur_on"], ["themes", "style"], ["typography", "text_fields"], ["layout", "dashboard"], ["inbox", "inbox"],
-    ["compose", "edit_square"], ["htmlEditor", "code"], ["accounts", "manage_accounts"], ["addresses", "alternate_email"], ["aliases", "badge"], ["signatures", "signature"], ["templates", "article"],
+    ["compose", "edit_square"], ["ai", "auto_awesome"], ["htmlEditor", "code"], ["accounts", "manage_accounts"], ["addresses", "alternate_email"], ["aliases", "badge"], ["signatures", "signature"], ["templates", "article"],
     ["contacts", "contacts"], ["folders", "folder"], ["filters", "filter_alt"], ["notifications", "notifications"], ["sounds", "volume_up"], ["privacy", "shield"], ["remoteContent", "image_not_supported"],
     ["spam", "report"], ["blocked", "block"], ["shortcuts", "keyboard"], ["language", "translate"], ["accessibility", "accessibility_new"], ["offline", "cloud_off"], ["storage", "storage"],
     ["transfer", "import_export"], ["advanced", "settings_suggest"], ["about", "info"],
 ];
+// While Mail is unavailable, Settings lists only the sections that work without a mailbox.
+const FAILED_SECTIONS = new Set(["general", "appearance", "customization", "themes", "typography", "layout", "inbox", "compose", "accounts", "folders", "notifications", "sounds", "shortcuts", "language", "accessibility", "about"]);
+const sections = () => state.failed ? SECTIONS.filter(([key]) => FAILED_SECTIONS.has(key)) : SECTIONS;
+const unavailable = () => alertBox("warning", "cloud_off", t("mailUnavailable"), t("tryAgainLater"), [button(t("retry"), () => location.reload(), { iconName: "refresh" })]);
 let mailboxId = null;
 const box = () => mailboxById(mailboxId) || primaryMailbox();
 
@@ -43,6 +48,7 @@ const RENDER = {
     // Settings that have their own page (Folders, Inbox, Compose, General) are not repeated here.
     layout: () => renderSection("layout", ["layout.navOrder", "layout.navHidden", "layout.categoryTabs", "layout.composeWidth", "layout.composeHeight", "layout.conversationView"]),
     inbox: rerender => {
+        if (!box()) return [pref("layout.categoryTabs"), unavailable()];
         const settings = box().settings;
         return [mailboxPicker(rerender), pref("layout.categoryTabs"),
             settingRow(t("inboxCategories"), t("inboxCategoriesHelp"), switchControl(t("inboxCategories"), settings.categories, value => saveSettings({ categories: value }))),
@@ -52,12 +58,14 @@ const RENDER = {
             ...vacationRows(settings)];
     },
     compose: rerender => {
+        if (!box()) return [pref("behavior.replyAll"), pref("behavior.quoteOriginal"), pref("behavior.attachmentReminder"), pref("behavior.spellcheck"), pref("layout.composeWidth"), pref("layout.composeHeight"), unavailable()];
         const settings = box().settings;
         return [mailboxPicker(rerender), pref("behavior.replyAll"), pref("behavior.quoteOriginal"), pref("behavior.attachmentReminder"), pref("behavior.spellcheck"),
             settingRow(t("undoSend"), t("undoSendHelp"), select(t("undoSend"), [0, 5, 10, 20, 30, 60, 120].map(value => ({ value, label: value ? t("secondsCount", { count: value }) : t("off") })), settings.undoSendSeconds, value => saveSettings({ undoSendSeconds: Number(value) }))),
             settingRow(t("defaultPriority"), "", select(t("defaultPriority"), ["low", "normal", "high"].map(value => ({ value, label: t("priority_" + value) })), settings.defaultPriority, value => saveSettings({ defaultPriority: value }))),
             pref("layout.composeWidth"), pref("layout.composeHeight")];
     },
+    ai: () => aiSettings(pref("behavior.ai")),
     htmlEditor: () => [pref("behavior.defaultMode"), el("p", { class: "mu-muted", text: t("htmlEditorHelp") })],
     accounts: () => {
         const rows = mailboxes().map(item => el("div", { class: "mail-list-item" }, icon(item.kind === "forwarding" ? "forward_to_inbox" : "mail"),
@@ -105,7 +113,7 @@ const RENDER = {
     signatures: rerender => [mailboxPicker(rerender), collection({ kind: "signatures", rerender })],
     templates: rerender => [mailboxPicker(rerender), collection({ kind: "templates", rerender })],
     contacts: rerender => [mailboxPicker(rerender), contactsView(rerender)],
-    folders: rerender => foldersView(rerender),
+    folders: rerender => box() ? foldersView(rerender) : [unavailable()],
     filters: rerender => [mailboxPicker(rerender), filtersView(rerender)],
     notifications: () => [notificationPermission(), ...renderSection("sounds").slice(0, 2)],
     sounds: () => renderSection("sounds").slice(2),
@@ -545,17 +553,17 @@ function deleteMailboxDialog(current) {
 
 export function open(section = "general") {
     mailboxId = state.scope !== "all" ? state.scope : primaryMailbox()?.id;
-    let current = SECTIONS.some(([key]) => key === section) ? section : "general";
+    let current = sections().some(([key]) => key === section) ? section : "general";
     const nav = el("nav", { class: "mail-settings-nav mu-scroll", "aria-label": t("settings") });
     const search = el("input", { type: "search", placeholder: t("searchSettings"), "aria-label": t("searchSettings") });
-    const sections = el("div", { class: "mu-nav" });
-    nav.append(el("label", { class: "mu-search" }, icon("search"), search), sections);
+    const sectionList = el("div", { class: "mu-nav" });
+    nav.append(el("label", { class: "mu-search" }, icon("search"), search), sectionList);
     const heading = el("h2", { class: "mu-h-title" });
     const content = el("div", { class: "mail-settings-content mu-scroll", role: "region", "aria-live": "polite" });
     const rerender = () => draw();
     const draw = () => {
         const query = search.value.trim().toLowerCase();
-        sections.replaceChildren(...SECTIONS.filter(([key]) => !query || t("settings_" + key).toLowerCase().includes(query) || sectionText(key).includes(query)).map(([key, iconName]) => {
+        sectionList.replaceChildren(...sections().filter(([key]) => !query || t("settings_" + key).toLowerCase().includes(query) || sectionText(key).includes(query)).map(([key, iconName]) => {
                 const item = el("button", { type: "button", class: "mu-nav-item", "aria-current": key === current ? "page" : undefined }, icon(iconName, key === current), el("span", { text: t("settings_" + key) }));
                 item.addEventListener("click", () => { current = key; draw(); });
                 return item;
@@ -568,7 +576,7 @@ export function open(section = "general") {
     const sectionCache = new Map();
     const sectionText = key => {
         if (!sectionCache.has(key)) {
-            try { const nodes = key === current || ["general", "appearance", "customization", "typography", "layout", "shortcuts", "language", "accessibility", "offline", "sounds", "notifications"].includes(key) ? RENDER[key](() => {}) : []; sectionCache.set(key, nodes.filter(Boolean).map(node => node.textContent).join(" ").toLowerCase()); }
+            try { const nodes = key === current || ["general", "appearance", "customization", "typography", "layout", "shortcuts", "language", "accessibility", "offline", "sounds", "notifications", "ai"].includes(key) ? RENDER[key](() => {}) : []; sectionCache.set(key, nodes.filter(Boolean).map(node => node.textContent).join(" ").toLowerCase()); }
             catch { sectionCache.set(key, ""); }
         }
         return sectionCache.get(key);

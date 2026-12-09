@@ -129,7 +129,22 @@ export function apply(prefs) {
 let saving = Promise.resolve();
 const pushSoon = debounce(() => { saving = saving.then(push); }, 700);
 
+// While Mail is unavailable, preferences are kept on this device and merged into the synced copy once Mail is back.
+const LOCAL_PREFS = "munetiosMailPendingPreferences";
+export function localPreferences() {
+    try { return JSON.parse(localStorage.getItem(LOCAL_PREFS) || "null"); } catch { return null; }
+}
+export function mergeLocalPreferences(serverData) {
+    const local = localPreferences();
+    try { localStorage.removeItem(LOCAL_PREFS); } catch { /* storage blocked */ }
+    return local ? { data: mergeDeep(serverData, local), changed: true } : { data: serverData, changed: false };
+}
+
 async function push() {
+    if (state.failed) {
+        try { localStorage.setItem(LOCAL_PREFS, JSON.stringify(state.prefsRaw)); } catch { /* storage blocked */ }
+        return;
+    }
     try {
         const result = await put("/preferences", { data: state.prefsRaw, baseVersion: state.boot.preferences.version });
         state.boot.preferences = result;

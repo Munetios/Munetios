@@ -6,7 +6,7 @@
 (() => {
   "use strict";
   const S = window.MunetiosMailI18n || {};
-  const own = { en: S.en || {}, es: S.es, fr: S.fr, de: S.de, it: S.it, pt: S.pt, "zh-CN": S.zh, ko: S.ko, ar: S.ar, hi: S.hi, co: S.co };
+  const own = { en: S.en || {}, es: S.es, fr: S.fr, de: S.de, it: S.it, pt: S.pt, "pt-PT": S["pt-PT"], "zh-CN": S.zh, ko: S.ko, ar: S.ar, hi: S.hi, co: S.co };
   for (const key of Object.keys(own)) if (!own[key]) delete own[key];
   const L = window.MunetiosLocales;
   const out = L ? L.compose(own, {}, { es: "419", pt: "BR" }) : { "en-US": own.en };

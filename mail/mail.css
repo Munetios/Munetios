@@ -686,3 +686,36 @@ body.high-contrast .mail-row[aria-selected="true"], body.high-contrast .mail-row
 .mail-mailbox-picker .mail-nav-linked { margin-inline-start: 16px; min-height: 46px; }
 .mail-mailbox-picker .mail-nav-linked .mail-avatar-sm { flex: none; }
 body.sidebar-collapsed .mail-mailbox-picker .mail-nav-linked { margin-inline-start: 0; }
+
+/* Munetios AI: Help me write (Write window) and AI overviews (reading pane). Glass alpha stays within 0.01–0.50. */
+.mail-ai-write .mu-icon, .mail-ai-overview-head > .mu-icon, .mail-ai-dialog .mu-dialog-heading .mu-icon { color: var(--mu-accent); }
+@container compose (max-width: 520px) { .mail-ai-write-label { display: none; } .mail-ai-write { padding-inline: 12px; } }
+.mail-ai-dialog { width: min(720px, calc(100vw - 32px)); }
+.mail-ai-dialog .mail-dialog-body { display: grid; gap: 14px; }
+.mail-ai-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.mail-ai-chips[hidden] { display: none; }
+.mail-ai-chips .mu-chip .mu-icon { font-size: 20px; }
+.mail-ai-status-text { margin: 0; font-size: var(--mu-fs-body); }
+.mail-ai-status-text:empty { display: none; }
+.mail-ai-result { max-height: min(46dvh, 420px); overflow-y: auto; padding: 14px 18px; border-radius: var(--mu-radius-md); border: 1px solid var(--mu-border);
+    background: linear-gradient(135deg, color-mix(in srgb, var(--mu-accent) 8%, transparent), transparent 70%), var(--mu-glass-flat); font-size: var(--mu-fs-body); line-height: 1.6; overflow-wrap: anywhere; }
+.mail-ai-result[hidden] { display: none; }
+.mail-ai-result :is(p, ul, ol), .mail-ai-overview-body :is(p, ul, ol) { margin: 0 0 10px; }
+.mail-ai-result > :last-child, .mail-ai-overview-body > :last-child { margin-bottom: 0; }
+.mail-ai-result :is(ul, ol), .mail-ai-overview-body :is(ul, ol) { padding-inline-start: 24px; }
+.mail-ai-skeleton { display: grid; gap: 10px; padding-block: 4px; }
+.mail-ai-footnote { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--mu-fs-body); }
+.mail-ai-footnote .mu-icon { font-size: 20px; color: var(--mu-success); }
+.mail-ai-status { display: inline-flex; align-items: center; gap: 8px; }
+.mail-ai-overview { display: grid; gap: 10px; margin: 0 0 14px; padding: 14px 18px; border-radius: calc(var(--mu-radius-md) * var(--mail-radius)); border: 1px solid color-mix(in srgb, var(--mu-accent) 35%, var(--mu-border));
+    background: linear-gradient(135deg, color-mix(in srgb, var(--mu-accent) 12%, transparent), color-mix(in srgb, var(--mu-accent) 3%, transparent) 70%), var(--mu-glass-flat); }
+.mail-ai-overview-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.mail-ai-overview-head h3 { margin: 0; font-size: var(--mu-fs-body); font-weight: 300; }
+.mail-ai-overview-head .mail-ai-status-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mail-ai-overview-head .mail-spacer { flex: 1; }
+.mail-ai-overview-body { font-size: var(--mu-fs-body); line-height: 1.6; overflow-wrap: anywhere; }
+.mail-ai-overview-body > .mu-btn { margin-top: 8px; }
+.mail-ai-overview.is-collapsed .mail-ai-overview-body, .mail-ai-overview.is-collapsed .mail-ai-footnote { display: none; }
+.mail-ai-error { display: flex; align-items: center; gap: 8px; margin: 0; }
+.mail-ai-error .mu-icon { color: var(--mu-warning); }
+@media (prefers-reduced-motion: reduce) { .mail-ai-skeleton .mu-skeleton { animation: none; } }
