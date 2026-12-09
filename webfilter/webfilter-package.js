@@ -180,7 +180,7 @@
     return Object.assign({}, english, ...files);
   }
 
-  async function locales() {
+  async function locales(frameTemplate) {
     const [english, index] = await Promise.all([
       readText(BASE + "languages/en-US.json").then(JSON.parse),
       readText(BASE + "languages/index.json").then(JSON.parse),
@@ -192,6 +192,12 @@
       // Extension pages use chrome.i18n: their own strings plus the policy report and category names.
       Object.keys(english).filter(key => /^(ext_|v_|cat_)/.test(key)).forEach(key => { messages[key] = { message: catalog[key] }; });
       out.push({ name: "_locales/" + folder + "/messages.json", data: JSON.stringify(messages, null, 2) });
+      const fields = { lang: file, title: catalog.block_title, body: catalog.block_body };
+      const entities = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
+      out.push({
+        name: "frame-blocked/" + file + ".html",
+        data: frameTemplate.replace(/{{(lang|title|body)}}/g, (_, key) => fields[key].replace(/[&<>"]/g, char => entities[char])),
+      });
     }
     return out;
   }
@@ -230,7 +236,7 @@
       readBytes(ROOT + "fonts/google-sans-flex/googlesansflex.ttf"),
       readText(ROOT + "fonts/google-sans-flex/OFL.txt"),
       icons(),
-      locales(),
+      readText(BASE + "extension/frame-blocked.html").then(locales),
     ]);
     const iconMap = {};
     iconList.forEach(icon => { iconMap[String(icon.size)] = "icons/icon-" + icon.size + ".png"; });
@@ -256,7 +262,7 @@
           js: ["policy-engine.js", "youtube-policy.js"], run_at: "document_start", all_frames: true,
         },
       ],
-      web_accessible_resources: [{ resources: ["fonts/munetios-ui-v4-font.ttf", "fonts/googlesansflex.ttf", "icons/icon-48.png"], matches: ["<all_urls>"] }],
+      web_accessible_resources: [{ resources: ["fonts/munetios-ui-v4-font.ttf", "fonts/googlesansflex.ttf", "icons/icon-48.png", "frame-blocked/*.html"], matches: ["<all_urls>"] }],
       storage: { managed_schema: "schema.json" },
     };
     if (options.key && options.key.spki) manifest.key = options.key.spki;

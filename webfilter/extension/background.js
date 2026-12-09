@@ -140,13 +140,21 @@ function redirectTo(ctx, mode) {
   return { type: "redirect", redirect: { url: blockPage(ctx, mode) } };
 }
 
+function frameBlockPath() {
+  const language = chrome.i18n.getUILanguage();
+  const family = language.split("-")[0];
+  const locale = family === "es" ? (language === "es-ES" ? "es-ES" : "es-419")
+    : family === "pt" ? (language === "pt-PT" ? "pt-PT" : "pt-BR")
+    : family === "fr" ? "fr" : "en-US";
+  return "/frame-blocked/" + locale + ".html";
+}
+
 function patternCondition(value, type) {
   const pattern = Engine.normalizePattern(value, type);
   if (!pattern) return null;
   if (pattern.type === "domain") return { regexFilter: ALL_PAGES, requestDomains: [pattern.value] };
   if (pattern.type === "keyword") return { regexFilter: "^(https?://.*" + escapeRegex(pattern.value) + ".*)$" };
-  const prefix = pattern.value.replace(/^www\./, "");
-  return { regexFilter: "^(https?://(?:www\\.)?" + escapeRegex(prefix) + "(?:[/?#].*)?)$" };
+  return urlPatternCondition(pattern.value, "https?");
 }
 
 // Dedicated advertising and measurement endpoints. Matching stays on the device.
@@ -159,6 +167,15 @@ const ADS_AND_TRACKERS = [
   "taboola.com", "tealiumiq.com", "turn.com", "wildcard.moat.com", "yieldmo.com", "yldbt.com",
 ];
 
+function urlPatternCondition(value, schemes) {
+  const prefix = value.replace(/^www\./, "");
+  const endOfHost = prefix.search(/[/?]/);
+  const host = endOfHost === -1 ? prefix : prefix.slice(0, endOfHost);
+  const path = endOfHost === -1 ? "" : prefix.slice(endOfHost);
+  const tail = path.includes("?") ? ".*" : "(?:[/?#].*)?";
+  return { regexFilter: "^(?:" + schemes + ")://(?:[^/?]*@)?(?:www\\.)?" + escapeRegex(host) + "(?::[0-9]+)?" + escapeRegex(path) + tail + "$" };
+}
+
 function hardBlockCondition(rule) {
   const pattern = Engine.normalizePattern(rule.value, rule.type);
   if (!pattern) return null;
@@ -167,12 +184,7 @@ function hardBlockCondition(rule) {
     const keyword = escapeRegex(pattern.value);
     return { regexFilter: "^(?:https?|wss?)://(?:[^/?]*@)?[^/?]*" + keyword + "|^(?:https?|wss?)://[^/?]+[/?][^#]*" + keyword };
   }
-  const prefix = pattern.value.replace(/^www\./, "");
-  const endOfHost = prefix.search(/[/?]/);
-  const host = endOfHost === -1 ? prefix : prefix.slice(0, endOfHost);
-  const path = endOfHost === -1 ? "" : prefix.slice(endOfHost);
-  const tail = path.includes("?") ? ".*" : "(?:[/?#].*)?";
-  return { regexFilter: "^(?:https?|wss?)://(?:[^/?]*@)?(?:www\\.)?" + escapeRegex(host) + "(?::[0-9]+)?" + escapeRegex(path) + tail + "$" };
+  return urlPatternCondition(pattern.value, "https?|wss?");
 }
 
 function compilePrivacyRules(ctx, firstId) {
@@ -187,10 +199,11 @@ function compilePrivacyRules(ctx, firstId) {
   const add = (rules, priority, action, condition) => rules.push({ id: id++, priority, action, condition });
   if (ctx.blockPageUrl) {
     const target = ctx.blockPageUrl.replace(/\/$/, "");
-    add(base, 1200, { type: "allow" }, { resourceTypes: ["main_frame"], regexFilter: "^" + escapeRegex(target) + "/?(?:[?#]|$)" });
+    add(base, 1200, { type: "allow" }, { resourceTypes: ["main_frame", "sub_frame"], regexFilter: "^" + escapeRegex(target) + "/?(?:[?#]|$)" });
   }
   const blockRequests = (rules, priority, condition) => {
-    add(rules, priority, blocked, { ...condition, excludedResourceTypes: ["main_frame"] });
+    add(rules, priority, blocked, { ...condition, excludedResourceTypes: ["main_frame", "sub_frame"] });
+    add(rules, priority, { type: "redirect", redirect: { extensionPath: frameBlockPath() } }, { ...condition, resourceTypes: ["sub_frame"] });
     if (!ctx.locked) add(rules, priority, topLevel, { ...condition, resourceTypes: ["main_frame"] });
   };
   const forcedDomains = [...new Set(Engine.FORCED_CATEGORIES.flatMap(category => Engine.categoryDomains(category, policy)))];
@@ -221,14 +234,23 @@ function compileRedirectRules(ctx) {
   const klass = ctx.classId ? policy.classes.find(item => item.id === ctx.classId) || null : null;
   const global = Engine.effectiveGlobal(policy, ctx.classId);
   const rules = [];
+  const frameBlock = { type: "redirect", redirect: { extensionPath: frameBlockPath() } };
+  const push = (priority, action, condition, resourceTypes) => {
+    rules.push({ id: rules.length + 1, priority, action, condition: { ...condition, resourceTypes, isUrlFilterCaseSensitive: false } });
+  };
   const add = (priority, action, condition) => {
     if (!condition) return;
-    rules.push({ id: rules.length + 1, priority, action, condition: Object.assign({ resourceTypes: ["main_frame"], isUrlFilterCaseSensitive: false }, condition) });
+    if (action.type === "allow") {
+      push(priority, action, condition, ctx.blockPageUrl ? ["main_frame", "sub_frame"] : ["sub_frame"]);
+      return;
+    }
+    if (ctx.blockPageUrl) push(priority, action, condition, ["main_frame"]);
+    push(priority, frameBlock, condition, ["sub_frame"]);
   };
   const allow = { type: "allow" };
   let serverHost = "";
   try { serverHost = new URL(ctx.settings.serverUrl).hostname; } catch (error) { serverHost = ""; }
-  if (serverHost) add(1000, allow, { requestDomains: [serverHost] });
+  if (serverHost) push(1000, allow, { requestDomains: [serverHost] }, ["main_frame"]);
   if (ctx.locked) {
     add(900, redirectTo(ctx, "lock"), { regexFilter: ALL_PAGES });
     return rules;
@@ -317,7 +339,7 @@ function syncRedirectRules() {
 async function updateRedirectRules() {
   if (!chrome.declarativeNetRequest) return;
   const context = await getContext();
-  const redirects = context.blockPageUrl ? compileRedirectRules(context) : [];
+  const redirects = compileRedirectRules(context);
   const { base, hard, nextId } = compilePrivacyRules(context, redirects.length + 1);
   const modeRules = compileSiteModeRules(context, nextId);
   const youtubeHeader = rules => rules.flatMap(rule => rule.action.requestHeaders || []).find(header => header.header.toLowerCase() === "youtube-restrict")?.value;
@@ -375,6 +397,19 @@ async function enforce(tabId, url, ctx, applySiteModes = true) {
   await removeInjected(tabId, 0);
   await showBlockPage(tabId, context, "blocked", url);
   return true;
+}
+
+async function enforceFrame(tabId, { documentId, url }, ctx) {
+  if (!documentId || !isWebUrl(url)) return;
+  const context = ctx || await getContext();
+  if (isBlockPage(url, context) || (!context.locked && !Engine.evaluateAccess(url, context.policy, context).blocked)) return;
+  await chrome.scripting.executeScript({
+    target: { tabId, documentIds: [documentId] },
+    func: (expectedUrl, destination) => {
+      if (location.href === expectedUrl) location.replace(destination);
+    },
+    args: [url, chrome.runtime.getURL(frameBlockPath().slice(1))],
+  }).catch(() => {});
 }
 
 async function removeInjected(tabId, frameId) {
@@ -488,7 +523,13 @@ async function refreshAllTabs() {
       await chrome.tabs.reload(tab.id).catch(() => {});
       return;
     }
-    await applyToTab(tab.id, 0, tab.url);
+    await Promise.all([
+      applyToTab(tab.id, 0, tab.url),
+      chrome.webNavigation.getAllFrames({ tabId: tab.id }).then(frames =>
+        Promise.all((frames || []).filter(frame => frame.frameId !== 0 && !frame.errorOccurred)
+          .map(frame => enforceFrame(tab.id, frame, ctx)))
+      ).catch(() => {}),
+    ]);
   }));
 }
 
@@ -499,7 +540,10 @@ chrome.webNavigation.onBeforeNavigate.addListener(details => {
   enforce(details.tabId, details.url, null, false).catch(() => {});
 });
 chrome.webNavigation.onCommitted.addListener(details => {
-  if (details.frameId !== 0) return;
+  if (details.frameId !== 0) {
+    enforceFrame(details.tabId, details).catch(() => {});
+    return;
+  }
   const request = mainRequests.get(details.tabId);
   const startUrl = navigationStarts.get(details.tabId);
   mainRequests.delete(details.tabId);
@@ -512,9 +556,13 @@ chrome.webNavigation.onCommitted.addListener(details => {
 });
 chrome.webNavigation.onHistoryStateUpdated.addListener(details => {
   if (details.frameId === 0) applyToTab(details.tabId, 0, details.url);
+  else enforceFrame(details.tabId, details).catch(() => {});
   if (Engine.YOUTUBE_VIDEO_DOMAINS.some(domain => Engine.hostMatches(Engine.parseUrl(details.url)?.hostname, domain))) {
     chrome.tabs.sendMessage(details.tabId, { type: "mwf:youtube-navigated" }, { frameId: details.frameId, documentId: details.documentId }).catch(() => {});
   }
+});
+chrome.webNavigation.onReferenceFragmentUpdated.addListener(details => {
+  if (details.frameId !== 0) enforceFrame(details.tabId, details).catch(() => {});
 });
 function rememberWebTab(tab) {
   if (tab && tab.id != null && isWebUrl(tab.url)) chrome.storage.session.set({ lastWebTabId: tab.id }).catch(() => {});
