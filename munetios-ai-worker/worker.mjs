@@ -1,3 +1,6 @@
+import { WorkerEntrypoint } from "cloudflare:workers";
+import { handleAssist } from "./assist.mjs";
+
 const models = new Map([
   ["gpt-oss-20b", { name: "GPT-OSS 20B", bindingId: "@cf/openai/gpt-oss-20b", tokenField: "max_tokens" }],
   ["gpt-oss-120b", { name: "GPT-OSS 120B", bindingId: "@cf/openai/gpt-oss-120b", tokenField: "max_tokens" }],
@@ -130,6 +133,14 @@ async function chat(request, env) {
   return new Response("data: " + JSON.stringify(reply) + "\n\ndata: [DONE]\n\n", {
     headers: { ...headers, "Content-Type": "text/event-stream; charset=utf-8", "X-Munetios-Model": input.model },
   });
+}
+
+// Private entrypoint for the Munetios beta frontend Worker (service binding AI_ASSIST, entrypoint "Assist"): Munetios AI
+// in Mail and OmniWrite. Named entrypoints aren't reachable over HTTP, so this needs no bearer token.
+export class Assist extends WorkerEntrypoint {
+  fetch(request) {
+    return handleAssist(request, this.env, this.ctx);
+  }
 }
 
 export default {
