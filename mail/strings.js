@@ -56,32 +56,11 @@
     "hi": ["Munetios ऐप्स","ऐप लॉन्चर खोलने के लिए इंटरनेट से कनेक्ट करें।"],
     "co": ["App di Munetios","Cunnettati à Internet per apre u lanciatore d’app."],
   };
-  const settingsLabels = {
-    "en-US": ["Inbox & organization", "Appearance & accessibility", "Notifications & sounds", "Accounts & addresses", "Privacy & spam protection", "Storage & data", "No settings match your search."],
-    "en-GB": ["Inbox & organisation", "Appearance & accessibility", "Notifications & sounds", "Accounts & addresses", "Privacy & spam protection", "Storage & data", "No settings match your search."],
-    "es-419": ["Bandeja de entrada y organización", "Apariencia y accesibilidad", "Notificaciones y sonidos", "Cuentas y direcciones", "Privacidad y protección contra spam", "Almacenamiento y datos", "No hay opciones de configuración que coincidan con tu búsqueda."],
-    "es-ES": ["Bandeja de entrada y organización", "Apariencia y accesibilidad", "Notificaciones y sonidos", "Cuentas y direcciones", "Privacidad y protección contra el correo no deseado", "Almacenamiento y datos", "No hay ajustes que coincidan con tu búsqueda."],
-    "es-US": ["Bandeja de entrada y organización", "Apariencia y accesibilidad", "Notificaciones y sonidos", "Cuentas y direcciones", "Privacidad y protección contra spam", "Almacenamiento y datos", "No hay opciones de configuración que coincidan con tu búsqueda."],
-    "fr-FR": ["Boîte de réception et organisation", "Apparence et accessibilité", "Notifications et sons", "Comptes et adresses", "Confidentialité et protection contre les indésirables", "Stockage et données", "Aucun paramètre ne correspond à votre recherche."],
-    "fr-CA": ["Boîte de réception et organisation", "Apparence et accessibilité", "Notifications et sons", "Comptes et adresses", "Confidentialité et protection contre les pourriels", "Stockage et données", "Aucun paramètre ne correspond à votre recherche."],
-    de: ["Posteingang und Organisation", "Darstellung und Bedienungshilfen", "Benachrichtigungen und Töne", "Konten und Adressen", "Datenschutz und Spamschutz", "Speicher und Daten", "Keine Einstellungen entsprechen deiner Suche."],
-    it: ["Posta in arrivo e organizzazione", "Aspetto e accessibilità", "Notifiche e suoni", "Account e indirizzi", "Privacy e protezione dallo spam", "Spazio di archiviazione e dati", "Nessuna impostazione corrisponde alla ricerca."],
-    "pt-BR": ["Caixa de entrada e organização", "Aparência e acessibilidade", "Notificações e sons", "Contas e endereços", "Privacidade e proteção contra spam", "Armazenamento e dados", "Nenhuma configuração corresponde à sua busca."],
-    "pt-PT": ["Caixa de entrada e organização", "Aspeto e acessibilidade", "Notificações e sons", "Contas e endereços", "Privacidade e proteção contra correio não solicitado", "Armazenamento e dados", "Nenhuma definição corresponde à sua pesquisa."],
-    "zh-CN": ["收件箱与整理", "外观与无障碍", "通知与声音", "账号与地址", "隐私与垃圾邮件防护", "存储与数据", "没有符合搜索条件的设置。"],
-    "zh-TW": ["收件匣與整理", "外觀與輔助使用", "通知與音效", "帳號與地址", "隱私權與垃圾郵件防護", "儲存空間與資料", "找不到符合搜尋條件的設定。"],
-    ko: ["받은편지함 및 정리", "모양 및 접근성", "알림 및 소리", "계정 및 주소", "개인정보 보호 및 스팸 차단", "저장공간 및 데이터", "검색과 일치하는 설정이 없습니다."],
-    ar: ["البريد الوارد والتنظيم", "المظهر وإمكانية الوصول", "الإشعارات والأصوات", "الحسابات والعناوين", "الخصوصية والحماية من الرسائل المزعجة", "مساحة التخزين والبيانات", "لا توجد إعدادات تطابق بحثك."],
-    hi: ["इनबॉक्स और व्यवस्थित करना", "दिखावट और सुलभता", "सूचनाएँ और ध्वनियाँ", "खाते और पते", "निजता और स्पैम से सुरक्षा", "स्टोरेज और डेटा", "आपकी खोज से मेल खाने वाली कोई सेटिंग नहीं मिली।"],
-    co: ["Scatula di ricezzione è urganizazione", "Aspettu è accessibilità", "Nutificazioni è soni", "Conti è indirizzi", "Cunfidenzialità è prutezzione contr’à u puzzame", "Spaziu d’archiviazione è dati", "Nisuna impostazione currisponde à a vostra ricerca."],
-  };
   if (out.co) out.co.pref_typography_forceInterfaceFont = "Impone a fonte di l’interfaccia à tutti i currieri elettronichi";
   if (out["pt-PT"]) out["pt-PT"].pref_typography_forceInterfaceFont = "Forçar a utilização do tipo de letra da interface em todos os e-mails";
   for (const [code, catalog] of Object.entries(out)) {
     [catalog.appLauncher, catalog.appLauncherOffline] = launcher[code];
     [catalog.previewSound, catalog.soundPreviewFailed] = soundPreview[code];
-    [catalog.settings_organization, catalog.settings_display, catalog.settings_alerts, catalog.settings_identity,
-      catalog.settings_protection, catalog.settings_data, catalog.settingsNoResults] = settingsLabels[code];
   }
   window.MunetiosMailTranslations = Object.freeze(out);
 })();
