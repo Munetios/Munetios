@@ -14827,29 +14827,39 @@ try {
         const settingsItem = document.querySelector('.settings-item');
         let settingsModal = null;
 
-        // Move applyTheme and applyTranslations to global scope
+        // System uses the exact same styles as the explicit Light and Dark options.
+        const omniSystemThemeQuery = window.matchMedia('(prefers-color-scheme: light)');
         function applyTheme(theme) {
-            document.body.dataset.omniTheme = theme;
-            document.body.classList.remove('omni-light-mode');
-            if (theme === 'system') {
-                document.body.style.background = '';
-                document.body.style.color = '';
-            } else if (theme === 'light') {
-                document.body.classList.add('omni-light-mode');
+            const preference = ['system', 'light', 'dark', 'custom'].includes(theme) ? theme : 'system';
+            const resolved = preference === 'system'
+                ? (omniSystemThemeQuery.matches ? 'light' : 'dark')
+                : preference;
+            document.body.dataset.omniTheme = preference;
+            document.body.dataset.omniResolvedTheme = resolved;
+            document.body.classList.toggle('omni-light-mode', resolved === 'light');
+            document.documentElement.setAttribute('data-mu-theme', resolved === 'light' ? 'light' : 'dark');
+            if (resolved === 'light') {
                 document.body.style.background = '#fff';
                 document.body.style.color = '#222';
-                document.querySelectorAll('button').forEach(btn => {
-                    if (!btn.closest('.omni-workspace-page, .omni-workspace-modal')) btn.style.color = '#222';
-                });
-            } else if (theme === 'dark') {
+            } else if (resolved === 'dark') {
                 document.body.style.background = '#110736';
                 document.body.style.color = '#fff';
-            } else if (theme === 'custom') {
-                // Only set colors, do NOT open modal on load
+            } else {
+                // Keep the user's custom colors when Custom is selected.
                 document.body.style.background = localStorage.getItem('omniwrite-custom-bg') || '#2c2c54';
                 document.body.style.color = localStorage.getItem('omniwrite-custom-text') || '#ffe066';
             }
+            // Clean up inline button colors left by the previous Light implementation.
+            document.querySelectorAll('button').forEach(btn => {
+                if (!btn.closest('.omni-workspace-page, .omni-workspace-modal') &&
+                    (btn.style.color === 'rgb(34, 34, 34)' || btn.style.color === '#222')) {
+                    btn.style.removeProperty('color');
+                }
+            });
         }
+        omniSystemThemeQuery.addEventListener('change', () => {
+            if (document.body.dataset.omniTheme === 'system') applyTheme('system');
+        });
         function showBusinessModeModal() {
             const settings = getBusinessSettings();
             const modal = document.createElement('div');
