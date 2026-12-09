@@ -80,6 +80,7 @@ function render(view, code, meeting, params) {
       if (video.srcObject?.getVideoTracks()[0] !== track) video.srcObject = stream;
       video.hidden = false;
       placeholder.hidden = true;
+      if (video.paused) void video.play().catch(() => {});
     } else {
       video.srcObject = null;
       video.hidden = true;
@@ -165,7 +166,7 @@ function render(view, code, meeting, params) {
     const [micPerm, camPerm] = await Promise.all([permissionState("microphone"), permissionState("camera")]);
     if (micPerm === "denied") deviceProblems.mic = "denied";
     if (camPerm === "denied") deviceProblems.cam = "denied";
-    if (micPerm === "granted" && !p.general.muteOnJoin && !m.micTrack && !p.advanced.audioOnly) await setMic(true, { onChange: updatePreview, quiet: true });
+    if (micPerm === "granted" && !p.general.muteOnJoin && !m.micTrack) await setMic(true, { onChange: updatePreview, quiet: true });
     if (camPerm === "granted" && !p.general.cameraOffOnJoin && !m.camTrack && !p.advanced.audioOnly) await setCam(true, { onChange: updatePreview, quiet: true });
     updatePreview();
   })();
