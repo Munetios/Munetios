@@ -44,7 +44,7 @@
     });
     self.addEventListener("fetch", (event) => {
       const { request } = event;
-      if (request.method !== "GET" || request.headers.has("range")) return;
+      if (request.method !== "GET" || request.headers.has("range") || request.headers.has("authorization")) return;
       const url = new URL(request.url);
       const sameOrigin = url.origin === scope.origin;
       if (sameOrigin && /^\/(?:api|cdn-cgi)(?:\/|$)/i.test(url.pathname)) return;

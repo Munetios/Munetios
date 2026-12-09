@@ -206,6 +206,10 @@ export function createCollabStore(storage, accounts, documentId, bucket) {
                 return true;
             });
         },
+        getLinkContentKey(id) {
+            const doc = document(id);
+            return doc && !doc.locked && doc.linkAccess !== 'off' ? get('link-key') : null;
+        },
         getInvitationKey(id, accountId) {
             const doc = document(id);
             if (!doc || doc.locked || !get('member:' + accountId)) return null;

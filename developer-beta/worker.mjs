@@ -129,6 +129,9 @@ const site = {
             target.pathname = '/mail/';
             try { return await env.BETA_BACKEND.fetch(new Request(target, request)); } catch { return unavailable(false); }
         }
+        if (url.hostname === 'drive.munetios.com' && pathname.startsWith('/cdn/')) {
+            try { return await env.BETA_BACKEND.fetch(request); } catch { return unavailable(true); }
+        }
         const isApi = /^\/api(?:\/|$)/i.test(pathname);
         const isProtectedPage = /^\/(?:account|mail|webfilter)(?:\/index\.html|\/)?$/i.test(pathname);
         if (!isApi && !isProtectedPage) {

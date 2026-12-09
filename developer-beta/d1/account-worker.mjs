@@ -12,6 +12,7 @@ import webFilterModule from '../../webfilter-api/router.js';
 import youtubeModule from '../../youtube/router.js';
 import faviconModule from '../../favicon-proxy.js';
 import collabModule from '../../collab/router.js';
+import collabMedia from '../../collab/media.js';
 import cloudModule from '../../cloud/router.js';
 import driveModule from '../../drive-server/index.js';
 import driveCrypto from '../../drive-server/crypto.js';
@@ -130,6 +131,7 @@ export class MunetiosWebFilterStorage extends DurableObject {
             this.collabStore = createCollabStore(ctx.storage, env.ACCOUNTS_DB, id, env.CLOUD_MEDIA);
             app.use('/api/collab', collabModule.createCollabRouter({
                 store: this.collabStore,
+                media: env.CLOUD_MEDIA && collabMedia.createCollabMedia(driveObjects.r2Objects(env.CLOUD_MEDIA, 'drive')),
                 allocateDocumentId: () => id,
                 resolveAccount: auth.optionalAccount,
                 lookupAccountByEmail: auth.lookupAccountByEmail,
@@ -215,6 +217,24 @@ export default {
         headers.set('Host', url.host);
         if (isIP(ip || '')) headers.set('X-Forwarded-For', ip);
         headers.set('X-Forwarded-Proto', url.protocol.slice(0, -1));
+        const cdnPath = url.hostname === 'drive.munetios.com' && collabMedia.collabMediaPath(url.pathname);
+        if (cdnPath) {
+            const cors = collabMedia.mediaCorsHeaders(headers.get('Origin'));
+            if (request.method === 'OPTIONS' && cors) {
+                return new Response(null, { status: 204, headers: {
+                    ...cors, 'Cache-Control': 'no-store',
+                    'Access-Control-Allow-Methods': 'GET, HEAD', 'Access-Control-Allow-Headers': 'Authorization',
+                } });
+            }
+            if (!['GET', 'HEAD'].includes(request.method) || !collabMedia.requestMediaProof(headers.get('Authorization'))) {
+                return Response.json({ error: 'notFound' }, {
+                    status: 404, headers: { ...(cors || { Vary: 'Origin' }), 'Cache-Control': 'no-store' }
+                });
+            }
+            url.pathname = cdnPath;
+            url.search = '';
+            return routeCollaboration(new Request(url, { method: request.method, headers }), cdnPath, env);
+        }
         const sanitized = new Request(request, { headers });
         if (/^\/api\/drive\/v1(?:\/|$)/i.test(url.pathname)) {
             return env.DRIVE_STORE.getByName('drive').fetch(sanitized);

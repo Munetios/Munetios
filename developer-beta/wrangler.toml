@@ -100,4 +100,4 @@ new_sqlite_classes = ["MapsTraffic"]
 directory = "./assets"
 binding = "ASSETS"
 html_handling = "auto-trailing-slash"
-run_worker_first = ["/", "/index.html", "/api", "/api/*", "/account", "/account/", "/account/index.html", "/drive/", "/drive/share", "/drive/s/*", "/emailto", "/emailto/", "/mail", "/mail/", "/mail/index.html", "/weather", "/weather/", "/weather/index.html", "/webfilter", "/webfilter/", "/webfilter/index.html"]
+run_worker_first = ["/", "/index.html", "/api", "/api/*", "/account", "/account/", "/account/index.html", "/drive/", "/drive/share", "/drive/s/*", "/cdn/*", "/emailto", "/emailto/", "/mail", "/mail/", "/mail/index.html", "/weather", "/weather/", "/weather/index.html", "/webfilter", "/webfilter/", "/webfilter/index.html"]

@@ -7896,6 +7896,8 @@ Q4: 22</textarea>
                         img.src = croppedUrl;
                         img.dataset.omniBlobUrl = croppedUrl;
                         img.setAttribute('data-omniwrite-image-id', croppedImageId);
+                        img.dataset.omniwriteImageDevice = editorImageDevice();
+                        delete img.dataset.omniwriteSharedImage;
                         closeCropModal();
                         saveEditorSurfaceContent(img.closest(ACTIVE_EDITOR_SELECTOR));
                     } catch (error) {
@@ -8061,6 +8063,7 @@ Q4: 22</textarea>
             img.alt = alt;
             if (imageId != null) {
                 img.dataset.omniwriteImageId = imageId;
+                img.dataset.omniwriteImageDevice = editorImageDevice();
                 img.dataset.omniBlobUrl = url;
             } else {
                 img.dataset.omniwriteImageSource = 'url';
@@ -9720,31 +9723,16 @@ try {
             const docId = this.getAttribute('data-doc-id');
             const doc = documents.find(d => d.id === docId);
             if (doc) {
-                doc.content = this.innerHTML;
+                const saved = doc.collab ? this.cloneNode(true) : this;
+                if (doc.collab) cleanEditorImageMarkup(saved, doc);
+                doc.content = saved.innerHTML;
                 doc.timestamp = Date.now();
                 debouncedSaveDocuments(300);
             }
         };
 
         // Resolve images, videos, and audio in right editor
-        // Resolve images
-        rightEditor.querySelectorAll('img[data-omniwrite-image-id]').forEach(img => {
-            const imageId = Number(img.getAttribute('data-omniwrite-image-id'));
-            if (!isNaN(imageId)) {
-                const tx = db.transaction('images', 'readonly');
-                const store = tx.objectStore('images');
-                const req = store.get(imageId);
-                req.onsuccess = function() {
-                    if (req.result && req.result.file) {
-                        const url = URL.createObjectURL(req.result.file);
-                        img.src = url;
-                        img.addEventListener('load', () => {
-                            setTimeout(() => URL.revokeObjectURL(url), 60000);
-                        });
-                    }
-                };
-            }
-        });
+        resolveStoredDocumentImages(rightEditor, false);
 
         // Resolve videos
         rightEditor.querySelectorAll('video[data-omniwrite-video-id]').forEach(video => {
@@ -13775,12 +13763,31 @@ try {
         hideSidebarIfMobile();
     });
     function readEditorImageFile(img) {
+        const shared = img.dataset.omniwriteSharedImage;
+        if (shared) {
+            const doc = getDocumentByEditor(img.closest(ACTIVE_EDITOR_SELECTOR));
+            if (!doc?.collab || !window.OmniCollab) return Promise.reject(new Error('Shared image is unavailable'));
+            return window.OmniCollab.readSharedImage(doc.collab, shared).then(blob => {
+                const extension = new URL(shared).pathname.split('.').pop();
+                const hint = img.alt.trim();
+                const name = hint.toLowerCase().endsWith('.' + extension) ? hint : 'image.' + extension;
+                return new File([blob], name, { type: blob.type });
+            });
+        }
         const attribute = img.getAttribute('data-omniwrite-image-id');
+        const editor = img.closest(ACTIVE_EDITOR_SELECTOR);
+        const doc = editor && getDocumentByEditor(editor);
+        if (attribute !== null && doc?.collab && !localEditorImageKey(img, doc)) {
+            return Promise.reject(new Error('Shared image is unavailable'));
+        }
         const id = attribute === null ? NaN : Number(attribute);
         if (!Number.isFinite(id)) return Promise.resolve(null);
         return new Promise((resolve, reject) => {
             const request = db.transaction(IMAGE_STORE, 'readonly').objectStore(IMAGE_STORE).get(id);
-            request.onsuccess = () => resolve(request.result?.file ?? null);
+            request.onsuccess = () => {
+                const file = request.result?.file ?? null;
+                resolve(doc?.collab && !img.dataset.omniwriteImageDevice && file?.name !== img.alt ? null : file);
+            };
             request.onerror = () => reject(request.error);
         });
     }
@@ -13848,11 +13855,13 @@ try {
 
     async function downloadEditorImage(img) {
         try {
-            const source = getEditorImageSource(img);
             const file = await readEditorImageFile(img);
             if (file) {
                 triggerBlobDownload(file, file.name || 'image');
-            } else if (isExternalEditorImage(source)) {
+                return;
+            }
+            const source = getEditorImageSource(img);
+            if (isExternalEditorImage(source)) {
                 triggerBlobDownload(await renderEditorImagePng(img), 'image.png');
             } else {
                 triggerUrlDownload(source.href, '');
@@ -14004,10 +14013,79 @@ try {
         return true;
     }
 
+    let activeImageDevice;
+    function editorImageDevice() {
+        if (activeImageDevice) return activeImageDevice;
+        try {
+            activeImageDevice = localStorage.getItem('omniwrite-image-device');
+            if (!activeImageDevice) {
+                activeImageDevice = crypto.randomUUID();
+                localStorage.setItem('omniwrite-image-device', activeImageDevice);
+            }
+        } catch {
+            activeImageDevice ||= crypto.randomUUID();
+        }
+        return activeImageDevice;
+    }
+
+    function localEditorImageKey(img, doc) {
+        const id = img.dataset.omniwriteImageId;
+        const device = img.dataset.omniwriteImageDevice;
+        if (id && (!doc.collab || device === editorImageDevice()
+            || (!device && doc.collab.role === 'owner' && doc.collab.viewerAccountId === undefined))) {
+            return `file:${device || 'legacy'}:${id}`;
+        }
+        const source = img.getAttribute('src');
+        return source?.startsWith('data:image/') ? source : null;
+    }
+
+    const sharedEditorImageSelector = 'img[data-omniwrite-shared-image]';
+    const editorMediaSelector = sharedEditorImageSelector + ', img[data-omniwrite-image-id], img[src^="data:image/"]';
+    const sharedImageRequests = new WeakMap();
+
+    function clearSharedEditorImage(img) {
+        sharedImageRequests.delete(img);
+        if (img.dataset.omniBlobUrl) URL.revokeObjectURL(img.dataset.omniBlobUrl);
+        delete img.dataset.omniBlobUrl;
+        img.removeAttribute('src');
+    }
+
+    function hydrateSharedEditorImages(root, doc) {
+        const read = window.OmniCollab?.readSharedImage;
+        if (!doc?.collab?.key || doc.collab.inaccessible || !read) return;
+        for (const img of root.querySelectorAll(sharedEditorImageSelector)) {
+            const source = img.dataset.omniwriteSharedImage;
+            if (sharedImageRequests.get(img)?.source === source) continue;
+            const request = { source };
+            sharedImageRequests.set(img, request);
+            read(doc.collab, source).then(file => {
+                if (sharedImageRequests.get(img) !== request || !img.isConnected) return;
+                if (img.dataset.omniBlobUrl) URL.revokeObjectURL(img.dataset.omniBlobUrl);
+                img.src = img.dataset.omniBlobUrl = URL.createObjectURL(file);
+            }).catch(() => {
+                if (sharedImageRequests.get(img) === request) sharedImageRequests.delete(img);
+            });
+        }
+    }
+
+    function cleanEditorImageMarkup(root, doc) {
+        for (const img of root.querySelectorAll(editorMediaSelector)) {
+            const source = img.getAttribute('src') || '';
+            if (img.dataset.omniwriteSharedImage || source.startsWith('blob:')) img.removeAttribute('src');
+            delete img.dataset.omniBlobUrl;
+            img.classList.remove('omni-selected', 'omni-image-selected');
+            if (img.getAttribute('class') === '') img.removeAttribute('class');
+            if (doc && img.dataset.omniwriteImageId && !localEditorImageKey(img, doc)) img.removeAttribute('src');
+        }
+    }
+
     async function resolveStoredDocumentImages(root, persistDoc = true) {
         if (!root || !root.querySelectorAll) return;
+        const editor = root.closest(ACTIVE_EDITOR_SELECTOR) || root.querySelector(ACTIVE_EDITOR_SELECTOR);
+        const doc = editor && getDocumentByEditor(editor);
+        hydrateSharedEditorImages(root, doc);
         let migrated = false;
-        const dataImages = Array.from(root.querySelectorAll('img[src^="data:image/"]'));
+        const dataImages = doc?.collab ? [] : Array.from(root.querySelectorAll('img[src^="data:image/"]'));
         for (const img of dataImages) {
             try {
                 migrated = await migrateDataUrlImageElement(img) || migrated;
@@ -14018,6 +14096,10 @@ try {
         const storedImages = Array.from(root.querySelectorAll('img[data-omniwrite-image-id]'));
         for (const img of storedImages) {
             setLazyImageAttributes(img);
+            if (doc?.collab && !localEditorImageKey(img, doc)) {
+                img.removeAttribute('src');
+                continue;
+            }
             const existingUrl = img.dataset.omniBlobUrl;
             if (existingUrl) URL.revokeObjectURL(existingUrl);
             const imageId = Number(img.getAttribute('data-omniwrite-image-id'));
@@ -14027,7 +14109,8 @@ try {
                 const store = tx.objectStore(IMAGE_STORE);
                 const req = store.get(imageId);
                 req.onsuccess = function() {
-                    if (req.result && req.result.file) {
+                    if (req.result?.file && (!doc?.collab || img.dataset.omniwriteImageDevice
+                        || req.result.name === img.alt)) {
                         const blobUrl = URL.createObjectURL(req.result.file);
                         img.src = blobUrl;
                         img.dataset.omniBlobUrl = blobUrl;
@@ -16472,8 +16555,15 @@ try {
             if (!column || !docId) return '';
             const pages = Array.from(column.querySelectorAll('.document-page-editor[data-doc-id="' + docId + '"]'));
             if (!pages.length) return '';
+            const doc = getDocumentByEditor(pages[0]);
             return pages.map(function(page, index) {
-                return '<section class="omniwrite-page" data-page-index="' + (index + 1) + '">' + page.innerHTML + '</section>';
+                let html = page.innerHTML;
+                if (doc?.collab && page.querySelector(editorMediaSelector)) {
+                    const saved = page.cloneNode(true);
+                    cleanEditorImageMarkup(saved, doc);
+                    html = saved.innerHTML;
+                }
+                return '<section class="omniwrite-page" data-page-index="' + (index + 1) + '">' + html + '</section>';
             }).join('');
         }
         function parseDocumentPages(content) {
@@ -22809,13 +22899,48 @@ try {
                 remaining -= node.textContent.length;
             }
         }
+        const imageTemplate = content => {
+            const template = document.createElement('template');
+            template.innerHTML = content;
+            return template;
+        };
+        function setSharedImage(img, url, keepSource) {
+            img.dataset.omniwriteSharedImage = url;
+            delete img.dataset.omniwriteLegacyImage;
+            delete img.dataset.omniwriteImageId;
+            delete img.dataset.omniwriteImageDevice;
+            delete img.dataset.omniwriteImageSource;
+            if (!keepSource) {
+                delete img.dataset.omniBlobUrl;
+                img.removeAttribute('src');
+            }
+        }
+        function rewriteImageNodes(root, doc, urls, keepSource) {
+            for (const img of root.querySelectorAll(editorMediaSelector)) {
+                const url = urls.get(localEditorImageKey(img, doc));
+                if (url) setSharedImage(img, url, keepSource);
+            }
+        }
+        function setLocalImage(img, id) {
+            clearSharedEditorImage(img);
+            delete img.dataset.omniwriteSharedImage;
+            img.dataset.omniwriteImageId = id;
+            img.dataset.omniwriteImageDevice = editorImageDevice();
+        }
         // Replaces only the top-level blocks that changed, so typing elsewhere is not interrupted.
         function patchEditor(editor, html) {
             const template = document.createElement('template');
             template.innerHTML = html;
             const next = Array.from(template.content.childNodes);
             const current = Array.from(editor.childNodes);
-            const key = node => (node.nodeType === 1 ? node.outerHTML : node.nodeType === 3 ? '#' + node.textContent : '');
+            const key = node => {
+                if (node.nodeType !== 1) return node.nodeType === 3 ? '#' + node.textContent : '';
+                if (!(node.matches(editorMediaSelector) || node.querySelector(editorMediaSelector))) return node.outerHTML;
+                const wrapper = document.createElement('div');
+                wrapper.append(node.cloneNode(true));
+                cleanEditorImageMarkup(wrapper);
+                return wrapper.innerHTML;
+            };
             let head = 0;
             while (head < current.length && head < next.length && key(current[head]) === key(next[head])) head++;
             let tail = 0;
@@ -22827,7 +22952,11 @@ try {
             const caretInside = !!(selection && selection.rangeCount && removed.some(node => node.contains(selection.getRangeAt(0).startContainer)));
             const offset = caretInside ? caretOffset(editor) : null;
             const reference = current[current.length - tail] || null;
-            removed.forEach(node => node.remove());
+            removed.forEach(node => {
+                if (node.matches?.(sharedEditorImageSelector)) clearSharedEditorImage(node);
+                node.querySelectorAll?.(sharedEditorImageSelector).forEach(clearSharedEditorImage);
+                node.remove();
+            });
             inserted.forEach(node => editor.insertBefore(node, reference));
             if (caretInside) restoreCaret(editor, offset);
         }
@@ -22839,12 +22968,116 @@ try {
             },
             all: () => documents,
             isLocked: locked,
-            snapshot: doc => ({ title: String(doc.title || ''), content: String(doc.content || ''), fontFamilyVersion: doc.fontFamilyVersion }),
+            snapshot: doc => {
+                const raw = String(doc.content || '');
+                const template = imageTemplate(raw);
+                cleanEditorImageMarkup(template.content, doc);
+                return { title: String(doc.title || ''), content: template.innerHTML, fontFamilyVersion: doc.fontFamilyVersion };
+            },
+            localSharedImages(content, doc) {
+                const images = new Map();
+                for (const img of imageTemplate(content).content.querySelectorAll(editorMediaSelector)) {
+                    const id = localEditorImageKey(img, doc);
+                    if (id) images.set(id, img);
+                }
+                return images;
+            },
+            sharedImageDraft(content, removeData = true) {
+                const template = imageTemplate(content);
+                for (const img of template.content.querySelectorAll(editorMediaSelector)) {
+                    if (img.dataset.omniwriteSharedImage) {
+                        img.removeAttribute('srcset');
+                        img.removeAttribute('src');
+                    }
+                    if (img.dataset.omniwriteImageId) {
+                        img.dataset.omniwriteLegacyImage = img.dataset.omniwriteImageId;
+                        delete img.dataset.omniwriteImageId;
+                        delete img.dataset.omniwriteImageDevice;
+                        img.removeAttribute('src');
+                    }
+                    if (removeData && img.getAttribute('src')?.startsWith('data:image/')) img.removeAttribute('src');
+                    delete img.dataset.omniBlobUrl;
+                }
+                return template.innerHTML;
+            },
+            readLocalSharedImage(img) {
+                const source = img.getAttribute('src');
+                if (source?.startsWith('data:image/')) return Promise.resolve(dataUrlToBlob(source));
+                return readEditorImageFile(img).then(file =>
+                    img.dataset.omniwriteImageDevice || file?.name === img.alt ? file : null
+                );
+            },
+            rewriteSharedImages(content, doc, urls) {
+                const template = imageTemplate(content);
+                rewriteImageNodes(template.content, doc, urls, false);
+                return template.innerHTML;
+            },
+            commitSharedImages(doc, urls) {
+                doc.content = this.rewriteSharedImages(doc.content, doc, urls);
+                if (isOpen(doc)) {
+                    pageEditors(doc).forEach(editor => rewriteImageNodes(editor, doc, urls, true));
+                    column()._omniDocumentContent = doc.content;
+                }
+                scheduleDocumentSave(400);
+            },
+            async keepSharedImages(doc) {
+                const files = new Map();
+                const urls = new Set([...imageTemplate(doc.content).content.querySelectorAll(sharedEditorImageSelector)]
+                    .map(img => img.dataset.omniwriteSharedImage));
+                for (const url of urls) {
+                    try {
+                        const blob = await window.OmniCollab.readSharedImage(doc.collab, url);
+                        const extension = new URL(url).pathname.split('.').pop();
+                        const file = new File([blob], `image.${extension}`, { type: blob.type });
+                        files.set(url, await addImageToDB(file));
+                    } catch {
+                        showToast(_t('failed_load_image'), { type: 'error' });
+                    }
+                }
+                return () => {
+                    const replace = root => root.querySelectorAll(sharedEditorImageSelector).forEach(img => {
+                        const id = files.get(img.dataset.omniwriteSharedImage);
+                        if (id !== undefined) setLocalImage(img, id);
+                        else clearSharedEditorImage(img);
+                    });
+                    const template = imageTemplate(doc.content);
+                    replace(template.content);
+                    doc.content = template.innerHTML;
+                    if (isOpen(doc)) {
+                        for (const editor of pageEditors(doc)) {
+                            replace(editor);
+                            resolveStoredDocumentImages(editor, false);
+                        }
+                        column()._omniDocumentContent = doc.content;
+                    }
+                };
+            },
+            clearSharedImages(doc) {
+                if (!isOpen(doc)) return;
+                pageEditors(doc).forEach(editor => editor.querySelectorAll(sharedEditorImageSelector).forEach(clearSharedEditorImage));
+            },
             migrateSnapshot(snap) {
-                if (snap?.fontFamilyVersion || typeof snap?.content !== 'string') return snap;
-                return { ...snap, content: migrateLegacyFontHtml(snap.content), fontFamilyVersion: 1 };
+                if (typeof snap?.content !== 'string') return snap;
+                const content = snap.fontFamilyVersion ? snap.content : migrateLegacyFontHtml(snap.content);
+                const safe = window.OmniCollabHost.sharedImageDraft(content, false);
+                return { ...snap, content: safe, fontFamilyVersion: snap.fontFamilyVersion || 1 };
             },
             apply(doc, snap) {
+                if (doc.collab?.role === 'owner' && doc.collab.viewerAccountId === undefined
+                    && snap.content.includes('data-omniwrite-legacy-image')) {
+                    const original = new Map([...this.localSharedImages(doc.content, doc).values()]
+                        .filter(img => img.dataset.omniwriteImageId)
+                        .map(img => [img.dataset.omniwriteImageId + ':' + img.alt, img]));
+                    const template = imageTemplate(snap.content);
+                    for (const img of template.content.querySelectorAll('img[data-omniwrite-legacy-image]')) {
+                        const previous = original.get(img.dataset.omniwriteLegacyImage + ':' + img.alt);
+                        if (!previous) continue;
+                        img.dataset.omniwriteImageId = previous.dataset.omniwriteImageId;
+                        if (previous.dataset.omniwriteImageDevice) img.dataset.omniwriteImageDevice = previous.dataset.omniwriteImageDevice;
+                        delete img.dataset.omniwriteLegacyImage;
+                    }
+                    snap = { ...snap, content: template.innerHTML };
+                }
                 doc.fontFamilyVersion = snap.fontFamilyVersion || doc.fontFamilyVersion;
                 const titleChanged = doc.title !== snap.title;
                 doc.title = String(snap.title || documentTitleDefault());
@@ -22852,7 +23085,10 @@ try {
                     const pages = parseDocumentPages(snap.content);
                     const editors = pageEditors(doc);
                     if (editors.length && editors.length === pages.length) {
-                        editors.forEach((editor, index) => patchEditor(editor, pages[index]));
+                        editors.forEach((editor, index) => {
+                            patchEditor(editor, pages[index]);
+                            resolveStoredDocumentImages(editor, false);
+                        });
                     } else {
                         const host = column();
                         const offset = host ? caretOffset(host) : null;
@@ -22861,6 +23097,7 @@ try {
                         if (first) {
                             markEditorActive(first);
                             applyDocumentLockState(doc, first);
+                            resolveStoredDocumentImages(host, false);
                         }
                         if (host) restoreCaret(host, offset);
                     }

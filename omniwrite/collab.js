@@ -129,6 +129,87 @@
         if (value?.base && value?.proposed) return { ...value, base: normalize(value.base), proposed: normalize(value.proposed) };
         return normalize(value);
     }
+    const cdnOrigin = 'https://drive.munetios.com';
+    const sharedImageType = { jpg: 'image/jpeg', svg: 'image/svg+xml', ico: 'image/x-icon', tif: 'image/tiff' };
+    const imageTypeAliases = { 'image/vnd.microsoft.icon': 'ico', 'image/x-ms-bmp': 'bmp', 'image/pjpeg': 'jpg' };
+    const sharedAssetPattern = /^[A-Za-z0-9_-]{22}\.([a-z0-9]{1,12})$/;
+    const sharedImageUploads = new WeakMap();
+    const startingShares = new WeakSet();
+    const digest = async bytes => toBase64Url(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)));
+    const mediaProof = meta => digest(encoder.encode('munetios-collab-media:' + meta.key));
+    const imageAad = (meta, extension) => aad('image:' + meta.id + ':' + extension);
+
+    async function uploadSharedImage(meta, file) {
+        const mime = file.type.toLowerCase();
+        const extension = imageTypeAliases[mime] || Object.keys(sharedImageType).find(key => sharedImageType[key] === mime)
+            || /^image\/([a-z0-9]{1,12})$/.exec(mime)?.[1]
+            || (mime.startsWith('image/') && /\.([a-z0-9]{1,12})$/i.exec(file.name || '')?.[1].toLowerCase());
+        if (!extension) throw new Error('Unsupported image type');
+        const nonce = crypto.getRandomValues(new Uint8Array(12));
+        const cipher = new Uint8Array(await crypto.subtle.encrypt({
+            name: 'AES-GCM', iv: nonce, additionalData: imageAad(meta, extension)
+        }, await cryptoKey(meta.key), await file.arrayBuffer()));
+        const bytes = new Uint8Array(nonce.length + cipher.length);
+        bytes.set(nonce);
+        bytes.set(cipher, nonce.length);
+        const result = await api('POST', `/documents/${meta.id}/media`, {
+            extension, proofHash: await digest(encoder.encode(await mediaProof(meta))), ciphertext: toBase64(bytes)
+        });
+        if (!sharedAssetPattern.test(result?.asset || '')) throw new Error('Invalid shared image');
+        return `${cdnOrigin}/cdn/${meta.id}-${result.asset}`;
+    }
+
+    async function readSharedImage(meta, source) {
+        const url = new URL(source);
+        const prefix = `/cdn/${meta.id}-`;
+        if (meta.inaccessible || url.origin !== cdnOrigin || url.search || url.hash || !url.pathname.startsWith(prefix)) {
+            throw new Error('Invalid shared image');
+        }
+        const extension = sharedAssetPattern.exec(url.pathname.slice(prefix.length))?.[1];
+        if (!extension) throw new Error('Invalid shared image');
+        const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+        const response = await fetch(local ? url.pathname : url.href, {
+            headers: { Authorization: 'Bearer ' + await mediaProof(meta) },
+            credentials: 'include', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer'
+        });
+        if (!response.ok) throw new Error('Shared image unavailable');
+        const bytes = new Uint8Array(await response.arrayBuffer());
+        if (bytes.length <= 28) throw new Error('Shared image unavailable');
+        const plain = await crypto.subtle.decrypt({
+            name: 'AES-GCM', iv: bytes.subarray(0, 12), additionalData: imageAad(meta, extension)
+        }, await cryptoKey(meta.key), bytes.subarray(12));
+        return new Blob([plain], { type: sharedImageType[extension] || 'image/' + extension });
+    }
+
+    async function prepareSharedImages(meta, item, snap) {
+        const host = window.OmniCollabHost;
+        const images = host.localSharedImages(snap.content, item);
+        if (!images.size) return { snap: { ...snap, content: host.sharedImageDraft(snap.content) }, urls: images };
+        let cached = sharedImageUploads.get(item);
+        if (cached?.id !== meta.id) {
+            cached = { id: meta.id, uploads: new Map() };
+            sharedImageUploads.set(item, cached);
+        }
+        const urls = new Map();
+        for (const [id, image] of images) {
+            let upload = cached.uploads.get(id);
+            if (!upload) {
+                upload = host.readLocalSharedImage(image).then(file => file && uploadSharedImage(meta, file));
+                cached.uploads.set(id, upload);
+            }
+            try {
+                const url = await upload;
+                if (url) urls.set(id, url);
+                else cached.uploads.delete(id);
+            } catch (error) {
+                cached.uploads.delete(id);
+                throw error;
+            }
+        }
+        const content = host.rewriteSharedImages(snap.content, item, urls);
+        return { snap: { ...snap, content: host.sharedImageDraft(content) }, urls };
+    }
+
     // Small non-cryptographic hash: remembers which local state was last in sync.
     function hash(text) {
         let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
@@ -451,6 +532,9 @@
             connect(s);
             if (s.role === 'owner') api('PUT', `/documents/${s.id}/invitation-key`, { key: s.key }).catch(() => {});
             detectLocal(s, true);
+            if (kind === 'document' && canEdit(s) && window.OmniCollabHost.localSharedImages(item.content, item).size) {
+                schedulePush(s);
+            }
             renderChrome();
             refreshShareDialog();
             renderComments();
@@ -484,6 +568,9 @@
         const item = s.item;
         stop();
         if (!meta) return;
+        if (s.kind === 'document' && [401, 403, 404, 423].includes(error.status)) {
+            window.OmniCollabHost.clearSharedImages(item);
+        }
         if (error.status === 423) {
             blockedUntil.set(meta.id, Date.now() + RETRY_MS);
             toast(t('collab_locked_paused'));
@@ -677,16 +764,17 @@
     async function push(s) {
         if (session !== s || !canEdit(s)) return;
         const adapter = adapters[s.kind];
-        const snap = adapter.snapshot(s.item);
-        const text = JSON.stringify(snap);
-        if (text === s.baseJson) return;
-        const sealed = await seal(s.key, s.kind, snap);
-        if (session !== s || !canEdit(s)) return;
         try {
+            const original = adapter.snapshot(s.item);
+            const { snap, urls } = s.kind === 'document' ? await prepareSharedImages(s, s.item, original) : { snap: original };
+            if (JSON.stringify(snap) === s.baseJson) return;
+            const sealed = await seal(s.key, s.kind, snap);
+            if (session !== s || !canEdit(s)) return;
             const result = await api('PUT', `/documents/${s.id}/content`, { baseVersion: s.version, ...sealed });
             if (session !== s) return;
             s.version = result.version;
             setBase(s, snap);
+            if (urls?.size) window.OmniCollabHost.commitSharedImages(s.item, urls);
             s.status = 'live';
             persist(s);
         } catch (error) {
@@ -702,6 +790,8 @@
                 schedulePush(s, 0);
             } else if (error.status === 403) {
                 await recoverWriteAccess(s);
+            } else if (error.status === 413) {
+                toast(t('failed_save_image'), 'error');
             } else if ([401, 404, 423].includes(error.status)) {
                 handleAccessError(s, error);
             } else {
@@ -717,19 +807,26 @@
     }
     async function suggest(s) {
         if (session !== s || s.role !== 'suggest') return;
-        const proposed = adapters[s.kind].snapshot(s.item);
-        if (JSON.stringify(proposed) === s.baseJson) return;
+        const original = adapters[s.kind].snapshot(s.item);
+        if (JSON.stringify(original) === s.baseJson) return;
         try {
+            const { snap: proposed, urls } = s.kind === 'document' ? await prepareSharedImages(s, s.item, original) : { snap: original };
             const sealed = await seal(s.key, s.kind, { base: s.base, proposed });
             if (session !== s || s.role !== 'suggest') return;
             const result = await suggestionApi('POST', `/documents/${s.id}/suggestions`, { baseVersion: s.version, ...sealed });
             if (session !== s) return;
             s.pendingSuggestionId = result.id;
+            if (urls?.size) {
+                window.OmniCollabHost.commitSharedImages(s.item, urls);
+                const current = adapters[s.kind].snapshot(s.item);
+                if (JSON.stringify(current) === JSON.stringify(proposed)) s.lastContent = s.item.content;
+            }
             s.status = 'live';
             refreshShareDialog(true);
         } catch (error) {
             if (session !== s) return;
             if (error.status === 403) await recoverWriteAccess(s);
+            else if (error.status === 413) toast(t('failed_save_image'), 'error');
             else if ([401, 404, 423].includes(error.status)) handleAccessError(s, error);
             else { s.status = 'offline'; scheduleSuggest(s); }
         }
@@ -750,6 +847,7 @@
 
     function tick() {
         const active = activeItem();
+        if (active && startingShares.has(active.item)) return;
         if (active && active.item.collab && !collabOf(active.item)) forget(active.item); // a copy of a shared file
         const meta = active ? collabOf(active.item) : null;
         if (!meta) { if (session) stop(); renderChrome(); return; }
@@ -1136,7 +1234,22 @@
         if (!signedIn()) { messageDialog('login', t('collab_sign_in_required'), { signIn: true }); return; }
         const key = randomId(32);
         const snap = adapter.snapshot(item);
-        const created = await api('POST', '/documents', { kind, ...(await seal(key, kind, snap)) });
+        const host = window.OmniCollabHost;
+        const draft = kind === 'document' ? { ...snap, content: host.sharedImageDraft(snap.content) } : snap;
+        const created = await api('POST', '/documents', { kind, ...(await seal(key, kind, draft)) });
+        item.collab = { id: created.id, key, role: 'owner', version: created.version, linkAccess: created.linkAccess, localId: item.id, syncedHash: hash(JSON.stringify(draft)) };
+        adapter.save(item);
+        if (kind === 'document') {
+            const { snap: ready, urls } = await prepareSharedImages(item.collab, item, snap);
+            if (JSON.stringify(ready) !== JSON.stringify(draft)) {
+                const sealed = await seal(key, kind, ready);
+                const result = await api('PUT', `/documents/${created.id}/content`, { baseVersion: created.version, ...sealed });
+                item.collab.version = result.version;
+                item.collab.syncedHash = hash(JSON.stringify(ready));
+                if (urls.size) host.commitSharedImages(item, urls);
+                adapter.save(item);
+            }
+        }
         // Comments made before sharing move to the shared file with their replies, authors' names, and resolved state.
         const moveComment = async (comment, parentId) => {
             const payload = { anchor: comment.anchor || null, text: comment.text, name: comment.author?.name || '', originalAuthor: comment.author?.name || '', createdAt: comment.createdAt };
@@ -1148,11 +1261,9 @@
             if (comment.resolved) await api('PATCH', `/documents/${created.id}/comments/${thread.id}`, { resolved: true });
         }
         delete item.comments;
-        item.collab = { id: created.id, key, role: 'owner', version: created.version, linkAccess: created.linkAccess, localId: item.id, syncedHash: hash(JSON.stringify(snap)) };
         adapter.save(item);
         renderShare();
         loadShareData();
-        tick();
     }
     async function onShareClick(event) {
         const button = event.target.closest('button, a');
@@ -1162,7 +1273,15 @@
         try {
             if (action === 'start') {
                 button.disabled = true;
-                await startSharing().finally(() => { button.disabled = false; });
+                const item = shareState.item;
+                startingShares.add(item);
+                try {
+                    await startSharing();
+                } finally {
+                    startingShares.delete(item);
+                    button.disabled = false;
+                    tick();
+                }
             } else if (action === 'more') {
                 closeModal(document.getElementById(SHARE_ID));
                 adapters[shareState.kind].legacyShare();
@@ -1171,8 +1290,10 @@
                 toast(t('collab_link_copied'), 'success');
             } else if (action === 'stop' && meta) {
                 if (!(await confirmDialog(t('collab_stop_confirm'), t('collab_stop_sharing')))) return;
-                await api('DELETE', `/documents/${meta.id}`);
                 const item = shareState.item;
+                const keepImages = shareState.kind === 'document' ? await window.OmniCollabHost.keepSharedImages(item) : null;
+                await api('DELETE', `/documents/${meta.id}`);
+                keepImages?.();
                 // Keep the comments on this device as private comments.
                 if (session && session.item === item && session.comments.length) item.comments = nestComments(session.comments);
                 if (session && session.item === item) stop();
@@ -1181,7 +1302,10 @@
                 toast(t('collab_stopped'), 'success');
             } else if (button.dataset.remove && meta) {
                 const accountId = button.dataset.remove;
+                const keepImages = meta.role !== 'owner' && shareState.kind === 'document'
+                    ? await window.OmniCollabHost.keepSharedImages(shareState.item) : null;
                 await api('DELETE', `/documents/${meta.id}/members/${accountId}`);
+                keepImages?.();
                 if (meta.role !== 'owner') {
                     // Leaving keeps a private copy on this device.
                     const item = shareState.item;
@@ -2301,7 +2425,7 @@
     }
     setInterval(commentsTick, TICK_MS);
 
-    window.OmniCollab = Object.freeze({ openShare, openReport, openLink, canReport, isLinkShared, merge, describeChanges, openComments, closeComments,
+    window.OmniCollab = Object.freeze({ readSharedImage, openShare, openReport, openLink, canReport, isLinkShared, merge, describeChanges, openComments, closeComments,
         renderSharedFiles, get session() { return session; } });
     if (document.getElementById('sharedApp')?.classList.contains('active')) renderSharedFiles();
     setInterval(tick, TICK_MS);

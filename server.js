@@ -89,12 +89,22 @@ app.use('/api/webfilter', require('./webfilter-api/router').createWebFilterRoute
 }));
 
 // Real-time collaboration for OmniWrite documents and spreadsheets (end-to-end encrypted content).
-app.use('/api/collab', require('./collab/router').createCollabRouter({
+const { collabMediaPath, createCollabMedia } = require('./collab/media');
+const { diskObjects } = require('./drive-server/objects');
+const collaboration = require('./collab/router').createCollabRouter({
   store: require('./collab/store').createMysqlStore({ database: auth.database, env: authEnv }),
+  media: createCollabMedia(diskObjects(authEnv.DRIVE_DATA_DIR || path.join(__dirname, 'drive-server', 'data', 'objects'))),
   resolveAccount: auth.optionalAccount,
   lookupAccountByEmail: auth.lookupAccountByEmail,
   env: authEnv,
-}));
+});
+app.use('/cdn', (req, res, next) => {
+  const mediaPath = collabMediaPath('/cdn' + req.path);
+  if (!mediaPath || !['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
+  req.url = mediaPath.slice('/api/collab'.length);
+  return collaboration(req, res, next);
+});
+app.use('/api/collab', collaboration);
 
 // Munetios Cloud for Calendar and Photos: shared calendars and albums, chunked media uploads, time zones, and holidays.
 app.use('/api/cloud', require('./cloud/router').createCloudRouter({
@@ -123,10 +133,6 @@ app.use('/api/maps', require('./maps-server/router').createMapsRouter());
 
 app.get('/api/favicon',require('./favicon-proxy').createFaviconRoute({ lookup: dns.lookup }));
 
-const weatherApi = import('./developer-beta/weather-api.mjs').then(api => ({
-  response: api.weatherResponse,
-  take: api.createLocalWeatherLimit(),
-}));
 // Munetios Drive: 50 GB of encrypted cloud storage per Munetios account, sharing, versions, and Trash.
 // Uses the existing account sessions and database. File bytes live encrypted in DRIVE_DATA_DIR.
 let drive = null;
