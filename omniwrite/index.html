@@ -17294,13 +17294,46 @@ try {
             try { localStorage.setItem('omniwrite-detected-fonts', JSON.stringify(fonts)); }
             catch(e) { console.warn('Failed to save detected fonts:', e); }
         }
+        const OMNI_PINNED_FONTS_KEY = 'omniwrite-pinned-fonts';
+        function getPinnedFonts() {
+            try {
+                const value = JSON.parse(localStorage.getItem(OMNI_PINNED_FONTS_KEY) || '[]');
+                return Array.isArray(value) ? [...new Set(value.filter(font => typeof font === 'string' && font.length <= 300))] : [];
+            } catch (error) { return []; }
+        }
+        function togglePinnedFont(fontValue) {
+            const current = getPinnedFonts();
+            const next = current.includes(fontValue) ? current.filter(font => font !== fontValue) : [...current, fontValue];
+            try { localStorage.setItem(OMNI_PINNED_FONTS_KEY, JSON.stringify(next)); }
+            catch (error) { console.warn('Failed to save pinned fonts:', error); return; }
+            document.querySelectorAll('#fontFamilyPicker, #defaultFontPicker, #sheetsFontPicker').forEach(picker => {
+                if (!picker.classList.contains('omni-font-picker-panel')) return;
+                const query = picker.querySelector('[id$="fontFamilySearchInput"]')?.value || '';
+                const scrollTop = picker.querySelector('.omni-font-scroll')?.scrollTop || 0;
+                renderFontFamilyPicker(picker);
+                const search = picker.querySelector('[id$="fontFamilySearchInput"]');
+                if (search) { search.value = query; filterFontFamilyPicker(picker, query); }
+                const scroll = picker.querySelector('.omni-font-scroll');
+                if (scroll) scroll.scrollTop = scrollTop;
+            });
+        }
+        // Pinning must never change the document's selected font.
+        document.addEventListener('mousedown', event => {
+            const button = event.target.closest?.('.omni-font-pin[data-pin-font]');
+            if (!button) return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            togglePinnedFont(button.getAttribute('data-pin-font'));
+        }, true);
         function createFontPickerItem(fontValue, label, source) {
             const meta = window.OmniFontSettings ? window.OmniFontSettings.metaFor(fontValue) : null;
             const tunable = true;
+            const pinned = getPinnedFonts().includes(fontValue);
             return '<div class="dropdown-item omni-font-option" role="option" data-font="' + escapeAttr(fontValue) + '" data-font-source="' + escapeAttr(source || 'core') + '">'
                 + '<span class="omni-font-sample" aria-hidden="true" style="font-family:' + escapeAttr(fontValue) + ';">Aa</span>'
                 + '<div class="menu-text" style="font-family:' + escapeAttr(fontValue) + ';">' + escapeHtml(String(label).trim()) + '</div>'
                 + (meta && meta.axes.length ? '<span class="omni-font-badge">' + escapeHtml(_t('font_variable_badge')) + '</span>' : '')
+                + '<button type="button" class="omni-font-pin' + (pinned ? ' is-pinned' : '') + '" data-pin-font="' + escapeAttr(fontValue) + '" aria-pressed="' + pinned + '" title="' + escapeAttr(pinned ? 'Unpin font' : 'Pin font') + '" aria-label="' + escapeAttr((pinned ? 'Unpin ' : 'Pin ') + String(label).trim()) + '"><icon aria-hidden="true">' + (pinned ? 'keep' : 'keep_off') + '</icon></button>'
                 + (tunable ? '<button type="button" class="omni-font-tune" data-tune-font="' + escapeAttr(fontValue) + '" aria-label="' + escapeAttr(_t('font_tune') + ': ' + String(label).trim()) + '"><icon aria-hidden="true">tune</icon></button>' : '')
                 + '</div>';
         }
@@ -17317,12 +17350,22 @@ try {
             const coreHtml = OMNI_CORE_FONT_OPTIONS.map(font => createFontPickerItem(font.value, font.name, 'core')).join('');
             const customHtml = customFonts.map(font => createFontPickerItem("'" + font.name.replace(/'/g, "\\'") + "', sans-serif", font.name, font.uploaded ? 'uploaded' : 'custom')).join('');
             const detectedHtml = detectedFonts.map(name => createFontPickerItem("'" + String(name).replace(/'/g, "\\'") + "', sans-serif", name, 'installed')).join('');
+            const allFontOptions = [
+                ...OMNI_CORE_FONT_OPTIONS.map(font => ({ value: font.value, label: font.name, source: 'core' })),
+                ...customFonts.map(font => ({ value: "'" + font.name.replace(/'/g, "\\'") + "', sans-serif", label: font.name, source: font.uploaded ? 'uploaded' : 'custom' })),
+                ...detectedFonts.map(name => ({ value: "'" + String(name).replace(/'/g, "\\'") + "', sans-serif", label: String(name), source: 'installed' }))
+            ];
+            const pinnedHtml = getPinnedFonts().map(value => {
+                const option = allFontOptions.find(font => font.value === value);
+                return option ? createFontPickerItem(option.value, option.label, option.source) : '';
+            }).join('');
             picker.innerHTML = ''
                 + '<div class="omni-font-picker">'
                 + '<div class="omni-font-col">'
                 + '<label class="omni-font-search"><icon aria-hidden="true">search</icon>'
                 + '<input id="fontFamilySearchInput" type="search" autocomplete="off" spellcheck="false" placeholder="' + escapeAttr(_t('search_fonts')) + '" aria-label="' + escapeAttr(_t('search_fonts')) + '"></label>'
                 + '<div class="omni-font-scroll" role="listbox" aria-label="' + escapeAttr(_t('Font Family') || 'Font family') + '">'
+                + (pinnedHtml ? '<div class="omni-font-section-title">Pinned fonts</div><div class="font-picker-list omni-pinned-font-list">' + pinnedHtml + '</div>' : '')
                 + '<div class="omni-font-section-title">' + escapeHtml(_t('font_section_core')) + '</div>'
                 + '<div class="font-picker-list" id="coreFontsInPicker">' + coreHtml + '</div>'
                 + (customHtml ? '<div class="omni-font-section-title">' + escapeHtml(_t('font_section_custom')) + '</div>' : '')
@@ -17347,7 +17390,7 @@ try {
             const term = String(query || '').trim().toLowerCase();
             let visible = 0;
             picker.querySelectorAll('.omni-font-option').forEach(item => {
-                const label = item.textContent.trim().toLowerCase();
+                const label = (item.querySelector('.menu-text')?.textContent || '').trim().toLowerCase();
                 const show = !term || label.includes(term);
                 item.style.display = show ? '' : 'none';
                 if (show) visible++;
@@ -18694,7 +18737,7 @@ try {
             };
             defaultFontDropdown.addEventListener('mousedown', event => {
                 const item = event.target.closest('.omni-font-option[data-font]');
-                if (!item || event.target.closest('.omni-font-tune')) return;
+                if (!item || event.target.closest('.omni-font-tune, .omni-font-pin')) return;
                 event.preventDefault();
                 const font = item.getAttribute('data-font');
                 defaultFontDropdown._applyDefaultFont({ font, kind: 'family' });
