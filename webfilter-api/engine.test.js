@@ -438,7 +438,11 @@ test('categories: built-in list, custom overrides, Unrated default, and allow ru
 test('teachers: class rules come first and Global rules, categories and words can be switched off for one class', () => {
   const p = { global: { rules: [{ id: 'g1', type: 'domain', value: 'youtube.com', action: 'block' }, { id: 'g2', type: 'domain', value: 'games.example', action: 'block' }], blockedText: ['casino'], blockedCategories: ['games'] },
     classes: [{ id: 'bio', name: 'Bio', rules: [{ id: 'c1', type: 'domain', value: 'youtube.com', action: 'allow' }], globalExceptions: { rules: ['g2'], categories: ['games'], text: ['casino'] } }, { id: 'art', name: 'Art' }] };
+  // An ordinary class Allow respects the Global block until the Teacher switches that rule off for the class.
+  assert.equal(E.evaluateAccess('https://youtube.com', p, { classId: 'bio' }).reason, 'global-block');
+  p.classes[0].globalExceptions.rules.push('g1');
   assert.equal(E.evaluateAccess('https://youtube.com', p, { classId: 'bio' }).reason, 'allow-rule');
+  p.classes[0].globalExceptions.rules.pop();
   assert.equal(E.evaluateAccess('https://youtube.com', p, { classId: 'art' }).reason, 'global-block');
   assert.equal(E.evaluateAccess('https://games.example', p, { classId: 'bio' }).blocked, false);
   assert.equal(E.evaluateAccess('https://games.example', p, { classId: 'art' }).blocked, true);
@@ -478,4 +482,44 @@ test('the built-in category list covers over 5,000 websites, each a valid domain
   assert.ok(seen.size > 5000, 'only ' + seen.size + ' sites');
   assert.ok(E.BUILTIN_CATEGORY_COUNT > 5000);
   for (const [name, category] of seen) assert.equal(E.categorize('https://www.' + name + '/', {}).category, category, name);
+});
+
+test('scenes: Lesson Allow only and Block, Free time allow lists, scheduled ends and session allows', () => {
+  const now = 10000;
+  const scenes = [
+    { id: 'lesson-allow', name: 'Math lesson', type: 'lesson', mode: 'allow', sites: ['desmos.com'] },
+    { id: 'lesson-block', name: 'Quiz', type: 'lesson', mode: 'block', sites: ['wikipedia.org'] },
+    { id: 'free', name: 'Free time', type: 'free', sites: ['coolmathgames.com'] },
+  ];
+  const policy = active => ({
+    global: { rules: [{ action: 'block', type: 'domain', value: 'coolmathgames.com' }, { action: 'hard-block', type: 'domain', value: 'blocked.example' }] },
+    classes: [{ id: 'c', scenes, activeScene: active, session: { id: 's', startedAt: 0, endsAt: now + 1000, allows: ['news.example'] } }],
+  });
+  const ctx = { classId: 'c', now };
+  const allowOnly = policy({ sceneId: 'lesson-allow', startedAt: 0, endsAt: 0 });
+  assert.equal(E.evaluateAccess('https://www.desmos.com/calculator', allowOnly, ctx).reason, 'scene-allow');
+  const other = E.evaluateAccess('https://example.org/', allowOnly, ctx);
+  assert.equal(other.reason, 'scene-block');
+  assert.equal(other.rule.scene, 'Math lesson');
+  assert.equal(E.evaluateAccess('https://news.example/', allowOnly, ctx).reason, 'session-allow');
+  assert.equal(E.evaluateAccess('https://blocked.example/', allowOnly, ctx).reason, 'global-block');
+
+  const blockList = policy({ sceneId: 'lesson-block', startedAt: 0, endsAt: 0 });
+  assert.equal(E.evaluateAccess('https://en.wikipedia.org/wiki/Cell', blockList, ctx).reason, 'scene-block');
+  assert.equal(E.evaluateAccess('https://example.org/', blockList, ctx).blocked, false);
+
+  const free = policy({ sceneId: 'free', startedAt: 0, endsAt: now + 500 });
+  assert.equal(E.evaluateAccess('https://coolmathgames.com/', free, ctx).reason, 'scene-allow');
+  assert.equal(E.evaluateAccess('https://coolmathgames.com/', free, { classId: 'c', now: now + 600 }).reason, 'global-block');
+  assert.equal(E.evaluateAccess('https://news.example/', free, { classId: 'c', now: now + 2000 }).blocked, false);
+  assert.equal(E.evaluateAccess('https://news.example/', free, { classId: 'c', now: now + 2000 }).reason, 'open');
+});
+
+test('block page settings are cleaned and default to showing every button', () => {
+  assert.deepEqual(E.normalizePolicy(null).global.blockPage, { title: '', message: '', showBypass: true });
+  const custom = E.normalizePolicy({ global: { blockPage: { title: '  Hold on \u0007', message: 'x'.repeat(700), showRequest: false, showBypass: false } } }).global.blockPage;
+  assert.equal(custom.title, 'Hold on');
+  assert.equal(custom.message.length, 600);
+  assert.equal('showRequest' in custom, false);
+  assert.equal(custom.showBypass, false);
 });

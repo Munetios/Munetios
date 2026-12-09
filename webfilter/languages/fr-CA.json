@@ -1,0 +1,21 @@
+{
+  "email": "Adresse courriel",
+  "invalid_email": "Saisissez une adresse courriel valide.",
+  "duplicate_email": "Un collaborateur utilise déjà cette adresse courriel.",
+  "collaborator_account_hint": "Saisissez l’adresse courriel d’un compte Munetios existant.",
+  "collaborator_account_not_found": "Cette adresse courriel ne correspond à aucun compte Munetios.",
+  "cat_chat": "Clavardage et messagerie",
+  "cat_shopping": "Magasinage",
+  "class_name_placeholder": "Biologie, 3e période",
+  "workspace_default_name": "Mon école",
+  "block_page_message_placeholder": "Besoin de ce site pour le cours? Demandez à votre enseignant.",
+  "lock_message_placeholder": "Regardez en avant, s'il vous plaît.",
+  "block_body": "Le Munetios WebFilter de votre école a bloqué cette page.",
+  "ext_notice_title": "Message de votre école",
+  "block_notice_title": "Message de votre école",
+  "ext_text_blocked_body": "Ce texte contient des mots bloqués par le WebFilter de votre école. Retirez-les pour l'envoyer.",
+  "ext_youtube_video_unavailable": "Cette vidéo a été bloquée par le Munetios WebFilter de votre école",
+  "delete_scene_confirm": "Supprimer la scène « {name} »? Si elle est en cours, elle s'arrête pour la classe.",
+  "remove_collaborator_confirm": "Retirer {name} de cet espace de travail?",
+  "block_page_reset_confirm": "Revenir au titre standard, sans message et avec tous les boutons?"
+}

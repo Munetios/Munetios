@@ -5,9 +5,10 @@
  * - Local font fallback: if the page CSP stops the injected @font-face, the bundled
  *   font is loaded as an ArrayBuffer through the FontFace API, which
  *   never touches the network or the page's font-src.
- * - Blocked text: removes blocked words or phrases as students type or paste them,
- *   and stops forms that still contain them. Password fields are never read, and
- *   typed text never leaves the device. Websites on an allow rule get no list.
+ * - Blocked text: never removes what students type. Text containing a blocked word or
+ *   phrase just can't be submitted (forms, Enter to send, Send buttons) until it's removed.
+ *   Password fields are never read, and typed text never leaves the device. Websites on
+ *   an allow rule get no list.
  * - Shows WebFilter notices in a closed shadow root in the top layer, and turns
  *   UserCSS off for the page if anything manages to hide a notice.
  */
@@ -62,10 +63,16 @@
   }
 
   /* ---------------------------------------------------------- blocked text */
+  // Nothing students type is changed. Text that contains a blocked word or phrase just
+  // can't be submitted: form submits, Enter-to-send and nearby Send/Submit buttons are stopped
+  // until the words are removed. Password fields are never read; typed text never leaves the device.
   const Engine = window.MunetiosWebFilterEngine;
   let phrases = [];
   let lastTextNotice = 0;
+  let lastField = null;
+  const flagged = new WeakSet();
   const TEXT_INPUTS = new Set(["text", "search", "email", "url", "tel", ""]);
+  const SEND_WORDS = /\b(send|submit|post|publish|reply|comment|search|go|enviar|publicar|responder|comentar|buscar|envoyer|publier|r[ée]pondre|commenter|rechercher|pesquisar|submeter)\b/i;
 
   function setPhrases(list) {
     phrases = Array.isArray(list) ? list.filter(item => typeof item === "string" && item) : [];
@@ -80,67 +87,78 @@
     return editable && editable.isContentEditable ? editable : null;
   }
 
-  function setNativeValue(field, value) {
-    const proto = field.tagName === "TEXTAREA" ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
-    const setter = Object.getOwnPropertyDescriptor(proto, "value").set;
-    setter.call(field, value);
-    // Let frameworks (React, Vue...) see the cleaned value.
-    field.dispatchEvent(new Event("input", { bubbles: true }));
+  function hasBlockedText(field) {
+    if (!field || !phrases.length || !Engine) return false;
+    return !!Engine.findBlockedText(field.isContentEditable ? field.textContent : field.value, phrases);
   }
 
-  function cleanContentEditable(root) {
-    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-    let node;
-    let changed = false;
-    while ((node = walker.nextNode())) {
-      const cleaned = Engine.stripBlockedText(node.nodeValue, phrases);
-      if (cleaned !== node.nodeValue.normalize("NFKC")) { node.nodeValue = cleaned; changed = true; }
-    }
-    // A phrase split across nodes: fall back to cleaning the whole text.
-    if (!changed && Engine.findBlockedText(root.textContent, phrases)) {
-      root.textContent = Engine.stripBlockedText(root.textContent, phrases);
-      changed = true;
-    }
-    if (changed) {
-      const range = document.createRange();
-      range.selectNodeContents(root);
-      range.collapse(false);
-      const selection = getSelection();
-      if (selection) { selection.removeAllRanges(); selection.addRange(range); }
-    }
-    return changed;
-  }
-
-  function textBlockedNotice() {
-    if (Date.now() - lastTextNotice < 3000) return;
+  function textBlockedNotice(force) {
+    if (!force && Date.now() - lastTextNotice < 3000) return;
     lastTextNotice = Date.now();
-    showNotice(chrome.i18n.getMessage("ext_text_blocked_body") || "That text isn't allowed by your school's WebFilter, so it was removed.", {
+    showNotice(chrome.i18n.getMessage("ext_text_blocked_body") || "This text has words your school's WebFilter blocks. Remove them to send it.", {
       title: chrome.i18n.getMessage("ext_text_blocked_title") || "Blocked text",
-      autoClose: 5000,
+      autoClose: 6000,
     });
   }
 
-  function checkField(field) {
-    if (!phrases.length || !Engine) return false;
-    const value = field.isContentEditable ? field.textContent : field.value;
-    if (!Engine.findBlockedText(value, phrases)) return false;
-    if (field.isContentEditable) cleanContentEditable(field);
-    else setNativeValue(field, Engine.stripBlockedText(value, phrases));
-    textBlockedNotice();
-    return true;
+  function stop(event) {
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    textBlockedNotice(true);
   }
 
+  // Warn once when a field starts containing blocked text; the text itself stays as typed.
   document.addEventListener("input", event => {
     const field = editableTarget(event.target);
-    if (field) checkField(field);
+    if (!field) return;
+    lastField = field;
+    if (!hasBlockedText(field)) { flagged.delete(field); return; }
+    if (!flagged.has(field)) { flagged.add(field); textBlockedNotice(); }
+  }, true);
+  document.addEventListener("focusin", event => {
+    const field = editableTarget(event.target);
+    if (field) lastField = field;
   }, true);
 
   document.addEventListener("submit", event => {
-    if (!phrases.length || !Engine || !event.target || !event.target.elements) return;
-    let blocked = false;
-    Array.from(event.target.elements).forEach(element => { if (editableTarget(element) && checkField(element)) blocked = true; });
-    if (blocked) { event.preventDefault(); event.stopImmediatePropagation(); }
+    const form = event.target;
+    if (!phrases.length || !form || !form.elements) return;
+    if (Array.from(form.elements).some(element => editableTarget(element) && hasBlockedText(element))) stop(event);
   }, true);
+
+  // Enter sends in search boxes and most chat apps (Shift+Enter still adds a new line).
+  document.addEventListener("keydown", event => {
+    if (event.key !== "Enter" || event.shiftKey || event.isComposing || !phrases.length) return;
+    const field = editableTarget(event.target);
+    if (field && hasBlockedText(field)) stop(event);
+  }, true);
+
+  function isSubmitControl(control) {
+    if (control.matches("input[type=\"submit\" i], input[type=\"image\" i]")) return true;
+    return control.tagName === "BUTTON" && control.form && (control.getAttribute("type") || "submit").toLowerCase() === "submit";
+  }
+
+  function looksLikeSend(control) {
+    const label = [control.getAttribute("aria-label"), control.getAttribute("title"), control.getAttribute("data-testid"), control.textContent].filter(Boolean).join(" ");
+    return SEND_WORDS.test(label);
+  }
+
+  // Send buttons: submit buttons of the form, or a Send/Submit-looking button next to the field.
+  function blockedSend(event) {
+    if (!phrases.length || !event.target || event.target.nodeType !== 1) return;
+    const control = event.target.closest("button, input[type=\"submit\" i], input[type=\"image\" i], [role=\"button\"]");
+    if (!control || control.closest("munetios-webfilter-notice")) return;
+    if (isSubmitControl(control) && control.form) {
+      if (Array.from(control.form.elements).some(element => editableTarget(element) && hasBlockedText(element))) stop(event);
+      return;
+    }
+    if (!lastField || !lastField.isConnected || !hasBlockedText(lastField) || !looksLikeSend(control)) return;
+    let shared = lastField.parentElement;
+    for (let depth = 0; shared && depth < 5; depth++, shared = shared.parentElement) {
+      if (shared.contains(control)) { stop(event); return; }
+    }
+  }
+  document.addEventListener("click", blockedSend, true);
 
   const PROTECT = "all: initial !important; display: block !important; visibility: visible !important; opacity: 1 !important; " +
     "position: fixed !important; inset: 16px 16px auto 16px !important; margin: 0 auto !important; max-width: 720px !important; " +

@@ -216,6 +216,7 @@
         categoryOverrides: categoryOverrides(global.categoryOverrides),
         userCss: { ...userCss(global.userCss, "allowed"), importUrls: [...new Set(list(global.userCss?.importUrls).map(normalizeImportUrl).filter(Boolean))] },
         styles: styles(global.styles),
+        blockPage: blockPageSettings(global.blockPage),
       },
       classes: (Array.isArray(source.classes) ? source.classes : []).filter(item => item && item.id).map(item => ({
         ...siteControls(item),
@@ -233,8 +234,77 @@
         },
         userCss: userCss(item.userCss, "inherit"),
         styles: styles(item.styles),
+        scenes: scenes(item.scenes),
+        activeScene: timed(item.activeScene, "sceneId"),
+        session: session(item.session),
       })),
     };
+  }
+
+  // Admin-customized block page: a title and message for students, and whether Bypass shows.
+  // Request access always shows.
+  function blockPageSettings(value) {
+    const source = value && typeof value === "object" ? value : {};
+    const clean = (text, max) => String(typeof text === "string" ? text : "").replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "").trim().slice(0, max);
+    return {
+      title: clean(source.title, 120),
+      message: clean(source.message, 600),
+      showBypass: source.showBypass !== false,
+    };
+  }
+
+  // Teacher Scenes: Free time (an allow list, optional end) or Lesson (Allow only / Block).
+  function scenes(value) {
+    if (!Array.isArray(value)) return [];
+    return value.filter(item => item && typeof item.id === "string" && item.id).map(item => {
+      const type = item.type === "lesson" ? "lesson" : "free";
+      return {
+        id: item.id,
+        name: String(item.name || "").trim(),
+        type,
+        mode: type === "lesson" && item.mode === "block" ? "block" : type === "lesson" ? "allow" : "",
+        sites: Array.isArray(item.sites) ? [...new Set(item.sites.filter(site => typeof site === "string" && normalizePattern(site)))] : [],
+      };
+    });
+  }
+
+  function timed(value, idKey) {
+    if (!value || typeof value !== "object" || typeof value[idKey] !== "string" || !value[idKey]) return null;
+    return { [idKey]: value[idKey], startedAt: Number(value.startedAt) || 0, endsAt: Number(value.endsAt) || 0, startedBy: String(value.startedBy || "") };
+  }
+
+  // A Teacher's screen viewing session for one class, with websites allowed only while it runs.
+  function session(value) {
+    const base = timed(value, "id");
+    if (!base) return null;
+    return { ...base, allows: Array.isArray(value.allows) ? [...new Set(value.allows.filter(site => typeof site === "string" && normalizePattern(site)))] : [] };
+  }
+
+  const isRunning = (item, now) => !!item && (!item.endsAt || item.endsAt > (Number(now) || Date.now()));
+
+  function activeSession(klass, now) {
+    return klass && isRunning(klass.session, now) ? klass.session : null;
+  }
+
+  function activeScene(klass, now) {
+    if (!klass || !isRunning(klass.activeScene, now)) return null;
+    const scene = (klass.scenes || []).find(item => item.id === klass.activeScene.sceneId);
+    return scene ? { ...scene, startedAt: klass.activeScene.startedAt, endsAt: klass.activeScene.endsAt } : null;
+  }
+
+  // Scene and session decisions for one class, used by evaluateAccess and the text filter.
+  function classTimedDecision(klass, parsed, now) {
+    const running = activeSession(klass, now);
+    const sessionAllow = running && running.allows.find(site => matchPattern(site, parsed));
+    if (sessionAllow) return { blocked: false, reason: "session-allow", scope: klass.id, rule: { value: sessionAllow, until: running.endsAt || 0 } };
+    const scene = activeScene(klass, now);
+    if (!scene) return null;
+    const listed = scene.sites.find(site => matchPattern(site, parsed)) || "";
+    const rule = { id: "scene-" + scene.id, value: listed || scene.name, scene: scene.name, sceneMode: scene.mode, until: scene.endsAt || 0 };
+    if (scene.type === "lesson" && scene.mode === "block") return listed ? { blocked: true, reason: "scene-block", scope: klass.id, rule } : null;
+    if (listed) return { blocked: false, reason: "scene-allow", scope: klass.id, rule };
+    if (scene.type === "lesson") return { blocked: true, reason: "scene-block", scope: klass.id, rule };
+    return null;
   }
 
   function findClass(policy, classId) {
@@ -428,7 +498,8 @@
       .find(item => item && (!item.until || item.until > now) && matchPattern(item.pattern, parsed)) || null;
   }
 
-  // Only Always allow rules and temporary bypasses exempt a site from blocked text.
+  // Blocked text for one page. Only Always allow rules, temporary bypasses and
+  // websites a Teacher allowed for a running session or Scene are exempt.
   function textFilterFor(url, rawPolicy, ctx) {
     const context = ctx || {};
     const policy = normalizePolicy(rawPolicy);
@@ -437,12 +508,14 @@
     if (activeTempAllow(parsed, context, Number(context.now) || Date.now())) return { phrases: [], exempt: true };
     const klass = findClass(policy, context.classId);
     if (alwaysAllowRuleFor(policy, klass, parsed)) return { phrases: [], exempt: true };
+    const timed = classTimedDecision(klass, parsed, Number(context.now) || Date.now());
+    if (timed && !timed.blocked) return { phrases: [], exempt: true };
     return { phrases: textPhrases(policy, klass), exempt: false };
   }
 
   // Precedence: forced privacy categories > hard blocks > Always allow > temporary bypass
-  // > temporary blocks > explicit class/global blocks > blocked URL text > ordinary Allow
-  // > blocked categories > allowlist-only > open.
+  // > temporary blocks > session allow > active scene > explicit class/global blocks
+  // > blocked URL text > ordinary Allow > blocked categories > allowlist-only > open.
   function evaluateAccess(url, rawPolicy, ctx) {
     const context = ctx || {};
     const policy = normalizePolicy(rawPolicy);
@@ -472,7 +545,9 @@
     const temporary = (Array.isArray(context.tempBlocks) ? context.tempBlocks : [])
       .find(block => block && (!block.until || block.until > now) && matchPattern(block.pattern, parsed));
     if (temporary) return { blocked: true, reason: "temporary", scope: "device", rule: { id: temporary.id, value: temporary.pattern, until: temporary.until || 0 } };
-
+    // A running session's allows, then the class's active Scene.
+    const timed = classTimedDecision(klass, parsed, now);
+    if (timed) return timed;
     // An ordinary Allow never disables an explicit Global/Class block or blocked URL word.
     const classBlock = klass ? firstRuleMatch(klass.rules, "block", parsed) : null;
     if (classBlock) return { blocked: true, reason: "class-block", scope: klass.id, rule: classBlock };
@@ -1320,6 +1395,8 @@
     phraseRegExp,
     findBlockedText,
     stripBlockedText,
+    activeScene,
+    activeSession,
     normalizePhrase,
     stylesForUrl,
     parseStylesheet,

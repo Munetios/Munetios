@@ -39,10 +39,12 @@
     "allowlist-only": () => t("block_reason_allowlist"),
     "blocked-text": () => t("block_reason_text"),
     "category-block": rule => t("block_reason_category", { category: t("cat_" + rule) }),
+    "scene-block": (rule, scene) => (scene ? t("block_reason_scene", { scene }) : t("block_reason_scene_unnamed")),
   };
+  const sceneName = details => (typeof details?.sceneName === "string" ? details.sceneName.trim().slice(0, 120) : "");
 
-  function showReason({ reason, blockId, category, until }) {
-    const text = (reasons[reason] || reasons["global-block"])(category || "unrated");
+  function showReason({ reason, blockId, category, until, sceneName: scene }) {
+    const text = (reasons[reason] || reasons["global-block"])(category || "unrated", typeof scene === "string" ? scene.trim().slice(0, 120) : "");
     $("mwfReason").textContent = text + (until ? " · " + t("block_until", { time: I18n.formatTime(until) }) : "");
     const id = typeof blockId === "string" && /^[a-z0-9_-]{1,100}$/i.test(blockId) ? blockId : "";
     $("mwfRule").textContent = id;
@@ -88,8 +90,24 @@
       if (!window.closed) history.length > 1 ? history.back() : location.replace("about:blank");
     });
   } else {
-    if (hello || legacyBlock) $("mwfTitle").textContent = t("block_title");
-    $("mwfBody").textContent = t(hello || legacyBlock ? "block_body" : "block_return_body");
+    if (hello?.reason === "scene-block") {
+      // Blocked by the class's active Scene (a Teacher's Lesson).
+      const scene = sceneName(hello);
+      $("mwfTitle").textContent = t("block_scene_title");
+      const bodyKey = hello.sceneMode === "block" ? "block_scene_body_block" : "block_scene_body_allow";
+      $("mwfBody").textContent = scene ? t(bodyKey, { scene }) : t(bodyKey + "_unnamed");
+      document.body.classList.add("is-scene-block");
+    } else {
+      // An Admin can replace the standard title on the block page.
+      const customTitle = typeof hello?.custom?.title === "string" ? hello.custom.title.trim().slice(0, 120) : "";
+      if (hello || legacyBlock) $("mwfTitle").textContent = customTitle || t("block_title");
+      $("mwfBody").textContent = t(hello || legacyBlock ? "block_body" : "block_return_body");
+    }
+    const customMessage = typeof hello?.custom?.message === "string" ? hello.custom.message.trim().slice(0, 600) : "";
+    if (customMessage) {
+      $("mwfMessage").hidden = false;
+      $("mwfMessage").textContent = customMessage;
+    }
     if (hello) {
       $("mwfFacts").hidden = false;
       if (typeof hello.blockedUrl === "string" && hello.blockedUrl) {

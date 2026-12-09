@@ -18,7 +18,7 @@
  *   POST   /orgs/:orgId/devices/:deviceId/ack     command results
  *
  *   PUT    /orgs/:orgId/devices/:deviceId        name a device or add it to a class
- *   GET    /orgs/:orgId/devices/:deviceId/screen latest screen image
+ *   GET    /orgs/:orgId/devices/:deviceId/screen latest screen image (Teachers: only during a session they started)
  *   PUT    /orgs/:orgId/bypass                   set the bypass password (stored as a salted scrypt hash)
  *   GET    /orgs/:orgId/bypass                   whether a bypass password is set
  *   DELETE /orgs/:orgId/bypass                   remove it
@@ -33,6 +33,11 @@
  * Public, for Chrome / Edge self-hosted installs:
  *   GET    /orgs/:orgId/update.xml                gupdate manifest
  *   GET    /orgs/:orgId/extension.crx             signed package
+ *
+ * Screen viewing: Admins can always see screens and tabs. Teachers see a class's screens, tabs and
+ * active page only while that class has a running screen viewing session (class.session in the policy,
+ * started and ended by the Teacher, optionally with a scheduled end). Frames come only from extensions
+ * that skip pages with password, payment or other sensitive inputs (SCREEN_PRIVACY_VERSION).
  *
  * Secrets are stored only as SHA-256 hashes. No request logging, no cookies.
  */
@@ -50,7 +55,7 @@ const LIVE_WAIT_MS = 20 * 1000;
 const COMMAND_RETENTION_MS = 24 * 60 * 60 * 1000;
 const REQUEST_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 const SCREEN = /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/;
-const SCREEN_PRIVACY_VERSION = 1;
+const SCREEN_PRIVACY_VERSION = 2;
 
 function hashPassword(password, salt = crypto.randomBytes(16).toString('hex')) {
     return { salt, hash: crypto.scryptSync(String(password), salt, 32).toString('hex') };
@@ -243,11 +248,28 @@ function createWebFilterRouter({ dataFile = null, store = createStore(dataFile),
     function hasScreen(device) {
         return Boolean(device?.screenPrivacy === SCREEN_PRIVACY_VERSION && device.screen && now() - device.screenAt < ONLINE_MS);
     }
-    function publicDevice(found, device) {
+    // A class has a running screen viewing session (scheduled ends are honored here).
+    function sessionRunning(found, classId) {
+        const klass = classId && found.policy?.classes?.find(item => item?.id === classId);
+        const session = klass && klass.session;
+        if (!session || typeof session !== 'object' || typeof session.id !== 'string' || !session.id) return false;
+        const endsAt = Number(session.endsAt) || 0;
+        return !endsAt || endsAt > now();
+    }
+    // Admins keep full access. Teachers only see screens and tabs of their class during a session.
+    function canViewScreens(found, member, classId) {
+        if (!member || member.role === 'admin') return true;
+        return canManageClass(member, classId) && sessionRunning(found, classId);
+    }
+    function publicDevice(found, device, member) {
         const { screen, screenPrivacy, screenAt, ...rest } = device;
-        const available = hasScreen(device);
-        return Object.assign({}, rest, {
-            classId: deviceClass(device),
+        const classId = deviceClass(device);
+        const viewing = canViewScreens(found, member, classId);
+        const available = viewing && hasScreen(device);
+        const hidden = viewing ? {} : { tabs: [], activeUrl: '', activeTitle: '' };
+        return Object.assign({}, rest, hidden, {
+            viewing,
+            classId,
             assignmentVersion: device.assignmentVersion || 0,
             name: device.assignedName || device.reportedName || device.assetId || device.hostname || '',
             hasScreen: available,
@@ -426,6 +448,8 @@ function createWebFilterRouter({ dataFile = null, store = createStore(dataFile),
         if (!ID.test(deviceId) || Object.hasOwn(Object.prototype, deviceId)) return res.status(400).json({ error: 'invalidDevice' });
         const tabs = Array.isArray(body.tabs) ? body.tabs.filter(tab => tab && Number.isInteger(tab.id)).map(tab => ({
             id: tab.id, url: text(tab.url), title: text(tab.title), active: !!tab.active,
+            // The website a WebFilter block page replaced, so a Teacher can allow it.
+            ...(isWebUrl(tab.blockedUrl) ? { blockedUrl: String(tab.blockedUrl) } : {}),
         })) : [];
         const previous = found.devices[deviceId] || { id: deviceId, firstSeen: now() };
         const screen = text(body.screen);
@@ -509,9 +533,9 @@ function createWebFilterRouter({ dataFile = null, store = createStore(dataFile),
         prune(found);
         const devices = Object.values(found.devices).flatMap(device => {
             const classId = deviceClass(device);
-            if (canManageClass(req.workspaceMember, classId)) return [publicDevice(found, device)];
+            if (canManageClass(req.workspaceMember, classId)) return [publicDevice(found, device, req.workspaceMember)];
             if (classId) return [];
-            const { id, name, platform, lastSeen, online, assignmentVersion } = publicDevice(found, device);
+            const { id, name, platform, lastSeen, online, assignmentVersion } = publicDevice(found, device, req.workspaceMember);
             return [{ id, name, platform, lastSeen, online, assignmentVersion, classId: '' }];
         }).sort((a, b) => b.lastSeen - a.lastSeen);
         res.json({ devices, member: req.workspaceMember, revision: deviceRevisions.get(found.id) || '', policyVersion: found.policyVersion, serverTime: now() });
@@ -586,14 +610,15 @@ function createWebFilterRouter({ dataFile = null, store = createStore(dataFile),
         }
         store.persist();
         notifyDevices(found);
-        res.json({ device: publicDevice(found, device) });
+        res.json({ device: publicDevice(found, device, req.workspaceMember) });
     });
 
     router.get('/orgs/:orgId/devices/:deviceId/screen', (req, res) => {
         const found = requireMember(req, res);
         if (!found) return;
         const device = found.devices[req.params.deviceId];
-        if (!hasScreen(device) || !canManageClass(req.workspaceMember, deviceClass(device))) return res.status(404).json({ error: 'noScreen' });
+        if (!hasScreen(device) || !canManageClass(req.workspaceMember, deviceClass(device)) ||
+            !canViewScreens(found, req.workspaceMember, deviceClass(device))) return res.status(404).json({ error: 'noScreen' });
         res.set('Cache-Control', 'private, no-store');
         res.type('image/jpeg').send(Buffer.from(device.screen.split(',')[1], 'base64'));
     });

@@ -9,7 +9,11 @@
  * - Blocked pages are replaced by the WebFilter block page at <server>/blocked.
  *   Restricted pages, including /blocked itself, never receive UserCSS.
  * - Blocked text: URLs containing it are blocked, and each page's content script gets
- *   the list to remove it while students type. Only Always allow is exempt.
+ *   the list so text containing it can't be submitted. Nothing students type is changed.
+ *   Only Always allow (plus bypasses and Teacher session/Scene allows) is exempt.
+ * - Scenes and sessions: a Teacher's active Scene (Free time allow list, Lesson Allow only or Block)
+ *   and websites allowed for a running session are compiled into the same redirect rules, and an
+ *   alarm refreshes everything when a scene, session or temporary rule ends.
  * - UserCSS editor (side panel): students write their own styles; they only run when
  *   "Inject UserCSS" is on, and always through the school's UserCSS policy sandbox.
  * - Remote management: waits for commands while the periodic heartbeat reports device status.
@@ -18,6 +22,8 @@ importScripts("categories.js", "policy-engine.js");
 
 const Engine = self.MunetiosWebFilterEngine;
 const HEARTBEAT_ALARM = "mwf-heartbeat";
+const EXPIRY_ALARM = "mwf-expiry";
+const SCREEN_PRIVACY_VERSION = 2;
 const injected = new Map();
 const tabQueues = new Map();
 const mainRequests = new Map();
@@ -140,12 +146,21 @@ function redirectTo(ctx, mode) {
   return { type: "redirect", redirect: { url: blockPage(ctx, mode) } };
 }
 
+// The 17 WebFilter languages; browser locales map onto them (es-MX -> es-419, zh-HK -> zh-TW, ...).
+const FRAME_LOCALES = ["en-US", "en-GB", "es-419", "es-ES", "es-US", "fr-FR", "fr-CA", "de", "it", "pt-BR", "pt-PT", "zh-CN", "zh-TW", "ko", "ar", "hi", "co"];
 function frameBlockPath() {
-  const language = chrome.i18n.getUILanguage();
+  const language = chrome.i18n.getUILanguage().replace(/_/g, "-");
   const family = language.split("-")[0];
-  const locale = family === "es" ? (language === "es-ES" ? "es-ES" : "es-419")
-    : family === "pt" ? (language === "pt-PT" ? "pt-PT" : "pt-BR")
-    : family === "fr" ? "fr" : "en-US";
+  const region = (language.split("-")[1] || "").toUpperCase();
+  let locale = FRAME_LOCALES.find(item => item.toLowerCase() === language.toLowerCase()) || "";
+  if (!locale) {
+    if (family === "en") locale = ["GB", "AU", "NZ", "IE", "IN", "ZA"].includes(region) ? "en-GB" : "en-US";
+    else if (family === "es") locale = region === "ES" ? "es-ES" : region === "US" ? "es-US" : "es-419";
+    else if (family === "fr") locale = region === "CA" ? "fr-CA" : "fr-FR";
+    else if (family === "pt") locale = region === "PT" ? "pt-PT" : "pt-BR";
+    else if (family === "zh") locale = ["TW", "HK", "MO", "HANT"].includes(region) ? "zh-TW" : "zh-CN";
+    else locale = FRAME_LOCALES.includes(family) ? family : "en-US";
+  }
   return "/frame-blocked/" + locale + ".html";
 }
 
@@ -225,6 +240,8 @@ function blockDetails(verdict) {
     reason,
     blockId: Engine.blockedWebsiteId(rule?.id, [scope, reason, rule?.value].join(":")),
     category: reason === "category-block" ? rule?.value : undefined,
+    sceneName: reason === "scene-block" ? String(rule?.scene || "").slice(0, 120) : undefined,
+    sceneMode: reason === "scene-block" ? rule?.sceneMode || "" : undefined,
     until: rule?.until || 0,
   };
 }
@@ -256,28 +273,37 @@ function compileRedirectRules(ctx) {
     return rules;
   }
   const block = redirectTo(ctx, "blocked");
-  // Always allow overrides ordinary blocks and blocked URL words, but not privacy/hard blocks.
+  // Always allow overrides ordinary blocks, Scenes and blocked URL words, but not privacy/hard blocks.
   const alwaysAllowRules = global.rules.concat(klass?.rules || []);
   alwaysAllowRules.filter(rule => rule.enabled !== false && rule.action === "always-allow" &&
     (rule.type === "domain" || rule.type === "url")).forEach(rule => add(950, allow, patternCondition(rule.value, rule.type)));
   ctx.tempAllows.forEach(item => add(800, allow, patternCondition(item.pattern)));
   ctx.tempBlocks.forEach(item => add(700, block, patternCondition(item.pattern)));
+  // Websites allowed for a running session, then the class's active Scene.
+  const session = Engine.activeSession(klass, ctx.now);
+  if (session) session.allows.forEach(site => add(680, allow, patternCondition(site)));
+  const scene = Engine.activeScene(klass, ctx.now);
+  if (scene) {
+    if (scene.type === "lesson" && scene.mode === "block") {
+      scene.sites.forEach(site => add(660, block, patternCondition(site)));
+    } else {
+      scene.sites.forEach(site => add(660, allow, patternCondition(site)));
+      if (scene.type === "lesson") add(640, block, { regexFilter: ALL_PAGES });
+    }
+  }
   const ruleSet = (list, action, priority) => list.filter(rule => rule.enabled !== false && rule.action === action).forEach(rule => {
     add(priority, action === "allow" ? allow : block, patternCondition(rule.value, rule.type));
   });
-  if (klass) ruleSet(klass.rules, "block", 650);
-  ruleSet(global.rules, "block", 640);
+  if (klass) ruleSet(klass.rules, "block", 620);
+  ruleSet(global.rules, "block", 610);
   // URL/word blocks take precedence over both class and Global ordinary Allow.
-  const ordinaryAllows = () => {
-    if (klass) ruleSet(klass.rules, "allow", 500);
-    ruleSet(global.rules, "allow", 490);
-  };
   const phrases = Array.from(new Set(global.blockedText.concat(klass ? klass.blockedText : []).map(Engine.normalizePhrase).filter(Boolean)));
   phrases.forEach(phrase => {
     const words = phrase.split(" ").map(escapeRegex);
-    add(630, block, { regexFilter: "^(https?://.*?" + SEP + words.join(SEP + "+") + "(?:" + SEP + "|$).*)$" });
+    add(600, block, { regexFilter: "^(https?://.*?" + SEP + words.join(SEP + "+") + "(?:" + SEP + "|$).*)$" });
   });
-  ordinaryAllows();
+  if (klass) ruleSet(klass.rules, "allow", 500);
+  ruleSet(global.rules, "allow", 490);
   const blocked = Array.from(new Set(global.blockedCategories.concat(klass ? klass.blockedCategories : [])));
   const overrides = Engine.categoryOverridesOf(policy);
   blocked.filter(category => category !== "unrated" && !Engine.FORCED_CATEGORIES.includes(category)).forEach(category => {
@@ -346,6 +372,7 @@ async function updateRedirectRules() {
   const existing = await chrome.declarativeNetRequest.getDynamicRules();
   const removeRuleIds = existing.map(rule => rule.id);
   const privacyAndModes = base.concat(modeRules);
+  await scheduleExpiry(context);
   for (const addRules of [privacyAndModes.concat(hard, redirects), privacyAndModes.concat(hard), privacyAndModes]) {
     try {
       await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds, addRules });
@@ -355,6 +382,21 @@ async function updateRedirectRules() {
     }
   }
   return false;
+}
+
+// Wake up when a Scene, session or temporary rule ends so the redirect rules match the engine.
+async function scheduleExpiry(ctx) {
+  if (!chrome.alarms) return;
+  const policy = Engine.normalizePolicy(ctx.policy);
+  const klass = policy.classes.find(item => item.id === ctx.classId) || null;
+  const ends = [
+    Engine.activeScene(klass, ctx.now)?.endsAt,
+    Engine.activeSession(klass, ctx.now)?.endsAt,
+    ...ctx.tempBlocks.map(item => item.until),
+    ...ctx.tempAllows.map(item => item.until),
+  ].filter(time => Number.isFinite(time) && time > ctx.now);
+  if (!ends.length) { await chrome.alarms.clear(EXPIRY_ALARM).catch(() => {}); return; }
+  await chrome.alarms.create(EXPIRY_ALARM, { when: Math.min(...ends) + 500 });
 }
 
 function isBlockPage(url, ctx) {
@@ -697,11 +739,26 @@ async function sendHeartbeat() {
   const settings = await getSettings();
   if (!connected(settings)) return { ok: false, reason: "not-configured" };
   const deviceId = settings.deviceId || (await ensureDeviceId());
-  const [tabs, active, local] = await Promise.all([
+  const [tabs, active, local, ctx] = await Promise.all([
     chrome.tabs.query({}),
     chrome.tabs.query({ active: true, lastFocusedWindow: true }),
     chrome.storage.local.get(["policyVersion", "locked", "tempBlocks"]),
+    getContext(),
   ]);
+  const reportedTabs = await Promise.all(tabs.filter(tab => Number.isInteger(tab.id)).map(async tab => {
+    const item = { id: tab.id, url: tab.url || "", title: tab.title || "", active: !!tab.active };
+    if (!isBlockPage(tab.url, ctx)) return item;
+    // A block page reports the website it replaced (without credentials) so a Teacher can allow it.
+    const block = await readBlock(tab.id).catch(() => null);
+    if (block?.mode !== "blocked" || !sameBlockLocation(tab.url, block.url) || !isWebUrl(block.target)) return item;
+    try {
+      const blockedUrl = new URL(block.target);
+      blockedUrl.username = "";
+      blockedUrl.password = "";
+      item.blockedUrl = blockedUrl.href;
+    } catch (error) { /* report the tab without it */ }
+    return item;
+  }));
   const activeTab = active[0] || tabs.find(tab => tab.active) || null;
   const platform = await chrome.runtime.getPlatformInfo().catch(() => ({ os: "" }));
   const [attributes, screen] = await Promise.all([deviceAttributes(), captureScreen(activeTab)]);
@@ -716,7 +773,7 @@ async function sendHeartbeat() {
         assetId: attributes.assetId || "",
         location: attributes.location || "",
         screen,
-        screenPrivacy: 1,
+        screenPrivacy: SCREEN_PRIVACY_VERSION,
         user: settings.studentName || (await profileEmail()),
         classId: settings.classId,
         managedClassId: settings.managed.classId ? settings.classId : "",
@@ -727,7 +784,7 @@ async function sendHeartbeat() {
         locked: !!local.locked,
         policyVersion: local.policyVersion || 0,
         tempBlocks: (local.tempBlocks || []).filter(block => !block.until || block.until > Date.now()),
-        tabs: tabs.filter(tab => Number.isInteger(tab.id)).map(tab => ({ id: tab.id, url: tab.url || "", title: tab.title || "", active: !!tab.active })),
+        tabs: reportedTabs,
       }),
     });
     await chrome.storage.local.set({
@@ -859,13 +916,19 @@ async function handleBlockPage(type, message, sender) {
     blockedUrl.password = "";
     const available = connected(settings);
     const bypass = available && verdict.bypassable !== false ? await api(settings, "/bypass", { method: "GET", signal: AbortSignal.timeout(700) }).catch(() => null) : null;
-    return { verified: true, mode, available, bypassEnabled: bypass?.enabled === true, workspaceName, blockedUrl: blockedUrl.href, ...blockDetails(verdict) };
+    const blockPageSettings = Engine.normalizePolicy(ctx.policy).global.blockPage;
+    return {
+      verified: true, mode, available, workspaceName, blockedUrl: blockedUrl.href, ...blockDetails(verdict),
+      bypassEnabled: bypass?.enabled === true && blockPageSettings.showBypass,
+      custom: { title: blockPageSettings.title, message: blockPageSettings.message },
+    };
   }
   if (mode !== "blocked" || ctx.locked || !connected(settings) || !isWebUrl(target)) return { ok: false, error: "unavailable" };
   if (type !== "mwf:blocked-status" && !Engine.evaluateAccess(target, ctx.policy, ctx).blocked) return { ok: false, error: "unavailable" };
   const deviceId = settings.deviceId || (await ensureDeviceId());
+  const pageSettings = Engine.normalizePolicy(ctx.policy).global.blockPage;
   if (type === "mwf:blocked-bypass") {
-    if (Engine.evaluateAccess(target, ctx.policy, ctx).bypassable === false) return { ok: false, error: "unavailable" };
+    if (!pageSettings.showBypass || Engine.evaluateAccess(target, ctx.policy, ctx).bypassable === false) return { ok: false, error: "unavailable" };
     try {
       const result = await api(settings, "/bypass/verify", { method: "POST", body: JSON.stringify({ password: String(message.password || ""), url: target, deviceId }) });
       const host = new URL(target).hostname.replace(/^www\./, "");
@@ -1047,6 +1110,7 @@ chrome.runtime.onInstalled.addListener(() => { start(); });
 chrome.runtime.onStartup.addListener(() => { start(); });
 chrome.alarms.onAlarm.addListener(alarm => {
   if (alarm.name === HEARTBEAT_ALARM) heartbeat().finally(watchRemoteCommands);
+  if (alarm.name === EXPIRY_ALARM) refreshAllTabs().catch(() => {});
 });
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "managed") refreshAllTabs().then(heartbeat).finally(watchRemoteCommands);

@@ -1,13 +1,14 @@
 {
-  "languages": ["en-US", "es-419", "es-ES", "pt-BR", "pt-PT", "fr"],
+  "languages": ["en-US", "en-GB", "es-419", "es-ES", "es-US", "fr-FR", "fr-CA", "de", "it", "pt-BR", "pt-PT", "zh-CN", "zh-TW", "ko", "ar", "hi", "co"],
   "fallbacks": {
     "en": "en-US",
     "en-GB": "en-US",
     "en-CA": "en-US",
-    "en-AU": "en-US",
-    "en-IN": "en-US",
-    "en-NZ": "en-US",
-    "en-ZA": "en-US",
+    "en-AU": "en-GB",
+    "en-IN": "en-GB",
+    "en-NZ": "en-GB",
+    "en-IE": "en-GB",
+    "en-ZA": "en-GB",
     "es": "es-419",
     "es-MX": "es-419",
     "es-US": "es-419",
@@ -16,11 +17,17 @@
     "es-CL": "es-419",
     "es-PE": "es-419",
     "es-ES": "es-419",
+    "fr": "fr-FR",
+    "fr-CA": "fr-FR",
+    "fr-BE": "fr-FR",
+    "fr-CH": "fr-FR",
     "pt": "pt-BR",
     "pt-PT": "pt-BR",
-    "fr-FR": "fr",
-    "fr-CA": "fr",
-    "fr-BE": "fr",
-    "fr-CH": "fr"
+    "zh": "zh-CN",
+    "zh-Hans": "zh-CN",
+    "zh-SG": "zh-CN",
+    "zh-Hant": "zh-TW",
+    "zh-HK": "zh-TW",
+    "zh-MO": "zh-TW"
   }
 }

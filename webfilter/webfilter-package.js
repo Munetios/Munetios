@@ -200,7 +200,12 @@
     }
   }
 
-  const CHROME_LOCALES = { en: "en-US", es: "es-ES", es_419: "es-419", pt_BR: "pt-BR", pt_PT: "pt-PT", fr: "fr" };
+  // chrome.i18n folders (Chrome has no fr_CA, es_US or Corsican folder: those use fr, es_419 and en).
+  const CHROME_LOCALES = {
+    en: "en-US", en_GB: "en-GB", es: "es-ES", es_419: "es-419", fr: "fr-FR", de: "de", it: "it",
+    pt_BR: "pt-BR", pt_PT: "pt-PT", zh_CN: "zh-CN", zh_TW: "zh-TW", ko: "ko", ar: "ar", hi: "hi",
+  };
+  const RTL = new Set(["ar"]);
 
   // Same chain as webfilter-i18n.js: English, then each fallback file, then the locale's own file.
   async function catalogFor(locale, index, english) {
@@ -228,11 +233,15 @@
       // Extension pages use chrome.i18n: their own strings plus the policy report and category names.
       Object.keys(english).filter(key => /^(ext_|v_|cat_)/.test(key)).forEach(key => { messages[key] = { message: catalog[key] }; });
       out.push({ name: "_locales/" + folder + "/messages.json", data: JSON.stringify(messages, null, 2) });
-      const fields = { lang: file, title: catalog.block_title, body: catalog.block_body };
-      const entities = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
+    }
+    // Blocked-frame pages for every WebFilter language.
+    const entities = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
+    for (const file of index.languages) {
+      const catalog = await catalogFor(file, index, english);
+      const fields = { lang: file, dir: RTL.has(file) ? "rtl" : "ltr", title: catalog.block_title, body: catalog.block_body };
       out.push({
         name: "frame-blocked/" + file + ".html",
-        data: frameTemplate.replace(/{{(lang|title|body)}}/g, (_, key) => fields[key].replace(/[&<>"]/g, char => entities[char])),
+        data: frameTemplate.replace(/{{(lang|dir|title|body)}}/g, (_, key) => fields[key].replace(/[&<>"]/g, char => entities[char])),
       });
     }
     return out;

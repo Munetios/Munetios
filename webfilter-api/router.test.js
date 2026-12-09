@@ -76,21 +76,21 @@ test('remote screen serves the newest frame and clears it when capture becomes u
     await heartbeat({ screen: 'data:image/jpeg;base64,/9gB/9k=' });
     assert.equal((await state()).hasScreen, false);
     assert.equal((await screen(admin)).status, 404);
-    await heartbeat({ screenPrivacy: 1, screen: 'data:image/jpeg;base64,/9gB/9k=' });
+    await heartbeat({ screenPrivacy: 2, screen: 'data:image/jpeg;base64,/9gB/9k=' });
     assert.equal((await state()).screenAt, 1000);
     assert.equal((await screen(enroll)).status, 401);
     now = 2000;
-    await heartbeat({ screenPrivacy: 1, screen: 'data:image/jpeg;base64,/9gC/9k=' });
+    await heartbeat({ screenPrivacy: 2, screen: 'data:image/jpeg;base64,/9gC/9k=' });
     assert.equal((await state()).screenAt, 2000);
     const image = await screen(admin);
     assert.equal(image.headers.get('cache-control'), 'private, no-store');
     assert.equal(Buffer.from(await image.arrayBuffer()).toString('base64'), '/9gC/9k=');
-    await heartbeat({ screenPrivacy: 1, screen: '' });
+    await heartbeat({ screenPrivacy: 2, screen: '' });
     assert.equal((await state()).hasScreen, false);
-    await heartbeat({ screenPrivacy: 1, screen: 'data:image/jpeg;base64,/9gC/9k=' });
+    await heartbeat({ screenPrivacy: 2, screen: 'data:image/jpeg;base64,/9gC/9k=' });
     await heartbeat({ screen: 'data:image/jpeg;base64,/9gB/9k=' });
     assert.equal((await state()).hasScreen, false);
-    await heartbeat({ screenPrivacy: 1, screen: 'data:image/jpeg;base64,/9gC/9k=' });
+    await heartbeat({ screenPrivacy: 2, screen: 'data:image/jpeg;base64,/9gC/9k=' });
     now += 75000;
     assert.equal((await state()).hasScreen, false);
     assert.equal((await screen(admin)).status, 404);
@@ -237,8 +237,8 @@ test('screens are stored per device and served only to the admin', async t => {
     const admin = { Authorization: 'Bearer ' + created.adminKey };
     const device = { 'X-WebFilter-Enroll': created.enrollToken };
     const jpeg = 'data:image/jpeg;base64,' + Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]).toString('base64');
-    await request(`/orgs/${created.orgId}/devices/heartbeat`, json('POST', { deviceId: 'device-abcdef12', screenPrivacy: 1, screen: jpeg }, device));
-    await request(`/orgs/${created.orgId}/devices/heartbeat`, json('POST', { deviceId: 'device-bbbbbb12', screenPrivacy: 1, screen: '<script>bad</script>' }, device));
+    await request(`/orgs/${created.orgId}/devices/heartbeat`, json('POST', { deviceId: 'device-abcdef12', screenPrivacy: 2, screen: jpeg }, device));
+    await request(`/orgs/${created.orgId}/devices/heartbeat`, json('POST', { deviceId: 'device-bbbbbb12', screenPrivacy: 2, screen: '<script>bad</script>' }, device));
     const list = await (await request(`/orgs/${created.orgId}/devices`, { headers: admin })).json();
     assert.ok(list.devices.every(item => item.screen === undefined));
     assert.deepEqual(list.devices.map(item => item.hasScreen).sort(), [false, true]);
@@ -285,4 +285,65 @@ test('access requests flow from the block page to the dashboard and back', async
     assert.equal((await request(`/orgs/${created.orgId}/requests/${sent.request.id}`, { headers: device })).status, 404);
     const status = await (await request(`/orgs/${created.orgId}/requests/${sent.request.id}`, { headers: Object.assign({ 'X-WebFilter-Device': 'device-abcdef12' }, device) })).json();
     assert.equal(status.request.status, 'approved');
+});
+
+test('teachers only see screens, tabs and active pages during a running session; admins always do', async t => {
+    let clock = 1000;
+    const request = await serve(t, {
+        now: () => clock,
+        requireDashboardSession: (req, res, next) => { req.account = { id: req.get('x-test-account'), email: req.get('x-test-account') + '@example.org', displayName: '' }; next(); },
+        lookupAccountByEmail: async email => ({ id: email.split('@')[0], email, name: '' }),
+    });
+    const owner = { 'x-test-account': 'owner-1' };
+    const teacher = { 'x-test-account': 'teacher-1' };
+    const org = await (await request('/orgs', json('POST', { name: 'School' }, owner))).json();
+    const base = `/orgs/${org.orgId}`;
+    const enroll = { 'X-WebFilter-Enroll': org.enrollToken };
+    const klass = { id: 'class-one', name: 'Biology' };
+    assert.equal((await request(base + '/policy', json('PUT', { policy: { global: {}, classes: [klass] }, expectedVersion: 0 }, owner))).status, 200);
+    assert.equal((await request(base + '/members', json('POST', { email: 'teacher-1@example.org', role: 'teacher', classIds: ['class-one'] }, owner))).status, 201);
+    const beat = () => request(base + '/devices/heartbeat', json('POST', {
+        deviceId: 'device-session-1', classId: 'class-one', screenPrivacy: 2, screen: 'data:image/jpeg;base64,/9gB/9k=',
+        activeUrl: 'https://notes.example/', activeTitle: 'Notes',
+        tabs: [{ id: 4, url: 'https://school.example/blocked?mode=blocked', title: 'Blocked', active: true, blockedUrl: 'https://games.example/play' }, { id: 5, url: 'https://notes.example/', title: 'Notes' }],
+    }, enroll));
+    await beat();
+    const list = async headers => (await (await request(base + '/devices', { headers })).json()).devices[0];
+    const screen = headers => request(base + '/devices/device-session-1/screen', { headers });
+
+    const hidden = await list(teacher);
+    assert.equal(hidden.viewing, false);
+    assert.equal(hidden.hasScreen, false);
+    assert.deepEqual(hidden.tabs, []);
+    assert.equal(hidden.activeUrl, '');
+    assert.equal((await screen(teacher)).status, 404);
+    const adminView = await list(owner);
+    assert.equal(adminView.viewing, true);
+    assert.equal(adminView.tabs[0].blockedUrl, 'https://games.example/play');
+    assert.equal((await screen(owner)).status, 200);
+
+    const session = { id: 'session-1', startedAt: clock, endsAt: clock + 60000, startedBy: 'teacher-1', allows: [] };
+    const version = (await (await request(base + '/status', { headers: teacher })).json()).policyVersion;
+    assert.equal((await request(base + '/policy', json('PUT', { policy: { global: {}, classes: [{ ...klass, session }] }, expectedVersion: version }, teacher))).status, 200);
+    await beat();
+    const shown = await list(teacher);
+    assert.equal(shown.viewing, true);
+    assert.equal(shown.tabs.length, 2);
+    assert.equal(shown.activeUrl, 'https://notes.example/');
+    assert.equal((await screen(teacher)).status, 200);
+
+    clock += 61000;
+    await beat();
+    assert.equal((await list(teacher)).viewing, false);
+    assert.equal((await screen(teacher)).status, 404);
+    assert.equal((await screen(owner)).status, 200);
+});
+
+test('frames from extensions with the older screen privacy check are dropped', async t => {
+    const request = await serve(t);
+    const created = await (await request('/orgs', json('POST', {}))).json();
+    const admin = { Authorization: 'Bearer ' + created.adminKey };
+    const device = { 'X-WebFilter-Enroll': created.enrollToken };
+    await request(`/orgs/${created.orgId}/devices/heartbeat`, json('POST', { deviceId: 'device-old-12', screenPrivacy: 1, screen: 'data:image/jpeg;base64,/9gB/9k=' }, device));
+    assert.equal((await request(`/orgs/${created.orgId}/devices/device-old-12/screen`, { headers: admin })).status, 404);
 });

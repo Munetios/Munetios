@@ -11,12 +11,24 @@
   const STORAGE_KEY = "munetios-webfilter-lang";
   const NATIVE_NAMES = {
     "en-US": "English (United States)",
+    "en-GB": "English (United Kingdom)",
     "es-419": "Español (Latinoamérica)",
     "es-ES": "Español (España)",
+    "es-US": "Español (Estados Unidos)",
+    "fr-FR": "Français (France)",
+    "fr-CA": "Français (Canada)",
+    de: "Deutsch",
+    it: "Italiano",
     "pt-BR": "Português (Brasil)",
     "pt-PT": "Português (Portugal)",
-    fr: "Français",
+    "zh-CN": "中文（简体）",
+    "zh-TW": "中文（繁體）",
+    ko: "한국어",
+    ar: "العربية",
+    hi: "हिन्दी",
+    co: "Corsu",
   };
+  const RTL = new Set(["ar"]);
   let index = { languages: ["en-US"], fallbacks: {} };
   let strings = {};
   let current = "en-US";
@@ -80,6 +92,7 @@
     current = pickLocale(preferred);
     strings = await loadChain(current);
     document.documentElement.lang = current;
+    document.documentElement.dir = RTL.has(current) ? "rtl" : "ltr";
     listeners.forEach(listener => { try { listener(current); } catch (error) { console.error(error); } });
     return current;
   }

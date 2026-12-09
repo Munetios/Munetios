@@ -15,7 +15,7 @@
   const I18n = window.MunetiosWebFilterI18n;
   const Account = window.MunetiosAccount;
   const t = (key, vars) => I18n.t(key, vars);
-  const EXTENSION_VERSION = "1.4.11";
+  const EXTENSION_VERSION = "1.5.1";
 
   /* ================================================================ helpers */
 
@@ -282,6 +282,7 @@
         id: klass.id, name: klass.name, allowlistOnly: klass.allowlistOnly,
         rules: klass.rules, blockedText: klass.blockedText || [], blockedCategories: klass.blockedCategories || [], globalExceptions: klass.globalExceptions, userCss: klass.userCss, styles: [],
         safeModes: klass.safeModes, youtubeRestriction: klass.youtubeRestriction, blockedYouTubeVideos: klass.blockedYouTubeVideos || [], allowedYouTubeVideos: klass.allowedYouTubeVideos || [],
+        scenes: klass.scenes || [], activeScene: klass.activeScene || null, session: klass.session || null,
       })),
     };
   }
@@ -364,8 +365,15 @@
     if (openForm) {
       const list = $("[data-wf-device-tabs]", openForm);
       const device = list && devices.list.find(item => item.id === list.dataset.wfDeviceTabs);
-      if (device) updateRemoteTabs(list, device);
-      loadScreens(openForm);
+      if (device?.viewing === false) {
+        // The session ended: stop showing this student's screen and tabs.
+        closeModal("wfFormModal");
+        toast(t("session_ended_view_closed"), "info", "visibility_off");
+        if (route.page === "devices") renderPage();
+      } else {
+        if (device) updateRemoteTabs(list, device);
+        loadScreens(openForm);
+      }
     }
     if (!devices.error) watchDeviceChanges();
   }
@@ -425,6 +433,7 @@
     { id: "rules", icon: "shield", label: "nav_rules" },
     { id: "categories", icon: "category", label: "nav_categories" },
     { id: "classes", icon: "school", label: "nav_classes" },
+    { id: "scenes", icon: "theaters", label: "nav_scenes" },
     { id: "usercss", icon: "format_paint", label: "nav_usercss" },
     { id: "devices", icon: "devices", label: "nav_devices" },
     { id: "requests", icon: "mark_email_unread", label: "nav_requests" },
@@ -460,9 +469,12 @@
     return PAGES.find(page => page.id === id);
   }
 
+  // The extension is for Admins; Scenes are a Teacher tool.
+  const roleCanSee = id => (isAdmin() ? id !== "scenes" : id !== "extension");
+
   function renderSidebar() {
     const config = sidebarConfig();
-    $("#wfNav").innerHTML = config.order.filter(id => !config.hidden.includes(id) && (isAdmin() || id !== "extension")).map(id => {
+    $("#wfNav").innerHTML = config.order.filter(id => !config.hidden.includes(id) && roleCanSee(id)).map(id => {
       const item = sidebarItem(id);
       const current = item.id === route.page;
       if (item.action) return `<button type="button" class="mu-nav-item" data-wf-action="${item.action}">${icon(item.icon)}<span>${esc(t(item.label))}</span></button>`;
@@ -492,6 +504,7 @@
 
   function renderChrome() {
     if (!ws) return;
+    if (!roleCanSee(route.page)) route.page = "rules";
     renderSidebar();
     renderTopbar();
     const page = PAGES.find(item => item.id === route.page);
@@ -703,6 +716,8 @@
         <div id="wfTesterResult" aria-live="polite"></div>
       </section>
 
+      ${listSearchBar()}
+
       <section class="mu-glass mu-panel wf-card" aria-labelledby="wfGlobalRulesTitle">
         <div class="wf-card-head">
           <div><h2 class="mu-h-title" id="wfGlobalRulesTitle">${esc(t("global_rules"))}</h2><p class="mu-muted">${esc(t(admin ? "global_rules_desc" : "global_rules_teacher_desc"))}</p></div>
@@ -729,6 +744,33 @@
           ${siteControlsSection(klass.id)}`
         : empty("school", isAdmin() ? t("no_classes_admin") : t("no_classes_teacher"), isAdmin() ? `<button type="button" class="mu-btn mu-btn-primary" data-wf-action="add-class">${icon("add")}${esc(t("add_class"))}</button>` : "")}
       </section>`;
+  }
+
+  /* ============================================================ list search */
+
+  // Filters every web filter list on the page (rules, blocked words, YouTube videos) as you type.
+  const listSearch = { query: "" };
+  const searchText = value => String(value || "").normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().trim();
+
+  function listSearchBar() {
+    return `<div class="mu-glass mu-panel wf-card wf-list-search" role="search">
+      <label class="mu-search"><span class="mu-icon" aria-hidden="true">search</span><input id="wfListSearch" type="search" value="${esc(listSearch.query)}" placeholder="${esc(t("search_lists_placeholder"))}" aria-label="${esc(t("search_lists"))}" aria-describedby="wfListSearchStatus" autocomplete="off" spellcheck="false"></label>
+      <p class="mu-muted" id="wfListSearchStatus" aria-live="polite"></p>
+    </div>`;
+  }
+
+  function applyListSearch() {
+    const root = $('#wfContent [data-page="rules"]');
+    const status = $("#wfListSearchStatus");
+    if (!root || !status) return;
+    const query = searchText(listSearch.query);
+    let shown = 0;
+    $$(".wf-rule, .wf-text-block .mu-tag", root).forEach(item => {
+      const match = !query || searchText(item.textContent).includes(query);
+      item.classList.toggle("wf-search-hidden", !match);
+      if (match) shown++;
+    });
+    status.textContent = !query ? "" : shown ? t("search_results", { count: shown }) : t("search_no_results", { query: listSearch.query.trim() });
   }
 
   function renderTestResult(url, classId) {
@@ -1031,7 +1073,7 @@
         let target = klass;
         if (target) target.name = name;
         else {
-          target = { id: Engine.createId("class"), name, allowlistOnly: false, rules: [], blockedText: [], blockedCategories: [], globalExceptions: { rules: [], categories: [], text: [] }, userCss: Engine.emptyUserCss("inherit"), styles: [] };
+          target = { id: Engine.createId("class"), name, allowlistOnly: false, rules: [], blockedText: [], blockedCategories: [], globalExceptions: { rules: [], categories: [], text: [] }, userCss: Engine.emptyUserCss("inherit"), styles: [], scenes: [], activeScene: null, session: null };
           ws.policy.classes.push(target);
         }
         if (!await pushPolicy({ classId: target.id, teacherIds: values.teachers })) {
@@ -1187,6 +1229,129 @@
     return devices.list.filter(device => !device.classId || actor().classIds.includes(device.classId));
   }
 
+  /* ====================================================== screen sessions */
+
+  // Teachers only see a class's screens, tabs and active pages during a session they start.
+  // Admins keep full access, as before. The server enforces this; the console only explains it.
+  const endText = endsAt => (endsAt ? t("ends_at", { time: I18n.formatTime(endsAt) }) : t("no_scheduled_end"));
+
+  // "" = no scheduled end, otherwise minutes > 0. Returns null when the value is invalid.
+  function parseEndMinutes(value) {
+    const raw = String(value || "").trim();
+    if (!raw) return 0;
+    const minutes = Number(raw);
+    return Number.isFinite(minutes) && minutes > 0 ? minutes : null;
+  }
+
+  // Publish a policy change right away (sessions and scenes shouldn't wait for the debounce).
+  async function publishNow() {
+    ws.policyDirty = true;
+    saveWorkspace({ push: false });
+    const ok = await pushPolicy();
+    refreshDevices(true);
+    return ok;
+  }
+
+  function sessionsCard() {
+    if (isAdmin()) return "";
+    const classes = visibleClasses();
+    const rows = classes.map(klass => {
+      const running = Engine.activeSession(klass);
+      const editable = canEditClass(klass.id);
+      const allows = running ? running.allows : [];
+      return `<div class="mu-row wf-session-row">
+        <span class="mu-icon-circle${running ? " wf-session-live" : ""}" aria-hidden="true">${icon(running ? "screen_share" : "visibility_off")}</span>
+        <div class="mu-row-info">
+          <span class="mu-row-title">${esc(klass.name)}</span>
+          <span class="mu-row-subtitle">${esc(running ? t("session_active") + " · " + endText(running.endsAt) : t("session_inactive"))}</span>
+          ${allows.length ? `<div class="mu-tags" aria-label="${esc(t("session_allowed_sites"))}">${allows.map(site => `<span class="mu-tag" dir="ltr">${esc(site)}<button type="button" data-wf-action="remove-session-allow" data-class="${esc(klass.id)}" data-value="${esc(site)}" aria-label="${esc(t("remove_item", { item: site }))}"${lock(editable, "locked_class")}>${icon("close")}</button></span>`).join("")}</div>` : ""}
+        </div>
+        <div class="wf-actions">
+          ${running
+            ? `<button type="button" class="mu-btn" data-wf-action="session-end-time" data-class="${esc(klass.id)}"${lock(editable, "locked_class")}>${icon("schedule")}${esc(t("change_session_end"))}</button>
+               <button type="button" class="mu-btn mu-btn-primary" data-wf-action="session-end" data-class="${esc(klass.id)}"${lock(editable, "locked_class")}>${icon("stop_circle")}${esc(t("end_session"))}</button>`
+            : `<button type="button" class="mu-btn mu-btn-primary" data-wf-action="session-start" data-class="${esc(klass.id)}"${lock(editable, "locked_class")}>${icon("play_arrow")}${esc(t("start_session"))}</button>`}
+        </div>
+      </div>`;
+    }).join("");
+    return `<section class="mu-glass mu-panel wf-card" aria-labelledby="wfSessionsTitle">
+      <div class="wf-card-head"><div><h2 class="mu-h-title" id="wfSessionsTitle">${esc(t("screen_sessions"))}</h2><p class="mu-muted">${esc(t("screen_sessions_desc"))}</p></div></div>
+      ${rows ? `<div class="wf-list">${rows}</div>` : empty("school", t("no_classes_teacher"))}
+    </section>`;
+  }
+
+  function openSessionForm(klass, changing) {
+    if (!klass || isAdmin() || !guard(canEditClass(klass.id), "locked_class")) return;
+    const running = Engine.activeSession(klass);
+    if (changing && !running) return;
+    const remaining = running && running.endsAt ? String(Math.max(1, Math.round((running.endsAt - Date.now()) / 60000))) : "";
+    openForm({
+      title: t(changing ? "change_session_end_for" : "start_session_for", { name: klass.name }),
+      icon: changing ? "schedule" : "screen_share",
+      submit: t(changing ? "save" : "start_session"),
+      description: t("session_privacy_note"),
+      fields: [{ name: "minutes", type: "number", label: t("end_after_minutes"), value: changing ? remaining : "", min: 1, help: t("session_end_help") }],
+      async onSubmit(values) {
+        const minutes = parseEndMinutes(values.minutes);
+        if (minutes === null) return { field: "minutes", message: t("invalid_minutes") };
+        const endsAt = minutes ? Date.now() + minutes * 60000 : 0;
+        const current = Engine.activeSession(klass);
+        if (changing && current) current.endsAt = endsAt;
+        else klass.session = { id: Engine.createId("session"), startedAt: Date.now(), endsAt, startedBy: actor().id, allows: [] };
+        await publishNow();
+        renderPage();
+        toast(t(changing ? "toast_session_updated" : "toast_session_started", { name: klass.name }), "success", "screen_share");
+        return null;
+      },
+    });
+  }
+
+  async function endSession(klass) {
+    if (!klass || !guard(canEditClass(klass.id), "locked_class")) return;
+    klass.session = null;
+    await publishNow();
+    renderPage();
+    toast(t("toast_session_ended", { name: klass.name }), "success", "stop_circle");
+  }
+
+  // Allow a website a student's tab was blocked on: for this session, or for the class.
+  async function allowBlockedSite(device, url, scope) {
+    const klass = findClass(device.classId);
+    if (!klass || !guard(canEditClass(klass.id), "locked_class")) return;
+    const parsed = Engine.parseUrl(url);
+    const pattern = parsed && Engine.normalizePattern(parsed.hostname);
+    if (!pattern) { toast(t("invalid_pattern"), "error"); return; }
+    if (scope === "session") {
+      const running = Engine.activeSession(klass);
+      if (!running) { toast(t("session_not_running"), "warning"); return; }
+      if (!running.allows.includes(pattern.value)) running.allows.push(pattern.value);
+    } else {
+      klass.rules = klass.rules.filter(rule => !(rule.action === "block" && rule.value === pattern.value));
+      if (!klass.rules.some(rule => rule.action === "allow" && rule.value === pattern.value && rule.enabled !== false)) {
+        klass.rules.push({ id: Engine.createId("rule"), action: "allow", type: pattern.type, value: pattern.value, note: t("from_blocked_tab"), enabled: true, createdBy: actor().id, createdByRole: actor().role, createdAt: Date.now() });
+      }
+    }
+    await publishNow();
+    toast(t(scope === "session" ? "toast_allowed_session" : "toast_allowed_class", { site: pattern.value, name: klass.name }), "success", "check_circle");
+    const list = $("#wfFormModal:not([hidden]) [data-wf-device-tabs]");
+    if (list) updateRemoteTabs(list, devices.list.find(item => item.id === device.id) || device);
+  }
+
+  // Re-render when a session or scene reaches its scheduled end.
+  let expiryTimer = 0;
+  function scheduleExpiryRender() {
+    clearTimeout(expiryTimer);
+    if (!ws) return;
+    const now = Date.now();
+    const ends = visibleClasses().flatMap(klass => [Engine.activeScene(klass)?.endsAt, Engine.activeSession(klass)?.endsAt]).filter(time => time && time > now);
+    if (!ends.length) return;
+    expiryTimer = setTimeout(() => {
+      if (route.page === "devices") refreshDevices(true);
+      else if (route.page === "scenes") renderPage();
+      scheduleExpiryRender();
+    }, Math.min(Math.min(...ends) - now + 1000, 2147483647));
+  }
+
   function renderDevicesPage() {
     const connected = server.status === "online";
     const list = visibleDevices();
@@ -1203,7 +1368,7 @@
       body = `<p class="mu-muted wf-table-note" id="wfDevicesCaption">${esc(t("devices_caption", { time: formatDate(devices.fetchedAt) }))}</p>
         <div class="wf-device-grid">${list.map(deviceCard).join("")}</div>`;
     }
-    return hero("devices", "devices_title", "devices_desc") + roleNotice() + `
+    return hero("devices", "devices_title", "devices_desc") + roleNotice() + sessionsCard() + `
       <div class="wf-toolbar"><button type="button" class="mu-btn" data-wf-action="refresh-devices"${connected ? "" : " disabled"}>${icon("refresh")}${esc(t("refresh"))}</button></div>
       ${devices.error ? `<div class="mu-alert is-danger" role="alert">${icon("error")}<div class="mu-alert-body"><span class="mu-alert-title">${esc(t("devices_error"))}</span><span class="mu-muted">${esc(devices.error)}</span></div></div>` : ""}
       ${body}`;
@@ -1226,10 +1391,14 @@
     const button = (action, iconName, labelKey) => `<button type="button" class="mu-icon-btn mu-icon-btn-soft" data-wf-action="${action}" data-id="${esc(device.id)}" aria-label="${esc(t(labelKey))}"${allowed ? ` data-tooltip="${esc(t(labelKey))}"` : lock(false, "locked_device")}>${icon(iconName)}</button>`;
     const temp = (device.tempBlocks || []).filter(block => !block.until || block.until > Date.now());
     const lockReason = device.classId && device.assignedBy && device.assignedBy !== actor().id ? "locked_device_other" : "locked_device";
+    // Teachers outside a screen viewing session get no screen, tabs or active page from the server.
+    const viewing = device.viewing !== false;
+    const viewButton = viewing ? button("device-view", "visibility", "view_screen_tabs")
+      : `<button type="button" class="mu-icon-btn mu-icon-btn-soft" aria-label="${esc(t("view_screen_tabs"))}"${lock(false, "start_session_to_view")}>${icon("visibility_off")}</button>`;
     return `<article class="mu-glass mu-panel wf-device-card">
-      <button type="button" class="wf-device-screen" data-wf-action="device-view" data-id="${esc(device.id)}" aria-label="${esc(t("view_device", { device: deviceLabel(device) }))}">
+      ${viewing ? `<button type="button" class="wf-device-screen" data-wf-action="device-view" data-id="${esc(device.id)}" aria-label="${esc(t("view_device", { device: deviceLabel(device) }))}">
         ${device.hasScreen ? `<img alt="" data-wf-screen="${esc(device.id)}">` : `<span class="mu-icon" aria-hidden="true">desktop_windows</span>`}
-      </button>
+      </button>` : `<div class="wf-device-screen wf-device-private" role="note"><span class="mu-icon" aria-hidden="true">visibility_off</span><span>${esc(t("screen_hidden_session"))}</span></div>`}
       <div class="wf-device-info">
         <div class="mu-row-info"><span class="mu-row-title">${esc(deviceLabel(device))}</span><span class="mu-row-subtitle">${esc([device.user, device.location, t("last_seen", { time: formatDate(device.lastSeen) })].filter(Boolean).join(" · "))}</span></div>
         <div class="wf-status-cell">
@@ -1239,11 +1408,11 @@
           ${pending ? `<span class="mu-badge mu-badge-warning">${icon("schedule_send")}${esc(t("pending_count", { count: pending }))}</span>` : ""}
           ${temp.map(block => `<span class="mu-badge mu-badge-warning" dir="ltr">${icon("timer")}${esc(block.pattern)}</span>`).join("")}
         </div>
-        <p class="wf-device-url">${device.activeUrl ? favicon(device.activeUrl) : ""}<span dir="ltr">${esc(device.activeTitle || device.activeUrl || "—")}</span></p>
+        ${viewing ? `<p class="wf-device-url">${device.activeUrl ? favicon(device.activeUrl) : ""}<span dir="ltr">${esc(device.activeTitle || device.activeUrl || "—")}</span></p>` : `<p class="wf-device-url mu-muted">${icon("visibility_off")}<span>${esc(t("start_session_to_view"))}</span></p>`}
         <div class="wf-device-actions">
           <button type="button" class="mu-btn" data-wf-action="device-assign" data-id="${esc(device.id)}"${lock(manage && !device.managedClassId, device.managedClassId ? "locked_managed_class" : lockReason)}>${icon("group_add")}${esc(t(device.classId ? "change_class" : "add_to_class"))}</button>
           <button type="button" class="mu-icon-btn mu-icon-btn-soft" data-wf-action="device-rename" data-id="${esc(device.id)}" aria-label="${esc(t("rename_device"))}"${manage ? ` data-tooltip="${esc(t("rename_device"))}"` : lock(false, lockReason)}>${icon("edit")}</button>
-          ${button("device-view", "visibility", "view_screen_tabs")}
+          ${viewButton}
           ${canUnlock ? button("device-unlock", "lock_open", "unlock_screen") : button("device-lock", "lock", "lock_screen")}
           ${button("device-notice", "campaign", "push_notice")}
           ${button("device-sync", "sync", "force_sync")}
@@ -1336,7 +1505,23 @@
   function updateRemoteTabs(list, device) {
     const allowed = canActOnDevice(device);
     const tabs = device.tabs || [];
+    const klass = findClass(device.classId);
+    const canAllow = !!klass && canEditClass(klass.id);
+    const sessionRunning = !!klass && !!Engine.activeSession(klass);
     const markup = tabs.length ? tabs.map(tab => {
+      if (tab.blockedUrl) {
+        // A WebFilter block page: show the website it blocked, with quick Allow buttons.
+        return `<div class="mu-row wf-tab-row wf-tab-blocked">
+          <span class="mu-icon-circle mu-icon-circle-danger" aria-hidden="true">${icon("block")}</span>
+          <div class="mu-row-info"><span class="mu-row-title">${esc(t("blocked_website"))}</span><span class="mu-row-subtitle" dir="ltr">${esc(tab.blockedUrl)}</span></div>
+          ${tab.active ? `<span class="mu-badge mu-badge-success">${esc(t("active_tab"))}</span>` : ""}
+          ${canAllow ? `<div class="wf-actions">
+            ${sessionRunning ? `<button type="button" class="mu-btn" data-wf-action="device-allow-session" data-id="${esc(device.id)}" data-url="${esc(tab.blockedUrl)}">${icon("timer")}${esc(t("allow_for_session"))}</button>` : ""}
+            <button type="button" class="mu-btn mu-btn-primary" data-wf-action="device-allow-class" data-id="${esc(device.id)}" data-url="${esc(tab.blockedUrl)}">${icon("check_circle")}${esc(t("allow_for_class"))}</button>
+          </div>` : ""}
+          <button type="button" class="mu-icon-btn mu-icon-btn-soft" data-wf-action="device-close-tab-id" data-id="${esc(device.id)}" data-tab="${esc(String(tab.id))}" aria-label="${esc(t("close_tab_named", { tab: t("blocked_website") }))}"${allowed ? ` data-tooltip="${esc(t("close_tab"))}"` : lock(false, "locked_device")}>${icon("close")}</button>
+        </div>`;
+      }
       const title = esc(remoteTabTitle(tab, device));
       return `<div class="mu-row wf-tab-row">
         ${favicon(tab.url)}
@@ -1414,7 +1599,15 @@
   function deviceAction(action, deviceId, target) {
     const device = devices.list.find(item => item.id === deviceId);
     if (!device) return;
-    if (action === "device-view") { openDeviceView(device); return; }
+    if (action === "device-view") {
+      if (device.viewing === false) { toast(t("start_session_to_view"), "info", "visibility_off"); return; }
+      openDeviceView(device);
+      return;
+    }
+    if (action === "device-allow-session" || action === "device-allow-class") {
+      allowBlockedSite(device, target.dataset.url, action === "device-allow-session" ? "session" : "class");
+      return;
+    }
     if (action === "device-assign") { openAssignForm(device); return; }
     if (action === "device-rename") { openRenameForm(device); return; }
     if (action === "device-close-tab-id") {
@@ -1508,6 +1701,150 @@
     });
   }
 
+
+  /* ========================================================= scenes page */
+
+  // Teacher Scenes: Free time (an allow list, with an optional end) or Lesson (Allow only or Block).
+  // One scene runs per class at a time; it travels with the policy, so devices apply it right away.
+  const SCENE_ICONS = { free: "celebration", lesson: "menu_book" };
+
+  function currentScenesClass() {
+    const list = visibleClasses();
+    if (route.classId && list.some(klass => klass.id === route.classId)) return route.classId;
+    return list[0] ? list[0].id : "";
+  }
+
+  function sceneSummary(scene) {
+    const parts = [t("scene_type_" + scene.type)];
+    if (scene.type === "lesson") parts.push(t("scene_mode_" + scene.mode));
+    parts.push(t("scene_sites_count", { count: scene.sites.length }));
+    return parts.join(" · ");
+  }
+
+  function renderScenesPage() {
+    const classId = currentScenesClass();
+    const klass = findClass(classId);
+    const header = hero("theaters", "scenes_title", "scenes_desc") + roleNotice();
+    if (!klass) return header + empty("school", t("no_classes_teacher"));
+    if (!Array.isArray(klass.scenes)) klass.scenes = [];
+    const editable = canEditClass(klass.id);
+    const running = Engine.activeScene(klass);
+    const picker = `<label class="mu-field"><span class="mu-field-label">${esc(t("class"))}</span><select class="mu-select" id="wfScenesClass">${classOptions(classId, false)}</select></label>`;
+    const live = running ? `<div class="mu-alert is-success wf-scene-live" role="status">${icon(SCENE_ICONS[running.type])}
+        <div class="mu-alert-body"><span class="mu-alert-title">${esc(t("scene_active", { name: running.name || t("scene_unnamed") }))}</span><span class="mu-muted">${esc(sceneSummary(running) + " · " + endText(running.endsAt))}</span></div>
+        <button type="button" class="mu-btn" data-wf-action="end-scene" data-class="${esc(klass.id)}"${lock(editable, "locked_class")}>${icon("stop_circle")}${esc(t("end_scene"))}</button>
+      </div>` : "";
+    const cards = klass.scenes.map(scene => {
+      const active = running && running.id === scene.id;
+      return `<div class="mu-row wf-scene${active ? " is-active" : ""}">
+        <span class="mu-icon-circle" aria-hidden="true">${icon(SCENE_ICONS[scene.type])}</span>
+        <div class="mu-row-info">
+          <span class="mu-row-title">${esc(scene.name || t("scene_unnamed"))}</span>
+          <span class="mu-row-subtitle">${esc(sceneSummary(scene))}</span>
+          ${scene.sites.length ? `<div class="mu-tags">${scene.sites.map(site => `<span class="mu-tag" dir="ltr">${esc(site)}</span>`).join("")}</div>` : ""}
+        </div>
+        ${active ? `<span class="mu-badge mu-badge-success">${icon("play_circle")}${esc(t("scene_running"))}</span>` : ""}
+        ${active
+          ? `<button type="button" class="mu-btn" data-wf-action="end-scene" data-class="${esc(klass.id)}"${lock(editable, "locked_class")}>${icon("stop_circle")}${esc(t("end_scene"))}</button>`
+          : `<button type="button" class="mu-btn mu-btn-primary" data-wf-action="start-scene" data-class="${esc(klass.id)}" data-id="${esc(scene.id)}"${lock(editable, "locked_class")}>${icon("play_arrow")}${esc(t("start_scene"))}</button>`}
+        <button type="button" class="mu-icon-btn mu-icon-btn-soft" data-wf-action="edit-scene" data-class="${esc(klass.id)}" data-id="${esc(scene.id)}" aria-label="${esc(t("edit_scene"))}"${editable ? ` data-tooltip="${esc(t("edit_scene"))}"` : lock(false, "locked_class")}>${icon("edit")}</button>
+        <button type="button" class="mu-icon-btn mu-icon-btn-soft" data-mu-danger data-wf-action="delete-scene" data-class="${esc(klass.id)}" data-id="${esc(scene.id)}" aria-label="${esc(t("delete_scene"))}"${editable ? ` data-tooltip="${esc(t("delete_scene"))}"` : lock(false, "locked_class")}>${icon("delete")}</button>
+      </div>`;
+    }).join("");
+    return header + `
+      <section class="mu-glass mu-panel wf-card" aria-labelledby="wfScenesTitle">
+        <div class="wf-card-head">
+          <div><h2 class="mu-h-title" id="wfScenesTitle">${esc(t("scenes_for_class", { name: klass.name }))}</h2><p class="mu-muted">${esc(t("scenes_class_desc"))}</p></div>
+          ${picker}
+        </div>
+        ${live}
+        <div class="wf-actions"><button type="button" class="mu-btn mu-btn-primary" data-wf-action="add-scene" data-class="${esc(klass.id)}"${lock(editable, "locked_class")}>${icon("add")}${esc(t("add_scene"))}</button></div>
+        <div class="wf-list">${cards || empty("theaters", t("no_scenes"))}</div>
+      </section>`;
+  }
+
+  function openSceneForm(klass, sceneId) {
+    if (!klass || !guard(canEditClass(klass.id), "locked_class")) return;
+    const scene = sceneId ? klass.scenes.find(item => item.id === sceneId) : null;
+    if (sceneId && !scene) return;
+    openForm({
+      title: t(scene ? "edit_scene" : "add_scene"), icon: "theaters", submit: t("save"),
+      fields: [
+        { name: "name", type: "text", label: t("scene_name"), value: scene ? scene.name : "", required: true, placeholder: t("scene_name_placeholder") },
+        { name: "type", type: "segmented", label: t("scene_type"), value: scene ? scene.type : "free", options: [{ value: "free", label: t("scene_type_free") }, { value: "lesson", label: t("scene_type_lesson") }], help: t("scene_type_help") },
+        { name: "mode", type: "segmented", label: t("scene_mode"), value: scene && scene.mode ? scene.mode : "allow", options: [{ value: "allow", label: t("scene_mode_allow") }, { value: "block", label: t("scene_mode_block") }], help: t("scene_mode_help") },
+        { name: "sites", type: "textarea", label: t("scene_sites"), value: scene ? scene.sites.join("\n") : "", dir: "ltr", placeholder: "example.org", help: t("scene_sites_help") },
+      ],
+      onSubmit(values) {
+        const name = values.name.trim();
+        if (!name) return { field: "name", message: t("required") };
+        const sites = [];
+        for (const entry of values.sites.split(/[\s,]+/).map(item => item.trim()).filter(Boolean)) {
+          const pattern = Engine.normalizePattern(entry);
+          if (!pattern) return { field: "sites", message: t("invalid_pattern_item", { item: entry }) };
+          if (!sites.includes(pattern.value)) sites.push(pattern.value);
+        }
+        const type = values.type === "lesson" ? "lesson" : "free";
+        const next = { id: scene ? scene.id : Engine.createId("scene"), name, type, mode: type === "lesson" ? (values.mode === "block" ? "block" : "allow") : "", sites };
+        klass.scenes = scene ? klass.scenes.map(item => (item.id === scene.id ? next : item)) : klass.scenes.concat(next);
+        const running = Engine.activeScene(klass);
+        if (running && running.id === next.id) publishNow(); else saveWorkspace();
+        renderPage();
+        toast(t("toast_scene_saved", { name }), "success");
+        return null;
+      },
+    });
+  }
+
+  async function activateScene(klass, scene, minutes) {
+    klass.activeScene = { sceneId: scene.id, startedAt: Date.now(), endsAt: minutes ? Date.now() + minutes * 60000 : 0, startedBy: actor().id };
+    await publishNow();
+    renderPage();
+    toast(t("toast_scene_started", { name: scene.name || t("scene_unnamed"), class: klass.name }), "success", "play_arrow");
+  }
+
+  function startScene(klass, sceneId) {
+    if (!klass || !guard(canEditClass(klass.id), "locked_class")) return;
+    const scene = klass.scenes.find(item => item.id === sceneId);
+    if (!scene) return;
+    if (scene.type === "lesson") { activateScene(klass, scene, 0); return; }
+    // Free time can end on its own.
+    openForm({
+      title: t("start_scene_named", { name: scene.name || t("scene_unnamed") }), icon: "play_arrow", submit: t("start_scene"),
+      description: t("scene_free_start_desc"),
+      fields: [{ name: "minutes", type: "number", label: t("end_after_minutes"), value: "", min: 1, help: t("scene_end_help") }],
+      async onSubmit(values) {
+        const minutes = parseEndMinutes(values.minutes);
+        if (minutes === null) return { field: "minutes", message: t("invalid_minutes") };
+        await activateScene(klass, scene, minutes);
+        return null;
+      },
+    });
+  }
+
+  async function endScene(klass) {
+    if (!klass || !guard(canEditClass(klass.id), "locked_class")) return;
+    klass.activeScene = null;
+    await publishNow();
+    renderPage();
+    toast(t("toast_scene_ended", { name: klass.name }), "success", "stop_circle");
+  }
+
+  function deleteScene(klass, sceneId) {
+    if (!klass || !guard(canEditClass(klass.id), "locked_class")) return;
+    const scene = klass.scenes.find(item => item.id === sceneId);
+    if (!scene) return;
+    confirmAction({
+      title: t("delete_scene"), body: t("delete_scene_confirm", { name: scene.name || t("scene_unnamed") }), submit: t("delete"),
+      async onConfirm() {
+        const wasRunning = klass.activeScene && klass.activeScene.sceneId === scene.id;
+        klass.scenes = klass.scenes.filter(item => item.id !== scene.id);
+        if (wasRunning) { klass.activeScene = null; await publishNow(); } else saveWorkspace();
+        renderPage();
+        toast(t("toast_scene_deleted"), "success");
+      },
+    });
+  }
 
   /* ======================================================= requests page */
 
@@ -1772,6 +2109,62 @@
 
   /* ========================================================= settings page */
 
+  // Customize block page (Admins): title, a message for students and whether Bypass shows.
+  // Request access always stays on the block page.
+  function blockPageSettings() {
+    return Engine.normalizePolicy({ global: { blockPage: ws.policy.global.blockPage } }).global.blockPage;
+  }
+
+  function blockPagePreview(settings) {
+    return `<div class="wf-block-preview-card">
+      <span class="mu-icon-circle mu-icon-circle-danger" aria-hidden="true">${icon("lock")}</span>
+      <div class="wf-block-preview-text">
+        <span class="mu-h-title" data-wf-preview="title">${esc(settings.title || t("block_title"))}</span>
+        <span class="mu-muted">${esc(t("block_body"))}</span>
+        <span class="wf-block-preview-message" data-wf-preview="message"${settings.message ? "" : " hidden"}>${esc(settings.message)}</span>
+      </div>
+      <div class="wf-actions">
+        <span class="mu-btn" aria-hidden="true">${icon("arrow_back")}${esc(t("block_go_back"))}</span>
+        <span class="mu-btn mu-btn-primary" aria-hidden="true">${icon("mark_email_unread")}${esc(t("block_request_access"))}</span>
+        <span class="mu-btn mu-btn-ghost" aria-hidden="true" data-wf-preview="bypass"${settings.showBypass ? "" : " hidden"}>${icon("key")}${esc(t("block_bypass"))}</span>
+      </div>
+    </div>`;
+  }
+
+  function renderBlockPageCard() {
+    const settings = blockPageSettings();
+    const editable = isAdmin();
+    const disabled = editable ? "" : " disabled";
+    return `<section class="mu-glass mu-panel wf-card" aria-labelledby="wfBlockPageTitle">
+      <div class="wf-policy-head"><span class="mu-icon-circle" aria-hidden="true">${icon("web")}</span><div><h2 class="mu-h-title" id="wfBlockPageTitle">${esc(t("block_page_title"))}</h2><p class="mu-muted">${esc(t("block_page_desc"))}</p></div></div>
+      <form class="wf-block-page-form" data-wf-form="block-page">
+        <label class="mu-field"><span class="mu-field-label">${esc(t("block_page_heading"))}</span><input class="mu-input" name="title" maxlength="120" value="${esc(settings.title)}" placeholder="${esc(t("block_title"))}" autocomplete="off"${disabled}><span class="mu-field-help">${esc(t("block_page_heading_help"))}</span></label>
+        <label class="mu-field"><span class="mu-field-label">${esc(t("block_page_message"))}</span><textarea class="mu-textarea" name="message" maxlength="600" rows="3" placeholder="${esc(t("block_page_message_placeholder"))}"${disabled}>${esc(settings.message)}</textarea><span class="mu-field-help">${esc(t("block_page_message_help"))}</span></label>
+        <div class="mu-row"><div class="mu-row-info"><span class="mu-row-title">${esc(t("block_page_show_bypass"))}</span><span class="mu-row-subtitle">${esc(t("block_page_show_bypass_desc"))}</span></div>
+          <label class="mu-switch"${lock(editable)}><input type="checkbox" name="showBypass" aria-label="${esc(t("block_page_show_bypass"))}"${settings.showBypass ? " checked" : ""}${disabled}><span class="mu-switch-track"></span></label></div>
+        <div class="mu-section-label">${esc(t("block_page_preview"))}</div>
+        <div class="wf-block-preview" aria-label="${esc(t("block_page_preview"))}">${blockPagePreview(settings)}</div>
+        <div class="wf-actions">
+          <button type="button" class="mu-btn" data-wf-action="block-page-reset"${lock(editable)}>${icon("restart_alt")}${esc(t("reset"))}</button>
+          <button type="submit" class="mu-btn mu-btn-primary"${lock(editable)}>${icon("save")}${esc(t("save"))}</button>
+        </div>
+      </form>
+    </section>`;
+  }
+
+  // Live preview while typing (nothing is saved until Save).
+  function updateBlockPagePreview(form) {
+    const preview = $(".wf-block-preview", form);
+    if (!preview) return;
+    const title = form.elements.title.value.trim();
+    const message = form.elements.message.value.trim();
+    $('[data-wf-preview="title"]', preview).textContent = title || t("block_title");
+    const messageNode = $('[data-wf-preview="message"]', preview);
+    messageNode.textContent = message;
+    messageNode.hidden = !message;
+    $('[data-wf-preview="bypass"]', preview).hidden = !form.elements.showBypass.checked;
+  }
+
   function renderSettingsPage() {
     const statusText = { connecting: t("status_connecting"), online: t("status_online"), offline: t("status_offline"), error: t("status_error") }[server.status];
     return hero("settings", "settings_title", "settings_desc") + `
@@ -1792,6 +2185,7 @@
           <button type="button" class="mu-btn mu-btn-danger-outline" data-wf-action="delete-workspace"${lock(isAdmin() && workspaces.length > 1, workspaces.length > 1 ? "locked_admin_only" : "locked_last_workspace")}>${icon("delete")}${esc(t("delete_workspace"))}</button></div></div>
       </section>
       ${renderBypassCard()}
+      ${renderBlockPageCard()}
       <section class="mu-glass mu-panel wf-card">
         <h2 class="mu-h-title">${esc(t("server_connection"))}</h2>
         <div class="mu-row"><div class="mu-row-info"><span class="mu-row-title">${esc(statusText)}</span><span class="mu-row-subtitle">${esc(t(server.status === "online" ? "server_online_desc" : "server_offline_body"))}</span></div>
@@ -2094,10 +2488,12 @@
     const content = $("#wfContent");
     const scrollY = window.scrollY;
     const focusId = document.activeElement && document.activeElement.id;
-    const renderers = { rules: renderRulesPage, categories: renderCategoriesPage, classes: renderClassesPage, usercss: renderUserCssPage, devices: renderDevicesPage, requests: renderRequestsPage, collaborators: renderCollaboratorsPage, compare: renderComparisonPage, settings: renderSettingsPage };
+    const renderers = { rules: renderRulesPage, categories: renderCategoriesPage, classes: renderClassesPage, scenes: renderScenesPage, usercss: renderUserCssPage, devices: renderDevicesPage, requests: renderRequestsPage, collaborators: renderCollaboratorsPage, compare: renderComparisonPage, settings: renderSettingsPage };
     content.innerHTML = `<div class="wf-page" data-page="${route.page}">${renderers[route.page]()}</div>`;
     wireFavicons(content);
     if (route.page === "devices") loadScreens(content);
+    if (route.page === "rules") applyListSearch();
+    scheduleExpiryRender();
     if (focusId && document.getElementById(focusId)) document.getElementById(focusId).focus({ preventScroll: true });
     window.scrollTo(0, scrollY);
   }
@@ -2199,6 +2595,34 @@
         renderPage();
         break;
       }
+      case "session-start": openSessionForm(findClass(target.dataset.class), false); break;
+      case "session-end-time": openSessionForm(findClass(target.dataset.class), true); break;
+      case "session-end": endSession(findClass(target.dataset.class)); break;
+      case "remove-session-allow": {
+        const klass = findClass(target.dataset.class);
+        const running = klass && Engine.activeSession(klass);
+        if (!running || !guard(canEditClass(klass.id), "locked_class")) return;
+        running.allows = running.allows.filter(site => site !== target.dataset.value);
+        publishNow().then(() => renderPage());
+        break;
+      }
+      case "block-page-reset":
+        if (!guard(isAdmin())) return;
+        confirmAction({
+          title: t("block_page_reset"), body: t("block_page_reset_confirm"), submit: t("reset"),
+          onConfirm() {
+            ws.policy.global.blockPage = Engine.normalizePolicy(null).global.blockPage;
+            saveWorkspace();
+            renderPage();
+            toast(t("toast_block_page_saved"), "success", "web");
+          },
+        });
+        break;
+      case "add-scene": openSceneForm(findClass(target.dataset.class)); break;
+      case "edit-scene": openSceneForm(findClass(target.dataset.class), id); break;
+      case "delete-scene": deleteScene(findClass(target.dataset.class), id); break;
+      case "start-scene": startScene(findClass(target.dataset.class), id); break;
+      case "end-scene": endScene(findClass(target.dataset.class)); break;
       case "refresh-devices": refreshDevices(); break;
       case "refresh-requests": refreshRequests(); break;
       case "request-approve": answerRequest(id, "approved", scope); break;
@@ -2308,6 +2732,8 @@
       toast(t(target.checked ? "toast_category_on" : "toast_category_off", { category: t("cat_" + target.dataset.id), scope: scopeLabel(scopeId) }), "info");
     } else if (target.id === "wfRulesClass") {
       go("rules", target.value);
+    } else if (target.id === "wfScenesClass") {
+      go("scenes", target.value);
     } else if (target.id === "wfCssScope") {
       cssView.scopeId = target.value;
       renderPage();
@@ -2404,6 +2830,15 @@
       toast(t("toast_text_added"), "success");
       const again = $(`[data-wf-form="add-text"][data-scope="${scopeId}"] input`);
       if (again) again.focus();
+    } else if (form.dataset.wfForm === "block-page") {
+      if (!guard(isAdmin())) return;
+      ws.policy.global.blockPage = Engine.normalizePolicy({ global: { blockPage: {
+        title: form.elements.title.value, message: form.elements.message.value,
+        showBypass: form.elements.showBypass.checked,
+      } } }).global.blockPage;
+      saveWorkspace();
+      renderPage();
+      toast(t("toast_block_page_saved"), "success", "web");
     } else if (form.dataset.wfForm === "add-import-url") {
       if (!guard(isAdmin())) return;
       const url = Engine.normalizeImportUrl(form.elements.url.value);
@@ -2426,6 +2861,17 @@
       const again = $(`[data-wf-form="add-list-entry"][data-list="${form.dataset.list}"] input`);
       if (again) again.focus();
     }
+  });
+
+  ["input", "change"].forEach(type => document.addEventListener(type, event => {
+    const form = event.target.closest?.('[data-wf-form="block-page"]');
+    if (form) updateBlockPagePreview(form);
+  }));
+
+  document.addEventListener("input", event => {
+    if (event.target.id !== "wfListSearch") return;
+    listSearch.query = event.target.value;
+    applyListSearch();
   });
 
   document.addEventListener("keydown", event => {
