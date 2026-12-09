@@ -30,7 +30,7 @@
     mail_aiTitle: "AI-powered email",
     mail_aiText: "Get a quick AI overview of an email and draft messages faster with Help me write.",
     mail_aiOverview: "AI overview",
-    mail_aiOverviewText: "Open an email for a concise summary of its contents.",
+    mail_aiOverviewText: "Sceglite «Creà una sintesi» per ottene una sintesi corta di u currieru.",
     mail_aiWrite: "Help me write",
     mail_aiWriteText: "Use AI suggestions to draft or improve an email. Review it before sending.",
     mail_privacyText: "Mail hè fattu perchè i speditori ùn amparessinu nunda di voi.",

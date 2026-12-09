@@ -30,7 +30,7 @@
     mail_aiTitle: "E-Mail mit KI",
     mail_aiText: "Fasse E-Mails mit KI zusammen und schreibe Entwürfe schneller mit Schreibhilfe.",
     mail_aiOverview: "KI-Zusammenfassung",
-    mail_aiOverviewText: "Öffne eine E-Mail, um eine kurze Zusammenfassung ihres Inhalts zu erhalten.",
+    mail_aiOverviewText: "Wähle „Übersicht erstellen“, um eine kurze Zusammenfassung der E-Mail zu erhalten.",
     mail_aiWrite: "Schreibhilfe",
     mail_aiWriteText: "Erstelle oder überarbeite E-Mail-Entwürfe mit KI-Vorschlägen. Prüfe den Text vor dem Senden.",
     mail_privacyText: "Mail ist so gebaut, dass Absender nichts über dich erfahren.",

@@ -30,7 +30,7 @@
     mail_aiTitle: "AI 智能邮件",
     mail_aiText: "使用 AI 概述快速了解邮件，并通过写作助手更快起草回复。",
     mail_aiOverview: "AI 概述",
-    mail_aiOverviewText: "打开邮件即可生成简明的内容概述。",
+    mail_aiOverviewText: "选择“生成概览”，即可查看邮件内容的简明摘要。",
     mail_aiWrite: "帮我写",
     mail_aiWriteText: "使用 AI 建议撰写或润色邮件草稿。发送前请检查并编辑内容。",
     mail_privacyText: "Mail 的设计目标是让发件人无法了解你的任何信息。",

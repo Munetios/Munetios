@@ -1,4 +1,4 @@
-// Munetios AI in Mail: Help me write in Write, AI overviews when you open an email, and the AI settings page.
+// Munetios AI in Mail: Help me write in Write, on-demand AI overviews, and the AI settings page.
 // Runs GPT-OSS on Cloudflare Workers AI (the munetios-ai Worker) through /api/ai/assist, with safety filters on every request and reply.
 // On by default; Settings > Munetios AI turns it off (synced preference behavior.ai).
 import { state, on } from "./state.js";
@@ -218,6 +218,7 @@ export function overviewCard(message) {
     });
 
     const run = async () => {
+        if (!card.isConnected || !aiEnabled()) return;
         overviewController?.abort();
         const controller = new AbortController();
         overviewController = controller;
@@ -247,10 +248,14 @@ export function overviewCard(message) {
     };
     refresh.addEventListener("click", run);
 
-    if (overviews.has(message.id)) { renderText(body, overviews.get(message.id)); refresh.hidden = false; }
-    else if (message.folder === "spam") {
-        // Spam can be hostile, so its overview waits for a click.
-        body.replaceChildren(el("p", { class: "mu-muted", text: t("aiOverviewSpamHint") }), button(t("aiOverviewGenerate"), run, { iconName: "auto_awesome" }));
-    } else run();
+    if (overviews.has(message.id)) {
+        renderText(body, overviews.get(message.id));
+        refresh.hidden = false;
+    } else {
+        const notice = el("p", { class: "mu-muted", id: "mail-ai-overview-privacy", text: t("aiOverviewPrivacy") });
+        const create = button(t("aiOverviewGenerate"), run, { iconName: "auto_awesome" });
+        create.setAttribute("aria-describedby", notice.id);
+        body.replaceChildren(notice, create);
+    }
     return card;
 }
