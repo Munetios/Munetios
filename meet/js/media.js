@@ -98,8 +98,10 @@ export class LocalMedia extends EventTarget {
     }
     this.stopMicTracks();
     this.micRaw = raw;
-    raw.addEventListener("ended", () => { if (this.micRaw === raw) { this.emit("deviceLost", { kind: "audioinput" }); } });
-    this.buildAudioGraph(raw);
+    raw?.addEventListener("ended", () => { if (this.micRaw === raw) { this.emit("deviceLost", { kind: "audioinput" }); } });
+    if (!raw || raw.readyState !== "live") { this.stopMicTracks(); throw new DOMException("No live microphone track", "NotReadableError"); }
+    this.micTrack = raw;
+    try { this.buildAudioGraph(raw); } catch { this.teardownAudioGraph(); this.micTrack = raw; }
     this.micEnabled = true;
     this.applyMicGate();
     await this.refreshDevices();
@@ -120,15 +122,28 @@ export class LocalMedia extends EventTarget {
     source.connect(gain);
     gain.connect(analyser);
     gain.connect(destination);
-    if (ctx.state !== "running") void ctx.resume().catch(() => {});
     this.audio = { ctx, source, gain, analyser, destination, data: new Float32Array(analyser.fftSize) };
-    this.micTrack = destination.stream.getAudioTracks()[0];
+    const processed = destination.stream.getAudioTracks()[0];
+    const sync = () => {
+      if (this.audio?.ctx !== ctx || this.micRaw !== raw) return;
+      const next = ctx.state === "running" && processed?.readyState === "live" ? processed : raw;
+      if (this.micTrack !== next) {
+        this.micTrack = next;
+        this.applyMicGate();
+        this.emit("micTrack", { track: next });
+      }
+    };
+    ctx.addEventListener("statechange", sync);
+    sync();
+    if (ctx.state !== "running") void ctx.resume().then(sync).catch(() => {});
   }
   teardownAudioGraph() {
     if (!this.audio) return;
     try { this.audio.source.disconnect(); this.audio.gain.disconnect(); } catch { /* disconnected */ }
-    void this.audio.ctx.close().catch(() => {});
+    const graph = this.audio;
     this.audio = null;
+    graph.destination.stream.getTracks().forEach(track => track.stop());
+    void graph.ctx.close().catch(() => {});
   }
   setInputVolume(value) { if (this.audio) this.audio.gain.gain.setTargetAtTime(value / 100, this.audio.ctx.currentTime, 0.02); }
   // Mic level from 0 to 1 (raw input, before muting, so "you're muted" hints can use it).
@@ -140,14 +155,16 @@ export class LocalMedia extends EventTarget {
     for (let i = 0; i < data.length; i++) sum += data[i] * data[i];
     return Math.min(1, Math.sqrt(sum / data.length) * 4);
   }
-  setMicEnabled(enabled) { this.micEnabled = enabled; this.applyMicGate(); }
+  setMicEnabled(enabled) { this.micEnabled = enabled; this.applyMicGate(); if (enabled && this.audio?.ctx.state !== "running") void this.audio?.ctx.resume().catch(() => {}); }
   setPushToTalk(held) { this.pttHeld = held; this.applyMicGate(); }
   applyMicGate() {
     if (!this.micTrack) return;
     const ptt = this.prefs.audio.pushToTalk;
-    this.micTrack.enabled = ptt ? this.pttHeld : this.micEnabled;
+    const enabled = ptt ? this.pttHeld : this.micEnabled;
+    if (this.micRaw) this.micRaw.enabled = this.micTrack === this.micRaw ? enabled : true;
+    this.micTrack.enabled = enabled;
   }
-  get micLive() { return Boolean(this.micTrack && this.micTrack.enabled); }
+  get micLive() { return Boolean(this.micTrack?.readyState === "live" && this.micTrack.enabled); }
   async applyAudioProcessing() {
     if (!this.micRaw) return;
     try { await this.micRaw.applyConstraints(this.audioConstraints(this.prefs.audio.micId)); }
@@ -176,14 +193,19 @@ export class LocalMedia extends EventTarget {
       if (deviceId && mediaErrorReason(error) === "notFound") return this.startCamera("", facingMode);
       throw error;
     }
+    if (!raw || raw.readyState !== "live") throw new DOMException("No live camera track", "NotReadableError");
     try { raw.contentHint = "motion"; } catch { /* unsupported */ }
     this.stopCameraTracks();
     this.camRaw = raw;
     raw.addEventListener("ended", () => { if (this.camRaw === raw) this.emit("deviceLost", { kind: "videoinput" }); });
     this.camEnabled = true;
-    this.camTrack = await this.processCamera(raw);
-    await this.refreshDevices();
+    this.camTrack = raw;
+    this.emit("camTrack", { track: raw });
+    const processed = await this.processCamera(raw);
+    if (this.camRaw !== raw) { if (processed !== raw) processed?.stop(); return this.camTrack; }
+    this.camTrack = processed?.readyState === "live" ? processed : raw;
     this.emit("camTrack", { track: this.camTrack });
+    await this.refreshDevices();
     return this.camTrack;
   }
   async processCamera(raw) {
