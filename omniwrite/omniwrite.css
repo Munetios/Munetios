@@ -3288,17 +3288,9 @@
     -webkit-backdrop-filter: blur( 1.75px )  saturate(200%) brightness(125%) contrast(100%) !important;
     border: 1px solid rgba(255, 255, 255, 0.18);
         }
-        @media (prefers-color-scheme: light) {
-            body {
-                background: linear-gradient(135deg, #f0f0f0 0%, #dcdcdc 100%);
-                color: #202020;
-            }
-            button {
-                color: #202020;
-            }
-            .search-bar input {
-                color: #202020;
-            }
+        /* Use OmniWrite's resolved preference instead of the OS directly. */
+        body.omni-light-mode .search-bar input {
+            color: #202020;
         }
                 .editor-content-area-container {
                     display: flex;
@@ -3700,10 +3692,8 @@
                     border-radius: 2px;
                     cursor: default;
                 }
-                @media (prefers-color-scheme: light) {
-                    #editorArea hr {
-                        border-top-color: rgba(0, 0, 0, 0.25);
-                    }
+                body.omni-light-mode #editorArea hr {
+                    border-top-color: rgba(0, 0, 0, 0.25);
                 }
 
                 /* Links in editor */
@@ -3715,10 +3705,8 @@
                 #editorArea a:hover {
                     color: #a8d0ff;
                 }
-                @media (prefers-color-scheme: light) {
-                    #editorArea a { color: #1a73e8; }
-                    #editorArea a:hover { color: #1558b0; }
-                }
+                body.omni-light-mode #editorArea a { color: #1a73e8; }
+                body.omni-light-mode #editorArea a:hover { color: #1558b0; }
 
                 /* Line spacing dropdown */
                 #lineSpacingDropdown .dropdown-item {
@@ -3749,12 +3737,10 @@
                     border-color: rgba(102, 126, 234, 0.6);
                     box-shadow: 0 0 0 2px rgba(102, 126, 234, 0.15);
                 }
-                @media (prefers-color-scheme: light) {
-                    .link-insert-input {
-                        background: rgba(0,0,0,0.05);
-                        color: #202020;
-                        border-color: rgba(0,0,0,0.15);
-                    }
+                body.omni-light-mode .link-insert-input {
+                    background: rgba(0,0,0,0.05);
+                    color: #202020;
+                    border-color: rgba(0,0,0,0.15);
                 }
 
                 /* BG color swatches */
