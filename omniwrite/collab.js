@@ -144,7 +144,7 @@
         const extension = imageTypeAliases[mime] || Object.keys(sharedImageType).find(key => sharedImageType[key] === mime)
             || /^image\/([a-z0-9]{1,12})$/.exec(mime)?.[1]
             || (mime.startsWith('image/') && /\.([a-z0-9]{1,12})$/i.exec(file.name || '')?.[1].toLowerCase());
-        if (!extension) throw new Error('Unsupported image type');
+        if (!extension) throw Object.assign(new Error('Unsupported image type'), { status: 415 });
         const nonce = crypto.getRandomValues(new Uint8Array(12));
         const cipher = new Uint8Array(await crypto.subtle.encrypt({
             name: 'AES-GCM', iv: nonce, additionalData: imageAad(meta, extension)
@@ -191,23 +191,36 @@
             sharedImageUploads.set(item, cached);
         }
         const urls = new Map();
+        const pending = new Map();
+        let reportFailure = false;
+        let retryAt = Infinity;
         for (const [id, image] of images) {
-            let upload = cached.uploads.get(id);
-            if (!upload) {
-                upload = host.readLocalSharedImage(image).then(file => file && uploadSharedImage(meta, file));
-                cached.uploads.set(id, upload);
+            let result = cached.uploads.get(id);
+            if (!result || (!result.url && result.retryAt <= Date.now())) {
+                const previous = result;
+                try {
+                    const file = await host.readLocalSharedImage(image);
+                    if (!file) throw Object.assign(new Error('Local image is unavailable'), { status: 404 });
+                    result = { url: await uploadSharedImage(meta, file) };
+                } catch (error) {
+                    const reference = previous?.reference || image.dataset.omniwritePendingImage || crypto.randomUUID();
+                    const retryable = !error.status || error.status === 429 || error.status >= 500;
+                    result = { reference, retryAt: retryable ? Date.now() + RETRY_MS : Infinity };
+                    reportFailure ||= !previous && !image.dataset.omniwritePendingImage;
+                }
+                cached.uploads.set(id, result);
             }
-            try {
-                const url = await upload;
-                if (url) urls.set(id, url);
-                else cached.uploads.delete(id);
-            } catch (error) {
-                cached.uploads.delete(id);
-                throw error;
+            if (result.url) {
+                urls.set(id, result.url);
+            } else {
+                pending.set(id, result.reference);
+                retryAt = Math.min(retryAt, result.retryAt);
             }
         }
-        const content = host.rewriteSharedImages(snap.content, item, urls);
-        return { snap: { ...snap, content: host.sharedImageDraft(content) }, urls };
+        if (pending.size) host.keepPendingSharedImages(item, pending);
+        if (reportFailure) toast(t('failed_upload_image'), 'error');
+        const content = host.rewriteSharedImages(snap.content, item, urls, pending);
+        return { snap: { ...snap, content: host.sharedImageDraft(content) }, urls, retryAt };
     }
 
     // Small non-cryptographic hash: remembers which local state was last in sync.
@@ -481,9 +494,15 @@
     const run = (s, task) => (s.chain = s.chain.then(() => (session === s ? task() : undefined)).catch(error => console.warn('[collab]', error)));
     const canEdit = s => s.role === 'owner' || s.role === 'edit';
 
+    function collaborationSnapshot(s) {
+        const snap = adapters[s.kind].snapshot(s.item);
+        if (s.kind !== 'document' || !snap.content.includes('data-omniwrite-pending-image')) return snap;
+        return { ...snap, content: window.OmniCollabHost.sharedImageDraft(snap.content, false, true) };
+    }
+
     function applyRemote(s, snap) {
         const adapter = adapters[s.kind];
-        const mine = adapter.snapshot(s.item);
+        const mine = collaborationSnapshot(s);
         if (adapter.apply(s.item, snap) === false) {
             s.deferred = { mine, target: snap };
             return false;
@@ -494,7 +513,7 @@
     function retryDeferred(s) {
         if (!s.deferred || adapters[s.kind].isEditing(s.item)) return;
         const { mine, target } = s.deferred;
-        const now = adapters[s.kind].snapshot(s.item);
+        const now = collaborationSnapshot(s);
         const next = JSON.stringify(now) === JSON.stringify(mine) ? target : merge(s.kind, mine, now, target);
         if (applyRemote(s, next) && canEdit(s)) schedulePush(s);
     }
@@ -515,13 +534,13 @@
             if (session !== s) return;
             Object.assign(s, { role: data.role, linkAccess: data.linkAccess, owner: data.owner, me: data.me, canComment: !!data.canComment });
             const adapter = adapters[kind];
-            const local = adapter.snapshot(item);
+            const local = collaborationSnapshot(s);
             const localChanged = hash(JSON.stringify(local)) !== meta.syncedHash;
             const remoteChanged = data.version !== meta.version;
             s.version = data.version;
             setBase(s, remote);
             if ((remoteChanged || localChanged) && (s.role === 'view' || !localChanged)) {
-                if (applyRemote(s, remote)) setBase(s, adapter.snapshot(item));
+                if (applyRemote(s, remote)) setBase(s, collaborationSnapshot(s));
             } else if (remoteChanged && localChanged) {
                 applyRemote(s, merge(kind, null, local, remote));
             }
@@ -547,6 +566,7 @@
         if (!s) return;
         session = null;
         clearTimeout(s.pushTimer); clearTimeout(s.suggestTimer); clearTimeout(s.reconnectTimer);
+        clearTimeout(s.imageRetryTimer);
         clearTimeout(s.cursorTimer);
         if (s.source) s.source.close();
         try { adapters[s.kind].setReadOnly(s.item, false); } catch {}
@@ -695,6 +715,7 @@
                 if (event.status && event.resolved !== s.lastResolved &&
                     (s.me ? event.author === s.me.accountId : event.resolved === s.pendingSuggestionId)) {
                     s.pendingSuggestionId = null;
+                    s.lastSuggestionJson = null;
                     if (event.status === 'rejected') { applyRemote(s, s.base); toast(t('collab_suggestion_rejected')); }
                     else toast(t('collab_suggestion_accepted'), 'success');
                 }
@@ -729,14 +750,13 @@
         if (session !== s || event.version <= s.version) return;
         const theirs = await unseal(s.key, s.kind, event.iv, event.ciphertext);
         if (session !== s) return;
-        const adapter = adapters[s.kind];
-        const mine = adapter.snapshot(s.item);
+        const mine = collaborationSnapshot(s);
         const unchanged = JSON.stringify(mine) === s.baseJson;
         const next = unchanged || s.role === 'view' ? theirs : merge(s.kind, s.base, mine, theirs);
         s.version = event.version;
         setBase(s, theirs);
         const applied = applyRemote(s, next);
-        if (applied && unchanged) setBase(s, adapter.snapshot(s.item));
+        if (applied && unchanged) setBase(s, collaborationSnapshot(s));
         persist(s);
         if (!unchanged) {
             if (canEdit(s)) schedulePush(s);
@@ -761,12 +781,23 @@
         if (s.pushTimer) return;
         s.pushTimer = setTimeout(() => { s.pushTimer = null; run(s, () => push(s)); }, delay);
     }
+    function retrySharedImages(s, at) {
+        if (session !== s) return;
+        clearTimeout(s.imageRetryTimer);
+        if (!Number.isFinite(at)) return;
+        s.imageRetryTimer = setTimeout(() => {
+            if (canEdit(s)) schedulePush(s, 0);
+            else if (s.role === 'suggest') scheduleSuggest(s);
+        }, Math.max(0, at - Date.now()));
+    }
+
     async function push(s) {
         if (session !== s || !canEdit(s)) return;
         const adapter = adapters[s.kind];
         try {
             const original = adapter.snapshot(s.item);
-            const { snap, urls } = s.kind === 'document' ? await prepareSharedImages(s, s.item, original) : { snap: original };
+            const { snap, urls, retryAt } = s.kind === 'document' ? await prepareSharedImages(s, s.item, original) : { snap: original };
+            retrySharedImages(s, retryAt);
             if (JSON.stringify(snap) === s.baseJson) return;
             const sealed = await seal(s.key, s.kind, snap);
             if (session !== s || !canEdit(s)) return;
@@ -781,7 +812,7 @@
             if (session !== s) return;
             if (error.status === 409 && error.data) {
                 const theirs = await unseal(s.key, s.kind, error.data.iv, error.data.ciphertext);
-                const mine = adapter.snapshot(s.item);
+                const mine = collaborationSnapshot(s);
                 const merged = merge(s.kind, s.base, mine, theirs);
                 s.version = error.data.version;
                 setBase(s, theirs);
@@ -791,7 +822,7 @@
             } else if (error.status === 403) {
                 await recoverWriteAccess(s);
             } else if (error.status === 413) {
-                toast(t('failed_save_image'), 'error');
+                toast(t('collab_failed'), 'error');
             } else if ([401, 404, 423].includes(error.status)) {
                 handleAccessError(s, error);
             } else {
@@ -810,12 +841,16 @@
         const original = adapters[s.kind].snapshot(s.item);
         if (JSON.stringify(original) === s.baseJson) return;
         try {
-            const { snap: proposed, urls } = s.kind === 'document' ? await prepareSharedImages(s, s.item, original) : { snap: original };
+            const { snap: proposed, urls, retryAt } = s.kind === 'document' ? await prepareSharedImages(s, s.item, original) : { snap: original };
+            retrySharedImages(s, retryAt);
+            const proposedJson = JSON.stringify(proposed);
+            if (proposedJson === s.baseJson || proposedJson === s.lastSuggestionJson) return;
             const sealed = await seal(s.key, s.kind, { base: s.base, proposed });
             if (session !== s || s.role !== 'suggest') return;
             const result = await suggestionApi('POST', `/documents/${s.id}/suggestions`, { baseVersion: s.version, ...sealed });
             if (session !== s) return;
             s.pendingSuggestionId = result.id;
+            s.lastSuggestionJson = proposedJson;
             if (urls?.size) {
                 window.OmniCollabHost.commitSharedImages(s.item, urls);
                 const current = adapters[s.kind].snapshot(s.item);
@@ -826,7 +861,7 @@
         } catch (error) {
             if (session !== s) return;
             if (error.status === 403) await recoverWriteAccess(s);
-            else if (error.status === 413) toast(t('failed_save_image'), 'error');
+            else if (error.status === 413) toast(t('collab_failed'), 'error');
             else if ([401, 404, 423].includes(error.status)) handleAccessError(s, error);
             else { s.status = 'offline'; scheduleSuggest(s); }
         }
