@@ -1588,6 +1588,10 @@ if ('serviceWorker' in navigator) {
         .omni-img-toolbar {
             position: fixed;
             display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            box-sizing: border-box;
+            max-width: calc(100vw - 16px);
             gap: 4px;
             border-radius: var(--mu-radius-pill);
             padding: 4px;
@@ -7754,6 +7758,8 @@ Q4: 22</textarea>
                 ['imgAlignLeftBtn', 'format_align_left', 'img_align_left'],
                 ['imgAlignCenterBtn', 'format_align_center', 'img_align_center'],
                 ['imgAlignRightBtn', 'format_align_right', 'img_align_right'],
+                ['imgCopyBtn', 'content_copy', 'img_copy'],
+                ['imgDownloadBtn', 'download', 'img_download'],
                 ['imgDeleteBtn', 'delete', 'img_delete']
             ];
             for (const [id, icon, key] of actions) {
@@ -7767,6 +7773,8 @@ Q4: 22</textarea>
                 toolbar.append(button);
             }
             toolbar.addEventListener('mousedown', ev => ev.stopPropagation());
+            toolbar.querySelector('#imgCopyBtn').onclick = () => copyEditorImage(img);
+            toolbar.querySelector('#imgDownloadBtn').onclick = () => downloadEditorImage(img);
             const cropButton = toolbar.querySelector('#imgCropBtn');
             if (isUrlInsertedImage) {
                 cropButton.disabled = true;
@@ -7848,16 +7856,8 @@ Q4: 22</textarea>
                     applyButton.disabled = true;
                     let cleanImageUrl = '';
                     try {
-                        let sourceBlob = null;
-                        const storedImageAttribute = img.getAttribute('data-omniwrite-image-id');
-                        const storedImageId = storedImageAttribute === null ? NaN : Number(storedImageAttribute);
-                        if (Number.isFinite(storedImageId)) {
-                            sourceBlob = await new Promise((resolve, reject) => {
-                                const request = db.transaction(IMAGE_STORE, 'readonly').objectStore(IMAGE_STORE).get(storedImageId);
-                                request.onsuccess = () => request.result?.file ? resolve(request.result.file) : reject(new Error('Stored image was not found'));
-                                request.onerror = () => reject(request.error || new Error('Stored image could not be loaded'));
-                            });
-                        } else {
+                        let sourceBlob = await readEditorImageFile(img);
+                        if (!sourceBlob) {
                             const sourceUrl = img.currentSrc || img.src;
                             const parsedUrl = new URL(sourceUrl, window.location.href);
                             const response = await fetch(parsedUrl.href, {
@@ -9087,16 +9087,7 @@ Q4: 22</textarea>
         }
 
         function triggerEncodedDownload(content, mimeType, filename) {
-            const blob = createEncodedTextBlob(content, mimeType);
-            const a = document.createElement('a');
-            a.href = URL.createObjectURL(blob);
-            a.download = filename;
-            document.body.appendChild(a);
-            a.click();
-            setTimeout(() => {
-                URL.revokeObjectURL(a.href);
-                a.remove();
-            }, 100);
+            triggerBlobDownload(createEncodedTextBlob(content, mimeType), filename);
         }
         
         downloadModal.querySelector('#downloadMwrite').onclick = async function() {
@@ -13783,6 +13774,94 @@ try {
         switchPage('selectArea');
         hideSidebarIfMobile();
     });
+    function readEditorImageFile(img) {
+        const attribute = img.getAttribute('data-omniwrite-image-id');
+        const id = attribute === null ? NaN : Number(attribute);
+        if (!Number.isFinite(id)) return Promise.resolve(null);
+        return new Promise((resolve, reject) => {
+            const request = db.transaction(IMAGE_STORE, 'readonly').objectStore(IMAGE_STORE).get(id);
+            request.onsuccess = () => resolve(request.result?.file ?? null);
+            request.onerror = () => reject(request.error);
+        });
+    }
+
+    function getEditorImageSource(img) {
+        const source = img.currentSrc || img.getAttribute('src');
+        if (!source) throw new Error('Image source is missing');
+        return new URL(source, document.baseURI);
+    }
+
+    function isExternalEditorImage(source) {
+        return /^https?:$/.test(source.protocol) && source.origin !== location.origin;
+    }
+
+    async function renderEditorImagePng(img) {
+        const source = getEditorImageSource(img);
+        let image = img;
+        if (isExternalEditorImage(source)) {
+            image = new Image();
+            image.crossOrigin = 'anonymous';
+            image.referrerPolicy = 'no-referrer';
+            image.src = source.href;
+        }
+        await image.decode();
+        const canvas = document.createElement('canvas');
+        canvas.width = image.naturalWidth;
+        canvas.height = image.naturalHeight;
+        canvas.getContext('2d').drawImage(image, 0, 0);
+        return new Promise((resolve, reject) => {
+            canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Failed to encode image')), 'image/png');
+        });
+    }
+
+    async function copyEditorImage(img) {
+        try {
+            if (!navigator.clipboard?.write || typeof ClipboardItem !== 'function') {
+                throw new Error('Image clipboard is unavailable');
+            }
+            // Supply the promised PNG during the click so the browser retains user activation.
+            const png = renderEditorImagePng(img);
+            await Promise.all([png, navigator.clipboard.write([new ClipboardItem({ 'image/png': png })])]);
+            showToast(_t('img_copied'));
+        } catch {
+            showToast(_t('img_copy_failed'), { type: 'error' });
+        }
+    }
+
+    function triggerUrlDownload(url, filename) {
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = filename;
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+    }
+
+    function triggerBlobDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        try {
+            triggerUrlDownload(url, filename);
+        } finally {
+            setTimeout(() => URL.revokeObjectURL(url), 100);
+        }
+    }
+
+    async function downloadEditorImage(img) {
+        try {
+            const source = getEditorImageSource(img);
+            const file = await readEditorImageFile(img);
+            if (file) {
+                triggerBlobDownload(file, file.name || 'image');
+            } else if (isExternalEditorImage(source)) {
+                triggerBlobDownload(await renderEditorImagePng(img), 'image.png');
+            } else {
+                triggerUrlDownload(source.href, '');
+            }
+        } catch {
+            showToast(_t('img_download_failed'), { type: 'error' });
+        }
+    }
+
     // --- Images, Video, and Audio IndexedDB Stores ---
     const IMAGE_STORE = 'images';
     const TRASH_STORE = 'trashImages';
@@ -21230,6 +21309,10 @@ try {
                     };
                     items.push({ icon: 'crop', label: _t('img_crop'), action: imageAction('imgCropBtn') });
                     items.push({ icon: 'delete', label: _t('img_delete'), danger: true, action: imageAction('imgDeleteBtn') });
+                }
+                if (image) {
+                    items.push({ icon: 'content_copy', label: _t('img_copy'), action: () => copyEditorImage(image) });
+                    items.push({ icon: 'download', label: _t('img_download'), action: () => downloadEditorImage(image) });
                     items.push({ sep: true });
                 }
                 if (editable) {
