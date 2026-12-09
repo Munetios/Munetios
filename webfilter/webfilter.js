@@ -1828,6 +1828,10 @@
     return !!ws.server.enrollToken && (!published || (!!ws.key?.extensionId && published.appId === ws.key.extensionId));
   }
 
+  function canDownloadZip() {
+    return canBuildExtension() || (server.status === "online" && !!ws.extension.published?.appId);
+  }
+
   // The install URL serves a signed package. It is prepared automatically the first time an
   // Admin opens this dialog, so nobody has to publish anything by hand.
   const publishing = { busy: false, error: "" };
@@ -1898,7 +1902,7 @@
       <div class="mu-dialog-header"><div class="mu-dialog-heading"><img src="icons/icon-48.png" width="48" height="48" alt=""><h2 id="wfExtensionTitle">${esc(t("extension_title"))}</h2></div><button type="button" class="mu-icon-btn mu-icon-btn-soft" data-mu-close aria-label="${esc(t("close"))}">${icon("close")}</button></div>
       <p class="mu-muted">${esc(t("extension_desc"))}</p>
       ${renderUrlInstall()}
-      ${canBuildExtension() ? `<section class="wf-deploy-section" aria-labelledby="wfInstallFolderTitle">
+      ${canDownloadZip() ? `<section class="wf-deploy-section" aria-labelledby="wfInstallFolderTitle">
         <h3 class="mu-h-title" id="wfInstallFolderTitle">${icon("folder")} ${esc(t("install_folder"))}</h3>
         <ol class="wf-steps wf-install-steps">
           <li>${esc(t("install_step_1"))}</li>
@@ -1920,13 +1924,25 @@
   }
 
   async function downloadZip(button) {
-    if (!guard(isAdmin()) || !canBuildExtension()) return;
+    if (!guard(isAdmin()) || !canDownloadZip()) return;
+    const workspace = ws;
+    const config = managedConfig();
+    const policy = Object.assign(exportPolicy(workspace), { version: workspace.server.policyVersion });
     button.disabled = true;
     try {
-      const key = await ensureKey();
-      if (!key) return;
-      const version = EXTENSION_VERSION;
-      const bytes = await Pack.buildZip({ version, key, config: ws.server.orgId ? managedConfig() : {}, policy: Object.assign(exportPolicy(), { version: ws.server.policyVersion }), updateUrl: "" });
+      let key;
+      if (canBuildExtension()) {
+        key = await ensureKey();
+      } else {
+        const packageUrl = installUrl().replace(/update\.xml$/, "extension.crx");
+        const installed = await Pack.readPublishedInstall(packageUrl, workspace.extension.published.appId, config.orgId)
+          .catch(() => { throw new Error(t("extension_zip_published_error")); });
+        key = installed.key;
+        if (!config.enrollToken) config.enrollToken = installed.enrollToken;
+      }
+      if (!key || ws !== workspace || !isAdmin()) return;
+      const bytes = await Pack.buildZip({ version: EXTENSION_VERSION, key, config: config.orgId ? config : {}, policy, updateUrl: "" });
+      if (ws !== workspace || !isAdmin()) return;
       Pack.download(bytes, "munetios-webfilter.zip", "application/zip");
       toast(t("toast_zip_ready"), "success", "download");
     } catch (error) {

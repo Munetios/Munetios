@@ -120,6 +120,8 @@
   "extension_desc": "Instala la extensión Munetios WebFilter en los Chromebooks y ordenadores del centro para que tus reglas se apliquen allí.",
   "extension_offline_note": "Vuelve a conectar para obtener el enlace de instalación. Aun así puedes descargar la carpeta.",
   "extension_install_unavailable": "Este espacio de trabajo todavía no tiene un paquete de instalación publicado.",
+  "download_extension": "Descargar ZIP",
+  "extension_zip_published_error": "El paquete publicado para este espacio de trabajo no est? disponible o no es v?lido.",
   "extension_download_signed": "Descargar paquete firmado",
   "from_request": "Solicitud de acceso aprobada",
   "global_categories_desc": "Bloqueadas en todos los dispositivos gestionados. Las reglas de permiso siguen abriendo sitios individuales.",

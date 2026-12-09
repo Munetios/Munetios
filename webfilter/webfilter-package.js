@@ -119,6 +119,42 @@
     return concat([encoder.encode("Cr24"), u32(3), u32(header.length), header, zipBytes]);
   }
 
+  async function readPublishedInstall(url, appId, orgId) {
+    const bytes = await readBytes(url);
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const decoder = new TextDecoder();
+    if (bytes.length < 12 || view.getUint32(0, true) !== 0x34327243 || view.getUint32(4, true) !== 3) {
+      throw new Error("Invalid CRX3 header");
+    }
+    const files = new Map();
+    for (let offset = 12 + view.getUint32(8, true); offset + 30 <= bytes.length && view.getUint32(offset, true) === 0x04034b50;) {
+      const nameOffset = offset + 30;
+      const nameEnd = nameOffset + view.getUint16(offset + 26, true);
+      const start = nameEnd + view.getUint16(offset + 28, true);
+      const end = start + view.getUint32(offset + 18, true);
+      if (end > bytes.length) throw new Error("Invalid ZIP entry");
+      const name = decoder.decode(bytes.subarray(nameOffset, nameEnd));
+      if (name === "manifest.json" || name === "config.json") {
+        const method = view.getUint16(offset + 8, true);
+        if (method !== 0 && method !== 8) throw new Error("Unsupported ZIP compression");
+        const entry = bytes.subarray(start, end);
+        const data = method === 8
+          ? await new Response(new Blob([entry]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer()
+          : entry;
+        files.set(name, JSON.parse(decoder.decode(data)));
+        if (files.size === 2) break;
+      }
+      offset = end;
+    }
+    const spki = files.get("manifest.json")?.key;
+    const config = files.get("config.json");
+    if (!spki || await extensionIdFromSpki(fromBase64(spki)) !== appId ||
+        config?.orgId !== orgId || typeof config.enrollToken !== "string" || !config.enrollToken) {
+      throw new Error("The signed package does not match this workspace");
+    }
+    return { key: { spki }, enrollToken: config.enrollToken };
+  }
+
   /* ------------------------------------------------------------- files */
 
   async function readBytes(url) {
@@ -317,6 +353,7 @@
     crx,
     createSigningKey,
     extensionIdFromSpki,
+    readPublishedInstall,
     extensionFiles,
     buildZip,
     buildCrx,
