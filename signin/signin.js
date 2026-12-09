@@ -561,8 +561,7 @@
         logo.src = '/omniwrite/favicon-32x32.png';
         logo.hidden = false;
         document.querySelector('link[rel="icon"]').href = logo.src;
-        document.getElementById('signinSearchBadge').hidden = true;
-        document.getElementById('signinProducts').setAttribute('aria-label', 'OmniWrite');
+
     }
     renderLanguage();
     language.dispatchEvent(new Event('change'));
