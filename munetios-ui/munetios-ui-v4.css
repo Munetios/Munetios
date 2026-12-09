@@ -543,6 +543,25 @@ button.mu-switch:focus-visible > .mu-switch-track { outline: 3px solid var(--mu-
 }
 .mu-topbar { display: flex; align-items: center; gap: 14px; }
 .mu-topbar-title { flex: 1 1 auto; min-width: 0; padding: 0 16px; font-size: var(--mu-fs-label); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mu-prompt-field { container-type: inline-size; inline-size: 100%; min-inline-size: 0; }
+.mu-capsule.mu-prompt-composer {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 4px; min-block-size: 68px; block-size: auto; padding: 8px;
+    border-radius: var(--mu-radius-lg);
+}
+.mu-prompt-composer:focus-within { border-color: var(--mu-current-border); }
+.mu-prompt-composer > .mu-textarea {
+    min-block-size: 44px; max-block-size: min(10rem, 32dvh); min-inline-size: 0;
+    padding: 8px 12px; border: 0; background: transparent; appearance: none;
+    field-sizing: content; resize: none; text-align: start;
+}
+.mu-prompt-end { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 4px; }
+.mu-prompt-composer .mu-icon-btn:disabled { pointer-events: none; }
+.mu-prompt-composer [hidden] { display: none; }
+@container (max-width: 360px) {
+    .mu-capsule.mu-prompt-composer { grid-template-columns: auto minmax(0, 1fr); border-radius: var(--mu-radius-md); }
+    .mu-prompt-composer > .mu-textarea { grid-column: 1 / -1; grid-row: 1; padding-inline: 10px; }
+}
 .mu-capsule-btn { width: 68px; height: 68px; flex: 0 0 68px; display: grid; place-items: center; border-radius: 50%; background: var(--mu-glass); border: 1px solid var(--mu-border); box-shadow: var(--mu-shadow); color: var(--mu-icon); cursor: pointer; backdrop-filter: var(--mu-blur); -webkit-backdrop-filter: var(--mu-blur); }
 .mu-capsule-btn .mu-icon { font-size: 28px; }
 a.mu-capsule-btn { text-decoration: none; }

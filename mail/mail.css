@@ -268,7 +268,7 @@ body[data-density="spacious"] { --mail-row-pad: 18px; --mail-gap: 16px; }
 /* ---------------------------------------------------------------- compose windows */
 .mail-compose-dock { position: fixed; inset-inline-end: 16px; bottom: calc(12px + var(--mail-safe-bottom)); z-index: 950; display: flex; flex-direction: row-reverse; align-items: flex-end; gap: 12px; pointer-events: none; max-width: calc(100vw - 32px); }
 .mail-compose {
-    pointer-events: auto; display: flex; flex-direction: column; width: min(var(--compose-w, 640px), calc(100vw - 32px)); height: min(var(--compose-h, 620px), calc(100dvh - 120px));
+    pointer-events: auto; display: flex; flex-direction: column; width: min(var(--compose-w, 900px), calc(100vw - 32px)); height: min(var(--compose-h, 860px), calc(100dvh - 48px - var(--mail-safe-top) - var(--mail-safe-bottom)));
     border-radius: calc(var(--mu-radius-lg) * var(--mail-radius)); overflow: hidden; animation: mail-rise calc(220ms * var(--mail-speed)) ease both;
 }
 .mail-compose.is-minimized { height: auto; width: min(320px, calc(100vw - 32px)); }
@@ -322,7 +322,7 @@ body[data-density="spacious"] { --mail-row-pad: 18px; --mail-gap: 16px; }
 .mail-compose-modes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 12px; border-bottom: 1px solid var(--mu-divider); }
 .mail-compose-modes .mu-segmented { flex-wrap: wrap; }
 /* Fills the free space, keeps at least 160px (the body scrolls instead), and scrolls its own text. */
-.mail-compose-editor { position: relative; flex: 1 1 0; min-height: 160px; display: flex; flex-direction: column; }
+.mail-compose-editor { position: relative; flex: 1 1 0; min-height: 280px; display: flex; flex-direction: column; }
 .mail-compose-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--mu-divider); }
 .mail-compose-foot .mail-spacer { flex: 1; }
 .mail-compose-foot .mu-muted { font-size: var(--mu-fs-body); }
