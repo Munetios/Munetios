@@ -8,7 +8,7 @@
     app: "mail", name: "Munetios Mail", short: "Mail", logo: "/wiki/images/logos/mail.png",
     continueTo: "/mail/", openHref: "/mail/",
     secondary: { key: "createAccount", href: "/signin?mode=signup&continue=" + encodeURIComponent("/mail/") },
-    nav: [["overview", "nav_overview"], ["features", "nav_features"], ["privacy", "nav_privacy"], ["customization", "nav_customization"], ["help", "nav_help"]],
+    nav: [["overview", "nav_overview"], ["features", "nav_features"], ["ai", "mail_aiTitle"], ["privacy", "nav_privacy"], ["customization", "nav_customization"], ["help", "nav_help"]],
     hero: {
       title: "mail_heroTitle", text: "mail_heroText",
       demo: (t, esc) => `<div class="mu-demo-window" inert aria-hidden="true">
@@ -23,6 +23,9 @@
       { id: "features", title: "featuresTitle", text: "mail_featuresText", features: [
         ["alternate_email", "mail_f_address", "mail_f_addressText"], ["cloud", "mail_f_storage", "mail_f_storageText"], ["folder_open", "mail_f_organize", "mail_f_organizeText"],
         ["code", "mail_f_html", "mail_f_htmlText"], ["attach_file", "mail_f_attach", "mail_f_attachText"], ["edit_note", "mail_f_write", "mail_f_writeText"],
+      ] },
+      { id: "ai", title: "mail_aiTitle", text: "mail_aiText", features: [
+        ["auto_awesome", "mail_aiOverview", "mail_aiOverviewText"], ["edit_note", "mail_aiWrite", "mail_aiWriteText"],
       ] },
       { id: "privacy", title: "privacyTitle", text: "mail_privacyText", features: [
         ["block", "mail_p_ads", "mail_p_adsText"], ["visibility_off", "mail_p_trackers", "mail_p_trackersText"], ["verified_user", "mail_p_senders", "mail_p_sendersText"],
