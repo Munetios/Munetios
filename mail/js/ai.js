@@ -1,6 +1,6 @@
 // Munetios AI in Mail: Help me write in Write, AI overviews when you open an email, and the AI settings page.
-// Runs on Munetios's self-hosted GPT-OSS servers through /api/ai/assist, with safety filters on every request and reply.
-// Off by default; Settings > Munetios AI turns it on (synced preference behavior.ai).
+// Runs GPT-OSS on Cloudflare Workers AI (the munetios-ai Worker) through /api/ai/assist, with safety filters on every request and reply.
+// On by default; Settings > Munetios AI turns it off (synced preference behavior.ai).
 import { state, on } from "./state.js";
 import { t, currentLocale } from "./i18n.js";
 import { el, icon, button, dialog, toast, alertBox, settingRow } from "./ui.js";

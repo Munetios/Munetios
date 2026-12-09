@@ -1,7 +1,7 @@
 // Munetios AI in OmniWrite: the AI button at the top right of the editor opens a side panel with Help me write (from a
 // prompt) and writing tools (rewrite, shorten, expand, tone, grammar, summarize, continue) for the selection or the
 // whole document. Runs on Munetios's self-hosted GPT-OSS servers through /api/ai/assist with safety filters.
-// Off by default; Settings > Munetios AI turns it on (stored on this device as omniwrite-ai-enabled).
+// On by default; Settings > Munetios AI turns it off (stored on this device as omniwrite-ai-enabled).
 (() => {
     "use strict";
     const STORAGE_KEY = "omniwrite-ai-enabled";
@@ -26,7 +26,7 @@
         return typeof value === "string" ? value : ((all["en-US"] || {})[key] ?? key);
     }
     const escapeHtml = value => String(value).replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
-    function enabled() { try { return localStorage.getItem(STORAGE_KEY) === "true"; } catch { return false; } }
+    function enabled() { try { return localStorage.getItem(STORAGE_KEY) !== "false"; } catch { return true; } }
     function setEnabled(value) { try { localStorage.setItem(STORAGE_KEY, value ? "true" : "false"); } catch { /* storage blocked */ } sync(); }
     function toast(message, type = "info") {
         if (window.MunetiosUI?.toast) window.MunetiosUI.toast(message, { type });

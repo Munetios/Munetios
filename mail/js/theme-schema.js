@@ -111,7 +111,7 @@ export const SCHEMA = {
     "behavior.weekStart": { type: "enum", values: ["auto", "0", "1", "2", "3", "4", "5", "6"], default: "auto" },
     "behavior.reduceMotion": { type: "enum", values: ["system", "on", "off"], default: "system" },
     "behavior.linkWarnings": { type: "bool", default: true },
-    "behavior.ai": { type: "bool", default: false },
+    "behavior.ai": { type: "bool", default: true },
 };
 
 export const THEME_PREFIXES = ["appearance.", "typography.", "layout."];
