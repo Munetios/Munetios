@@ -1,3 +1,18 @@
+# Account pages cannot be framed. Keep the two cross-origin integrations restricted.
+https://accounts.munetios.com/*
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Frame-Options: DENY
+
+https://accounts.munetios.com/account/key-hub
+  ! Content-Security-Policy
+  ! X-Frame-Options
+  Content-Security-Policy: frame-ancestors https://munetios.com https://*.munetios.com
+
+https://accounts.munetios.com/account/supervidplayer-connect
+  ! Content-Security-Policy
+  ! X-Frame-Options
+  Content-Security-Policy: default-src 'none'; script-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors https://video.munetios.com
+
 /mail/sw.js
   Service-Worker-Allowed: /
 
