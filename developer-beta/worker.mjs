@@ -6,10 +6,8 @@ import { mapsApiPath, mapsResponse } from './maps-api.mjs';
 export { MapsTraffic } from './maps-api.mjs';
 
 const noStore = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' };
-const accountsHost = 'accounts.munetios.com';
-const denyFraming = "frame-ancestors 'none'";
 const drivePageHeaders = {
-    'Content-Security-Policy': denyFraming,
+    'Content-Security-Policy': "frame-ancestors 'none'",
     'Cross-Origin-Opener-Policy': 'same-origin',
     'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
     'Referrer-Policy': 'no-referrer',
@@ -17,7 +15,7 @@ const drivePageHeaders = {
 };
 const appRoots = new Map([
     ['write.munetios.com', '/omniwrite'],
-    [accountsHost, '/signin'],
+    ['accounts.munetios.com', '/signin'],
     ['calendar.munetios.com', '/calendar'],
     ['photos.munetios.com', '/photos'],
     ['notes.munetios.com', '/supanotes'],
@@ -60,7 +58,7 @@ function unavailable(isApi) {
     return new Response('The Munetios account server is unavailable.', { status: 503, headers: noStore });
 }
 
-const site = {
+export default {
     async fetch(request, env) {
         const url = new URL(request.url);
         let pathname;
@@ -71,7 +69,7 @@ const site = {
         } catch {
             return new Response('Bad request', { status: 400, headers: noStore });
         }
-        if (url.hostname === 'accounts.munetios.com' && pathname === '/supervidplayer-return'
+        if (url.hostname === accountsHost && pathname === '/supervidplayer-return'
             && ['GET', 'HEAD'].includes(request.method)) {
             return new Response(null, { status: 303, headers: {
                 ...noStore, Location: 'https://video.munetios.com/', 'Referrer-Policy': 'no-referrer',
@@ -183,24 +181,5 @@ const site = {
         } catch {
             return unavailable(isApi);
         }
-    },
-};
-
-export default {
-    async fetch(request, env) {
-        const response = await site.fetch(request, env);
-        const { hostname, pathname } = new URL(request.url);
-        if (hostname !== accountsHost) return response;
-        if (pathname === '/account/key-hub' || pathname === '/account/supervidplayer-connect') return response;
-
-        const isHtml = response.headers.get('Content-Type')?.startsWith('text/html');
-        const isRedirect = response.status >= 300 && response.status < 400 && response.headers.has('Location');
-        if (!isHtml && !isRedirect) return response;
-        if (response.headers.get('X-Frame-Options') === 'DENY') return response;
-
-        const protectedResponse = new Response(response.body, response);
-        protectedResponse.headers.append('Content-Security-Policy', denyFraming);
-        protectedResponse.headers.set('X-Frame-Options', 'DENY');
-        return protectedResponse;
     },
 };

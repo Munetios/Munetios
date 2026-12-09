@@ -38,6 +38,14 @@ class_name = "MunetiosWebFilterStorage"
 name = "DRIVE_STORE"
 class_name = "MunetiosDriveStorage"
 
+[[durable_objects.bindings]]
+name = "CLASSROOM_STORE"
+class_name = "MunetiosClassroomStorage"
+
+[[durable_objects.bindings]]
+name = "FAVICON_QUOTA"
+class_name = "MunetiosFaviconQuota"
+
 [[migrations]]
 tag = "webfilter-v1"
 new_sqlite_classes = ["MunetiosWebFilterStorage"]
@@ -45,6 +53,14 @@ new_sqlite_classes = ["MunetiosWebFilterStorage"]
 [[migrations]]
 tag = "drive-v1"
 new_sqlite_classes = ["MunetiosDriveStorage"]
+
+[[migrations]]
+tag = "favicon-quota-v1"
+new_sqlite_classes = ["MunetiosFaviconQuota"]
+
+[[migrations]]
+tag = "classroom-v1"
+new_sqlite_classes = ["MunetiosClassroomStorage"]
 
 [[d1_databases]]
 binding = "ACCOUNTS_DB"
