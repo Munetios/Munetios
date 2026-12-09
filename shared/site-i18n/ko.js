@@ -30,7 +30,7 @@
     mail_aiTitle: "AI 기반 이메일",
     mail_aiText: "AI 요약으로 이메일을 빠르게 파악하고 글쓰기 도움으로 답장을 작성하세요.",
     mail_aiOverview: "AI 요약",
-    mail_aiOverviewText: "이메일을 열면 핵심 내용을 간단히 요약할 수 있습니다.",
+    mail_aiOverviewText: "개요 만들기를 선택하면 이메일의 핵심 내용을 볼 수 있습니다.",
     mail_aiWrite: "글쓰기 도움",
     mail_aiWriteText: "AI 제안으로 초안을 작성하거나 다듬으세요. 보내기 전에 검토하고 수정하세요.",
     mail_privacyText: "Mail은 보낸사람이 나에 대해 아무것도 알 수 없도록 만들어졌습니다.",

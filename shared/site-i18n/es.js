@@ -30,7 +30,7 @@
     mail_aiTitle: "Correo con IA",
     mail_aiText: "Resume tus correos con IA y redacta mensajes más rápido con Ayúdame a escribir.",
     mail_aiOverview: "Resumen con IA",
-    mail_aiOverviewText: "Abre un correo para obtener un resumen conciso de su contenido.",
+    mail_aiOverviewText: "Selecciona Crear resumen para obtener un resumen breve del correo.",
     mail_aiWrite: "Ayúdame a escribir",
     mail_aiWriteText: "Crea o mejora un borrador con sugerencias de IA. Revísalo y edítalo antes de enviarlo.",
     mail_privacyText: "Mail está hecho para que los remitentes no sepan nada de ti.",

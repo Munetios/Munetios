@@ -30,7 +30,7 @@
     mail_aiTitle: "AI-powered email",
     mail_aiText: "Get to the point of any email with an AI overview, and draft replies faster with Help me write.",
     mail_aiOverview: "AI overview",
-    mail_aiOverviewText: "Open an email to generate a concise overview of its message, so you can catch up quickly.",
+    mail_aiOverviewText: "Choose Create overview to get a concise summary of an email.",
     mail_aiWrite: "Help me write",
     mail_aiWriteText: "Create or refine an email draft with AI suggestions. Review and edit the result before sending.",
     mail_privacyText: "Mail is built to keep senders from learning anything about you.",
