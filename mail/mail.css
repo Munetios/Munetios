@@ -435,19 +435,32 @@ body[data-density="spacious"] { --mail-row-pad: 18px; --mail-gap: 16px; }
 .mail-lightbox .mu-icon-btn { position: absolute; top: calc(16px + var(--mail-safe-top)); inset-inline-end: 16px; color: #fff; }
 
 /* ---------------------------------------------------------------- settings, studio, storage */
-.mail-settings { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 0; width: min(1180px, 100%); height: min(86dvh, 900px); padding: 0; overflow: hidden; }
-.mail-settings-nav { display: flex; flex-direction: column; gap: 8px; padding: 18px 12px; border-inline-end: 1px solid var(--mu-divider); overflow-y: auto; }
-.mail-settings-nav .mu-nav-item { min-height: 46px; padding: 6px 14px; font-size: var(--mu-fs-body); }
-.mail-settings-body { display: flex; flex-direction: column; min-height: 0; }
-.mail-settings-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 20px; border-bottom: 1px solid var(--mu-divider); }
-/* A flex column, not a grid: grid tracks are sized before rows wrap, so wrapped controls overlapped the next row. */
-.mail-settings-content { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 18px 22px 28px; display: flex; flex-direction: column; gap: 14px; }
-.mail-settings-content > *, .mail-studio-controls > * { flex-shrink: 0; min-width: 0; }
-.mail-settings-content > .mu-btn, .mail-settings-content > a.mu-btn { align-self: flex-start; }
-.mail-settings-content > .mu-btn-primary { align-self: stretch; }
+.mu-dialog.mail-settings-dialog { padding: 0; min-height: 0; overflow: hidden; }
+.mail-settings { display: flex; flex-direction: column; height: min(86dvh, 900px); min-width: 0; }
+.mail-settings-head { display: grid; gap: 10px; padding: 12px clamp(12px, 3vw, 24px); border-bottom: 1px solid var(--mu-divider); }
+.mail-settings-title { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.mail-settings-toolbar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; }
+.mail-settings-toolbar .mu-search { flex: 2 1 220px; min-width: 0; }
+.mail-settings-mailbox { flex: 1 1 260px; min-width: 0; }
+.mail-settings-mailbox .mu-field { display: flex; align-items: center; gap: 8px; }
+.mail-settings-mailbox .mu-select-button { min-width: 0; flex: 1; }
+.mail-settings-content { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 14px clamp(10px, 3vw, 24px) 22px; }
+.mail-settings-content .mu-accordion summary { padding-inline: clamp(10px, 3vw, 22px); }
+.mail-settings-summary { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.mail-settings-summary .mu-icon { flex: none; }
+.mail-settings-content .mu-accordion-body { padding-inline: clamp(8px, 2.6vw, 22px); color: var(--mu-text); }
+.mail-settings-block + .mail-settings-block:not([hidden]) { padding-block-start: 14px; }
+.mail-settings-block:first-child .mail-settings-controls { border-top: 1px solid var(--mu-divider); }
+.mail-settings-controls { display: flex; flex-direction: column; gap: 12px; }
+.mail-settings-controls > *, .mail-studio-controls > * { flex-shrink: 0; min-width: 0; }
+.mail-settings-controls > .mu-btn { align-self: flex-start; max-width: 100%; }
+.mail-settings-content .mail-list-editor { grid-template-columns: minmax(0, 1fr); }
+.mail-settings-content .mu-btn { max-width: 100%; white-space: normal; }
+.mail-settings-content .mail-inline-form > * { min-width: 0; max-width: 100%; }
 .mail-settings-content h3 { margin: 10px 0 0; font-size: 22px; }
+.mail-settings-content .mail-settings-subtitle { margin-block: 0 8px; }
 .mail-settings-content .mu-row { gap: 16px; flex-wrap: wrap; }
-.mail-settings-content .mu-row .mu-row-info { flex: 1 1 260px; }
+.mail-settings-content .mu-row .mu-row-info { flex: 1 1 230px; min-width: 0; }
 .mail-settings-content .mu-row > :last-child:not(.mu-row-info) { flex: 0 1 auto; max-width: 100%; }
 .mail-setting-control { min-width: min(260px, 100%); justify-content: flex-end; }
 .mail-setting-control > .mu-switch { flex: 0 0 auto !important; }
@@ -551,18 +564,16 @@ body.high-contrast .mail-row[aria-selected="true"], body.high-contrast .mail-row
     .mail-list-pane { flex-basis: min(var(--mail-list-w), 46%); }
 }
 @media (max-width: 900px) {
-    .mail-settings, .mail-studio { grid-template-columns: minmax(0, 1fr); }
-    .mail-settings { grid-template-rows: auto minmax(0, 1fr); }
-    .mail-settings-nav { min-inline-size: 0; overflow: visible; border-inline-end: 0; border-bottom: 1px solid var(--mu-divider); padding: 10px; }
-    .mail-settings-nav .mu-search { min-inline-size: 0; }
-    .mail-settings-nav .mu-nav { display: flex; overflow-x: auto; padding-block-end: 4px; }
-    .mail-settings-nav .mu-nav-item { flex: none; inline-size: auto; white-space: nowrap; }
+    .mail-studio { grid-template-columns: minmax(0, 1fr); }
     .mail-studio-preview { border-inline-start: 0; border-top: 1px solid var(--mu-divider); }
     .mail-split.is-split { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) minmax(0, 1fr); }
     .mail-preview-pane { border-inline-start: 0; border-top: 1px solid var(--mu-divider); }
     .mail-condition { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 760px) {
+    .mail-settings { height: 100dvh; }
+    .mail-settings-head { padding-block-start: max(12px, var(--mail-safe-top)); }
+    .mail-settings-content { padding-block-end: max(22px, var(--mail-safe-bottom)); }
     :root { --mail-header-h: 60px; }
     .mail-header { gap: 8px; padding: calc(8px + var(--mail-safe-top)) 10px 8px; }
     .mail-brand-name, .mail-header-actions #customizeButton { display: none; }

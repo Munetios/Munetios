@@ -3,57 +3,119 @@
 // talk to the Mail API.
 import { state, emit, on, mailboxes, mailboxById, primaryMailbox, folders, labels } from "./state.js";
 import { get, post, put, del, upload, fetchBlob, ApiError } from "./api.js";
-import { t, formatBytes, formatDate, formatNumber } from "./i18n.js";
+import { t, currentLocale, formatBytes, formatDate, formatNumber } from "./i18n.js";
 import { el, icon, iconButton, button, dialog, field, select, switchControl, settingRow, toast, confirmDialog, promptDialog, download, pickFiles, alertBox, emptyState, dateTimeField, toLocalDateTime, fromLocalDateTime } from "./ui.js";
-import { control, renderSection, themesSection } from "./studio.js";
+import { control, renderSection, themesSection, SECTIONS as STUDIO_SECTIONS } from "./studio.js";
 import { savePreference } from "./customize.js";
 import { errorText, failText } from "./actions.js";
 import { RichEditor } from "./editor.js";
 import { moveAllDeviceMail } from "./reader.js";
 import { editFolder, editLabel, deleteFolder, deleteLabel } from "./sidebar.js";
 
-const SECTIONS = [
-    ["general", "tune"], ["appearance", "palette"], ["customization", "blur_on"], ["themes", "style"], ["typography", "text_fields"], ["layout", "dashboard"], ["inbox", "inbox"],
-    ["compose", "edit_square"], ["htmlEditor", "code"], ["accounts", "manage_accounts"], ["addresses", "alternate_email"], ["aliases", "badge"], ["signatures", "signature"], ["templates", "article"],
-    ["contacts", "contacts"], ["folders", "folder"], ["filters", "filter_alt"], ["notifications", "notifications"], ["sounds", "volume_up"], ["privacy", "shield"], ["remoteContent", "image_not_supported"],
-    ["spam", "report"], ["blocked", "block"], ["shortcuts", "keyboard"], ["language", "translate"], ["accessibility", "accessibility_new"], ["offline", "cloud_off"], ["storage", "storage"],
-    ["transfer", "import_export"], ["advanced", "settings_suggest"], ["about", "info"],
+const GROUPS = [
+    ["general", "tune", ["general", "language"]],
+    ["organization", "inbox", ["inbox", "folders", "filters", "contacts"]],
+    ["compose", "edit_square", ["compose", "htmlEditor", "signatures", "templates"]],
+    ["display", "palette", ["themes", "appearance", "customization", "typography", "layout", "accessibility", "shortcuts"]],
+    ["alerts", "notifications", ["notifications", "sounds"]],
+    ["identity", "manage_accounts", ["accounts", "addresses", "aliases", "vacation"]],
+    ["protection", "shield", ["privacy", "remoteContent", "spam", "blocked"]],
+    ["data", "storage", ["storage", "offline", "transfer"]],
+    ["about", "info", ["about"]],
+    ["advanced", "settings_suggest", ["advanced"]],
 ];
-let mailboxId = null;
-const box = () => mailboxById(mailboxId) || primaryMailbox();
 
-async function saveSettings(patch, failKey = "errSaveSetting") {
-    try {
-        const result = await put(`/mailboxes/${box().id}/settings`, patch);
-        box().settings = result.settings;
-        if ("displayName" in patch) { box().displayName = patch.displayName; emit("refreshBoot"); }
-        toast(t("saved"), "success");
-    } catch (error) { toast(failText(error, failKey), "error"); }
+const LAYOUT_EXCLUDED = ["layout.navOrder", "layout.navHidden", "layout.categoryTabs", "layout.composeWidth", "layout.composeHeight", "layout.conversationView"];
+const PREFS = {
+    general: ["behavior.afterAction", "behavior.markReadDelay", "behavior.confirmDelete", "layout.conversationView", "behavior.searchHistory"],
+    language: ["behavior.language", "behavior.timeFormat", "behavior.weekStart"],
+    inbox: ["layout.categoryTabs"],
+    folders: ["layout.navOrder"],
+    compose: ["behavior.replyAll", "behavior.quoteOriginal", "behavior.attachmentReminder", "behavior.spellcheck", "layout.composeWidth", "layout.composeHeight"],
+    htmlEditor: ["behavior.defaultMode"],
+    appearance: STUDIO_SECTIONS.appearance,
+    customization: STUDIO_SECTIONS.glass,
+    typography: STUDIO_SECTIONS.typography,
+    layout: STUDIO_SECTIONS.layout.filter(path => !LAYOUT_EXCLUDED.includes(path)),
+    accessibility: ["behavior.reduceMotion"],
+    shortcuts: STUDIO_SECTIONS.shortcuts,
+    notifications: STUDIO_SECTIONS.sounds.slice(0, 2),
+    sounds: STUDIO_SECTIONS.sounds.slice(2),
+    privacy: ["behavior.linkWarnings"],
+    offline: ["behavior.offline", "behavior.offlineDays"],
+};
+const SEARCH_LABELS = {
+    inbox: ["inboxCategories", "autoArchive", "autoArchiveAfter", "autoArchiveReadOnly"],
+    folders: ["folders", "labels", "newFolder", "newLabel", "navigation"],
+    filters: ["newFilter"],
+    contacts: ["newContact", "newGroup", "showAutoContacts", "importContacts"],
+    compose: ["undoSend", "defaultPriority"],
+    themes: ["saveCurrentTheme", "importTheme", "resetInterface"],
+    notifications: ["allowNotifications"],
+    sounds: ["previewSound"],
+    accounts: ["addAccount", "accountSecurity"],
+    addresses: ["senderName", "profilePicture", "linkedTitle", "autoForwarding", "forwardTo", "keepCopy"],
+    aliases: ["newAlias", "createAlias"],
+    vacation: ["vacationEnabled", "saveVacation"],
+    privacy: ["twoFactor", "encryptionExplainer"],
+    remoteContent: ["remoteContentMode", "trustedSenders"],
+    spam: ["spamSensitivity", "allowedSenders"],
+    blocked: ["blockedSenders", "subscriptions"],
+    storage: ["manageStorage"],
+    offline: ["clearOfflineData", "moveAllToMailbox"],
+    transfer: ["exportMailbox", "importMail", "settingsBackup", "downloadSettings", "restoreSettings"],
+    advanced: ["deleteMailbox"],
+};
+const MAILBOX_BLOCKS = new Set(["inbox", "folders", "filters", "contacts", "compose", "signatures", "templates", "addresses", "aliases", "vacation", "remoteContent", "spam", "blocked", "transfer", "advanced"]);
+
+const sectionLabel = key => t(key === "vacation" ? "vacationResponder" : "settings_" + key);
+const normalizeSearch = text => text.toLocaleLowerCase(currentLocale()).normalize("NFD")
+    .replace(/(\p{Script=Latin})\p{M}+/gu, "$1").normalize("NFC").replace(/\p{Pd}/gu, " ");
+
+let mailboxId = null;
+let settingsDialogCount = 0;
+const box = () => mailboxById(mailboxId) || primaryMailbox();
+const pendingSaves = new Map();
+
+async function saveSettings(patch, failKey = "errSaveSetting", mailbox = box()) {
+    const pending = (pendingSaves.get(mailbox.id) || Promise.resolve()).then(async () => {
+        try {
+            const current = mailboxById(mailbox.id) || mailbox;
+            const changes = typeof patch === "function" ? patch(current.settings) : patch;
+            const result = await put(`/mailboxes/${mailbox.id}/settings`, changes);
+            const updated = mailboxById(mailbox.id) || current;
+            updated.settings = result.settings;
+            if ("displayName" in changes) { updated.displayName = changes.displayName; emit("refreshBoot"); }
+            toast(t("saved"), "success");
+        } catch (error) { toast(failText(error, failKey), "error"); }
+    });
+    pendingSaves.set(mailbox.id, pending);
+    await pending;
+    if (pendingSaves.get(mailbox.id) === pending) pendingSaves.delete(mailbox.id);
 }
 
 const pref = path => control(path);
-const mailboxPicker = rerender => mailboxes().length > 1 ? settingRow(t("mailbox"), t("mailboxSettingsHelp"), select(t("mailbox"), mailboxes().map(item => ({ value: item.id, label: item.address })), box().id, value => { mailboxId = value; rerender(); })) : null;
 
 const RENDER = {
-    general: () => [pref("behavior.afterAction"), pref("behavior.markReadDelay"), pref("behavior.confirmDelete"), pref("layout.conversationView"), pref("behavior.searchHistory")],
+    general: () => PREFS.general.map(pref),
     appearance: () => renderSection("appearance"),
     customization: () => renderSection("glass"),
     themes: rerender => [themesSection(rerender)],
     typography: () => renderSection("typography"),
-    // Settings that have their own page (Folders, Inbox, Compose, General) are not repeated here.
-    layout: () => renderSection("layout", ["layout.navOrder", "layout.navHidden", "layout.categoryTabs", "layout.composeWidth", "layout.composeHeight", "layout.conversationView"]),
-    inbox: rerender => {
+    layout: () => renderSection("layout", LAYOUT_EXCLUDED),
+    inbox: () => {
         const settings = box().settings;
-        return [mailboxPicker(rerender), pref("layout.categoryTabs"),
+        const autoArchive = settings.autoArchive;
+        const saveAutoArchive = (key, value) => saveSettings(latest => ({ autoArchive: { ...latest.autoArchive, [key]: value } }));
+        return [pref("layout.categoryTabs"),
             settingRow(t("inboxCategories"), t("inboxCategoriesHelp"), switchControl(t("inboxCategories"), settings.categories, value => saveSettings({ categories: value }))),
-            settingRow(t("autoArchive"), t("autoArchiveHelp"), switchControl(t("autoArchive"), settings.autoArchive.enabled, value => saveSettings({ autoArchive: { ...settings.autoArchive, enabled: value } }))),
-            settingRow(t("autoArchiveAfter"), "", select(t("autoArchiveAfter"), [7, 14, 30, 60, 90, 180, 365].map(value => ({ value, label: t("daysCount", { count: value }) })), settings.autoArchive.days, value => saveSettings({ autoArchive: { ...settings.autoArchive, days: Number(value) } }))),
-            settingRow(t("autoArchiveReadOnly"), "", switchControl(t("autoArchiveReadOnly"), settings.autoArchive.readOnly, value => saveSettings({ autoArchive: { ...settings.autoArchive, readOnly: value } }))),
-            ...vacationRows(settings)];
+            settingRow(t("autoArchive"), t("autoArchiveHelp"), switchControl(t("autoArchive"), autoArchive.enabled, value => saveAutoArchive("enabled", value))),
+            settingRow(t("autoArchiveAfter"), "", select(t("autoArchiveAfter"), [7, 14, 30, 60, 90, 180, 365].map(value => ({ value, label: t("daysCount", { count: value }) })), autoArchive.days, value => saveAutoArchive("days", Number(value)))),
+            settingRow(t("autoArchiveReadOnly"), "", switchControl(t("autoArchiveReadOnly"), autoArchive.readOnly, value => saveAutoArchive("readOnly", value)))];
     },
-    compose: rerender => {
+    compose: () => {
         const settings = box().settings;
-        return [mailboxPicker(rerender), pref("behavior.replyAll"), pref("behavior.quoteOriginal"), pref("behavior.attachmentReminder"), pref("behavior.spellcheck"),
+        return [pref("behavior.replyAll"), pref("behavior.quoteOriginal"), pref("behavior.attachmentReminder"), pref("behavior.spellcheck"),
             settingRow(t("undoSend"), t("undoSendHelp"), select(t("undoSend"), [0, 5, 10, 20, 30, 60, 120].map(value => ({ value, label: value ? t("secondsCount", { count: value }) : t("off") })), settings.undoSendSeconds, value => saveSettings({ undoSendSeconds: Number(value) }))),
             settingRow(t("defaultPriority"), "", select(t("defaultPriority"), ["low", "normal", "high"].map(value => ({ value, label: t("priority_" + value) })), settings.defaultPriority, value => saveSettings({ defaultPriority: value }))),
             pref("layout.composeWidth"), pref("layout.composeHeight")];
@@ -80,7 +142,7 @@ const RENDER = {
                 catch (error) { toast(error.code === "tooLarge" ? t("pictureTooLarge") : failText(error, "errProfilePicture"), "error"); }
             }),
             current.hasPicture ? button(t("removePicture"), async () => { await del(`/mailboxes/${current.id}/picture`); current.hasPicture = false; emit("refreshBoot"); rerender(); }) : null);
-        return [mailboxPicker(rerender), settingRow(t("address"), current.kind === "forwarding" ? t("forwardingAddressHelp") : "", el("div", { class: "mail-inline-form" }, el("strong", { dir: "ltr", text: current.address }), current.kind === "forwarding" ? iconButton("content_copy", t("copy"), async () => { try { await navigator.clipboard.writeText(current.address); toast(t("copied"), "success"); } catch { toast(t("errSaveSetting"), "error"); } }) : null)),
+        return [settingRow(t("address"), current.kind === "forwarding" ? t("forwardingAddressHelp") : "", el("div", { class: "mail-inline-form" }, el("strong", { dir: "ltr", text: current.address }), current.kind === "forwarding" ? iconButton("content_copy", t("copy"), async () => { try { await navigator.clipboard.writeText(current.address); toast(t("copied"), "success"); } catch { toast(t("errSaveSetting"), "error"); } }) : null)),
             field(t("senderName"), name, t("senderNameHelp")), button(t("save"), () => saveSettings({ displayName: name.value.trim() }, "errSenderName"), { primary: true }),
             settingRow(t("profilePicture"), t("profilePictureHelp"), pictureRow), ...linkedRows(current, rerender), ...forwardingRows(current, rerender)];
     },
@@ -88,7 +150,7 @@ const RENDER = {
         const current = box();
         const input = el("input", { class: "mu-input", placeholder: "name@munetios.com", dir: "ltr", spellcheck: "false" });
         const displayName = el("input", { class: "mu-input", placeholder: t("senderName") });
-        return [mailboxPicker(rerender), el("p", { class: "mu-muted", text: t("aliasesHelp") }),
+        return [el("p", { class: "mu-muted", text: t("aliasesHelp") }),
             el("div", { class: "mail-list-editor" }, current.aliases?.length ? current.aliases.map(alias => el("div", { class: "mail-list-item" }, icon("alternate_email"), el("span", { dir: "ltr", text: alias.address }), el("span", { class: "mu-muted", text: alias.displayName }),
                 iconButton("delete", t("delete"), async () => {
                     if (!await confirmDialog({ title: t("deleteAlias"), message: t("deleteAliasMessage", { address: alias.address }), confirm: t("delete"), danger: true })) return;
@@ -102,36 +164,37 @@ const RENDER = {
                     catch (error) { toast(error.code === "addressUnavailable" ? t("addressUnavailable") : failText(error, "errCreateAlias"), "error"); }
                 }, { primary: true }))];
     },
-    signatures: rerender => [mailboxPicker(rerender), collection({ kind: "signatures", rerender })],
-    templates: rerender => [mailboxPicker(rerender), collection({ kind: "templates", rerender })],
-    contacts: rerender => [mailboxPicker(rerender), contactsView(rerender)],
+    vacation: () => vacationRows(box().settings),
+    signatures: rerender => [collection({ kind: "signatures", rerender })],
+    templates: rerender => [collection({ kind: "templates", rerender })],
+    contacts: () => [contactsView()],
     folders: rerender => foldersView(rerender),
-    filters: rerender => [mailboxPicker(rerender), filtersView(rerender)],
-    notifications: () => [notificationPermission(), ...renderSection("sounds").slice(0, 2)],
+    filters: () => [filtersView()],
+    notifications: rerender => [notificationPermission(rerender), ...renderSection("sounds").slice(0, 2)],
     sounds: () => renderSection("sounds").slice(2),
     privacy: () => [alertBox("", "shield", t("privacySummaryTitle"), t("privacySummary")), el("p", { class: "mu-muted", text: t("encryptionExplainer") }), pref("behavior.linkWarnings"),
         el("a", { class: "mu-btn", href: "/account/" }, icon("security"), t("twoFactor"))],
-    remoteContent: rerender => {
+    remoteContent: () => {
         const settings = box().settings;
-        return [mailboxPicker(rerender), settingRow(t("remoteContentMode"), t("remoteContentHelp"), select(t("remoteContentMode"), ["block", "ask", "proxy"].map(value => ({ value, label: t("remote_" + value) })), settings.remoteContent === "allow" ? "proxy" : settings.remoteContent, value => saveSettings({ remoteContent: value }))),
+        return [settingRow(t("remoteContentMode"), t("remoteContentHelp"), select(t("remoteContentMode"), ["block", "ask", "proxy"].map(value => ({ value, label: t("remote_" + value) })), settings.remoteContent === "allow" ? "proxy" : settings.remoteContent, value => saveSettings({ remoteContent: value }))),
             sendersList("trusted", t("trustedSenders"), t("trustedSendersHelp"))];
     },
-    spam: rerender => {
+    spam: () => {
         const settings = box().settings;
-        return [mailboxPicker(rerender), el("p", { class: "mu-muted", text: t("spamHelp") }), settingRow(t("spamSensitivity"), t("spamSensitivityHelp"), select(t("spamSensitivity"), ["relaxed", "standard", "strict"].map(value => ({ value, label: t("sensitivity_" + value) })), settings.spamSensitivity, value => saveSettings({ spamSensitivity: value }, "errSpamProtection"))),
+        return [el("p", { class: "mu-muted", text: t("spamHelp") }), settingRow(t("spamSensitivity"), t("spamSensitivityHelp"), select(t("spamSensitivity"), ["relaxed", "standard", "strict"].map(value => ({ value, label: t("sensitivity_" + value) })), settings.spamSensitivity, value => saveSettings({ spamSensitivity: value }, "errSpamProtection"))),
             sendersList("allow", t("allowedSenders"), t("allowedSendersHelp"))];
     },
-    blocked: rerender => [mailboxPicker(rerender), sendersList("block", t("blockedSenders"), t("blockedSendersHelp")), subscriptionsView()],
+    blocked: () => [sendersList("block", t("blockedSenders"), t("blockedSendersHelp")), subscriptionsView()],
     shortcuts: () => renderSection("shortcuts"),
-    language: () => [pref("behavior.language"), pref("behavior.timeFormat"), pref("behavior.weekStart"), el("p", { class: "mu-muted", text: t("languageHelp") })],
-    accessibility: () => [pref("behavior.reduceMotion"), pref("appearance.highContrast"), pref("typography.size"), pref("typography.lineHeight"), pref("typography.letterSpacing"), pref("layout.iconSize"), pref("appearance.animationSpeed"),
+    language: () => [...PREFS.language.map(pref), el("p", { class: "mu-muted", text: t("languageHelp") })],
+    accessibility: () => [pref("behavior.reduceMotion"),
         el("p", { class: "mu-muted", text: t("accessibilityHelp") })],
     offline: () => [pref("behavior.offline"), pref("behavior.offlineDays"), el("p", { class: "mu-muted", text: t("offlineHelp") }),
         button(t("clearOfflineData"), async () => { const { clearPrivateData } = await import("./offline.js"); await clearPrivateData(); toast(t("offlineCleared"), "success"); }),
         state.deviceMessages.length ? alertBox("warning", "smartphone", t("deviceMailBanner", { count: formatNumber(state.deviceMessages.length) }), t("deviceMailBannerDetail"), [button(t("moveAllToMailbox"), () => moveAllDeviceMail())]) : null],
     storage: () => [button(t("manageStorage"), () => emit("openStorage"), { primary: true, iconName: "storage" }), el("p", { class: "mu-muted", text: t("storageExplainer") })],
-    transfer: rerender => [mailboxPicker(rerender), transferView(rerender)],
-    advanced: rerender => [mailboxPicker(rerender), dangerZone()],
+    transfer: () => [transferView()],
+    advanced: () => [dangerZone()],
     about: () => [el("h3", { text: t("appName") }), el("p", { text: t("aboutText") }), el("p", { class: "mu-muted", text: t("encryptionExplainer") }),
         el("p", { class: "mu-muted", text: t("aboutInfrastructure") })],
 };
@@ -143,7 +206,7 @@ function vacationRows(settings) {
     message.value = v.message;
     let start = toLocalDateTime(v.start), end = toLocalDateTime(v.end);
     let enabled = v.enabled, contactsOnly = v.contactsOnly;
-    return [el("h3", { text: t("vacationResponder") }),
+    return [
         settingRow(t("vacationEnabled"), t("vacationHelp"), switchControl(t("vacationEnabled"), enabled, value => { enabled = value; })),
         el("div", { class: "mail-inline-form" }, field(t("firstDay"), dateTimeField(t("firstDay"), start, value => { start = value; })), field(t("lastDay"), dateTimeField(t("lastDay"), end, value => { end = value; }))),
         field(t("subject"), subject), field(t("message"), message),
@@ -206,12 +269,12 @@ function forwardingRows(current, rerender) {
         f.verified ? alertBox("success", "verified", t("forwardingVerified"), f.enabled ? t("forwardingOn") : t("forwardingOff")) : null,
         el("div", { class: "mail-inline-form" },
             button(t("saveAndVerify"), async () => {
-                await saveSettings({ forwarding: { enabled: false, address: address.value.trim(), keepCopy } }, "errForwarding");
+                await saveSettings({ forwarding: { enabled: false, address: address.value.trim(), keepCopy } }, "errForwarding", current);
                 if (!address.value.trim()) return;
                 try { await post(`/mailboxes/${current.id}/forwarding/verify`); toast(t("verificationSent"), "success"); }
                 catch (error) { toast(failText(error, "errForwarding"), "error"); }
             }, { iconName: "send" }),
-            f.verified ? button(f.enabled ? t("turnOff") : t("turnOn"), async () => { await saveSettings({ forwarding: { ...f, enabled: !f.enabled, address: f.address } }, "errForwarding"); const fresh = await get(`/mailboxes/${current.id}/settings`); current.settings = fresh.settings; rerender(); }) : null),
+            f.verified ? button(f.enabled ? t("turnOff") : t("turnOn"), async () => { await saveSettings({ forwarding: { ...f, enabled: !f.enabled, address: f.address } }, "errForwarding", current); const fresh = await get(`/mailboxes/${current.id}/settings`); current.settings = fresh.settings; rerender(); }) : null),
         el("div", { class: "mail-inline-form" },
             field(t("verificationCode"), code),
             button(t("confirm"), async () => {
@@ -220,31 +283,33 @@ function forwardingRows(current, rerender) {
             }, { primary: true }))];
 }
 
-function notificationPermission() {
+function notificationPermission(rerender) {
     const supported = "Notification" in window;
     const status = !supported ? t("notificationsUnsupported") : Notification.permission === "granted" ? t("notificationsAllowed") : Notification.permission === "denied" ? t("notificationsBlocked") : t("notificationsNotAsked");
     return settingRow(t("desktopNotifications"), status, supported && Notification.permission === "default" ? button(t("allowNotifications"), async () => {
         const result = await Notification.requestPermission();
         if (result === "granted") savePreference("behavior.notifications", true);
         toast(result === "granted" ? t("notificationsAllowed") : t("notificationsBlocked"));
+        rerender();
     }) : el("span"));
 }
 
 function sendersList(list, title, help) {
+    const mailbox = box();
     const node = el("div", { class: "mail-list-editor" });
     const input = el("input", { class: "mu-input", placeholder: t("senderPatternPlaceholder"), dir: "ltr", spellcheck: "false" });
     const draw = async () => {
         let senders;
-        try { ({ senders } = await get(`/mailboxes/${box().id}/senders`)); }
+        try { ({ senders } = await get(`/mailboxes/${mailbox.id}/senders`)); }
         catch { node.replaceChildren(alertBox("danger", "error", t(list === "block" ? "errLoadBlocked" : list === "allow" ? "errLoadAllowed" : "errLoadTrusted"), "")); return; }
         const items = senders.filter(item => item.list === list);
         node.replaceChildren(...(items.length ? items.map(item => el("div", { class: "mail-list-item" }, icon(list === "block" ? "block" : list === "allow" ? "check_circle" : "verified_user"), el("span", { dir: "ltr", text: item.pattern }),
-            iconButton("delete", t("remove"), async () => { await del(`/mailboxes/${box().id}/senders?list=${list}&pattern=${encodeURIComponent(item.pattern)}`); draw(); }, { class: "mu-icon-btn mu-icon-btn-sm" }))) : [el("p", { class: "mu-muted", text: t("listEmpty") })]));
+            iconButton("delete", t("remove"), async () => { await del(`/mailboxes/${mailbox.id}/senders?list=${list}&pattern=${encodeURIComponent(item.pattern)}`); draw(); }, { class: "mu-icon-btn mu-icon-btn-sm" }))) : [el("p", { class: "mu-muted", text: t("listEmpty") })]));
     };
     draw();
     return el("div", { style: "display:grid;gap:8px" }, el("h3", { text: title }), el("p", { class: "mu-muted", style: "margin:0", text: help }), node,
         el("div", { class: "mail-inline-form" }, input, button(t("add"), async () => {
-            try { await post(`/mailboxes/${box().id}/senders`, { list, pattern: input.value.trim() }); input.value = ""; draw(); }
+            try { await post(`/mailboxes/${mailbox.id}/senders`, { list, pattern: input.value.trim() }); input.value = ""; draw(); }
             catch (error) { toast(error.code === "invalidAddress" ? t("invalidSenderPattern") : failText(error, list === "block" ? "errBlockSender" : list === "trusted" ? "errTrustedSender" : "errAddAllowed"), "error"); }
         }, { primary: true })));
 }
@@ -544,44 +609,161 @@ function deleteMailboxDialog(current) {
 }
 
 export function open(section = "general") {
-    mailboxId = state.scope !== "all" ? state.scope : primaryMailbox()?.id;
-    let current = SECTIONS.some(([key]) => key === section) ? section : "general";
-    const nav = el("nav", { class: "mail-settings-nav mu-scroll", "aria-label": t("settings") });
+    if (document.querySelector(".mu-modal:not([hidden]) .mail-settings-dialog")) return;
+    mailboxId = primaryMailbox()?.id;
+    const initial = GROUPS.find(([key, , blocks]) => key === section || blocks.includes(section)) || GROUPS[0];
+    const heading = el("h2", { id: "mailSettingsTitle" + ++settingsDialogCount, class: "mu-h-title", text: t("settings") });
     const search = el("input", { type: "search", placeholder: t("searchSettings"), "aria-label": t("searchSettings") });
-    const sections = el("div", { class: "mu-nav" });
-    nav.append(el("label", { class: "mu-search" }, icon("search"), search), sections);
-    const heading = el("h2", { class: "mu-h-title" });
-    const content = el("div", { class: "mail-settings-content mu-scroll", role: "region", "aria-live": "polite" });
-    const rerender = () => draw();
-    const draw = () => {
-        const query = search.value.trim().toLowerCase();
-        sections.replaceChildren(...SECTIONS.filter(([key]) => !query || t("settings_" + key).toLowerCase().includes(query) || sectionText(key).includes(query)).map(([key, iconName]) => {
-                const item = el("button", { type: "button", class: "mu-nav-item", "aria-current": key === current ? "page" : undefined }, icon(iconName, key === current), el("span", { text: t("settings_" + key) }));
-                item.addEventListener("click", () => { current = key; draw(); });
-                return item;
-            }));
-        heading.textContent = t("settings_" + current);
-        try { content.replaceChildren(...RENDER[current](rerender).filter(Boolean)); }
-        catch { content.replaceChildren(alertBox("danger", "error", t("errLoadSettings"), "")); }
-        if (query) content.querySelectorAll(".mu-row").forEach(row => { row.hidden = !row.textContent.toLowerCase().includes(query) && !t("settings_" + current).toLowerCase().includes(query); });
-    };
-    const sectionCache = new Map();
-    const sectionText = key => {
-        if (!sectionCache.has(key)) {
-            try { const nodes = key === current || ["general", "appearance", "customization", "typography", "layout", "shortcuts", "language", "accessibility", "offline", "sounds", "notifications"].includes(key) ? RENDER[key](() => {}) : []; sectionCache.set(key, nodes.filter(Boolean).map(node => node.textContent).join(" ").toLowerCase()); }
-            catch { sectionCache.set(key, ""); }
+    const searchField = el("label", { class: "mu-search" }, icon("search"), search);
+    const mailbox = el("div", { class: "mail-settings-mailbox" });
+    const close = iconButton("close", t("close"), () => d.close());
+    const toolbar = el("div", { class: "mail-settings-toolbar" }, searchField, mailbox);
+    const accordion = el("div", { class: "mu-accordion" });
+    const empty = el("p", { class: "mu-muted", role: "status", hidden: true });
+    const content = el("div", { class: "mail-settings-content mu-scroll" }, accordion, empty);
+    const groups = GROUPS.map(([key, iconName, parts]) => {
+        const title = el("span");
+        const details = el("details", { open: key === initial[0] },
+            el("summary", {}, el("span", { class: "mail-settings-summary" }, icon(iconName), title)));
+        const blocks = parts.map(part => {
+            const label = el("h3", { class: "mail-settings-subtitle", tabindex: "-1" });
+            const controls = el("div", { class: "mail-settings-controls" });
+            const node = el("section", { class: "mail-settings-block" }, part === key ? null : label, controls);
+            return { key: part, node, label, controls, mounted: false };
+        });
+        details.append(el("div", { class: "mu-accordion-body" }, blocks.map(block => block.node)));
+        accordion.append(details);
+        return { key, title, details, blocks };
+    });
+    const blocks = groups.flatMap(group => group.blocks);
+
+    function renderBlock(block) {
+        const activeMailbox = box()?.id;
+        const rerender = () => {
+            if (!d.modal.hidden && (!MAILBOX_BLOCKS.has(block.key) || box()?.id === activeMailbox)) renderBlock(block);
+        };
+        block.mounted = true;
+        try {
+            block.controls.replaceChildren(...RENDER[block.key](rerender).filter(Boolean));
+        } catch {
+            block.controls.replaceChildren(alertBox("danger", "error", t("errLoadSettings"), ""));
         }
-        return sectionCache.get(key);
+    }
+
+    function mountVisible(group) {
+        if (group.details.hidden || !group.details.open) return;
+        for (const block of group.blocks) {
+            if (!block.node.hidden && !block.mounted) renderBlock(block);
+        }
+    }
+
+    function drawMailbox() {
+        const options = mailboxes().map(item => ({ value: item.id, label: item.address }));
+        mailbox.hidden = options.length < 2;
+        mailbox.replaceChildren(mailbox.hidden ? null : field(t("mailbox"), select(t("mailbox"), options, box()?.id, value => {
+            mailboxId = value;
+            for (const block of blocks) {
+                if (!MAILBOX_BLOCKS.has(block.key) || !block.mounted) continue;
+                block.mounted = false;
+                block.controls.replaceChildren();
+            }
+            groups.forEach(mountVisible);
+        })));
+    }
+
+    function translate() {
+        heading.textContent = t("settings");
+        search.placeholder = t("searchSettings");
+        search.setAttribute("aria-label", t("searchSettings"));
+        close.setAttribute("aria-label", t("close"));
+        close.dataset.tooltip = t("close");
+        empty.textContent = t("settingsNoResults");
+        drawMailbox();
+        for (const group of groups) {
+            group.title.textContent = sectionLabel(group.key);
+            for (const block of group.blocks) {
+                block.label.textContent = sectionLabel(block.key);
+                const paths = PREFS[block.key] || [];
+                const labels = SEARCH_LABELS[block.key] || [];
+                block.searchText = normalizeSearch([block.label.textContent, ...labels.map(key => t(key)),
+                    ...paths.flatMap(path => {
+                        const key = path.replaceAll(".", "_");
+                        return [t("pref_" + key), t("prefHelp_" + key)];
+                    })].join(" "));
+            }
+        }
+    }
+
+    let expandedBeforeSearch = null;
+    function filter() {
+        const query = normalizeSearch(search.value).trim();
+        const words = query ? query.split(/\s+/) : [];
+        if (query && !expandedBeforeSearch) expandedBeforeSearch = groups.map(group => group.details.open);
+        for (const [index, group] of groups.entries()) {
+            const title = normalizeSearch(group.title.textContent);
+            for (const block of group.blocks) {
+                block.node.hidden = !words.every(word => title.includes(word) || block.searchText.includes(word));
+            }
+            group.details.hidden = group.blocks.every(block => block.node.hidden);
+            if (query) group.details.open = !group.details.hidden;
+            else if (expandedBeforeSearch) group.details.open = expandedBeforeSearch[index];
+            mountVisible(group);
+        }
+        if (!query) expandedBeforeSearch = null;
+        accordion.hidden = groups.every(group => group.details.hidden);
+        empty.hidden = !accordion.hidden;
+    }
+
+    let locale = currentLocale();
+    const off = [];
+    const cleanup = () => {
+        closeObserver.disconnect();
+        off.splice(0).forEach(unsubscribe => unsubscribe());
     };
-    search.addEventListener("input", draw);
-    const d = dialog({ title: "", content: [el("div", { class: "mail-settings" }, nav, el("div", { class: "mail-settings-body" }, el("div", { class: "mail-settings-head" }, heading, iconButton("close", t("close"), () => d.close())), content))] });
-    d.dialog.style.width = "min(1180px, 100%)";
-    d.dialog.style.padding = "0";
-    d.dialog.setAttribute("aria-label", t("settings"));
-    draw();
+    const d = dialog({
+        title: "", labelledBy: heading.id, size: "mu-dialog-lg", className: "mail-settings-dialog",
+        content: [el("div", { class: "mail-settings" },
+            el("header", { class: "mail-settings-head" }, el("div", { class: "mail-settings-title" }, heading, close), toolbar), content)],
+        onClose: cleanup,
+    });
+    const closeObserver = new MutationObserver(() => {
+        if (!d.modal.hidden) return;
+        cleanup();
+        d.modal.remove();
+    });
+    closeObserver.observe(d.modal, { attributes: true, attributeFilter: ["hidden"] });
+    translate();
+    for (const group of groups) group.details.addEventListener("toggle", () => mountVisible(group));
+    search.addEventListener("input", filter);
+    filter();
+
+    off.push(on("prefsChanged", path => {
+        if (locale !== currentLocale()) {
+            locale = currentLocale();
+            translate();
+            blocks.filter(block => block.mounted).forEach(renderBlock);
+            filter();
+        } else if (path === "*") {
+            blocks.filter(block => block.mounted && PREFS[block.key]).forEach(renderBlock);
+        } else if (/accentGradient|customPalette|background\.type|readingPane/.test(path)) {
+            const key = path.startsWith("layout.") ? "layout" : "appearance";
+            blocks.filter(block => block.mounted && block.key === key).forEach(renderBlock);
+        }
+    }), on("studioRefresh", path => {
+        blocks.filter(block => block.mounted && PREFS[block.key]?.includes(path)).forEach(renderBlock);
+    }));
+
+    if (section !== "general") {
+        const group = groups.find(item => item.key === initial[0]);
+        const block = group.blocks.find(item => item.key === section && item.key !== group.key);
+        const target = block?.label || group.details.querySelector("summary");
+        requestAnimationFrame(() => {
+            if (d.modal.hidden) return;
+            target.scrollIntoView({ block: "nearest" });
+            target.focus({ preventScroll: true });
+        });
+    }
 }
-
-
 
 // Folders and labels: each item listed once with edit and delete actions; subfolders indented under their parent.
 function foldersView(rerender) {
@@ -609,7 +791,7 @@ function foldersView(rerender) {
         item.favorite ? el("span", { class: "mu-icon", "aria-label": t("favorite"), text: "star" }) : null,
         actionsFor(item, "label")));
     const head = (title, onAdd, addLabel) => el("div", { class: "mail-block-head" }, el("h3", { text: title }), button(addLabel, () => { refreshAfter(); onAdd(); }, { iconName: "add" }));
-    return [mailboxPicker(rerender), el("p", { class: "mu-muted", text: t("foldersHelp") }),
+    return [el("p", { class: "mu-muted", text: t("foldersHelp") }),
         head(t("folders"), () => editFolder(null, null, id), t("newFolder")),
         rows.length ? el("div", { class: "mail-list-editor" }, rows) : el("p", { class: "mu-muted", text: t("listEmpty") }),
         head(t("labels"), () => editLabel(null, id), t("newLabel")),

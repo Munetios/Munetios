@@ -18,7 +18,7 @@ async function assets(force = false) {
 }
 
 function resetButton(path) {
-    return iconButton("restart_alt", t("resetSetting"), () => { resetPreference(path); emit("studioRefresh"); }, { class: "mu-icon-btn mu-icon-btn-sm mail-control-reset" });
+    return iconButton("restart_alt", t("resetSetting"), () => { resetPreference(path); emit("studioRefresh", path); }, { class: "mu-icon-btn mu-icon-btn-sm mail-control-reset" });
 }
 
 export function control(path) {
@@ -205,7 +205,7 @@ function shortcutsControl(value) {
         return el("div", { class: "mu-shortcut" }, el("span", { text: t("shortcut_" + action) }), input);
     });
     return el("div", { style: "display:grid;gap:8px;width:100%" }, el("div", { class: "mail-kbd-list" }, rows),
-        button(t("resetShortcuts"), () => { savePreference("behavior.shortcuts", DEFAULT_SHORTCUTS); emit("studioRefresh"); }));
+        button(t("resetShortcuts"), () => { savePreference("behavior.shortcuts", DEFAULT_SHORTCUTS); emit("studioRefresh", "behavior.shortcuts"); }));
 }
 
 export const SECTIONS = {
