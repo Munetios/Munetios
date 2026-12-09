@@ -39,7 +39,7 @@ class Peer {
     if (initiator) {
       KIND.forEach(kind => pc.addTransceiver(kind, { direction: "sendrecv" }));
       this.channel = this.setupChannel(pc.createDataChannel("meet", { ordered: true }));
-      this.attachLocal();
+      void this.attachLocal();
     }
     pc.ondatachannel = event => { this.channel = this.setupChannel(event.channel); };
     pc.onnegotiationneeded = () => void this.negotiate();
@@ -62,16 +62,18 @@ class Peer {
     this.channel.send(JSON.stringify({ type: "pref", video: this.transport.wantedFrom(this.remote) }));
   }
   transceiver(role) { return this.pc.getTransceivers()[ROLE.indexOf(role)] || null; }
-  attachLocal() {
+  async attachLocal() {
+    const pending = [];
     for (const role of ROLE) {
       const t = this.transceiver(role);
       if (!t) continue;
       const track = this.transport.local[role] || null;
-      if (t.sender.track !== track) t.sender.replaceTrack(track).catch(() => {});
+      if (t.sender.track !== track) pending.push(t.sender.replaceTrack(track).catch(error => this.transport.emit("peerError", { pid: this.remote, error })));
       if (t.direction !== "sendrecv" && !this.closed) { try { t.direction = "sendrecv"; } catch { /* closed */ } }
     }
     this.applyCodecPreferences();
-    this.applyEncodings();
+    await Promise.all(pending);
+    void this.applyEncodings();
   }
   applyCodecPreferences() {
     const preference = this.transport.hardware;
@@ -272,7 +274,7 @@ export class MeshTransport extends EventTarget {
     this.local[role] = track || null;
     for (const peer of this.peers.values()) {
       const t = peer.transceiver(role);
-      if (t && t.sender.track !== this.local[role]) t.sender.replaceTrack(this.local[role]).catch(() => {});
+      if (t && t.sender.track !== this.local[role]) t.sender.replaceTrack(this.local[role]).catch(error => this.emit("peerError", { pid: peer.remote, error }));
     }
     if (role === "cam" || role === "screen") for (const peer of this.peers.values()) void peer.applyEncodings();
   }
