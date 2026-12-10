@@ -591,6 +591,7 @@
             s.status = 'live';
             adapter.setReadOnly(item, s.role === 'view');
             persist(s);
+            if (kind === 'document') window.OmniCollabHost?.refreshSharedImages?.(item);
             connect(s);
             if (s.role === 'owner') api('PUT', `/documents/${s.id}/invitation-key`, { key: s.key }).catch(() => {});
             detectLocal(s, true);
@@ -2508,5 +2509,9 @@
     if (document.getElementById('sharedApp')?.classList.contains('active')) renderSharedFiles();
     setInterval(tick, TICK_MS);
     window.addEventListener('hashchange', () => setTimeout(tick, 50));
-    window.addEventListener('online', () => { blockedUntil.clear(); tick(); });
+    window.addEventListener('online', () => {
+        blockedUntil.clear();
+        tick();
+        if (session?.kind === 'document' && session.ready) window.OmniCollabHost?.refreshSharedImages?.(session.item);
+    });
 })();

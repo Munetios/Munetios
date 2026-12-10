@@ -5970,6 +5970,7 @@ if ('serviceWorker' in navigator) {
             if (existingEditor) {
                 markEditorActive(existingEditor);
                 applyDocumentLockState(doc, existingEditor);
+                hydrateSharedEditorImages(existingColumn, doc, true);
                 const title = document.getElementById('editableTitle');
                 if (title) title.textContent = doc.title;
                 return;
@@ -13768,7 +13769,11 @@ try {
         if (shared) {
             const doc = getDocumentByEditor(img.closest(ACTIVE_EDITOR_SELECTOR));
             if (!doc?.collab || !window.OmniCollab) return Promise.reject(new Error('Shared image is unavailable'));
-            return window.OmniCollab.readSharedImage(doc.collab, shared).then(blob => {
+            const request = sharedEditorImageRequest(img, doc.collab, shared);
+            return window.OmniCollab.readSharedImage(request.meta, shared).then(blob => {
+                if (!img.naturalWidth && isCurrentSharedEditorImage(img, doc, request)) {
+                    displaySharedEditorImage(img, request, blob);
+                }
                 const extension = new URL(shared).pathname.split('.').pop();
                 const hint = img.alt.trim();
                 const name = hint.toLowerCase().endsWith('.' + extension) ? hint : 'image.' + extension;
@@ -14044,28 +14049,64 @@ try {
     const editorMediaSelector = sharedEditorImageSelector + ', img[data-omniwrite-image-id], img[src^="data:image/"]';
     const sharedImageRequests = new WeakMap();
 
+    function sharedEditorImageRequest(img, meta, source) {
+        const current = sharedImageRequests.get(img);
+        if (current?.source === source && current.meta === meta) return current;
+        clearTimeout(current?.timer);
+        const request = { source, meta, status: 'idle' };
+        sharedImageRequests.set(img, request);
+        return request;
+    }
+
+    function isCurrentSharedEditorImage(img, doc, request) {
+        return img.isConnected && sharedImageRequests.get(img) === request
+            && img.dataset.omniwriteSharedImage === request.source && doc.collab === request.meta
+            && !request.meta.inaccessible && !isEffectivelyLocked(doc);
+    }
+
     function clearSharedEditorImage(img) {
+        clearTimeout(sharedImageRequests.get(img)?.timer);
         sharedImageRequests.delete(img);
         if (img.dataset.omniBlobUrl) URL.revokeObjectURL(img.dataset.omniBlobUrl);
         delete img.dataset.omniBlobUrl;
         img.removeAttribute('src');
+        img.removeAttribute('srcset');
     }
 
-    function hydrateSharedEditorImages(root, doc) {
-        const read = window.OmniCollab?.readSharedImage;
-        if (!doc?.collab?.key || doc.collab.inaccessible || !read) return;
+    function displaySharedEditorImage(img, request, file) {
+        clearTimeout(request.timer);
+        const previous = img.dataset.omniBlobUrl;
+        img.removeAttribute('srcset');
+        img.src = img.dataset.omniBlobUrl = URL.createObjectURL(file);
+        if (previous) URL.revokeObjectURL(previous);
+        request.status = 'loaded';
+    }
+
+    async function loadSharedEditorImage(img, doc, request, retry) {
+        if (!isCurrentSharedEditorImage(img, doc, request) || request.status === 'loaded') return;
+        request.status = 'loading';
+        try {
+            const file = await window.OmniCollab.readSharedImage(request.meta, request.source);
+            if (isCurrentSharedEditorImage(img, doc, request) && request.status !== 'loaded') {
+                displaySharedEditorImage(img, request, file);
+            }
+        } catch (error) {
+            if (!isCurrentSharedEditorImage(img, doc, request) || request.status === 'loaded') return;
+            if (retry && (!error.status || error.status === 404 || error.status >= 500)) {
+                request.timer = setTimeout(() => loadSharedEditorImage(img, doc, request, false), 900);
+            } else {
+                request.status = 'failed';
+            }
+        }
+    }
+
+    function hydrateSharedEditorImages(root, doc, retryFailed = false) {
+        if (!doc?.collab?.key || doc.collab.inaccessible || !window.OmniCollab?.readSharedImage) return;
         for (const img of root.querySelectorAll(sharedEditorImageSelector)) {
-            const source = img.dataset.omniwriteSharedImage;
-            if (sharedImageRequests.get(img)?.source === source) continue;
-            const request = { source };
-            sharedImageRequests.set(img, request);
-            read(doc.collab, source).then(file => {
-                if (sharedImageRequests.get(img) !== request || !img.isConnected) return;
-                if (img.dataset.omniBlobUrl) URL.revokeObjectURL(img.dataset.omniBlobUrl);
-                img.src = img.dataset.omniBlobUrl = URL.createObjectURL(file);
-            }).catch(() => {
-                // Keep this request recorded until the image is reopened or replaced.
-            });
+            const request = sharedEditorImageRequest(img, doc.collab, img.dataset.omniwriteSharedImage);
+            if (request.status === 'idle' || (retryFailed && request.status === 'failed')) {
+                loadSharedEditorImage(img, doc, request, true);
+            }
         }
     }
 
@@ -23067,6 +23108,9 @@ try {
                         column()._omniDocumentContent = doc.content;
                     }
                 };
+            },
+            refreshSharedImages(doc) {
+                if (isOpen(doc)) hydrateSharedEditorImages(column(), doc, true);
             },
             clearSharedImages(doc) {
                 if (!isOpen(doc)) return;

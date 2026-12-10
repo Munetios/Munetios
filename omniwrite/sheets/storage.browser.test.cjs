@@ -232,6 +232,66 @@ test('OmniWrite retrieves protected images when the Drive CDN cannot access the 
     assert.equal(authenticatedReads, 3);
 });
 
+test('OmniWrite restores a shared image preview after a 404, including through Download image', async t => {
+    const ctx = await context(t);
+    const id = 'PrivateDocumentABC1234', asset = 'PrivateImageABC1234567.png';
+    const url = 'https://drive.munetios.com/cdn/' + id + '-' + asset;
+    const key = Buffer.alloc(32, 17);
+    const photo = await require('sharp')({ create: { width: 24, height: 12, channels: 3, background: '#6742bc' } }).png().toBuffer();
+    const encrypt = (kind, bytes, nonce) => {
+        const cipher = createCipheriv('aes-256-gcm', key, nonce).setAAD(Buffer.from('munetios-collab:' + kind));
+        return Buffer.concat([cipher.update(bytes), cipher.final(), cipher.getAuthTag()]);
+    };
+    const iv = Buffer.alloc(12, 15), mediaIv = Buffer.alloc(12, 16);
+    const value = { title: 'Shared image retry', content: '<p>Caption <img alt="retry.png" data-omniwrite-shared-image="' + url + '"></p>', fontFamilyVersion: 1 };
+    const sealed = encrypt('document', Buffer.from(JSON.stringify({ v: 1, value })), iv);
+    const image = Buffer.concat([mediaIv, encrypt('image:' + id + ':png', photo, mediaIv)]);
+    let failedReads = 1;
+    let previewUnavailable = false;
+    let reads = 0;
+    await ctx.route('**/api/collab/**', route => {
+        const path = new URL(route.request().url()).pathname;
+        if (path.endsWith('/media/' + asset)) {
+            reads++;
+            if (previewUnavailable || failedReads > 0) {
+                if (failedReads > 0) failedReads--;
+                return route.fulfill({ status: 404, json: { error: 'notFound' } });
+            }
+            return route.fulfill({ contentType: 'application/octet-stream', body: image });
+        }
+        if (path.endsWith('/documents/' + id)) {
+            return route.fulfill({ json: { kind: 'document', role: 'view', linkAccess: 'view',
+                version: 1, iv: iv.toString('base64'), ciphertext: sealed.toString('base64') } });
+        }
+        return route.fulfill({ json: {} });
+    });
+    const page = await ctx.newPage();
+    await page.goto(origin + '/omniwrite/');
+    await page.waitForFunction(() => window.OmniCollab?.openLink);
+    await page.evaluate(({ id, key }) => window.OmniCollab.openLink(id, key), { id, key: key.toString('base64url') });
+    const selector = '.document-page-editor img[data-omniwrite-shared-image]';
+    const preview = page.locator(selector);
+    await page.waitForFunction(selector => document.querySelector(selector)?.naturalWidth === 24, selector);
+    assert.equal(reads, 2);
+    assert.equal(await preview.getAttribute('alt'), 'retry.png');
+
+    previewUnavailable = true;
+    const retryResponse = page.waitForResponse(response =>
+        response.url().endsWith('/media/' + asset) && response.status() === 404 && reads >= 4);
+    await page.reload();
+    await retryResponse;
+    assert.equal(await preview.getAttribute('src'), null);
+    await preview.evaluate(img => img.click());
+    previewUnavailable = false;
+    const [download] = await Promise.all([
+        page.waitForEvent('download'),
+        page.getByRole('button', { name: 'Download image', exact: true }).click(),
+    ]);
+    assert.deepEqual(await readFile(await download.path()), photo);
+    await page.waitForFunction(selector => document.querySelector(selector)?.naturalWidth === 24, selector);
+    assert.ok(reads >= 5);
+});
+
 test('OmniWrite merges image failures and updates without duplicating edited lines', async t => {
     const ctx = await context(t);
     const page = await ctx.newPage();

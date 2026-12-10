@@ -2,7 +2,7 @@ importScripts("/shared/offline-shell.js");
 
 const scope = new URL(self.registration.scope);
 const root = scope.pathname;
-const cacheName = "omniwrite-cache-v123";
+const cacheName = "omniwrite-cache-v124";
 
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
