@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <meta name="referrer" content="same-origin">
+  <title>Google Takeout import · Munetios</title>
+  <link rel="icon" href="/munetios-logo-icon.png" type="image/png">
+  <link rel="stylesheet" href="https://api.munetios.com/beautiful-css/beautiful.css">
+  <link rel="stylesheet" href="/munetios-ui/munetios-ui-v4.css">
+  <link rel="stylesheet" href="/account/takeout.css">
+  <script src="/munetios-ui/munetios-ui-v4.js" defer></script>
+  <script src="/account/account-i18n.js" defer></script>
+  <script src="/account/account-core.js" defer></script>
+  <script src="/account/account-menu.js" defer></script>
+  <script src="/account/takeout.js" defer></script>
+</head>
+<body class="mu-root takeout-page">
+  <header class="mu-topbar takeout-topbar">
+    <a class="mu-btn mu-glass liquid-glass" href="/account/#data"><span class="mu-icon" aria-hidden="true">arrow_back</span><span data-takeout="back">Account settings</span></a>
+    <div class="munetios-account-slot" data-munetios-account></div>
+  </header>
+  <main class="takeout-main" id="takeoutMain" aria-busy="true">
+    <div class="takeout-heading"><span class="mu-icon-circle"><span class="mu-icon" aria-hidden="true">move_to_inbox</span></span><div>
+      <h1 class="mu-h-display" data-takeout="title">Import Google Takeout folder</h1>
+      <p class="mu-muted" data-takeout="subtitle">Move a downloaded Google Takeout export into your Munetios account, without connecting your Google account.</p>
+    </div></div>
+    <section class="mu-panel mu-glass liquid-glass takeout-panel">
+      <h2 class="mu-h-section" data-takeout="selectTitle">Choose a Takeout folder</h2>
+      <p class="mu-muted" data-takeout="selectHelp">Unzip your Google Takeout download first. Choose the extracted Takeout folder (or its parent folder). Files are inspected on this device until you approve the transfer.</p>
+      <div class="takeout-actions">
+        <button class="mu-btn mu-btn-primary" type="button" id="selectTakeout"><span class="mu-icon" aria-hidden="true">folder_open</span><span data-takeout="selectButton">Choose folder</span></button>
+        <button class="mu-btn" type="button" id="resetTakeout" hidden><span class="mu-icon" aria-hidden="true">restart_alt</span><span data-takeout="resetButton">Choose another folder</span></button>
+      </div>
+      <input id="takeoutFolder" type="file" webkitdirectory directory multiple hidden>
+      <p id="takeoutSelectionError" class="takeout-error" role="alert" hidden></p>
+    </section>
+    <section class="mu-panel mu-glass liquid-glass takeout-panel" id="takeoutReview" hidden>
+      <h2 class="mu-h-section" data-takeout="reviewTitle">Review your data</h2>
+      <p id="takeoutSummary" role="status" aria-live="polite"></p>
+      <div class="mu-group takeout-categories" id="takeoutCategories"></div>
+      <p class="mu-muted" data-takeout="preserveHelp">This import preserves original files in Munetios Drive. Google-specific content such as Gmail messages, Calendar events, Contacts, and Photos albums will not automatically appear in their corresponding apps. You can import supported formats separately in those apps.</p>
+      <div class="takeout-actions">
+        <button class="mu-btn mu-btn-primary" type="button" id="startTakeout"><span class="mu-icon" aria-hidden="true">cloud_upload</span><span data-takeout="startButton">Import to Munetios Drive</span></button>
+        <a class="mu-btn" href="/drive/#/drive"><span class="mu-icon" aria-hidden="true">folder</span><span data-takeout="openDrive">Open Drive</span></a>
+      </div>
+    </section>
+    <section class="mu-panel mu-glass liquid-glass takeout-panel" id="takeoutProgress" hidden>
+      <h2 class="mu-h-section" data-takeout="progressTitle">Import progress</h2>
+      <p id="takeoutProgressText" role="status" aria-live="polite"></p>
+      <progress id="takeoutProgressBar" max="100" value="0"></progress>
+      <p id="takeoutResult" class="mu-muted" aria-live="polite"></p>
+      <div class="takeout-actions">
+        <button class="mu-btn" id="retryTakeout" type="button" hidden><span class="mu-icon" aria-hidden="true">refresh</span><span data-takeout="retryButton">Retry failed files</span></button>
+        <a class="mu-btn" href="/drive/#/drive"><span class="mu-icon" aria-hidden="true">folder_open</span><span data-takeout="openDrive">Open Drive</span></a>
+      </div>
+    </section>
+    <p class="mu-muted takeout-footnote" data-takeout="privacyNote">Only selected files are transferred to your signed-in Munetios Drive. Original files remain on your device. No Google sign-in or Google API is required.</p>
+  </main>
+</body>
+</html>
