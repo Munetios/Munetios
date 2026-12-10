@@ -165,14 +165,23 @@
         if (meta.inaccessible || url.origin !== cdnOrigin || url.search || url.hash || !url.pathname.startsWith(prefix)) {
             throw new Error('Invalid shared image');
         }
-        const extension = sharedAssetPattern.exec(url.pathname.slice(prefix.length))?.[1];
+        const asset = url.pathname.slice(prefix.length);
+        const extension = sharedAssetPattern.exec(asset)?.[1];
         if (!extension) throw new Error('Invalid shared image');
-        const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
-        const response = await fetch(local ? url.pathname : url.href, {
-            headers: { Authorization: 'Bearer ' + await mediaProof(meta) },
-            credentials: 'include', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer'
+        const headers = { Authorization: 'Bearer ' + await mediaProof(meta) };
+        const read = (path, credentials) => fetch(path, {
+            headers, credentials, cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer'
         });
-        if (!response.ok) throw new Error('Shared image unavailable');
+        let response;
+        const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+        if (!local && ['view', 'suggest', 'edit'].includes(meta.linkAccess)) {
+            response = await read(url.href, 'omit').catch(() => null);
+        }
+        // Restricted shares need the same account session as the document API.
+        if (!response?.ok) {
+            response = await read(`${API}/documents/${meta.id}/media/${asset}`, 'same-origin');
+        }
+        if (!response.ok) throw Object.assign(new Error('Shared image unavailable'), { status: response.status });
         const bytes = new Uint8Array(await response.arrayBuffer());
         if (bytes.length <= 28) throw new Error('Shared image unavailable');
         const plain = await crypto.subtle.decrypt({

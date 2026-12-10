@@ -177,6 +177,61 @@ test('OmniWrite downloads and reopens editable .mwrite documents with local medi
     await editor.locator('strong').waitFor();
     assert.equal(await editor.getAttribute('contenteditable'), 'true');
 });
+test('OmniWrite retrieves protected images when the Drive CDN cannot access the document session', async t => {
+    const ctx = await context(t);
+    const write = 'https://write.munetios.com';
+    const id = 'PrivateDocumentABC1234';
+    const asset = 'PrivateImageABC1234567.png';
+    const cdn = 'https://drive.munetios.com/cdn/' + id + '-' + asset;
+    const mediaPath = '/api/collab/documents/' + id + '/media/' + asset;
+    const key = Buffer.alloc(32, 37);
+    const nonce = Buffer.alloc(12, 21);
+    const original = Buffer.from('Test image bytes');
+    const cipher = createCipheriv('aes-256-gcm', key, nonce).setAAD(Buffer.from('munetios-collab:image:' + id + ':png'));
+    const ciphertext = Buffer.concat([nonce, cipher.update(original), cipher.final(), cipher.getAuthTag()]);
+    let permitRead = true;
+    let cdnRequests = 0;
+    let authenticatedReads = 0;
+    await ctx.route(write + '/**', async route => {
+        const url = new URL(route.request().url());
+        if (url.pathname === mediaPath) {
+            assert.match(route.request().headers().authorization, /^Bearer [A-Za-z0-9_-]{43}$/);
+            assert.match(route.request().headers().cookie || '', /test_account=collaborator/);
+            authenticatedReads++;
+            return route.fulfill(permitRead ? { contentType: 'application/octet-stream', body: ciphertext } : { status: 404 });
+        }
+        if (url.pathname.startsWith('/api/auth/')) return route.fulfill({ json: { account: null, accounts: [] } });
+        const response = await route.fetch({ url: origin + url.pathname + url.search });
+        return route.fulfill({ response });
+    });
+    await ctx.route(cdn, route => {
+        cdnRequests++;
+        return route.fulfill({
+            status: 404,
+            headers: { 'Access-Control-Allow-Origin': write, 'Access-Control-Allow-Headers': 'Authorization' },
+        });
+    });
+    await ctx.addCookies([{ name: 'test_account', value: 'collaborator', url: write }]);
+    const page = await ctx.newPage();
+    await page.goto(write + '/omniwrite/');
+    await page.waitForFunction(() => window.OmniCollab?.readSharedImage);
+    const read = linkAccess => page.evaluate(async ({ id, key, cdn, linkAccess }) => {
+        try {
+            const image = await window.OmniCollab.readSharedImage({ id, key, linkAccess }, cdn);
+            return { text: await image.text(), type: image.type };
+        } catch (error) {
+            return { status: error.status };
+        }
+    }, { id, key: key.toString('base64url'), cdn, linkAccess });
+    assert.deepEqual(await read('off'), { text: original.toString(), type: 'image/png' });
+    assert.equal(cdnRequests, 0);
+    assert.deepEqual(await read('view'), { text: original.toString(), type: 'image/png' });
+    assert.equal(cdnRequests, 1);
+    permitRead = false;
+    assert.deepEqual(await read('off'), { status: 404 });
+    assert.equal(authenticatedReads, 3);
+});
+
 test('OmniWrite merges image failures and updates without duplicating edited lines', async t => {
     const ctx = await context(t);
     const page = await ctx.newPage();
