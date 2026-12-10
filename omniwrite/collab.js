@@ -343,9 +343,10 @@
         return pairs;
     }
     const sameList = (a, b) => a.length === b.length && a.every((value, index) => value === b[index]);
-    function merge3(base, mine, theirs, conflict) {
-        const toMine = new Map(matches(base, mine));
-        const toTheirs = new Map(matches(base, theirs));
+    function merge3(base, mine, theirs, conflict, identity) {
+        const keys = identity ? base.map(identity) : base;
+        const toMine = new Map(matches(keys, identity ? mine.map(identity) : mine));
+        const toTheirs = new Map(matches(keys, identity ? theirs.map(identity) : theirs));
         const out = [];
         let o = 0, m = 0, th = 0;
         const flush = (oEnd, mEnd, tEnd) => {
@@ -359,7 +360,7 @@
             const mi = toMine.get(i), ti = toTheirs.get(i);
             if (mi < m || ti < th) continue;
             flush(i, mi, ti);
-            out.push(base[i]);
+            out.push(base[i] === mine[mi] ? theirs[ti] : mine[mi]);
             o = i + 1; m = mi + 1; th = ti + 1;
         }
         flush(base.length, mine.length, theirs.length);
@@ -389,16 +390,49 @@
     function mergeText(base, mine, theirs) {
         return merge3(Array.from(base), Array.from(mine), Array.from(theirs), (o, m) => m).join('');
     }
+    const imageTag = /^<img(?=[\s/>])/i;
+    const containsImage = /<img(?=[\s/>])/i;
+    const IMAGE_TOKEN = Symbol('image');
+    function inlineTokens(blocks) {
+        const htmlTokens = /<!--[\s\S]*?-->|<\/?[a-z][\w:-]*(?:[^<>"']|"[^"]*"|'[^']*')*>|&(?:#[\da-fx]+|[a-z][\w]+);|[\p{L}\p{M}\p{N}_]+|\s+|./giu;
+        return blocks.flatMap(block => block === PAGE_BREAK ? [block] : block.match(htmlTokens) || []);
+    }
+
+    function imageBlockConflict(base, mine, theirs) {
+        const original = inlineTokens(base), local = inlineTokens(mine), remote = inlineTokens(theirs);
+        const imageCount = tokens => tokens.filter(token => imageTag.test(token)).length;
+        const count = imageCount(original);
+        // Anchor replacements at their original image slots. When a side adds or deletes an
+        // image, keep exact image matches so an insertion can't be mistaken for a replacement.
+        const identity = count && imageCount(local) === count && imageCount(remote) === count
+            ? token => imageTag.test(token) ? IMAGE_TOKEN : token
+            : undefined;
+        const isMarkup = token => token === PAGE_BREAK || token.startsWith('<') || (token.startsWith('&') && token.endsWith(';'));
+        return merge3(original, local, remote, (o, m, t) => {
+            if ([o, m, t].some(tokens => tokens.some(isMarkup))) return m;
+            return [mergeText(o.join(''), m.join(''), t.join(''))];
+        }, identity);
+    }
+
     function blockConflict(chunkO, chunkM, chunkT) {
+        if (chunkO.length && chunkM.length && chunkT.length
+            && [chunkO, chunkM, chunkT].some(chunk => chunk.some(block => containsImage.test(block)))) {
+            return imageBlockConflict(chunkO, chunkM, chunkT);
+        }
         if (chunkO.length === chunkM.length && chunkM.length === chunkT.length) return chunkO.map((block, index) => mergeText(block, chunkM[index], chunkT[index]));
         return [...chunkT, ...chunkM.filter(block => !chunkT.includes(block))];
+    }
+    function imageIndependentBlock(block) {
+        if (!containsImage.test(block)) return block;
+        return inlineTokens([block]).map(token => imageTag.test(token) ? '<img>' : token).join('');
     }
     function mergeDocuments(base, mine, theirs) {
         const pick = (b, m, th) => (m === b ? th : m);
         const m = documentTokens(mine.content), th = documentTokens(theirs.content);
-        // Without a synced base (both sides changed while apart), the blocks they share act as the base.
-        const b = base ? documentTokens(base.content) : { tokens: matches(m.tokens, th.tokens).map(([i]) => m.tokens[i]) };
-        const tokens = merge3(b.tokens, m.tokens, th.tokens, blockConflict);
+        // After reconnecting without a saved base, match identical lines even if an image changed.
+        const original = base ? documentTokens(base.content).tokens
+            : matches(m.tokens.map(imageIndependentBlock), th.tokens.map(imageIndependentBlock)).map(([i]) => m.tokens[i]);
+        const tokens = merge3(original, m.tokens, th.tokens, blockConflict);
         return { title: pick(base ? base.title : theirs.title, mine.title, theirs.title), content: documentContent(tokens, m.paged || th.paged),
             fontFamilyVersion: mine.fontFamilyVersion || theirs.fontFamilyVersion };
     }

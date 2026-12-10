@@ -177,6 +177,54 @@ test('OmniWrite downloads and reopens editable .mwrite documents with local medi
     await editor.locator('strong').waitFor();
     assert.equal(await editor.getAttribute('contenteditable'), 'true');
 });
+test('OmniWrite merges image failures and updates without duplicating edited lines', async t => {
+    const ctx = await context(t);
+    const page = await ctx.newPage();
+    await page.goto(origin + '/omniwrite/');
+    await page.waitForFunction(() => window.OmniCollab?.merge);
+    const merges = await page.evaluate(() => {
+        const oldImage = '<img src="https://example.test/old.png" alt="A > B">';
+        const pending = '<img data-omniwrite-pending-image="waiting" alt="A > B">';
+        const updated = '<img data-omniwrite-shared-image="https://drive.munetios.com/cdn/example.png" alt="A > B">';
+        const make = (line, image, extra = '') => '<section class="omniwrite-page" data-page-index="1">'
+            + '<p>Repeated line</p><p>' + line + image + '</p>' + extra + '<p>Repeated line</p></section>';
+        const snapshot = content => ({ title: 'Test', content, fontFamilyVersion: 1 });
+        const base = make('Photo caption', oldImage);
+        const local = make('Edited photo caption', oldImage, '<p>Added paragraph</p>');
+        const result = (ancestor, mine, theirs) => {
+            const merged = window.OmniCollab.merge('document', ancestor && snapshot(ancestor), snapshot(mine), snapshot(theirs));
+            const dom = new DOMParser().parseFromString(merged.content, 'text/html');
+            return {
+                lines: [...dom.querySelectorAll('p')].map(p => p.textContent),
+                images: [...dom.querySelectorAll('img')].map(img => ({
+                    pending: img.dataset.omniwritePendingImage || null,
+                    shared: img.dataset.omniwriteSharedImage || null,
+                    alt: img.alt,
+                })),
+            };
+        };
+        const modes = [pending, updated].map(image => {
+            const remote = make('Photo caption', image);
+            return [result(base, local, remote), result(base, remote, local)];
+        });
+        return {
+            modes,
+            reconnect: result(null, make('Photo caption', oldImage, '<p>Added paragraph</p>'), make('Photo caption', updated)),
+        };
+    });
+    const lines = ['Repeated line', 'Edited photo caption', 'Added paragraph', 'Repeated line'];
+    const pending = { pending: 'waiting', shared: null, alt: 'A > B' };
+    const updated = { pending: null, shared: 'https://drive.munetios.com/cdn/example.png', alt: 'A > B' };
+    assert.deepEqual(merges.modes, [
+        [{ lines, images: [pending] }, { lines, images: [pending] }],
+        [{ lines, images: [updated] }, { lines, images: [updated] }],
+    ]);
+    assert.deepEqual(merges.reconnect, {
+        lines: ['Repeated line', 'Photo caption', 'Added paragraph', 'Repeated line'],
+        images: [updated],
+    });
+});
+
 test('Sheets downloads and reopens .msheet workbooks with formulas and formatting', async t => {
     const page = await newBook(await context(t));
     const file = nativeFile('msheet', {
