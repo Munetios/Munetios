@@ -698,3 +698,39 @@
 @media (width < 600px) { #editorContent .navbar__right .omni-ai-btn .omni-ai-label { display: none; } #editorContent .navbar__right .omni-ai-btn { padding: 0 12px; } }
 @media (prefers-reduced-motion: reduce) { .omni-ai-skeleton .mu-skeleton { animation: none; } }
 .omni-ai-result .mu-comment-meta .mu-muted { white-space: normal; }
+
+
+/* Editable two-column document blocks: keep a visible paper-like surface in both themes. */
+.editor-surface .omni-two-columns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin: 14px 0;
+    align-items: stretch;
+}
+.editor-surface .omni-two-column-cell {
+    min-width: 0;
+    min-height: 80px;
+    padding: 14px;
+    border-radius: 16px;
+    background: #f6f3fd;
+    border: 1px solid #e4def3;
+    color: inherit;
+    overflow-wrap: anywhere;
+}
+.editor-surface .omni-two-column-cell > p {
+    margin: 0 0 0.65em;
+}
+.editor-surface .omni-two-column-cell > p:last-child {
+    margin-bottom: 0;
+}
+body.omni-dark-mode .editor-surface .omni-two-column-cell,
+[data-mu-theme="dark"] .editor-surface .omni-two-column-cell {
+    background: rgba(143, 92, 255, 0.18);
+    border-color: rgba(180, 145, 255, 0.32);
+}
+@media (max-width: 560px) {
+    .editor-surface .omni-two-columns {
+        grid-template-columns: 1fr;
+    }
+}
