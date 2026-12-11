@@ -9429,6 +9429,31 @@ Q4: 22</textarea>
     }
 
     let omniPrintArea = null;
+    const omniPrintMediaSelector = 'video, audio, omni-video-player, omni-audio-player, munetios-youtube-player, [data-omniwrite-video-id], [data-omniwrite-audio-id], iframe[src*="youtube"], iframe[src*="youtu.be"], iframe[src*="vimeo"], iframe[src*="spotify"]';
+
+    function confirmOmniPrintMedia() {
+        return new Promise(resolve => {
+            const modal = document.createElement('div');
+            modal.className = 'modal';
+            modal.innerHTML = `<div class="modal-content liquid-glass" role="dialog" aria-modal="true" aria-labelledby="omniPrintWarningTitle" style="max-width:460px;">
+                <h2 id="omniPrintWarningTitle">Unsupported media</h2>
+                <p>This document contains videos or music. Videos and music aren't supported when printing and will be omitted. The original document won't be changed.</p>
+                <div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;">
+                    <button type="button" class="secondary-btn" data-cancel>${escapeHtml(_t('cancel'))}</button>
+                    <button type="button" data-continue>Continue printing</button>
+                </div>
+            </div>`;
+            const finish = value => { modal.remove(); resolve(value); };
+            modal.querySelector('[data-cancel]').onclick = () => finish(false);
+            modal.querySelector('[data-continue]').onclick = () => finish(true);
+            modal.addEventListener('keydown', event => {
+                if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); finish(false); }
+            });
+            modal.addEventListener('mousedown', event => { if (event.target === modal) finish(false); });
+            document.body.appendChild(modal);
+            modal.querySelector('[data-cancel]').focus();
+        });
+    }
 
     async function printOmniDocument(doc) {
         if (!requireKnownDocument(doc) || omniPrintArea) return;
@@ -9451,8 +9476,18 @@ Q4: 22</textarea>
 
         omniPrintArea = area;
         try {
+            const livePages = [...document.querySelectorAll('.editor-surface[data-doc-id]')].filter(page => page.dataset.docId === String(doc.id));
+            const saved = document.createElement('template');
+            saved.innerHTML = doc.content || '';
+            const hasMedia = livePages.length
+                ? livePages.some(page => page.querySelector(omniPrintMediaSelector))
+                : !!saved.content.querySelector(omniPrintMediaSelector);
+            if (hasMedia && !await confirmOmniPrintMedia()) { cleanUp(); return; }
+            if (isEffectivelyLocked(doc)) { cleanUp(); return; }
             area.append(buildFormattedDocumentPreview(doc));
+            area.querySelectorAll(omniPrintMediaSelector).forEach(node => node.remove());
             area.querySelectorAll('.omniwrite-page').forEach(page => {
+                page.classList.add('editor-surface');
                 page.style.removeProperty('background-color');
                 page.style.removeProperty('color');
                 page.dir = 'auto';
