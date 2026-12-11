@@ -29,7 +29,7 @@
   let privatePage = false;
   const observer = new MutationObserver(checkChanges);
   const options = {
-    subtree: true, childList: true, attributes: true, attributeOldValue: true, characterData: true,
+    subtree: true, childList: true, attributes: true, attributeOldValue: true, characterData: false,
     attributeFilter: ["type", "autocomplete", "role", "aria-label", "placeholder", "name", "id", "style", "class", "src", "srcdoc"],
   };
 
