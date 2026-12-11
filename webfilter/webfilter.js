@@ -15,7 +15,7 @@
   const I18n = window.MunetiosWebFilterI18n;
   const Account = window.MunetiosAccount;
   const t = (key, vars) => I18n.t(key, vars);
-  const EXTENSION_VERSION = "1.5.1";
+  const EXTENSION_VERSION = "1.5.2";
 
   /* ================================================================ helpers */
 
@@ -321,7 +321,7 @@
     } catch (error) {
       if (ws !== workspace) return false;
       server.pushing = false;
-      if (error.message === "policyChanged" || error.status === 403) {
+      if (error.message === "policyChanged" || error.status === 409 || error.status === 403) {
         server.message = t("policy_changed");
         ws.policyDirty = false;
         saveWorkspace({ push: false });
@@ -1797,10 +1797,19 @@
   }
 
   async function activateScene(klass, scene, minutes) {
+    const previous = klass.activeScene;
     klass.activeScene = { sceneId: scene.id, startedAt: Date.now(), endsAt: minutes ? Date.now() + minutes * 60000 : 0, startedBy: actor().id };
-    await publishNow();
+    const published = await publishNow();
+    if (!published) {
+      klass.activeScene = previous;
+      saveWorkspace({ push: false });
+      toast(t("server_offline_title"), "error");
+      renderPage();
+      return false;
+    }
     renderPage();
     toast(t("toast_scene_started", { name: scene.name || t("scene_unnamed"), class: klass.name }), "success", "play_arrow");
+    return true;
   }
 
   function startScene(klass, sceneId) {
@@ -1824,8 +1833,16 @@
 
   async function endScene(klass) {
     if (!klass || !guard(canEditClass(klass.id), "locked_class")) return;
+    const previous = klass.activeScene;
     klass.activeScene = null;
-    await publishNow();
+    const published = await publishNow();
+    if (!published) {
+      klass.activeScene = previous;
+      saveWorkspace({ push: false });
+      toast(t("server_offline_title"), "error");
+      renderPage();
+      return;
+    }
     renderPage();
     toast(t("toast_scene_ended", { name: klass.name }), "success", "stop_circle");
   }
