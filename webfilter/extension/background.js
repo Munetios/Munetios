@@ -674,7 +674,7 @@ async function screenPrivacySnapshot(tab) {
   if (active?.id !== tab.id || active.url !== tab.url || active.pendingUrl || active.status !== "complete") return null;
   const frames = await chrome.webNavigation.getAllFrames({ tabId: tab.id });
   if (!frames?.some(frame => frame.frameId === 0) ||
-      frames.some(frame => !frame.documentId || frame.errorOccurred || frame.documentLifecycle !== "active")) return null;
+      frames.some(frame => !frame.documentId || frame.errorOccurred || (frame.documentLifecycle && frame.documentLifecycle !== "active"))) return null;
   const checks = await Promise.all(frames.map(async frame => {
     const revision = await chrome.tabs.sendMessage(tab.id, { type: "mwf:screen-privacy" }, { documentId: frame.documentId });
     return Number.isSafeInteger(revision) ? [frame.documentId, revision] : null;
@@ -759,7 +759,7 @@ async function sendHeartbeat() {
     } catch (error) { /* report the tab without it */ }
     return item;
   }));
-  const activeTab = active[0] || tabs.find(tab => tab.active) || null;
+  const activeTab = active[0] || tabs.find(tab => tab.active && isWebUrl(tab.url)) || null;
   const platform = await chrome.runtime.getPlatformInfo().catch(() => ({ os: "" }));
   const [attributes, screen] = await Promise.all([deviceAttributes(), captureScreen(activeTab)]);
   try {
