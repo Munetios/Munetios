@@ -66,8 +66,13 @@
 
   function checkChanges(records) {
     if (!records.length || privatePage) return;
+    // Only invalidation-relevant changes should disrupt a capture.
+    const significant = records.filter(record => record.type === "childList"
+      ? [...record.addedNodes, ...record.removedNodes].some(node => node.nodeType === Node.ELEMENT_NODE)
+      : record.type === "attributes");
+    if (!significant.length) return;
     revision++;
-    for (const record of records) {
+    for (const record of significant) {
       if (record.type === "attributes" && record.target.matches("input, [role='textbox']")) {
         const oldValue = record.oldValue || "";
         if (record.target.matches(credential) || SENSITIVE_VALUE.test(oldValue)) {
