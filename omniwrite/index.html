@@ -6317,10 +6317,9 @@ if ('serviceWorker' in navigator) {
                 if (!line || line === cell || !cell.contains(line) ||
                     (line.textContent || '').trim() ||
                     line.querySelector('img, video, audio, iframe, table, hr')) return;
-                const lineStart = document.createRange();
-                lineStart.selectNodeContents(line);
-                lineStart.collapse(true);
-                if (range.compareBoundaryPoints(Range.START_TO_START, lineStart) !== 0) return;
+                // A collapsed caret on the blank line is enough: browsers may
+                // represent its <br> at either offset 0 or offset 1.
+                if (!line.contains(range.startContainer) && range.startContainer !== line) return;
                 // The first Enter creates a blank paragraph after a populated line.
                 // Only a following Enter on that empty paragraph exits the grid.
                 // An untouched placeholder or empty first paragraph stays in the column.
