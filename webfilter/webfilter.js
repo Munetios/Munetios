@@ -1775,7 +1775,7 @@
         { name: "mode", type: "segmented", label: t("scene_mode"), value: scene && scene.mode ? scene.mode : "allow", options: [{ value: "allow", label: t("scene_mode_allow") }, { value: "block", label: t("scene_mode_block") }], help: t("scene_mode_help") },
         { name: "sites", type: "textarea", label: t("scene_sites"), value: scene ? scene.sites.join("\n") : "", dir: "ltr", placeholder: "example.org", help: t("scene_sites_help") },
       ],
-      onSubmit(values) {
+      async onSubmit(values) {
         const name = values.name.trim();
         if (!name) return { field: "name", message: t("required") };
         const sites = [];
@@ -1788,7 +1788,15 @@
         const next = { id: scene ? scene.id : Engine.createId("scene"), name, type, mode: type === "lesson" ? (values.mode === "block" ? "block" : "allow") : "", sites };
         klass.scenes = scene ? klass.scenes.map(item => (item.id === scene.id ? next : item)) : klass.scenes.concat(next);
         const running = Engine.activeScene(klass);
-        if (running && running.id === next.id) publishNow(); else saveWorkspace();
+        if (running && running.id === next.id) {
+          const published = await publishNow();
+          if (!published) {
+            toast(t("server_offline_title"), "error");
+            return { message: t("server_offline_title") };
+          }
+        } else {
+          saveWorkspace();
+        }
         renderPage();
         toast(t("toast_scene_saved", { name }), "success");
         return null;
