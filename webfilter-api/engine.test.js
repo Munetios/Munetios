@@ -523,3 +523,31 @@ test('block page settings are cleaned and default to showing every button', () =
   assert.equal('showRequest' in custom, false);
   assert.equal(custom.showBypass, false);
 });
+
+test('active Scenes change class access without affecting other classes', () => {
+  const now = Date.now();
+  const lesson = { id: 'lesson', name: 'Reading', type: 'lesson', mode: 'allow', sites: ['reading.example'] };
+  const free = { id: 'free', name: 'Break', type: 'free', sites: ['games.example'] };
+  const p = { classes: [
+    { id: 'reading', scenes: [lesson, free], activeScene: { sceneId: lesson.id, startedAt: now, endsAt: 0 } },
+    { id: 'other' },
+  ] };
+  const context = { classId: 'reading', now };
+  assert.equal(E.evaluateAccess('https://reading.example/chapter', p, context).reason, 'scene-allow');
+  assert.equal(E.evaluateAccess('https://games.example/play', p, context).reason, 'scene-block');
+  assert.equal(E.evaluateAccess('https://games.example/play', p, { classId: 'other', now }).blocked, false);
+  p.classes[0].activeScene = { sceneId: free.id, startedAt: now, endsAt: now + 60_000 };
+  assert.equal(E.evaluateAccess('https://games.example/play', p, context).reason, 'scene-allow');
+  assert.equal(E.evaluateAccess('https://reading.example/chapter', p, context).blocked, false);
+  assert.equal(E.activeScene(E.normalizePolicy(p).classes[0], now + 61_000), null);
+});
+
+test('Scenes cannot bypass hard blocks and expired Scenes stop enforcing', () => {
+  const now = Date.now();
+  const p = { global: { rules: [{ id: 'hard', type: 'domain', value: 'private.example', action: 'hard-block' }] },
+    classes: [{ id: 'class-a', scenes: [{ id: 'lesson', type: 'lesson', mode: 'allow', sites: ['private.example'] }],
+      activeScene: { sceneId: 'lesson', startedAt: now - 120_000, endsAt: now + 1_000 } }] };
+  assert.equal(E.evaluateAccess('https://private.example/', p, { classId: 'class-a', now }).bypassable, false);
+  assert.equal(E.evaluateAccess('https://ordinary.example/', p, { classId: 'class-a', now }).reason, 'scene-block');
+  assert.equal(E.evaluateAccess('https://ordinary.example/', p, { classId: 'class-a', now: now + 2_000 }).reason, 'open');
+});
