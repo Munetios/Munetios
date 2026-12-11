@@ -69,7 +69,9 @@
     // Only invalidation-relevant changes should disrupt a capture.
     const significant = records.filter(record => record.type === "childList"
       ? [...record.addedNodes, ...record.removedNodes].some(node => node.nodeType === Node.ELEMENT_NODE)
-      : record.type === "attributes" || record.type === "characterData");
+      : record.type === "characterData"
+        ? record.target.parentElement?.closest("input, textarea, [contenteditable], [role='textbox']") != null
+        : record.type === "attributes");
     if (!significant.length) return;
     revision++;
     for (const record of significant) {
