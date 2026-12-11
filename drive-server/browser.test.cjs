@@ -1100,3 +1100,137 @@ test('Drive previews isolated HTML scripts and the controls supported by an uplo
         await h.close();
     }
 });
+
+test('Drive plays video and audio with SuperVidPlayer controls, Meet recording captions, and caption style', {
+    skip: !modulePath || !chrome ? 'Set DRIVE_PLAYWRIGHT_MODULE (see the file header) to run browser checks' : false,
+    timeout: 120000,
+}, async t => {
+    const { execFileSync } = require('node:child_process');
+    const work = fs.mkdtempSync(path.join(os.tmpdir(), 'drive-media-'));
+    try {
+        execFileSync('ffmpeg', ['-nostdin', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc=size=640x360:rate=25', '-f', 'lavfi', '-i', 'sine=frequency=440', '-t', '12', '-c:v', 'libvpx', '-b:v', '300k', '-c:a', 'libopus', path.join(work, 'clip.webm')]);
+        execFileSync('ffmpeg', ['-nostdin', '-v', 'error', '-f', 'lavfi', '-i', 'sine=frequency=330', '-t', '8', '-c:a', 'libopus', path.join(work, 'tone.webm')]);
+    } catch { t.skip('ffmpeg is needed to make test media'); fs.rmSync(work, { recursive: true, force: true }); return; }
+    const { chromium } = require(modulePath);
+    const h = await harness();
+    const browser = await chromium.launch({ executablePath: chrome, headless: true, args: ['--autoplay-policy=no-user-gesture-required'] });
+    try {
+        const context = await browser.newContext({ viewport: { width: 1360, height: 900 } });
+        await context.addCookies([{ name: 'drive_test_account', value: 'alice', url: h.origin }]);
+        const page = await context.newPage();
+        const problems = [];
+        page.on('pageerror', error => problems.push('pageerror: ' + error.message));
+        await page.goto(h.origin + '/drive/#/drive');
+        await page.locator('.drive-preview, #driveMain, main').first().waitFor();
+        const parent = await h.store.getItem(await h.store.ensureAccount(accounts.alice.id));
+        const save = async (name, mime, bytes) => {
+            const upload = await h.store.createUpload(accounts.alice.id, { parent, name, mime, size: bytes.length, chunkSize: bytes.length });
+            await h.store.putChunk(upload, 0, bytes);
+            return (await h.store.completeUpload(accounts.alice.id, upload)).item;
+        };
+        const vtt = 'WEBVTT\n\n1\n00:00:00.000 --> 00:00:06.000\n<v Alice>Hello from the meeting\n\n2\n00:00:06.000 --> 00:00:11.000\n<v Bob>Second caption line\n';
+        const recording = await save('Team sync.webm', 'video/webm', fs.readFileSync(path.join(work, 'clip.webm')));
+        await save('Team sync.vtt', 'text/vtt', Buffer.from(vtt));
+        const tone = await save('Tone.weba', 'audio/webm', fs.readFileSync(path.join(work, 'tone.webm')));
+        await page.goto(h.origin + '/drive/#/file/' + recording.id);
+        const player = page.locator('.drive-preview .svp-player');
+        await player.waitFor();
+        assert.equal(await page.locator('video[controls], audio[controls]').count(), 0, 'native controls stay off');
+        const media = player.locator('video');
+        const captionsButton = player.getByRole('button', { name: 'Turn off captions' });
+        await captionsButton.waitFor({ timeout: 10000 });
+        await player.getByRole('button', { name: 'Play', exact: true }).first().click();
+        await page.waitForFunction(() => document.querySelector('.svp-player video').currentTime > 0.3, null, { timeout: 15000 });
+        const layer = player.locator('.svp-cap-layer');
+        await page.waitForFunction(() => /Alice: Hello from the meeting/.test(document.querySelector('.svp-cap-layer')?.textContent || ''), null, { timeout: 5000 });
+        assert.equal(await layer.isVisible(), true);
+        // Pause, seek, mute
+        await player.focus();
+        await page.keyboard.press('k');
+        assert.equal(await media.evaluate(node => node.paused), true);
+        const before = await media.evaluate(node => node.currentTime);
+        await player.getByRole('button', { name: 'Forward 10 seconds' }).click();
+        assert.ok(await media.evaluate(node => node.currentTime) >= Math.min(11.9, before + 9));
+        await page.waitForFunction(() => /Bob: Second caption line/.test(document.querySelector('.svp-cap-layer')?.textContent || ''));
+        await player.getByRole('button', { name: 'Mute', exact: true }).click();
+        assert.equal(await media.evaluate(node => node.muted), true);
+        await player.getByRole('button', { name: 'Unmute', exact: true }).click();
+        // Seek bar click goes to the start
+        const bar = player.getByRole('slider', { name: 'Seek' });
+        const box = await bar.boundingBox();
+        await page.mouse.click(box.x + 2, box.y + box.height / 2);
+        assert.ok(await media.evaluate(node => node.currentTime) < 1);
+        // Speed and loop from the settings menu
+        await player.getByRole('button', { name: 'Player settings' }).click();
+        const menu = player.getByRole('dialog', { name: 'Player settings' });
+        await menu.getByRole('menuitem', { name: /Playback speed/ }).click();
+        await menu.getByRole('menuitemradio', { name: '2×', exact: true }).click();
+        assert.equal(await media.evaluate(node => node.playbackRate), 2);
+        assert.equal(await player.locator('.svp-speed-badge').textContent(), '2×');
+        await menu.getByRole('button', { name: 'Playback speed' }).click();
+        await menu.getByRole('menuitemcheckbox', { name: 'Loop' }).click();
+        assert.equal(await media.evaluate(node => node.loop), true);
+        // Caption style: preview line, color, size, background, position, reset
+        await menu.getByRole('menuitem', { name: /Caption style/ }).click();
+        await menu.getByRole('menuitem', { name: /Text color/ }).click();
+        await menu.getByRole('menuitemradio', { name: 'Yellow' }).click();
+        assert.match(await layer.evaluate(node => node.style.getPropertyValue('--svp-cap-color')), /255,\s*255,\s*0/);
+        await page.keyboard.press('Escape');
+        await menu.getByRole('slider', { name: 'Text size' }).fill('150');
+        assert.equal(await layer.evaluate(node => node.style.getPropertyValue('--svp-cap-scale')), '1.5');
+        await menu.getByRole('menuitem', { name: /Position/ }).click();
+        await menu.getByRole('menuitemradio', { name: 'Top' }).click();
+        assert.equal(await layer.getAttribute('data-placement'), 'top');
+        await menu.getByRole('button', { name: 'Position' }).click();
+        await menu.getByRole('menuitem', { name: /Background/ }).click();
+        await menu.getByRole('menuitemradio', { name: 'Liquid Glass' }).click();
+        assert.match(await layer.evaluate(node => node.style.getPropertyValue('--svp-cap-backdrop')), /blur\(2px\)/);
+        await menu.getByRole('button', { name: 'Background' }).click();
+        assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('drive-caption-style')).color), '#FFFF00');
+        await menu.getByRole('menuitem', { name: 'Reset caption style' }).click();
+        assert.equal(await layer.getAttribute('data-placement'), 'bottom');
+        await page.keyboard.press('Escape');
+        await page.keyboard.press('Escape');
+        assert.equal(await menu.isVisible(), false);
+        // Captions off and on
+        await captionsButton.click();
+        await player.getByRole('button', { name: 'Turn on captions' }).waitFor();
+        assert.equal(await layer.isVisible(), false);
+        await page.keyboard.press('c');
+        await captionsButton.waitFor();
+        // Full screen
+        await player.getByRole('button', { name: 'Full screen', exact: true }).click();
+        await page.waitForFunction(() => document.fullscreenElement?.classList.contains('svp-player'));
+        await player.getByRole('button', { name: 'Exit full screen' }).click();
+        await page.waitForFunction(() => !document.fullscreenElement);
+        await page.keyboard.press('Escape');
+        await page.locator('.drive-preview').waitFor({ state: 'detached' });
+
+        // Audio uses the same controls without video-only buttons
+        await page.evaluate(async id => {
+            const Preview = await import('/drive/js/preview.js');
+            const { item } = await (await fetch('/api/drive/v1/items/' + id)).json();
+            await Preview.open(item, [item]);
+        }, tone.id);
+        const audioPlayer = page.locator('.drive-preview .svp-player.is-audio');
+        await audioPlayer.waitFor();
+        assert.equal(await page.locator('audio[controls]').count(), 0);
+        assert.equal(await audioPlayer.getByRole('button', { name: 'Full screen', exact: true }).count(), 0);
+        await audioPlayer.getByRole('button', { name: 'Play', exact: true }).click();
+        await page.waitForFunction(() => document.querySelector('.svp-player audio').currentTime > 0.3, null, { timeout: 15000 });
+        await audioPlayer.getByRole('button', { name: 'Pause', exact: true }).click();
+        assert.equal(await audioPlayer.locator('audio').evaluate(node => node.paused), true);
+        const { token } = await h.store.createLink(accounts.alice.id, recording, { allowDownload: false });
+        const publicPage = await browser.newPage({ viewport: { width: 390, height: 844 } });
+        await publicPage.goto(h.origin + '/drive/s/' + token);
+        const sharedPlayer = publicPage.locator('.drive-preview .svp-player');
+        await sharedPlayer.getByRole('button', { name: 'Play', exact: true }).first().click();
+        await publicPage.waitForFunction(() => document.querySelector('.svp-player video').currentTime > 0.3);
+        assert.equal(await sharedPlayer.locator('video').evaluate(node => node.controls), false);
+        assert.deepEqual(problems, []);
+    } finally {
+        await browser.close();
+        await h.close();
+        fs.rmSync(work, { recursive: true, force: true });
+    }
+});

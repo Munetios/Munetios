@@ -4,7 +4,7 @@
  * and only for files the person marked "Available offline"). Background Sync wakes the app to send changes
  * queued while offline.
  */
-const SHELL = "munetios-drive-shell-v20";
+const SHELL = "munetios-drive-shell-v23";
 const HTML_PREVIEW_FRAME = "/drive/html-preview-frame/";
 const ASSETS = [
   HTML_PREVIEW_FRAME, "/drive/js/html-preview.js", "/drive/vendor/preview-runtime.js",
@@ -14,7 +14,7 @@ const ASSETS = [
   "/drive/js/thumbnails.js",
   "/drive/shared/drive-types.js", "/drive/shared/drive-schema.js",
   "/drive/js/app.js", "/drive/js/state.js", "/drive/js/api.js", "/drive/js/i18n.js", "/drive/js/ui.js", "/drive/js/customize.js", "/drive/js/views.js",
-  "/drive/js/actions.js", "/drive/js/preview.js", "/drive/js/formats.js", "/drive/js/sheet-preview.js", "/drive/js/details.js", "/drive/js/share.js", "/drive/js/uploads.js",
+  "/drive/js/actions.js", "/drive/js/preview.js", "/drive/js/media-player.js", "/supervidplayer/svp-captions.js", "/drive/js/formats.js", "/drive/js/sheet-preview.js", "/drive/js/details.js", "/drive/js/share.js", "/drive/js/uploads.js",
   "/drive/js/offline.js", "/drive/js/vault.js", "/drive/js/encryption.js", "/drive/js/search.js", "/drive/js/content-search.js", "/drive/js/home.js", "/drive/js/storage.js", "/drive/js/settings.js", "/photos/jszip.min.js",
   "/drive/js/computers.js", "/drive/js/shortcuts.js", "/drive/js/photos.js", "/drive/js/omniwrite.js", "/drive/js/source-picker.js", "/drive/js/source-storage.js", "/drive/js/guest.js",
   "/omniwrite/native-files.js", "/omniwrite/sheets/sheets-engine.js", "/shared/drive-editor-links.js",
@@ -26,7 +26,7 @@ const ASSETS = [
 ];
 
 self.addEventListener("install", event => {
-  event.waitUntil(caches.open(SHELL).then(cache => Promise.all(ASSETS.map(url => cache.add(new Request(url, { credentials: "same-origin" })).catch(() => {})))).then(() => self.skipWaiting()));
+  event.waitUntil(caches.open(SHELL).then(cache => Promise.all(ASSETS.map(url => cache.add(new Request(url, { credentials: "same-origin", cache: "reload" })).catch(() => {})))).then(() => self.skipWaiting()));
 });
 self.addEventListener("activate", event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(key => key.startsWith("munetios-drive-shell-") && key !== SHELL).map(key => caches.delete(key)))).then(() => self.clients.claim()));

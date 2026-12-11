@@ -9,6 +9,7 @@ import * as Offline from "./offline.js";
 import * as Vault from "./vault.js";
 import * as Encryption from "./encryption.js";
 import { localBlob } from "./guest.js";
+import { mediaPlayer } from "./media-player.js";
 
 const Types = window.MunetiosDriveTypes;
 let overlay = null, current = null, list = [], zoom = 1, objectUrls = [], handlers = {}, opener = null, renderController = null;
@@ -141,13 +142,13 @@ function step(delta) {
 function onKey(event) {
     if (event.target.closest("input, textarea, .drive-menu")) return;
     if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); close(); }
-    else if (event.key === "ArrowRight" && !event.target.closest("video, audio, .drive-code, .drive-table-preview, .drive-sheet-grid")) { event.preventDefault(); step(document.documentElement.dir === "rtl" ? -1 : 1); }
-    else if (event.key === "ArrowLeft" && !event.target.closest("video, audio, .drive-code, .drive-table-preview, .drive-sheet-grid")) { event.preventDefault(); step(document.documentElement.dir === "rtl" ? 1 : -1); }
+    else if (event.key === "ArrowRight" && !event.target.closest(".svp-player, .drive-code, .drive-table-preview, .drive-sheet-grid")) { event.preventDefault(); step(document.documentElement.dir === "rtl" ? -1 : 1); }
+    else if (event.key === "ArrowLeft" && !event.target.closest(".svp-player, .drive-code, .drive-table-preview, .drive-sheet-grid")) { event.preventDefault(); step(document.documentElement.dir === "rtl" ? 1 : -1); }
     else if ((event.key === "+" || event.key === "=") && !event.ctrlKey) overlay.querySelector('[data-preview="zoomIn"]')?.click();
     else if (event.key === "-" && !event.ctrlKey) overlay.querySelector('[data-preview="zoomOut"]')?.click();
     else if (event.key === "f" && !event.ctrlKey && !event.metaKey) overlay.querySelector('[data-preview="fullscreen"]')?.click();
     else if (event.key === "Tab") {
-        const focusable = [...overlay.querySelectorAll("button:not([disabled]), [tabindex='0'], video, audio, iframe, a[href]")];
+        const focusable = [...overlay.querySelectorAll("button:not([disabled]):not([hidden]), input:not([hidden]), [tabindex='0'], iframe, a[href]")];
         if (!focusable.length) return;
         const first = focusable[0], last = focusable[focusable.length - 1];
         if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
@@ -169,8 +170,8 @@ async function render(item, kind, signal) {
             const svg = await text();
             return el("img", { class: "drive-preview-image", src: createUrl(new Blob([svg], { type: "image/svg+xml" })), alt: item.name });
         }
-        case "video": return el("video", { class: "drive-preview-video", src: await source(), controls: true, playsinline: true, preload: "metadata" });
-        case "audio": return el("div", { class: "drive-preview-audio" }, el("span", { class: "mu-icon-circle drive-audio-icon" }, icon("music_note")), el("audio", { src: await source(), controls: true, preload: "metadata" }));
+        // SuperVidPlayer controls (drive/js/media-player.js); native media controls are never shown.
+        case "video": case "audio": return mediaPlayer({ src: await source(), title: item.name, kind, signal, tracks: captionTracks(item, signal), onDownload: handlers.download && item.canDownload !== false ? () => handlers.download(item) : null });
         case "pdf": return el("iframe", { class: "drive-preview-frame", src: await source(), title: item.name });
         case "markdown": return el("div", { class: "drive-preview-doc" }, Formats.markdown(await text()));
         case "table": return Formats.table(Formats.parseDelimited(await text(), item.ext === "tsv" ? "\t" : null));
@@ -210,6 +211,45 @@ async function render(item, kind, signal) {
         }
         default: return Formats.unsupported(item, handlers.download && item.canDownload !== false ? () => handlers.download(item) : null);
     }
+}
+// Caption files saved next to a video or audio file: "Meeting.webm" uses "Meeting.vtt", "Meeting.srt", or
+// "Meeting.en.vtt" in the same folder (Munetios Meet saves recordings with captions this way).
+const stem = name => String(name).replace(/\.[^./]+$/, "");
+async function captionTracks(item, signal) {
+    const Captions = window.SVPCaptions;
+    if (!Captions || item.publicToken) return [];
+    const base = stem(item.name).toLocaleLowerCase();
+    const matches = entry => entry && entry.kind === "file" && entry.id !== item.id && !entry.trashed && /\.(vtt|srt)$/i.test(entry.name || "")
+        && (entry.parentId ?? null) === (item.parentId ?? null)
+        && (stem(entry.name).toLocaleLowerCase() === base || stem(entry.name).toLocaleLowerCase().startsWith(base + "."));
+    const found = new Map();
+    for (const entry of [...list, ...state.items]) if (matches(entry)) found.set(entry.id, entry);
+    // Opened from Home, Recent, or search: look in the file's folder
+    if (!found.size && item.parentId && navigator.onLine !== false) {
+        try {
+            let cursor = null, pages = 0;
+            do {
+                const page = await get(`/items/${item.parentId}/children?limit=200${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`, { signal, retry: false });
+                for (const entry of page.items || []) if (matches(entry)) found.set(entry.id, entry);
+                cursor = page.cursor;
+            } while (cursor && ++pages < 50 && !signal.aborted);
+        } catch { /* captions are optional */ }
+    }
+    const languages = (() => { try { return new Intl.DisplayNames([document.documentElement.lang || "en-US"], { type: "language" }); } catch { return null; } })();
+    const tracks = [];
+    for (const entry of [...found.values()].sort((a, b) => a.name.localeCompare(b.name))) {
+        if (signal.aborted) break;
+        try {
+            const text = await (await fileBlob(entry, { signal })).text();
+            const { cues } = Captions.parse(entry.name, text);
+            const code = stem(entry.name).slice(base.length).replace(/^\./, "");
+            let label = stem(entry.name);
+            if (/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})?$/i.test(code)) { try { label = languages?.of(code) || code; } catch { label = code; } }
+            else if (!code) label = t("playerCaptionsDefaultTrack");
+            tracks.push({ id: entry.id, label, language: code || "", cues, renderMode: "instant" });
+        } catch { /* skip a caption file that can't be read */ }
+    }
+    return tracks;
 }
 async function fetchOk(url, init = {}) {
     const response = await fetch(url, { credentials: "same-origin", ...init });
