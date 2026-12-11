@@ -15,7 +15,7 @@
   const I18n = window.MunetiosWebFilterI18n;
   const Account = window.MunetiosAccount;
   const t = (key, vars) => I18n.t(key, vars);
-  const EXTENSION_VERSION = "1.5.1";
+  const EXTENSION_VERSION = "1.5.2";
 
   /* ================================================================ helpers */
 
@@ -321,7 +321,7 @@
     } catch (error) {
       if (ws !== workspace) return false;
       server.pushing = false;
-      if (error.message === "policyChanged" || error.status === 403) {
+      if (error.message === "policyChanged" || error.status === 409 || error.status === 403) {
         server.message = t("policy_changed");
         ws.policyDirty = false;
         saveWorkspace({ push: false });
@@ -1775,7 +1775,7 @@
         { name: "mode", type: "segmented", label: t("scene_mode"), value: scene && scene.mode ? scene.mode : "allow", options: [{ value: "allow", label: t("scene_mode_allow") }, { value: "block", label: t("scene_mode_block") }], help: t("scene_mode_help") },
         { name: "sites", type: "textarea", label: t("scene_sites"), value: scene ? scene.sites.join("\n") : "", dir: "ltr", placeholder: "example.org", help: t("scene_sites_help") },
       ],
-      onSubmit(values) {
+      async onSubmit(values) {
         const name = values.name.trim();
         if (!name) return { field: "name", message: t("required") };
         const sites = [];
@@ -1786,9 +1786,19 @@
         }
         const type = values.type === "lesson" ? "lesson" : "free";
         const next = { id: scene ? scene.id : Engine.createId("scene"), name, type, mode: type === "lesson" ? (values.mode === "block" ? "block" : "allow") : "", sites };
-        klass.scenes = scene ? klass.scenes.map(item => (item.id === scene.id ? next : item)) : klass.scenes.concat(next);
+        const previousScenes = klass.scenes;
         const running = Engine.activeScene(klass);
-        if (running && running.id === next.id) publishNow(); else saveWorkspace();
+        klass.scenes = scene ? klass.scenes.map(item => (item.id === scene.id ? next : item)) : klass.scenes.concat(next);
+        if (running && running.id === next.id) {
+          const published = await publishNow();
+          if (!published) {
+            klass.scenes = previousScenes;
+            saveWorkspace({ push: false });
+            return { message: t("server_offline_title") };
+          }
+        } else {
+          saveWorkspace();
+        }
         renderPage();
         toast(t("toast_scene_saved", { name }), "success");
         return null;
@@ -1797,10 +1807,19 @@
   }
 
   async function activateScene(klass, scene, minutes) {
+    const previous = klass.activeScene;
     klass.activeScene = { sceneId: scene.id, startedAt: Date.now(), endsAt: minutes ? Date.now() + minutes * 60000 : 0, startedBy: actor().id };
-    await publishNow();
+    const published = await publishNow();
+    if (!published) {
+      klass.activeScene = previous;
+      saveWorkspace({ push: false });
+      toast(t("server_offline_title"), "error");
+      renderPage();
+      return false;
+    }
     renderPage();
     toast(t("toast_scene_started", { name: scene.name || t("scene_unnamed"), class: klass.name }), "success", "play_arrow");
+    return true;
   }
 
   function startScene(klass, sceneId) {
@@ -1824,8 +1843,16 @@
 
   async function endScene(klass) {
     if (!klass || !guard(canEditClass(klass.id), "locked_class")) return;
+    const previous = klass.activeScene;
     klass.activeScene = null;
-    await publishNow();
+    const published = await publishNow();
+    if (!published) {
+      klass.activeScene = previous;
+      saveWorkspace({ push: false });
+      toast(t("server_offline_title"), "error");
+      renderPage();
+      return;
+    }
     renderPage();
     toast(t("toast_scene_ended", { name: klass.name }), "success", "stop_circle");
   }
