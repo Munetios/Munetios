@@ -6321,10 +6321,11 @@ if ('serviceWorker' in navigator) {
                 lineStart.selectNodeContents(line);
                 lineStart.collapse(true);
                 if (range.compareBoundaryPoints(Range.START_TO_START, lineStart) !== 0) return;
-                // Only exit after the user has created an empty paragraph,
-                // never while pressing Enter in an untouched empty column.
-                if (!line.previousElementSibling && !line.previousSibling?.textContent?.trim() &&
-                    !cell.textContent.trim()) return;
+                // The first Enter creates a blank paragraph after a populated line.
+                // Only a following Enter on that empty paragraph exits the grid.
+                // An untouched placeholder or empty first paragraph stays in the column.
+                const previous = line.previousElementSibling;
+                if (!previous || !previous.textContent.trim()) return;
 
                 event.preventDefault();
                 const paragraph = document.createElement('p');
