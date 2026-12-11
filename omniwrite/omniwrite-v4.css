@@ -734,3 +734,50 @@ body.omni-dark-mode .editor-surface .omni-two-column-cell,
         grid-template-columns: 1fr;
     }
 }
+
+
+/* Printed pages retain document styles, not the editor's screen geometry. */
+.omni-document-print-area .omniwrite-page.editor-surface {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: white !important;
+    color: #1d2433 !important;
+    overflow: visible !important;
+    transform: none !important;
+    box-sizing: border-box;
+}
+@media print {
+    .omni-document-print-area {
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+    }
+    .omni-document-print-area .omni-two-columns {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 16px;
+        align-items: stretch;
+    }
+    .omni-document-print-area .omni-two-column-cell {
+        min-width: 0;
+        background: #f6f3fd !important;
+        border-color: #e4def3 !important;
+        overflow-wrap: anywhere;
+    }
+    .omni-document-print-area table {
+        display: table !important;
+        max-width: 100%;
+    }
+    .omni-document-print-area tr { display: table-row !important; break-inside: avoid; }
+    .omni-document-print-area :is(td, th) { display: table-cell !important; overflow-wrap: anywhere; }
+    .omni-document-print-area :is(img, svg) { max-width: 100%; }
+    .omni-document-print-area :is(h1, h2, h3, h4, h5, h6) { break-after: avoid; }
+    .omni-document-print-area :is(video, audio, omni-video-player, omni-audio-player, munetios-youtube-player) { display: none !important; }
+}
