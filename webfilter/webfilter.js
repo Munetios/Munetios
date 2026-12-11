@@ -1786,12 +1786,14 @@
         }
         const type = values.type === "lesson" ? "lesson" : "free";
         const next = { id: scene ? scene.id : Engine.createId("scene"), name, type, mode: type === "lesson" ? (values.mode === "block" ? "block" : "allow") : "", sites };
-        klass.scenes = scene ? klass.scenes.map(item => (item.id === scene.id ? next : item)) : klass.scenes.concat(next);
+        const previousScenes = klass.scenes;
         const running = Engine.activeScene(klass);
+        klass.scenes = scene ? klass.scenes.map(item => (item.id === scene.id ? next : item)) : klass.scenes.concat(next);
         if (running && running.id === next.id) {
           const published = await publishNow();
           if (!published) {
-            toast(t("server_offline_title"), "error");
+            klass.scenes = previousScenes;
+            saveWorkspace({ push: false });
             return { message: t("server_offline_title") };
           }
         } else {
