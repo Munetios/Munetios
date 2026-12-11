@@ -26,5 +26,6 @@
   "ext_youtube_video_unavailable": "This video has been blocked by your school's Munetios WebFilter",
   "scene_name_placeholder": "Reading time",
   "allow_for_class": "Allow for class",
-  "block_page_message_placeholder": "Need this website for a lesson? Ask your teacher."
+  "block_page_message_placeholder": "Need this website for a lesson? Ask your teacher.",
+  "ext_javascript_url_blocked": "Your school's WebFilter has blocked a JavaScript link on this page."
 }

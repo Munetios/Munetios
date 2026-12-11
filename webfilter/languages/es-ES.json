@@ -306,5 +306,10 @@
   "block_page_preview": "Vista previa",
   "block_page_reset": "Restablecer página de bloqueo",
   "block_page_reset_confirm": "¿Volver al título estándar, sin mensaje y con todos los botones?",
-  "toast_block_page_saved": "Se ha guardado la página de bloqueo"
+  "toast_block_page_saved": "Se ha guardado la página de bloqueo",
+  "schedule_a_site": "Programar un sitio web",
+  "ext_javascript_url_blocked": "El WebFilter de tu centro ha bloqueado un enlace de JavaScript en esta página.",
+  "schedules_desc": "Permite o bloquea sitios web en horarios fijos, como bloquear juegos durante la clase o permitir vídeos los viernes.",
+  "safesearch_strict_desc": "Filtrado estricto en resultados web, de imágenes y de vídeos",
+  "schedules_inherited_desc": "Tu administrador los ha configurado para todo el espacio de trabajo."
 }

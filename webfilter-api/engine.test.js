@@ -35,6 +35,11 @@ test('hard block takes priority over allows and honors its scope and enabled sta
   assert.equal(E.evaluateAccess(target, policy, { classId: 'class-a' }).blocked, false);
 });
 
+// Site safety defaults: strict SafeSearch on every engine and JavaScript URLs blocked.
+const SAFETY_DEFAULTS = {
+  safeSearch: ['google', 'bing', 'duckduckgo', 'yahoo', 'brave'], blockJavascriptUrls: true, blockTranslateProxies: false, httpsOnly: false,
+};
+
 test('site safety policies inherit global controls and isolate class video blocks', () => {
   const globalId = 'AbCdEf12345';
   const classId = 'ZYxWV_1234A';
@@ -46,10 +51,10 @@ test('site safety policies inherit global controls and isolate class video block
     ],
   };
   assert.deepEqual(E.effectiveSiteControls(rules, 'class-a'), {
-    safeModes: ['google', 'youtube', 'munetios'], youtubeRestriction: 'Strict', blockedYouTubeVideos: [globalId, classId],
+    ...SAFETY_DEFAULTS, safeModes: ['google', 'youtube', 'munetios'], youtubeRestriction: 'Strict', blockedYouTubeVideos: [globalId, classId],
   });
   assert.deepEqual(E.effectiveSiteControls(rules, 'class-b'), {
-    safeModes: ['google'], youtubeRestriction: null, blockedYouTubeVideos: [globalId],
+    ...SAFETY_DEFAULTS, safeModes: ['google'], youtubeRestriction: null, blockedYouTubeVideos: [globalId],
   });
   for (const url of [
     'https://m.youtube.com/watch?list=abc&v=' + globalId,
@@ -74,8 +79,9 @@ test('a classroom can allow an inherited YouTube video block or block another vi
       { id: 'class-b' },
     ],
   };
+  // Strict SafeSearch is on by default, so Google SafeSearch is forced too.
   assert.deepEqual(E.effectiveSiteControls(policy, 'class-a'), {
-    safeModes: ['youtube'], youtubeRestriction: 'Strict', blockedYouTubeVideos: [classroomBlock],
+    ...SAFETY_DEFAULTS, safeModes: ['google', 'youtube'], youtubeRestriction: 'Strict', blockedYouTubeVideos: [classroomBlock],
   });
   assert.deepEqual(E.effectiveSiteControls(policy, 'class-b').blockedYouTubeVideos, [inheritedVideo]);
   assert.deepEqual(E.effectiveSiteControls(policy).blockedYouTubeVideos, [inheritedVideo]);
@@ -550,4 +556,74 @@ test('Scenes cannot bypass hard blocks and expired Scenes stop enforcing', () =>
   assert.equal(E.evaluateAccess('https://private.example/', p, { classId: 'class-a', now }).bypassable, false);
   assert.equal(E.evaluateAccess('https://ordinary.example/', p, { classId: 'class-a', now }).reason, 'scene-block');
   assert.equal(E.evaluateAccess('https://ordinary.example/', p, { classId: 'class-a', now: now + 2_000 }).reason, 'open');
+});
+
+test('strict SafeSearch is forced on every search engine by default and can be turned off per engine', () => {
+  const open = { global: {}, classes: [] };
+  const controls = E.effectiveSiteControls(open);
+  const force = url => E.forcedSafeUrl(url, controls.safeModes, controls.safeSearch);
+  assert.equal(force('https://www.google.com/search?q=x&safe=off'), 'https://www.google.com/search?q=x&safe=active');
+  assert.equal(force('https://www.bing.com/search?q=x'), 'https://www.bing.com/search?q=x&adlt=strict');
+  assert.equal(force('https://duckduckgo.com/?q=x'), 'https://duckduckgo.com/?q=x&kp=1');
+  assert.equal(force('https://search.yahoo.com/search?p=x'), 'https://search.yahoo.com/search?p=x&vm=r');
+  assert.equal(force('https://search.brave.com/search?q=x'), 'https://search.brave.com/search?q=x&safesearch=strict');
+  assert.equal(force('https://www.bing.com/search?q=x&adlt=strict'), '');
+  assert.equal(force('https://example.org/search?q=x'), '');
+  const off = { global: { siteSafety: { safeSearch: { bing: false, google: false } } }, classes: [] };
+  const relaxed = E.effectiveSiteControls(off);
+  assert.deepEqual(relaxed.safeSearch, ['duckduckgo', 'yahoo', 'brave']);
+  assert.equal(relaxed.safeModes.includes('google'), false);
+  // A class Google SafeSearch switch still forces Google.
+  off.classes.push({ id: 'class-a', safeModes: { google: true } });
+  assert.ok(E.effectiveSiteControls(off, 'class-a').safeSearch.includes('google'));
+});
+
+test('JavaScript URLs are blocked by default except on allowed websites', () => {
+  assert.equal(E.javascriptUrlAllowed({ global: {}, classes: [] }, 'https://example.org/'), false);
+  const policy = { global: { siteSafety: { javascriptAllowedSites: ['tools.example', 'bad pattern ##'] } }, classes: [] };
+  assert.deepEqual(E.normalizePolicy(policy).global.siteSafety.javascriptAllowedSites, ['tools.example']);
+  assert.equal(E.javascriptUrlAllowed(policy, ['https://app.tools.example/page']), true);
+  assert.equal(E.javascriptUrlAllowed(policy, ['https://example.org/', 'https://tools.example/']), true);
+  assert.equal(E.javascriptUrlAllowed(policy, ['about:blank', 'https://example.org/']), false);
+  assert.equal(E.javascriptUrlAllowed({ global: { siteSafety: { blockJavascriptUrls: false } }, classes: [] }, 'https://example.org/'), true);
+  for (const value of ['javascript:alert(1)', '  JavaScript:void(0)', '\u0001java\tscript:x', 'java\nscript:x']) assert.equal(E.isJavascriptUrl(value), true, value);
+  for (const value of ['https://javascript.info', '#javascript:', 'data:text/html,x']) assert.equal(E.isJavascriptUrl(value), false, value);
+});
+
+test('translation proxies are blocked only when Site safety turns it on, and never bypassable', () => {
+  const on = { global: { siteSafety: { blockTranslateProxies: true } }, classes: [] };
+  for (const url of ['https://games-example-com.translate.goog/', 'https://translate.google.com/translate?u=https://games.example', 'https://translate.googleusercontent.com/x']) {
+    const verdict = E.evaluateAccess(url, on, { tempAllows: [{ pattern: 'translate.goog' }] });
+    assert.equal(verdict.blocked, true, url);
+    assert.equal(verdict.bypassable, false, url);
+  }
+  assert.equal(E.evaluateAccess('https://translate.google.com/?sl=en', on).blocked, false);
+  assert.equal(E.evaluateAccess('https://games-example-com.translate.goog/', { global: {}, classes: [] }).blocked, false);
+});
+
+test('scheduled rules apply only on their days and times, including overnight windows', () => {
+  const at = (day, hours, minutes = 0) => new Date(2026, 11, 13 + day, hours, minutes).getTime(); // Dec 13, 2026 is a Sunday
+  const block = { id: 'r1', action: 'block', type: 'domain', value: 'games.example', schedule: { days: [1, 2, 3, 4, 5], start: '08:00', end: '15:00' } };
+  const policy = { global: { rules: [block] }, classes: [{ id: 'class-a', rules: [{ id: 'r2', action: 'allow', type: 'domain', value: 'video.example', schedule: { days: [5], start: '13:00', end: '14:00' } }], allowlistOnly: true }] };
+  assert.equal(E.evaluateAccess('https://games.example', policy, { now: at(1, 9) }).blocked, true);
+  assert.equal(E.evaluateAccess('https://games.example', policy, { now: at(1, 15) }).blocked, false);
+  assert.equal(E.evaluateAccess('https://games.example', policy, { now: at(6, 9) }).blocked, false);
+  // A scheduled allow inside allow-only mode.
+  assert.equal(E.evaluateAccess('https://video.example', policy, { classId: 'class-a', now: at(5, 13, 30) }).blocked, false);
+  assert.equal(E.evaluateAccess('https://video.example', policy, { classId: 'class-a', now: at(5, 14) }).blocked, true);
+  // Overnight: Friday 22:00 to Saturday 06:00.
+  const night = { days: [5], start: '22:00', end: '06:00' };
+  assert.equal(E.scheduleActive(night, at(5, 23)), true);
+  assert.equal(E.scheduleActive(night, at(6, 5, 59)), true);
+  assert.equal(E.scheduleActive(night, at(6, 6)), false);
+  assert.equal(E.scheduleActive(night, at(4, 23)), false);
+  // Next change times drive extension alarms and dashboard refreshes.
+  assert.equal(E.nextScheduleChange([block], at(1, 9)), at(1, 15));
+  assert.equal(E.nextScheduleChange([block], at(5, 16)), at(8, 8));
+  assert.equal(E.nextScheduleChange([{ ...block, enabled: false }], at(1, 9)), 0);
+  // Broken schedules never loosen the filter.
+  assert.equal(E.isRuleActive({ action: 'block', schedule: { days: [], start: '08:00', end: '09:00' } }, at(1, 8)), true);
+  assert.equal(E.isRuleActive({ action: 'allow', schedule: { days: [1], start: '25:00', end: '09:00' } }, at(1, 8)), false);
+  assert.equal(E.normalizeSchedule({ days: [1, 1, 9, '2'], start: '08:00', end: '08:00' }), null);
+  assert.deepEqual(E.normalizeSchedule({ days: [3, 1, 1, '2'], start: '08:00', end: '09:30' }), { days: [1, 2, 3], start: '08:00', end: '09:30' });
 });

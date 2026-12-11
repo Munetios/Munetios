@@ -226,8 +226,13 @@ function compilePrivacyRules(ctx, firstId) {
   if (policy.global.blockAdsAndTrackers) {
     add(base, 1040, blocked, { requestDomains: ADS_AND_TRACKERS, excludedResourceTypes: ["main_frame"] });
   }
+  // Site safety: translation proxies open any website through a translation domain.
+  if (policy.global.siteSafety.blockTranslateProxies) {
+    blockRequests(base, 1150, { requestDomains: ["translate.goog", "translate.googleusercontent.com"] });
+    blockRequests(base, 1150, { regexFilter: "^https?://translate\\.google\\.(?:com|[a-z]{2}|(?:com|co)\\.[a-z]{2})/(?:translate|website)[/?].*[?&]u=" });
+  }
   for (const rule of global.rules.concat(klass?.rules || [])) {
-    if (rule.enabled === false || rule.action !== "hard-block") continue;
+    if (rule.enabled === false || rule.action !== "hard-block" || !Engine.isRuleActive(rule, ctx.now)) continue;
     const condition = hardBlockCondition(rule);
     if (condition) blockRequests(hard, 1050, condition);
   }
@@ -275,7 +280,7 @@ function compileRedirectRules(ctx) {
   const block = redirectTo(ctx, "blocked");
   // Always allow overrides ordinary blocks, Scenes and blocked URL words, but not privacy/hard blocks.
   const alwaysAllowRules = global.rules.concat(klass?.rules || []);
-  alwaysAllowRules.filter(rule => rule.enabled !== false && rule.action === "always-allow" &&
+  alwaysAllowRules.filter(rule => rule.enabled !== false && rule.action === "always-allow" && Engine.isRuleActive(rule, ctx.now) &&
     (rule.type === "domain" || rule.type === "url")).forEach(rule => add(950, allow, patternCondition(rule.value, rule.type)));
   ctx.tempAllows.forEach(item => add(800, allow, patternCondition(item.pattern)));
   ctx.tempBlocks.forEach(item => add(700, block, patternCondition(item.pattern)));
@@ -291,7 +296,8 @@ function compileRedirectRules(ctx) {
       if (scene.type === "lesson") add(640, block, { regexFilter: ALL_PAGES });
     }
   }
-  const ruleSet = (list, action, priority) => list.filter(rule => rule.enabled !== false && rule.action === action).forEach(rule => {
+  // Scheduled rules are only compiled while they apply; scheduleExpiry wakes the worker when that changes.
+  const ruleSet = (list, action, priority) => list.filter(rule => rule.enabled !== false && rule.action === action && Engine.isRuleActive(rule, ctx.now)).forEach(rule => {
     add(priority, action === "allow" ? allow : block, patternCondition(rule.value, rule.type));
   });
   if (klass) ruleSet(klass.rules, "block", 620);
@@ -328,7 +334,7 @@ function compileRedirectRules(ctx) {
 }
 
 function compileSiteModeRules(ctx, firstId) {
-  const { safeModes, youtubeRestriction } = Engine.effectiveSiteControls(ctx.policy, ctx.classId);
+  const { safeModes, safeSearch, httpsOnly, youtubeRestriction } = Engine.effectiveSiteControls(ctx.policy, ctx.classId);
   const rules = [];
   const forceParam = (key, value, match, resourceTypes) => {
     rules.push({
@@ -338,8 +344,20 @@ function compileSiteModeRules(ctx, firstId) {
       condition: { ...match, resourceTypes, requestMethods: ["get"] },
     });
   };
-  if (safeModes.includes("google")) {
-    forceParam("safe", "active", { regexFilter: Engine.GOOGLE_SEARCH_FILTER }, ["main_frame", "sub_frame", "xmlhttprequest"]);
+  // Strict SafeSearch on every search engine the workspace forces it for.
+  const engines = new Set(safeSearch);
+  if (safeModes.includes("google")) engines.add("google");
+  engines.forEach(engine => {
+    const rule = Engine.SAFE_SEARCH[engine];
+    if (rule) forceParam(rule.key, rule.value, { regexFilter: rule.filter }, ["main_frame", "sub_frame", "xmlhttprequest"]);
+  });
+  if (httpsOnly) {
+    rules.push({
+      id: firstId + rules.length,
+      priority: 70,
+      action: { type: "upgradeScheme" },
+      condition: { regexFilter: "^http://", excludedRequestDomains: ["localhost"], resourceTypes: ["main_frame", "sub_frame"] },
+    });
   }
   if (safeModes.includes("munetios")) {
     forceParam("schoolMode", "true", { requestDomains: ["munetios.com"] }, ["main_frame", "sub_frame"]);
@@ -392,6 +410,7 @@ async function scheduleExpiry(ctx) {
   const ends = [
     Engine.activeScene(klass, ctx.now)?.endsAt,
     Engine.activeSession(klass, ctx.now)?.endsAt,
+    Engine.nextScheduleChange(policy.global.rules.concat(klass?.rules || []), ctx.now) || undefined,
     ...ctx.tempBlocks.map(item => item.until),
     ...ctx.tempAllows.map(item => item.until),
   ].filter(time => Number.isFinite(time) && time > ctx.now);
@@ -428,7 +447,8 @@ async function enforce(tabId, url, ctx, applySiteModes = true) {
   const verdict = Engine.evaluateAccess(url, context.policy, context);
   if (!verdict.blocked) {
     if (!applySiteModes) return false;
-    const forcedUrl = Engine.forcedSafeUrl(url, Engine.effectiveSiteControls(context.policy, context.classId).safeModes);
+    const controls = Engine.effectiveSiteControls(context.policy, context.classId);
+    const forcedUrl = Engine.forcedSafeUrl(url, controls.safeModes, controls.safeSearch);
     if (!forcedUrl) return false;
     // Declarative rules cover requests. This also covers same-document navigations and
     // pages explicitly allowed by a higher-priority rule.
@@ -1031,6 +1051,16 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       }).then(sendResponse, () => sendResponse(false));
       return true;
     }
+  }
+  // JavaScript URLs are blocked unless the page (or the tab's top page) is on the allowed list.
+  if (type === "mwf:script-urls" && sender.id === chrome.runtime.id) {
+    getContext().then(ctx => sendResponse({ allowed: Engine.javascriptUrlAllowed(ctx.policy, [sender.url, sender.tab?.url, sender.origin]) }), () => sendResponse({ allowed: false }));
+    return true;
+  }
+  if (type === "mwf:script-url-blocked" && sender.id === chrome.runtime.id && sender.tab && sender.tab.id != null) {
+    const message = chrome.i18n.getMessage("ext_javascript_url_blocked") || "Your school's WebFilter blocked a JavaScript link on this page.";
+    chrome.tabs.sendMessage(sender.tab.id, { type: "mwf:notice", message }, { frameId: 0 }).catch(() => {});
+    return false;
   }
   if (type === "mwf:page" && sender.tab && sender.tab.id != null) {
     applyToTab(sender.tab.id, sender.frameId || 0, sender.url || message.url).then(sendResponse, () => sendResponse({ restricted: true }));

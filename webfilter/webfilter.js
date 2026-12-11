@@ -15,7 +15,7 @@
   const I18n = window.MunetiosWebFilterI18n;
   const Account = window.MunetiosAccount;
   const t = (key, vars) => I18n.t(key, vars);
-  const EXTENSION_VERSION = "1.5.2";
+  const EXTENSION_VERSION = "1.6.0";
 
   /* ================================================================ helpers */
 
@@ -361,7 +361,7 @@
     devices.loading = false;
     const openForm = $("#wfFormModal:not([hidden])");
     if (route.page === "devices" && !openForm) renderPage();
-    else if (route.page === "classes" || route.page === "requests") renderPage();
+    else if (route.page === "classes" || route.page === "requests" || (route.page === "dashboard" && !openForm)) renderPage();
     if (openForm) {
       const list = $("[data-wf-device-tabs]", openForm);
       const device = list && devices.list.find(item => item.id === list.dataset.wfDeviceTabs);
@@ -405,7 +405,7 @@
     clearInterval(devices.timer);
     devices.timer = setInterval(() => {
       if (document.visibilityState !== "visible") return;
-      if (route.page === "devices" || $("#wfFormModal:not([hidden]) [data-wf-screen-status]")) refreshDevices(true);
+      if (route.page === "devices" || route.page === "dashboard" || $("#wfFormModal:not([hidden]) [data-wf-screen-status]")) refreshDevices(true);
       refreshRequests();
     }, 10000);
     document.addEventListener("visibilitychange", () => {
@@ -430,10 +430,13 @@
   /* ============================================================== routing */
 
   const PAGES = [
+    { id: "dashboard", icon: "dashboard", label: "nav_dashboard" },
     { id: "rules", icon: "shield", label: "nav_rules" },
     { id: "categories", icon: "category", label: "nav_categories" },
     { id: "classes", icon: "school", label: "nav_classes" },
     { id: "scenes", icon: "theaters", label: "nav_scenes" },
+    { id: "schedules", icon: "schedule", label: "nav_schedules" },
+    { id: "safety", icon: "health_and_safety", label: "nav_safety" },
     { id: "usercss", icon: "format_paint", label: "nav_usercss" },
     { id: "devices", icon: "devices", label: "nav_devices" },
     { id: "requests", icon: "mark_email_unread", label: "nav_requests" },
@@ -442,11 +445,11 @@
     { id: "settings", icon: "settings", label: "nav_settings" },
   ];
   const SIDEBAR_ITEMS = PAGES.map(page => page.id).concat("extension");
-  const route = { page: "rules", classId: "" };
+  const route = { page: "dashboard", classId: "" };
 
   function readRoute() {
     const [page, classId] = location.hash.replace(/^#\/?/, "").split("/");
-    route.page = PAGES.some(item => item.id === page) ? page : "rules";
+    route.page = PAGES.some(item => item.id === page) ? page : "dashboard";
     route.classId = classId ? decodeURIComponent(classId) : "";
   }
 
@@ -459,7 +462,12 @@
   function sidebarConfig() {
     const saved = storage.get(KEYS.sidebar, null);
     const order = saved && Array.isArray(saved.order) ? saved.order.filter(id => SIDEBAR_ITEMS.includes(id)) : [];
-    SIDEBAR_ITEMS.forEach(id => { if (!order.includes(id)) order.push(id); });
+    // New pages join a saved order where they belong (Dashboard first) instead of at the end.
+    SIDEBAR_ITEMS.forEach((id, index) => {
+      if (order.includes(id)) return;
+      const before = SIDEBAR_ITEMS.slice(0, index).reverse().find(item => order.includes(item));
+      order.splice(before ? order.indexOf(before) + 1 : 0, 0, id);
+    });
     const hidden = saved && Array.isArray(saved.hidden) ? saved.hidden.filter(id => SIDEBAR_ITEMS.includes(id) && id !== "settings") : [];
     return { order, hidden };
   }
@@ -504,7 +512,7 @@
 
   function renderChrome() {
     if (!ws) return;
-    if (!roleCanSee(route.page)) route.page = "rules";
+    if (!roleCanSee(route.page)) route.page = "dashboard";
     renderSidebar();
     renderTopbar();
     const page = PAGES.find(item => item.id === route.page);
@@ -559,6 +567,7 @@
         <div class="mu-row-info">
           <span class="mu-row-title" dir="ltr">${esc(rule.value)}</span>
           <span class="mu-row-subtitle">${esc(t(TYPE_LABELS[rule.type] || "type_domain"))} · ${esc(t(ACTION_LABELS[rule.action]))}${rule.note ? " · " + esc(rule.note) : ""}</span>
+          ${scheduleLine(rule)}
         </div>
         <span class="mu-badge${off ? " mu-badge-warning" : ""}">${icon(off ? "toggle_off" : "public")}${esc(off ? t("off_for_class", { name: klass.name }) : t("inherited_global"))}</span>
         <label class="mu-switch"${lock(editable && rule.enabled !== false, rule.enabled === false ? "locked_global" : "locked_class")}><input type="checkbox" data-wf-action="toggle-global-rule" data-class="${esc(klass.id)}" data-id="${esc(rule.id)}" ${on ? "checked" : ""}${editable && rule.enabled !== false ? "" : " disabled"} aria-label="${esc(t("on_for_class", { name: klass.name }))}"><span class="mu-switch-track"></span></label>
@@ -572,6 +581,7 @@
       <div class="mu-row-info">
         <span class="mu-row-title" dir="ltr">${esc(rule.value)}</span>
         <span class="mu-row-subtitle">${esc(t(TYPE_LABELS[rule.type] || "type_domain"))} · ${esc(t(ACTION_LABELS[rule.action]))}${rule.note ? " · " + esc(rule.note) : ""}</span>
+        ${scheduleLine(rule)}
       </div>
       <label class="mu-switch"${lock(editable, reason)}><input type="checkbox" data-wf-action="toggle-rule" data-scope="${esc(scopeId)}" data-id="${esc(rule.id)}" ${rule.enabled === false ? "" : "checked"}${editable ? "" : " disabled"} aria-label="${esc(t("rule_enabled"))}"><span class="mu-switch-track"></span></label>
       <button type="button" class="mu-icon-btn mu-icon-btn-soft" data-wf-action="edit-rule" data-scope="${esc(scopeId)}" data-id="${esc(rule.id)}" aria-label="${esc(t("edit_rule"))}"${editable ? ` data-tooltip="${esc(t("edit_rule"))}"` : lock(false, reason)}>${icon("edit")}</button>
@@ -584,7 +594,354 @@
       <button type="button" class="mu-btn" data-wf-action="add-rule" data-scope="${esc(scopeId)}" data-rule-action="always-allow"${lock(allowed, reason)}>${icon("verified_user")}${esc(t("always_allow_a_site"))}</button>
       <button type="button" class="mu-btn" data-wf-action="add-rule" data-scope="${esc(scopeId)}" data-rule-action="allow"${lock(allowed, reason)}>${icon("check_circle")}${esc(t("allow_a_site"))}</button>
       <button type="button" class="mu-btn mu-btn-primary" data-wf-action="add-rule" data-scope="${esc(scopeId)}" data-rule-action="block"${lock(allowed, reason)}>${icon("block")}${esc(t("block_a_site"))}</button>
+      <button type="button" class="mu-btn" data-wf-action="add-schedule" data-scope="${esc(scopeId)}"${lock(allowed, reason)}>${icon("schedule")}${esc(t("schedule_a_site"))}</button>
     </div>`;
+  }
+
+  /* ============================================================= schedules */
+
+  // Scheduled websites: an Allow or Block rule that applies only on some days, between two times,
+  // in each device's local time. Admins schedule for everyone or a class; Teachers for their classes.
+  const SCHEDULE_PRESETS = { weekdays: [1, 2, 3, 4, 5], weekends: [0, 6], everyday: [0, 1, 2, 3, 4, 5, 6] };
+
+  function weekOrder() {
+    try {
+      const locale = new Intl.Locale(I18n.locale());
+      const info = typeof locale.getWeekInfo === "function" ? locale.getWeekInfo() : locale.weekInfo;
+      const first = info && info.firstDay ? info.firstDay % 7 : 1;
+      return [0, 1, 2, 3, 4, 5, 6].map(offset => (first + offset) % 7);
+    } catch (error) {
+      return [1, 2, 3, 4, 5, 6, 0];
+    }
+  }
+
+  // January 4, 2026 is a Sunday: day 0..6 maps to January 4..10.
+  const dayName = (day, style = "short") => new Intl.DateTimeFormat(I18n.locale(), { weekday: style }).format(new Date(2026, 0, 4 + day));
+  const clockText = value => { const [hours, minutes] = value.split(":").map(Number); return I18n.formatTime(new Date(2026, 0, 4, hours, minutes)); };
+
+  function scheduleText(value) {
+    const schedule = Engine.normalizeSchedule(value);
+    if (!schedule) return t("schedule_invalid");
+    const same = list => list.length === schedule.days.length && list.every(day => schedule.days.includes(day));
+    const preset = Object.keys(SCHEDULE_PRESETS).find(key => same(SCHEDULE_PRESETS[key]));
+    const days = preset ? t("schedule_" + preset) : weekOrder().filter(day => schedule.days.includes(day)).map(day => dayName(day)).join(", ");
+    return t("schedule_summary", { days, start: clockText(schedule.start), end: clockText(schedule.end) });
+  }
+
+  // The weekday and time of a moment, like "Mon 8:00 NM".
+  const momentText = time => dayName(new Date(time).getDay()) + " " + I18n.formatTime(time);
+
+  function scheduleStatus(rule, now = Date.now()) {
+    if (!rule.schedule) return null;
+    if (rule.enabled === false) return { active: false, text: t("schedule_paused"), icon: "pause_circle", badge: "" };
+    const active = Engine.isRuleActive(rule, now);
+    const next = Engine.nextScheduleChange([rule], now);
+    if (active) return { active, text: next ? t("schedule_active_until", { time: momentText(next) }) : t("schedule_active"), icon: "play_circle", badge: " mu-badge-success" };
+    return { active, text: next ? t("schedule_starts", { time: momentText(next) }) : t("schedule_inactive"), icon: "schedule", badge: "" };
+  }
+
+  function scheduleLine(rule) {
+    if (!rule.schedule) return "";
+    const status = scheduleStatus(rule);
+    return `<span class="wf-schedule-line"><span class="mu-badge${status.badge}">${icon(status.icon)}${esc(status.text)}</span><span class="mu-row-subtitle">${esc(scheduleText(rule.schedule))}</span></span>`;
+  }
+
+  function scheduledRules() {
+    const scopes = (isAdmin() ? ["global"] : []).concat(visibleClasses().map(klass => klass.id));
+    return scopes.flatMap(scopeId => (scopeData(scopeId)?.rules || []).filter(rule => rule.schedule).map(rule => ({ rule, scopeId })));
+  }
+
+  function scheduleFields(schedule) {
+    const value = Engine.normalizeSchedule(schedule) || { days: SCHEDULE_PRESETS.weekdays, start: "08:00", end: "15:00" };
+    const chips = weekOrder().map(day => `<button type="button" class="mu-chip" data-wf-day="${day}" aria-pressed="${value.days.includes(day)}" aria-label="${esc(dayName(day, "long"))}">${esc(dayName(day))}</button>`).join("");
+    return `<div class="mu-field" role="group" aria-labelledby="wfScheduleDaysLabel">
+        <span class="mu-field-label" id="wfScheduleDaysLabel">${esc(t("schedule_days"))}</span>
+        <div class="mu-chip-grid wf-day-chips" id="wfField-days">${chips}</div>
+        <div class="wf-actions wf-day-presets">${Object.keys(SCHEDULE_PRESETS).map(key => `<button type="button" class="mu-btn mu-btn-ghost" data-wf-preset="${key}">${esc(t("schedule_" + key))}</button>`).join("")}</div>
+        <span class="mu-inline-error" id="wfField-days-error" hidden></span>
+      </div>
+      <div class="wf-time-pair">
+        <div class="mu-field"><span class="mu-field-label" id="wfScheduleStartLabel">${esc(t("schedule_start"))}</span><button type="button" class="mu-picker-field" id="wfField-start" data-mu-picker="time" data-value="${value.start}" data-input="wfScheduleStart" data-locale="${esc(I18n.locale())}" aria-labelledby="wfScheduleStartLabel"></button><input type="hidden" id="wfScheduleStart" value="${value.start}"></div>
+        <div class="mu-field"><span class="mu-field-label" id="wfScheduleEndLabel">${esc(t("schedule_end"))}</span><button type="button" class="mu-picker-field" id="wfField-end" data-mu-picker="time" data-value="${value.end}" data-input="wfScheduleEnd" data-locale="${esc(I18n.locale())}" aria-labelledby="wfScheduleEndLabel"></button><input type="hidden" id="wfScheduleEnd" value="${value.end}"></div>
+      </div>
+      <span class="mu-inline-error" id="wfField-end-error" hidden></span>
+      <p class="mu-muted">${esc(t("schedule_time_help"))}</p>`;
+  }
+
+  function readScheduleFields() {
+    const form = $("#wfForm");
+    const days = $$("[data-wf-day]", form).filter(chip => chip.getAttribute("aria-pressed") === "true").map(chip => Number(chip.dataset.wfDay));
+    const start = $("#wfScheduleStart", form).value;
+    const end = $("#wfScheduleEnd", form).value;
+    if (!days.length) return { problem: { field: "days", message: t("schedule_need_day") } };
+    if (start === end) return { problem: { field: "end", message: t("schedule_same_time") } };
+    const schedule = Engine.normalizeSchedule({ days, start, end });
+    return schedule ? { schedule } : { problem: { field: "end", message: t("schedule_invalid") } };
+  }
+
+  function openScheduleForm(scopeId, ruleId) {
+    const editableScopes = (canEditGlobal() ? ["global"] : []).concat(ws.policy.classes.filter(klass => canEditClass(klass.id)).map(klass => klass.id));
+    const startScope = scopeId && editableScopes.includes(scopeId) ? scopeId : ruleId ? scopeId : editableScopes[0];
+    if (!startScope) { toast(t(isAdmin() ? "no_classes_admin" : "no_classes_teacher"), "warning", "lock"); return; }
+    if (!guard(canEditScope(startScope), startScope === "global" ? "locked_global" : "locked_class")) return;
+    const rule = ruleId ? (scopeData(startScope)?.rules || []).find(item => item.id === ruleId) : null;
+    if (ruleId && !rule) return;
+    const scopeOptions = editableScopes.map(id => ({ value: id, label: scopeLabel(id) }));
+    openForm({
+      title: t(rule ? "edit_schedule" : "add_schedule"),
+      icon: "schedule",
+      description: t("schedule_form_desc"),
+      submit: t(rule ? "save" : "add_schedule"),
+      fields: [
+        rule ? null : { name: "scope", type: "select", label: t("schedule_applies_to"), value: startScope, options: scopeOptions },
+        { name: "action", type: "segmented", label: t("schedule_action"), value: rule ? rule.action : "block", options: ruleActionOptions(), help: t("schedule_action_help") },
+        { name: "type", type: "select", label: t("rule_type"), value: rule ? rule.type : "domain", options: [{ value: "domain", label: t("type_domain") }, { value: "url", label: t("type_url") }, { value: "keyword", label: t("type_keyword") }] },
+        rule
+          ? { name: "value", type: "text", label: t("rule_pattern"), value: rule.value, required: true, dir: "ltr", placeholder: "example.org", help: t("rule_pattern_help") }
+          : { name: "value", type: "textarea", label: t("rule_patterns"), value: "", required: true, dir: "ltr", placeholder: "games.example\nvideo.example", help: t("rule_patterns_help") },
+        { name: "when", type: "html", html: scheduleFields(rule && rule.schedule) },
+        { name: "note", type: "text", label: t("rule_note"), value: rule ? rule.note || "" : "" },
+      ].filter(Boolean),
+      onSubmit(values) {
+        const targetScope = rule ? startScope : values.scope;
+        if (!editableScopes.includes(targetScope) || !canEditScope(targetScope)) return { message: t(targetScope === "global" ? "locked_global" : "locked_class") };
+        const { schedule, problem } = readScheduleFields();
+        if (problem) return problem;
+        if (values.action === "always-allow" && values.type === "keyword") return { field: "type", message: t("always_allow_domain_only") };
+        const scope = scopeData(targetScope);
+        const toPattern = item => Engine.normalizePattern(item, values.type === "domain" && item.includes("/") ? "url" : values.type);
+        if (rule) {
+          const pattern = Engine.normalizePattern(values.value, values.type);
+          if (!pattern) return { field: "value", message: t("invalid_pattern") };
+          Object.assign(rule, { action: values.action, type: pattern.type, value: pattern.value, note: values.note.trim(), schedule, updatedAt: Date.now(), updatedByRole: actor().role });
+          saveWorkspace();
+          renderPage();
+          toast(t("toast_schedule_saved"), "success");
+          return null;
+        }
+        const entries = values.value.split(values.type === "keyword" ? /[\n,]+/ : /[\s,]+/).map(item => item.trim()).filter(Boolean);
+        if (!entries.length) return { field: "value", message: t("required") };
+        const invalid = entries.filter(item => !toPattern(item));
+        if (invalid.length) return { field: "value", message: t("invalid_patterns", { items: invalid.join(", ") }) };
+        entries.map(toPattern).forEach(pattern => {
+          scope.rules.push({ id: Engine.createId("rule"), action: values.action, type: pattern.type, value: pattern.value, note: values.note.trim(), enabled: true, schedule, createdBy: actor().id, createdByRole: actor().role, createdAt: Date.now() });
+        });
+        saveWorkspace();
+        renderPage();
+        toast(t("toast_schedules_added", { count: entries.length }), "success");
+        return null;
+      },
+    });
+    const form = $("#wfForm");
+    form.addEventListener("click", event => {
+      const preset = event.target.closest("[data-wf-preset]");
+      if (!preset) return;
+      const days = SCHEDULE_PRESETS[preset.dataset.wfPreset] || [];
+      $$("[data-wf-day]", form).forEach(chip => chip.setAttribute("aria-pressed", String(days.includes(Number(chip.dataset.wfDay)))));
+    });
+  }
+
+  function scheduleRow({ rule, scopeId }) {
+    const editable = canEditScope(scopeId);
+    const reason = scopeId === "global" ? "locked_global" : "locked_class";
+    const blocking = !["allow", "always-allow"].includes(rule.action);
+    const status = scheduleStatus(rule);
+    return `<div class="mu-row wf-rule${rule.enabled === false ? " is-disabled" : ""}">
+      <span class="mu-icon-circle${blocking ? " mu-icon-circle-danger" : ""}" aria-hidden="true">${icon(blocking ? "block" : "check_circle")}</span>
+      <div class="mu-row-info">
+        <span class="mu-row-title" dir="ltr">${esc(rule.value)}</span>
+        <span class="mu-row-subtitle">${esc(t(ACTION_LABELS[rule.action]))} · ${esc(scheduleText(rule.schedule))}${rule.note ? " · " + esc(rule.note) : ""}</span>
+      </div>
+      <span class="mu-badge${status.badge}">${icon(status.icon)}${esc(status.text)}</span>
+      <label class="mu-switch"${lock(editable, reason)}><input type="checkbox" data-wf-action="toggle-rule" data-scope="${esc(scopeId)}" data-id="${esc(rule.id)}" ${rule.enabled === false ? "" : "checked"}${editable ? "" : " disabled"} aria-label="${esc(t("schedule_enabled", { site: rule.value }))}"><span class="mu-switch-track"></span></label>
+      <button type="button" class="mu-icon-btn mu-icon-btn-soft" data-wf-action="edit-schedule" data-scope="${esc(scopeId)}" data-id="${esc(rule.id)}" aria-label="${esc(t("edit_schedule"))}"${editable ? ` data-tooltip="${esc(t("edit_schedule"))}"` : lock(false, reason)}>${icon("edit")}</button>
+      <button type="button" class="mu-icon-btn mu-icon-btn-soft" data-mu-danger data-wf-action="delete-rule" data-scope="${esc(scopeId)}" data-id="${esc(rule.id)}" aria-label="${esc(t("delete_schedule"))}"${editable ? ` data-tooltip="${esc(t("delete_schedule"))}"` : lock(false, reason)}>${icon("delete")}</button>
+    </div>`;
+  }
+
+  function renderSchedulesPage() {
+    const scopes = (isAdmin() ? ["global"] : []).concat(visibleClasses().map(klass => klass.id));
+    const inheritedGlobal = !isAdmin() ? ws.policy.global.rules.filter(rule => rule.schedule) : [];
+    const sections = scopes.map(scopeId => {
+      const editable = canEditScope(scopeId);
+      const reason = scopeId === "global" ? "locked_global" : "locked_class";
+      const list = (scopeData(scopeId)?.rules || []).filter(rule => rule.schedule).map(rule => ({ rule, scopeId }));
+      return `<section class="mu-glass mu-panel wf-card" aria-labelledby="wfSchedules-${esc(scopeId)}">
+        <div class="wf-card-head">
+          <div><h2 class="mu-h-title" id="wfSchedules-${esc(scopeId)}">${esc(scopeLabel(scopeId))}</h2><p class="mu-muted">${esc(t(scopeId === "global" ? "schedules_global_desc" : "schedules_class_desc"))}</p></div>
+          <button type="button" class="mu-btn mu-btn-primary" data-wf-action="add-schedule" data-scope="${esc(scopeId)}"${lock(editable, reason)}>${icon("add")}${esc(t("add_schedule"))}</button>
+        </div>
+        <div class="wf-list">${list.length ? list.map(scheduleRow).join("") : empty("schedule", t("no_schedules"))}</div>
+      </section>`;
+    }).join("");
+    return hero("schedule", "schedules_title", "schedules_desc") + roleNotice() + `
+      <div class="mu-alert" role="note">${icon("info")}<span>${esc(t("schedules_local_time"))}</span></div>
+      ${scopes.length ? sections : empty("school", t(isAdmin() ? "no_classes_admin" : "no_classes_teacher"), isAdmin() ? `<button type="button" class="mu-btn mu-btn-primary" data-wf-action="add-class">${icon("add")}${esc(t("add_class"))}</button>` : "")}
+      ${inheritedGlobal.length ? `<section class="mu-glass mu-panel wf-card" aria-labelledby="wfSchedulesInherited">
+        <div><h2 class="mu-h-title" id="wfSchedulesInherited">${esc(t("inherited_from_global"))}</h2><p class="mu-muted">${esc(t("schedules_inherited_desc"))}</p></div>
+        <div class="wf-list">${inheritedGlobal.map(rule => scheduleRow({ rule, scopeId: "global" })).join("")}</div>
+      </section>` : ""}`;
+  }
+
+  /* =========================================================== site safety */
+
+  const SAFETY_TOGGLES = [
+    { key: "blockTranslateProxies", icon: "translate", label: "safety_translate_proxies", desc: "safety_translate_proxies_desc" },
+    { key: "httpsOnly", icon: "https", label: "safety_https_only", desc: "safety_https_only_desc" },
+  ];
+
+  function safetySwitch(action, attrs, checked, label, editable) {
+    return `<label class="mu-switch"${lock(editable, "locked_admin_only")}><input type="checkbox" data-wf-action="${action}" ${attrs} aria-label="${esc(label)}"${checked ? " checked" : ""}${editable ? "" : " disabled"}><span class="mu-switch-track"></span></label>`;
+  }
+
+  function renderSafetyPage() {
+    const safety = ws.policy.global.siteSafety;
+    const editable = isAdmin();
+    const engines = Engine.SAFE_SEARCH_ENGINES.map(engine => `<div class="mu-row">
+        <span class="mu-icon-circle" aria-hidden="true">${icon("search")}</span>
+        <div class="mu-row-info"><span class="mu-row-title" translate="no">${esc(t("safesearch_" + engine))}</span><span class="mu-row-subtitle">${esc(t("safesearch_strict_desc"))}</span></div>
+        ${safetySwitch("toggle-safesearch", `data-engine="${engine}"`, safety.safeSearch[engine], t("safesearch_" + engine), editable)}
+      </div>`).join("");
+    const sites = safety.javascriptAllowedSites.length
+      ? safety.javascriptAllowedSites.map(site => `<span class="mu-tag" dir="ltr">${esc(site)}<button type="button" data-wf-action="remove-js-site" data-value="${esc(site)}" aria-label="${esc(t("remove_item", { item: site }))}"${lock(editable)}>${icon("close")}</button></span>`).join("")
+      : `<span class="mu-muted">${esc(t("js_allowed_none"))}</span>`;
+    return hero("health_and_safety", "safety_title", "safety_desc") + roleNotice() + `
+      <div class="mu-alert" role="note">${icon("extension")}<span>${esc(t("safety_extension_note", { version: EXTENSION_VERSION }))}</span></div>
+      <section class="mu-glass mu-panel wf-card" aria-labelledby="wfSafetySearch">
+        <div class="wf-card-head"><div><h2 class="mu-h-title" id="wfSafetySearch">${esc(t("safesearch_title"))}</h2><p class="mu-muted">${esc(t("safesearch_desc"))}</p></div>
+          <button type="button" class="mu-btn mu-btn-primary" data-wf-action="safesearch-all"${lock(editable)}>${icon("verified_user")}${esc(t("safesearch_all_on"))}</button></div>
+        <div class="wf-list">${engines}</div>
+        <p class="mu-muted">${esc(t("safesearch_youtube_hint"))}</p>
+      </section>
+      <section class="mu-glass mu-panel wf-card" aria-labelledby="wfSafetyJs">
+        <div><h2 class="mu-h-title" id="wfSafetyJs">${esc(t("js_urls_title"))}</h2><p class="mu-muted">${esc(t("js_urls_desc"))}</p></div>
+        <div class="mu-row">
+          <span class="mu-icon-circle mu-icon-circle-danger" aria-hidden="true">${icon("code_off")}</span>
+          <div class="mu-row-info"><span class="mu-row-title">${esc(t("js_urls_block"))}</span><span class="mu-row-subtitle">${esc(t("js_urls_block_desc"))}</span></div>
+          ${safetySwitch("toggle-safety", `data-key="blockJavascriptUrls"`, safety.blockJavascriptUrls, t("js_urls_block"), editable)}
+        </div>
+        <form class="wf-inline-form" data-wf-form="add-js-site">
+          <label class="mu-field wf-grow"><span class="mu-field-label">${esc(t("js_allowed_sites"))}</span><input class="mu-input" name="site" dir="ltr" autocomplete="off" placeholder="example.org" required${editable ? "" : " disabled"}></label>
+          <button type="submit" class="mu-btn mu-btn-primary"${lock(editable)}>${icon("add")}${esc(t("js_allow_site"))}</button>
+        </form>
+        <div class="mu-tags">${sites}</div>
+      </section>
+      <section class="mu-glass mu-panel wf-card" aria-labelledby="wfSafetyMore">
+        <div><h2 class="mu-h-title" id="wfSafetyMore">${esc(t("safety_more_title"))}</h2></div>
+        <div class="wf-list">
+          ${SAFETY_TOGGLES.map(item => `<div class="mu-row">
+            <span class="mu-icon-circle" aria-hidden="true">${icon(item.icon)}</span>
+            <div class="mu-row-info"><span class="mu-row-title">${esc(t(item.label))}</span><span class="mu-row-subtitle">${esc(t(item.desc))}</span></div>
+            ${safetySwitch("toggle-safety", `data-key="${item.key}"`, safety[item.key], t(item.label), editable)}
+          </div>`).join("")}
+          <div class="mu-row">
+            <span class="mu-icon-circle" aria-hidden="true">${icon("ad_off")}</span>
+            <div class="mu-row-info"><span class="mu-row-title">${esc(t("block_ads_trackers"))}</span><span class="mu-row-subtitle">${esc(t("block_ads_trackers_desc"))}</span></div>
+            ${safetySwitch("toggle-ads-trackers", "", ws.policy.global.blockAdsAndTrackers, t("block_ads_trackers"), editable)}
+          </div>
+        </div>
+      </section>`;
+  }
+
+  /* ============================================================= dashboard */
+
+  function protectionItems() {
+    const global = ws.policy.global;
+    const safety = global.siteSafety;
+    const engines = Engine.SAFE_SEARCH_ENGINES.filter(engine => safety.safeSearch[engine] || (engine === "google" && global.safeModes.google));
+    const forced = engines.length === Engine.SAFE_SEARCH_ENGINES.length;
+    // Details only say something the On/Off badge doesn't.
+    const onOff = () => "";
+    return [
+      { on: forced, partial: !forced && engines.length > 0, icon: "search", label: t("safesearch_title"), detail: forced ? t("safesearch_all_engines") : engines.length ? t("safesearch_some_engines", { count: engines.length, total: Engine.SAFE_SEARCH_ENGINES.length }) : onOff(false), page: "safety" },
+      { on: safety.blockJavascriptUrls, icon: "code_off", label: t("js_urls_block"), detail: safety.blockJavascriptUrls && safety.javascriptAllowedSites.length ? t("js_allowed_count", { count: safety.javascriptAllowedSites.length }) : "", page: "safety" },
+      { on: global.safeModes.youtube, icon: "smart_display", label: t("safe_mode_youtube"), detail: global.safeModes.youtube ? t("youtube_restriction_" + global.youtubeRestriction.toLowerCase()) : onOff(false), page: "rules" },
+      { on: global.blockAdsAndTrackers, icon: "ad_off", label: t("block_ads_trackers"), detail: onOff(global.blockAdsAndTrackers), page: "safety" },
+      { on: safety.blockTranslateProxies, icon: "translate", label: t("safety_translate_proxies"), detail: onOff(safety.blockTranslateProxies), page: "safety" },
+      { on: safety.httpsOnly, icon: "https", label: t("safety_https_only"), detail: onOff(safety.httpsOnly), page: "safety" },
+      { on: true, icon: "do_not_disturb_on", label: t("dashboard_forced_categories"), detail: Engine.FORCED_CATEGORIES.map(category => t("cat_" + category)).join(", "), page: "categories" },
+    ];
+  }
+
+  function stat(iconName, value, label, page) {
+    return `<a class="mu-stat wf-stat" href="#/${page}">
+      <span class="mu-icon-circle" aria-hidden="true">${icon(iconName)}</span>
+      <div><div class="mu-stat-value">${esc(value)}</div><div class="mu-stat-label">${esc(label)}</div></div>
+    </a>`;
+  }
+
+  function renderDashboardPage() {
+    const now = Date.now();
+    const classes = visibleClasses();
+    const admin = isAdmin();
+    const ruleCount = (admin ? ws.policy.global.rules.length : 0) + classes.reduce((count, klass) => count + klass.rules.length, 0);
+    const schedules = scheduledRules();
+    const runningSchedules = schedules.filter(item => item.rule.enabled !== false && Engine.isRuleActive(item.rule, now));
+    const deviceList = visibleDevices();
+    const online = deviceList.filter(device => device.online).length;
+    const pending = pendingRequests();
+    const connected = server.status === "online";
+    const editableClass = classes.find(klass => canEditClass(klass.id));
+    const live = classes.flatMap(klass => {
+      const items = [];
+      const scene = Engine.activeScene(klass, now);
+      const session = Engine.activeSession(klass, now);
+      if (scene) items.push({ icon: "theaters", title: scene.name || t("nav_scenes"), sub: klass.name + " · " + (scene.endsAt ? t("ends_at", { time: I18n.formatTime(scene.endsAt) }) : t("no_scheduled_end")), page: "scenes/" + encodeURIComponent(klass.id) });
+      if (session) items.push({ icon: "visibility", title: t("dashboard_session_running"), sub: klass.name + " · " + (session.endsAt ? t("ends_at", { time: I18n.formatTime(session.endsAt) }) : t("no_scheduled_end")), page: "devices" });
+      return items;
+    }).concat(runningSchedules.map(({ rule, scopeId }) => ({
+      icon: ["allow", "always-allow"].includes(rule.action) ? "check_circle" : "block",
+      title: rule.value,
+      dir: "ltr",
+      sub: [t(ACTION_LABELS[rule.action]), scopeLabel(scopeId), scheduleStatus(rule, now).text].join(" · "),
+      page: "schedules",
+    })));
+    const protections = protectionItems();
+    const protectedCount = protections.filter(item => item.on).length;
+    return `<header class="mu-glass mu-panel wf-hero">
+        <span class="mu-icon-circle" aria-hidden="true">${icon("dashboard")}</span>
+        <div><h1 class="mu-h-display">${esc(t("dashboard_title", { name: workspaceName(ws) }))}</h1><p class="mu-muted">${esc(t(admin ? "dashboard_desc_admin" : "dashboard_desc_teacher"))}</p></div>
+      </header>
+      ${roleNotice()}
+      ${connected ? "" : `<div class="mu-alert is-warning" role="status">${icon("cloud_off")}<div class="mu-alert-body"><span class="mu-alert-title">${esc(t("server_offline_title"))}</span><span class="mu-muted">${esc(t("server_offline_body"))}</span></div><button type="button" class="mu-btn" data-wf-action="reconnect">${icon("refresh")}${esc(t("reconnect"))}</button></div>`}
+      <section class="wf-stat-grid" aria-label="${esc(t("dashboard_overview"))}">
+        ${stat("shield", ruleCount, t("dashboard_rules"), "rules")}
+        ${stat("school", classes.length, t("dashboard_classes"), "classes")}
+        ${stat("devices", connected ? t("dashboard_of", { value: online, total: deviceList.length }) : "—", t("dashboard_devices_online"), "devices")}
+        ${stat("mark_email_unread", pending.length, t("dashboard_pending"), "requests")}
+        ${stat("schedule", t("dashboard_of", { value: runningSchedules.length, total: schedules.length }), t("dashboard_schedules_active"), "schedules")}
+      </section>
+      <div class="wf-dashboard-grid">
+        <section class="mu-glass mu-panel wf-card" aria-labelledby="wfDashProtection">
+          <div class="wf-card-head"><div><h2 class="mu-h-title" id="wfDashProtection">${esc(t("dashboard_protection"))}</h2><p class="mu-muted">${esc(t("dashboard_protection_count", { on: protectedCount, total: protections.length }))}</p></div>
+            <a class="mu-btn" href="#/safety">${icon("health_and_safety")}${esc(t("nav_safety"))}</a></div>
+          <div class="wf-list">${protections.map(item => `<a class="mu-row wf-dash-row" href="#/${item.page}">
+            <span class="mu-icon-circle${item.on ? "" : " mu-icon-circle-danger"}" aria-hidden="true">${icon(item.icon)}</span>
+            <div class="mu-row-info"><span class="mu-row-title">${esc(item.label)}</span>${item.detail ? `<span class="mu-row-subtitle">${esc(item.detail)}</span>` : ""}</div>
+            <span class="mu-badge${item.on ? " mu-badge-success" : item.partial ? " mu-badge-warning" : ""}">${icon(item.on ? "check_circle" : item.partial ? "error" : "cancel")}${esc(t(item.on ? "status_on" : item.partial ? "status_partial" : "status_off"))}</span>
+          </a>`).join("")}</div>
+        </section>
+        <section class="mu-glass mu-panel wf-card" aria-labelledby="wfDashLive">
+          <div class="wf-card-head"><div><h2 class="mu-h-title" id="wfDashLive">${esc(t("dashboard_live"))}</h2><p class="mu-muted">${esc(t("dashboard_live_desc"))}</p></div></div>
+          <div class="wf-list">${live.length ? live.map(item => `<a class="mu-row wf-dash-row" href="#/${item.page}">
+            <span class="mu-icon-circle" aria-hidden="true">${icon(item.icon)}</span>
+            <div class="mu-row-info"><span class="mu-row-title"${item.dir ? ` dir="${item.dir}"` : ""}>${esc(item.title)}</span><span class="mu-row-subtitle">${esc(item.sub)}</span></div>
+          </a>`).join("") : empty("bedtime", t("dashboard_live_empty"))}</div>
+        </section>
+      </div>
+      <section class="mu-glass mu-panel wf-card" aria-labelledby="wfDashActions">
+        <h2 class="mu-h-title" id="wfDashActions">${esc(t("dashboard_quick_actions"))}</h2>
+        <div class="wf-actions">
+          ${admin || editableClass ? `<button type="button" class="mu-btn mu-btn-primary" data-wf-action="add-rule" data-scope="${esc(admin ? "global" : editableClass.id)}" data-rule-action="block">${icon("block")}${esc(t("block_a_site"))}</button>
+          <button type="button" class="mu-btn" data-wf-action="add-schedule">${icon("schedule")}${esc(t("schedule_a_site"))}</button>` : ""}
+          <a class="mu-btn" href="#/rules">${icon("travel_explore")}${esc(t("tester_title"))}</a>
+          ${admin ? `<button type="button" class="mu-btn" data-wf-action="open-extension">${icon("extension")}${esc(t("deploy_extension"))}</button>` : `<a class="mu-btn" href="#/scenes">${icon("theaters")}${esc(t("nav_scenes"))}</a>`}
+        </div>
+      </section>
+      <section class="mu-glass mu-panel wf-card" aria-labelledby="wfDashRequests">
+        <div class="wf-card-head"><div><h2 class="mu-h-title" id="wfDashRequests">${esc(t("dashboard_pending"))}</h2></div><a class="mu-btn" href="#/requests">${icon("mark_email_unread")}${esc(t("nav_requests"))}</a></div>
+        <div class="wf-list">${pending.length ? pending.map(requestRow).join("") : empty("inbox", t("dashboard_no_pending"))}</div>
+      </section>`;
   }
 
   /* ============================================================ blocked text */
@@ -821,7 +1178,7 @@
         const exceptions = exceptionsFor(klass);
         if (!exceptions.rules.includes(source.id)) exceptions.rules.push(source.id);
         if (!klass.rules.some(item => item.type === pattern.type && item.value === pattern.value && item.action === values.action)) {
-          klass.rules.push({ id: Engine.createId("rule"), action: values.action, type: pattern.type, value: pattern.value, note: values.note.trim(), enabled: true, createdBy: actor().id, createdByRole: actor().role, createdAt: Date.now(), replaces: source.id });
+          klass.rules.push({ id: Engine.createId("rule"), action: values.action, type: pattern.type, value: pattern.value, note: values.note.trim(), enabled: true, ...(source.schedule ? { schedule: source.schedule } : {}), createdBy: actor().id, createdByRole: actor().role, createdAt: Date.now(), replaces: source.id });
         }
         saveWorkspace();
         renderPage();
@@ -835,6 +1192,7 @@
     if (!guard(canEditScope(scopeId), scopeId === "global" ? "locked_global" : "locked_class")) return;
     const scope = scopeData(scopeId);
     const rule = ruleId ? scope.rules.find(item => item.id === ruleId) : null;
+    if (rule && rule.schedule) { openScheduleForm(scopeId, ruleId); return; }
     const startAction = rule ? rule.action : ["always-allow", "allow"].includes(presetAction) ? presetAction : "block";
     openForm({
       title: rule ? t("edit_rule") : t(["always-allow", "allow"].includes(startAction) ? "allow_sites_in" : "block_sites_in", { scope: scopeLabel(scopeId) }),
@@ -1343,11 +1701,12 @@
     clearTimeout(expiryTimer);
     if (!ws) return;
     const now = Date.now();
-    const ends = visibleClasses().flatMap(klass => [Engine.activeScene(klass)?.endsAt, Engine.activeSession(klass)?.endsAt]).filter(time => time && time > now);
+    const ends = visibleClasses().flatMap(klass => [Engine.activeScene(klass)?.endsAt, Engine.activeSession(klass)?.endsAt])
+      .concat(Engine.nextScheduleChange(scheduledRules().map(item => item.rule), now)).filter(time => time && time > now);
     if (!ends.length) return;
     expiryTimer = setTimeout(() => {
       if (route.page === "devices") refreshDevices(true);
-      else if (route.page === "scenes") renderPage();
+      else if (["scenes", "schedules", "dashboard", "rules"].includes(route.page) && document.querySelector("#wfFormModal[hidden]")) renderPage();
       scheduleExpiryRender();
     }, Math.min(Math.min(...ends) - now + 1000, 2147483647));
   }
@@ -1888,7 +2247,7 @@
       requests.error = error.message;
     }
     renderSidebar();
-    if (route.page === "requests" && document.querySelector("#wfFormModal[hidden]")) renderPage();
+    if ((route.page === "requests" || route.page === "dashboard") && document.querySelector("#wfFormModal[hidden]")) renderPage();
   }
 
   // Teachers see requests from devices in their classes (and from unassigned devices).
@@ -2376,6 +2735,7 @@
   /* ================================================================ dialogs */
 
   function fieldHtml(field) {
+    if (field.type === "html") return field.html;
     const id = "wfField-" + field.name;
     const help = field.help ? `<span class="mu-field-help">${esc(field.help)}</span>` : "";
     const error = `<span class="mu-inline-error" id="${id}-error" hidden></span>`;
@@ -2441,7 +2801,7 @@
       fields.forEach(field => {
         if (field.type === "multicheck") values[field.name] = $$(`input[name="${field.name}"]:checked`, form).map(input => input.value);
         else if (field.type === "radio") values[field.name] = ($(`input[name="${field.name}"]:checked`, form) || {}).value || "";
-        else values[field.name] = form.elements[field.name] ? form.elements[field.name].value : "";
+        else if (field.type !== "html") values[field.name] = form.elements[field.name] ? form.elements[field.name].value : "";
       });
       $$(".mu-inline-error", form).forEach(node => { node.hidden = true; });
       $$(".is-invalid", form).forEach(node => { node.classList.remove("is-invalid"); node.removeAttribute("aria-invalid"); });
@@ -2515,7 +2875,7 @@
     const content = $("#wfContent");
     const scrollY = window.scrollY;
     const focusId = document.activeElement && document.activeElement.id;
-    const renderers = { rules: renderRulesPage, categories: renderCategoriesPage, classes: renderClassesPage, scenes: renderScenesPage, usercss: renderUserCssPage, devices: renderDevicesPage, requests: renderRequestsPage, collaborators: renderCollaboratorsPage, compare: renderComparisonPage, settings: renderSettingsPage };
+    const renderers = { dashboard: renderDashboardPage, schedules: renderSchedulesPage, safety: renderSafetyPage, rules: renderRulesPage, categories: renderCategoriesPage, classes: renderClassesPage, scenes: renderScenesPage, usercss: renderUserCssPage, devices: renderDevicesPage, requests: renderRequestsPage, collaborators: renderCollaboratorsPage, compare: renderComparisonPage, settings: renderSettingsPage };
     content.innerHTML = `<div class="wf-page" data-page="${route.page}">${renderers[route.page]()}</div>`;
     wireFavicons(content);
     if (route.page === "devices") loadScreens(content);
@@ -2574,6 +2934,25 @@
         break;
       }
       case "edit-rule": openRuleForm(scope, id); break;
+      case "add-schedule": openScheduleForm(scope); break;
+      case "edit-schedule": openScheduleForm(scope, id); break;
+      case "remove-js-site": {
+        if (!guard(isAdmin())) return;
+        const safety = ws.policy.global.siteSafety;
+        safety.javascriptAllowedSites = safety.javascriptAllowedSites.filter(site => site !== target.dataset.value);
+        saveWorkspace();
+        renderPage();
+        toast(t("toast_js_site_removed", { site: target.dataset.value }), "info");
+        break;
+      }
+      case "safesearch-all": {
+        if (!guard(isAdmin())) return;
+        ws.policy.global.siteSafety.safeSearch = Object.fromEntries(Engine.SAFE_SEARCH_ENGINES.map(engine => [engine, true]));
+        saveWorkspace();
+        renderPage();
+        toast(t("toast_safesearch_all"), "success", "verified_user");
+        break;
+      }
       case "delete-rule": deleteRule(scope, id); break;
       case "add-class": openClassForm(); break;
       case "edit-class": openClassForm(id); break;
@@ -2738,6 +3117,18 @@
       if (!guard(canEditScope("global"), "locked_global")) return;
       ws.policy.global.blockAdsAndTrackers = target.checked;
       saveWorkspace();
+    } else if (target.dataset.wfAction === "toggle-safesearch") {
+      const engine = target.dataset.engine;
+      if (!Engine.SAFE_SEARCH_ENGINES.includes(engine) || !guard(isAdmin())) { renderPage(); return; }
+      ws.policy.global.siteSafety.safeSearch = { ...ws.policy.global.siteSafety.safeSearch, [engine]: target.checked };
+      saveWorkspace();
+      toast(t(target.checked ? "toast_safesearch_on" : "toast_safesearch_off", { engine: t("safesearch_" + engine) }), "info");
+    } else if (target.dataset.wfAction === "toggle-safety") {
+      const key = target.dataset.key;
+      if (!["blockJavascriptUrls", "blockTranslateProxies", "httpsOnly"].includes(key) || !guard(isAdmin())) { renderPage(); return; }
+      ws.policy.global.siteSafety[key] = target.checked;
+      saveWorkspace();
+      toast(t(target.checked ? "toast_safety_on" : "toast_safety_off"), "info");
     } else if (target.dataset.wfAction === "toggle-category") {
       const scopeId = target.dataset.scope;
       if (!guard(canEditScope(scopeId), scopeId === "global" ? "locked_global" : "locked_class")) { renderPage(); return; }
@@ -2822,6 +3213,21 @@
     const form = event.target.closest("[data-wf-form]");
     if (!form) return;
     event.preventDefault();
+    if (form.dataset.wfForm === "add-js-site") {
+      if (!guard(isAdmin())) return;
+      const input = form.elements.site;
+      // A pasted page address allows its whole website (subdomains included).
+      const pattern = Engine.normalizePattern(input.value, "domain");
+      if (!pattern) { toast(t("invalid_pattern"), "error"); input.focus(); return; }
+      pattern.value = pattern.value.replace(/^www\./, "");
+      const safety = ws.policy.global.siteSafety;
+      if (!safety.javascriptAllowedSites.includes(pattern.value)) safety.javascriptAllowedSites.push(pattern.value);
+      saveWorkspace();
+      renderPage();
+      toast(t("toast_js_site_added", { site: pattern.value }), "success");
+      $('[data-wf-form="add-js-site"] input')?.focus();
+      return;
+    }
     if (form.dataset.wfForm === "test-url") {
       renderTestResult(form.elements.url.value, form.elements.classId.value);
     } else if (form.dataset.wfForm === "check-usercss") {
@@ -2914,6 +3320,7 @@
     $(".wf-scrim").hidden = true;
     renderAll();
     if (route.page === "devices") refreshDevices();
+    if (route.page === "dashboard") { refreshDevices(true); refreshRequests(); }
     if (route.page === "requests") refreshRequests();
     if (route.page === "settings") loadBypass();
     $("#wfMain").focus({ preventScroll: true });

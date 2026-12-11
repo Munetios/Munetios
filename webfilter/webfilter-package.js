@@ -264,11 +264,12 @@
    * Returns the list of files in the extension bundle.
    */
   async function extensionFiles(options) {
-    const [engine, categories, background, screenPrivacy, content, youtubePolicy, pagesCss, popupHtml, popupJs, editorHtml, editorJs, editorCss, font, googleFont, license, iconList, localeFiles] = await Promise.all([
+    const [engine, categories, background, screenPrivacy, scriptUrls, content, youtubePolicy, pagesCss, popupHtml, popupJs, editorHtml, editorJs, editorCss, font, googleFont, license, iconList, localeFiles] = await Promise.all([
       readText(BASE + "webfilter-engine.js"),
       readText(BASE + "webfilter-categories.js"),
       readText(BASE + "extension/background.js"),
       readText(BASE + "extension/screen-privacy.js"),
+      readText(BASE + "extension/script-urls.js"),
       readText(BASE + "extension/content.js"),
       readText(BASE + "extension/youtube-policy.js"),
       readText(BASE + "extension/pages.css"),
@@ -301,6 +302,7 @@
       host_permissions: ["<all_urls>"],
       content_scripts: [
         { matches: ["http://*/*", "https://*/*"], js: ["screen-privacy.js"], run_at: "document_start", all_frames: true, match_origin_as_fallback: true },
+        { matches: ["http://*/*", "https://*/*"], js: ["script-urls.js"], run_at: "document_start", all_frames: true, match_origin_as_fallback: true },
         { matches: ["<all_urls>"], js: ["policy-engine.js", "content.js"], run_at: "document_start", all_frames: false },
         {
           matches: ["*://*.youtube.com/*", "*://*.youtube-nocookie.com/*", "*://*.youtubeeducation.com/*", "*://youtu.be/*"],
@@ -322,6 +324,7 @@
       { name: "categories.js", data: categories },
       { name: "background.js", data: background },
       { name: "screen-privacy.js", data: screenPrivacy },
+      { name: "script-urls.js", data: scriptUrls },
       { name: "content.js", data: content },
       { name: "youtube-policy.js", data: youtubePolicy },
       { name: "pages.css", data: pagesCss },

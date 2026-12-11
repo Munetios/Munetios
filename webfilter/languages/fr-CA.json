@@ -17,5 +17,7 @@
   "ext_youtube_video_unavailable": "Cette vidéo a été bloquée par le Munetios WebFilter de votre école",
   "delete_scene_confirm": "Supprimer la scène « {name} »? Si elle est en cours, elle s'arrête pour la classe.",
   "remove_collaborator_confirm": "Retirer {name} de cet espace de travail?",
-  "block_page_reset_confirm": "Revenir au titre standard, sans message et avec tous les boutons?"
+  "block_page_reset_confirm": "Revenir au titre standard, sans message et avec tous les boutons?",
+  "schedule_weekends": "Les fins de semaine",
+  "ext_javascript_url_blocked": "Le WebFilter de votre école a bloqué un lien JavaScript sur cette page."
 }
