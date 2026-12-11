@@ -29,7 +29,7 @@
   let privatePage = false;
   const observer = new MutationObserver(checkChanges);
   const options = {
-    subtree: true, childList: true, attributes: true, attributeOldValue: true, characterData: false,
+    subtree: true, childList: true, attributes: true, attributeOldValue: true, characterData: true,
     attributeFilter: ["type", "autocomplete", "role", "aria-label", "placeholder", "name", "id", "style", "class", "src", "srcdoc"],
   };
 
@@ -69,7 +69,7 @@
     // Only invalidation-relevant changes should disrupt a capture.
     const significant = records.filter(record => record.type === "childList"
       ? [...record.addedNodes, ...record.removedNodes].some(node => node.nodeType === Node.ELEMENT_NODE)
-      : record.type === "attributes");
+      : record.type === "attributes" || record.type === "characterData");
     if (!significant.length) return;
     revision++;
     for (const record of significant) {
