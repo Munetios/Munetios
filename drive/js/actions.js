@@ -231,6 +231,7 @@ export async function importFiles(source, parentId = currentFolderId()) {
     const account = window.MunetiosAccount;
     const accountId = account.state.account?.id;
     try {
+        if (source === "takeout") return (await import("./takeout.js")).openTakeout();
         const omniwrite = source === "photos" ? null : await import("./omniwrite.js");
         const files = omniwrite ? await omniwrite.pickOmniWrite() : await (await import("./photos.js")).pickPhotos();
         if (files.length && account.state.account?.id === accountId && !account.state.revocation) {
@@ -584,6 +585,7 @@ export function newMenu(anchor) {
         { icon: "create_new_folder", label: t("newFolder"), shortcut: "Shift+F", action: () => newFolder(parentId) },
         "sep",
         { icon: "upload_file", label: t("fileUpload"), shortcut: "Shift+U", action: () => uploadFiles({ parentId }) },
+        { icon: "folder_zip", label: t("takeout"), action: () => importFiles("takeout") },
         { icon: "drive_folder_upload", label: t("folderUpload"), action: () => uploadFiles({ folders: true, parentId }) },
         "sep",
         state.prefs?.apps.omniwrite !== false ? { icon: "edit_document", label: t("newDocument"), action: () => newDocument("document", parentId) } : null,

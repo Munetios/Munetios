@@ -529,6 +529,12 @@
       control.disabled = false;
     }
   });
+  const takeoutLink = document.createElement("a");
+  takeoutLink.className = "mu-btn";
+  takeoutLink.href = "https://drive.munetios.com/drive/?import=takeout";
+  takeoutLink.dataset.t = "takeout";
+  takeoutLink.textContent = t("takeout");
+  $("exportData").after(takeoutLink);
   $("exportData").addEventListener("click", async () => {
     try {
       const data = await A.sync.exportLocal();

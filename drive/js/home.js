@@ -83,6 +83,7 @@ export async function show() {
         el("div", { class: "drive-quick" },
             button(t("newFolder"), () => handlers.newFolder?.(), { iconName: "create_new_folder" }),
             button(t("fileUpload"), () => handlers.upload?.(), { iconName: "upload_file" }),
+            button(t("takeout"), () => handlers.importFiles?.("takeout"), { iconName: "folder_zip" }),
             button(t("folderUpload"), () => handlers.uploadFolder?.(), { iconName: "drive_folder_upload" }),
             state.prefs?.apps.omniwrite !== false ? button(t("newDocument"), () => handlers.newDocument?.("document"), { iconName: "edit_document" }) : null,
             state.prefs?.apps.sheets !== false ? button(t("newSpreadsheet"), () => handlers.newDocument?.("spreadsheet"), { iconName: "table_chart" }) : null,

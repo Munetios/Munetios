@@ -82,7 +82,10 @@ async function boot() {
     renderNav();
     renderStorageMini();
     renderGuest();
+    const takeout = new URLSearchParams(location.search).get("import") === "takeout";
+    if (takeout) history.replaceState(null, "", location.pathname + location.hash);
     route();
+    if (takeout) void Actions.importFiles("takeout");
     if (!account) return;
     void Offline.flush();
     void Offline.refreshOffline();

@@ -121,7 +121,7 @@ export async function upload(entries, { parentId = state.rootId, locked = false,
     getTray();
     for (const entry of selected) {
         const task = {
-            id: ++seq, file: entry.file, name: entry.name, parentId: entry.parentId, itemId: entry.itemId, locked, fingerprint: fingerprint(entry.file),
+            id: ++seq, load: entry.load, file: entry.file, name: entry.name, parentId: entry.parentId, itemId: entry.itemId, locked, fingerprint: entry.load ? entry.parentId + "|" + fingerprint(entry.file) : fingerprint(entry.file),
             status: "queued", sent: 0, hashes: [], received: new Set(), speed: 0, attempts: 0, controller: null, accountId: state.account?.id, onComplete,
         };
         const previous = saved[task.fingerprint];
@@ -175,6 +175,14 @@ async function run(task) {
     try {
         if (!activeAccount(task.accountId)) throw new ApiError("accountLocked", 401);
         if (!navigator.onLine) throw new ApiError("offline", 0);
+        if (task.load) {
+            const file = await task.load(signal);
+            if (signal.aborted) return;
+            if (!activeAccount(task.accountId)) throw new ApiError("accountLocked", 401);
+            task.file = file;
+            task.load = null;
+            task.fromArchive = true;
+        }
         let plainChunk = task.locked ? task.chunkPlain ?? chunkBytes() - Vault.OVERHEAD : chunkBytes();
         const size = task.locked ? task.file.size + Vault.OVERHEAD * Math.ceil(task.file.size / plainChunk) : task.file.size;
         if (task.sessionId) {
@@ -252,8 +260,9 @@ async function run(task) {
             });
         }
         if (!task.locked && state.prefs?.uploads.thumbnails !== false) void makeThumbnail(task.file, done.item);
+        if (task.fromArchive) task.file = null;
     } catch (error) {
-        if (task.status === "paused" || task.status === "cancelled") return;
+        if (signal.aborted || task.status === "paused" || task.status === "cancelled") return;
         if (error.code === "aborted") return;
         if (error.code === "offline" || error.code === "network") {
             task.status = "waiting";

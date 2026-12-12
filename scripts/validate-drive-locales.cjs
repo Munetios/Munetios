@@ -40,7 +40,7 @@ for (const code of languages) {
 const used = new Set();
 for (const file of fs.readdirSync(path.join(root, 'drive/js'))) {
   const source = fs.readFileSync(path.join(root, 'drive/js', file), 'utf8');
-  for (const match of source.matchAll(/\bt\(\s*"([A-Za-z0-9_]+)"/g)) used.add(match[1]);
+  for (const match of source.matchAll(/(?<!\.)\bt\(\s*"([A-Za-z0-9_]+)"/g)) used.add(match[1]);
   for (const match of source.matchAll(/errorToast\(\s*"([A-Za-z0-9_]+)"/g)) used.add(match[1]);
 }
 for (const match of fs.readFileSync(path.join(root, 'drive/index.html'), 'utf8').matchAll(/data-label(?:-aria|-placeholder)?="([A-Za-z0-9_]+)"/g)) used.add(match[1]);

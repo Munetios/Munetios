@@ -1180,6 +1180,26 @@
     catalog[code].signOutUnavailable = signOutUnavailable[code];
     [catalog[code].languageReloadRequired, catalog[code].languageSaveFailed] = languageChangeStrings[code];
   }
+  const takeoutLabels = {
+    "en-US": "Import data from Google Takeout",
+    "es-419": "Importar datos de Google Takeout",
+    "fr-FR": "Importer des données depuis Google Takeout",
+    "de": "Daten aus Google Takeout importieren",
+    "it": "Importa dati da Google Takeout",
+    "pt-BR": "Importar dados do Google Takeout",
+    "pt-PT": "Importar dados do Google Takeout",
+    "zh-CN": "从 Google Takeout 导入数据",
+    "zh-TW": "從 Google Takeout 匯入資料",
+    "ko": "Google Takeout에서 데이터 가져오기",
+    "ar": "استيراد البيانات من Google Takeout",
+    "hi": "Google Takeout से डेटा इंपोर्ट करें",
+    "co": "Impurtà dati da Google Takeout",
+    "en-GB": "Import data from Google Takeout",
+    "es-ES": "Importar datos de Google Takeout",
+    "es-US": "Importar datos de Google Takeout",
+    "fr-CA": "Importer des données depuis Google Takeout"
+};
+  for (const code of LOCALE_CODES) catalog[code].takeout = takeoutLabels[code];
   const ordered = {};
   for (const code of LOCALE_CODES) ordered[code] = catalog[code];
   Object.defineProperties(ordered, { en: { value: ordered["en-US"], enumerable: false }, fr: { value: ordered["fr-FR"], enumerable: false } });

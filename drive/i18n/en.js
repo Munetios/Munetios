@@ -347,6 +347,7 @@
       capOutline: "Text outline",
       capReset: "Reset caption style",
     },
+    takeoutImport: {"takeout": "Import data from Google Takeout", "takeoutZip": "Choose ZIP files", "takeoutNote": "Choose Takeout ZIP files or an extracted folder. Selected files keep their formats and folders in a new Google Takeout folder in My Drive.", "takeoutTotal": "Files: {count} · {size}", "takeoutInvalid": "Unable to read this export. Try an unencrypted Takeout ZIP or an extracted folder."},
   };
   const flat = {};
   for (const group of Object.values(groups)) Object.assign(flat, group);
