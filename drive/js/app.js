@@ -18,6 +18,7 @@ import * as Settings from "./settings.js";
 import * as Computers from "./computers.js";
 import * as Shortcuts from "./shortcuts.js";
 import { GUEST_ID, isGuestId } from "./guest.js";
+import { setupTakeoutImport } from "./takeout-import.js";
 
 const Account = window.MunetiosAccount;
 if ("BroadcastChannel" in window) {
@@ -194,6 +195,7 @@ function init() {
     window.addEventListener("offline", () => setOnline(false));
     setOnline(navigator.onLine);
     setupDropUploads();
+    setupTakeoutImport();
     document.getElementById("drivePane").addEventListener("contextmenu", event => {
         if (event.target.closest(".drive-scroller, input, textarea, a, button, .drive-home-tile, .drive-settings, .drive-storage")) return;
         event.preventDefault();

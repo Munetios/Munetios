@@ -1,0 +1,27 @@
+/* Google Takeout migration page — Munetios UI v4, with translucent Liquid Glass panels. */
+.takeout-page { min-height: 100svh; }
+.takeout-page [hidden] { display: none !important; }
+.takeout-topbar { justify-content: space-between; padding: 16px clamp(16px, 3vw, 40px); }
+.takeout-main { width: min(100%, 920px); margin: 0 auto; padding: 12px 20px 64px; display: grid; gap: 22px; }
+.takeout-main[aria-busy="true"] { opacity: .6; pointer-events: none; }
+.takeout-heading { display: flex; gap: 20px; align-items: flex-start; }
+.takeout-heading .mu-icon-circle { flex-shrink: 0; width: 58px; height: 58px; }
+.takeout-heading h1 { font-weight: 300; margin: 0 0 10px; font-size: clamp(30px, 4vw, 44px); }
+.takeout-heading p, .takeout-panel p { margin: 0; line-height: 1.6; }
+.takeout-panel { display: grid; gap: 18px; padding: clamp(20px, 4vw, 34px); }
+.takeout-panel h2 { margin: 0; font-weight: 300; }
+.takeout-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.takeout-categories { display: grid; }
+.takeout-categories .mu-row { min-height: 68px; gap: 14px; }
+.takeout-categories .mu-icon { color: var(--mu-icon); font-size: 26px; }
+.takeout-categories .mu-row-info { flex: 1 1 auto; min-width: 0; }
+.takeout-categories .mu-row-subtitle { overflow-wrap: anywhere; }
+.takeout-error { color: var(--mu-danger); }
+.takeout-footnote { line-height: 1.6; }
+.takeout-panel progress { width: 100%; height: 12px; accent-color: var(--mu-accent); }
+@media (max-width: 560px) {
+  .takeout-main { padding: 12px 12px 48px; }
+  .takeout-heading { gap: 12px; }
+  .takeout-heading .mu-icon-circle { width: 48px; height: 48px; }
+  .takeout-actions > .mu-btn { max-width: 100%; }
+}

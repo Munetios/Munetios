@@ -47,7 +47,7 @@ function remember(task) {
 
 /* ---------------------------------------------------------------- queueing */
 // entries: [{ file, path: "folder/sub" }] (path is the folder path below the target, "" for loose files)
-export async function upload(entries, { parentId = state.rootId, locked = false, itemId = null, onComplete = null } = {}) {
+export async function upload(entries, { parentId = state.rootId, locked = false, itemId = null, onComplete = null, onFailure = null } = {}) {
     entries = entries.filter(entry => entry.file);
     if (!entries.length) return;
     const accountId = state.account?.id;
@@ -122,7 +122,7 @@ export async function upload(entries, { parentId = state.rootId, locked = false,
     for (const entry of selected) {
         const task = {
             id: ++seq, file: entry.file, name: entry.name, parentId: entry.parentId, itemId: entry.itemId, locked, fingerprint: fingerprint(entry.file),
-            status: "queued", sent: 0, hashes: [], received: new Set(), speed: 0, attempts: 0, controller: null, accountId: state.account?.id, onComplete,
+            status: "queued", sent: 0, hashes: [], received: new Set(), speed: 0, attempts: 0, controller: null, accountId: state.account?.id, onComplete, onFailure,
         };
         const previous = saved[task.fingerprint];
         if (previous && previous.parentId === task.parentId && (previous.itemId || null) === (task.itemId || null)) {
@@ -268,6 +268,7 @@ async function run(task) {
             return;
         }
         task.status = "failed";
+        task.onFailure?.(task.file, error);
         task.entry.fail(t("errUpload"), () => { task.status = "queued"; task.attempts = 0; pump(); });
         errorToast("errUpload", error, () => { task.status = "queued"; task.entry.setPaused(false); pump(); });
     }
