@@ -28,7 +28,23 @@
       || document.querySelector("#movie_player, .html5-video-player");
   }
 
+  let noticeFont;
+  async function loadNoticeFont() {
+    const family = "Munetios UI v4 Font";
+    try {
+      if ((await document.fonts.load('400 18px "' + family + '"')).length) return;
+      const response = await fetch(chrome.runtime.getURL(Engine.BUNDLED_FONTS[family]));
+      const face = new FontFace(family, await response.arrayBuffer(), {
+        weight: "1 1000", stretch: "23% 149%", display: "swap",
+      });
+      document.fonts.add(await face.load());
+    } catch {
+      // The notice remains readable with the system fallback.
+    }
+  }
+
   function showBlockedNotice(parent, insidePlayer) {
+    noticeFont ??= loadNoticeFont();
     if (notice?.parentNode === parent) return;
     notice?.remove();
     notice = document.createElement("div");
@@ -37,7 +53,7 @@
     const shadow = notice.attachShadow({ mode: "closed" });
     const state = document.createElement("div");
     state.setAttribute("role", "status");
-    state.style.cssText = "box-sizing:border-box;display:grid;place-items:center;height:100%;min-height:64px;padding:16px;background:#0f0f0f;color:#fff;text-align:center;font:400 16px Roboto,Arial,sans-serif";
+    state.style.cssText = "box-sizing:border-box;display:grid;place-items:center;height:100%;min-height:64px;padding:16px;background:#0f0f0f;color:#fff;text-align:center;font:400 18px 'Munetios UI v4 Font',system-ui,sans-serif";
     state.textContent = chrome.i18n.getMessage("ext_youtube_video_unavailable") || "This video has been blocked by your schools Munetios WebFilter";
     shadow.append(state);
     parent.append(notice);

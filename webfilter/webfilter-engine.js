@@ -1355,7 +1355,7 @@
       ? usesGoogleSansFlex(css)
       : /munetios\s+ui\s+v4\s+font/i.test(String(css || "")));
   }
-  function fontFaceCss(fontUrl, family = "Google Sans Flex") {
+  function fontFaceCss(fontUrl, family = "Munetios UI v4 Font") {
     const stretch = family === "Munetios UI v4 Font" ? "23% 149%" : "25% 151%";
     return "@font-face {\n  font-family: '" + family + "';\n  src: url('" + fontUrl + "') format('truetype');\n  font-weight: 1 1000;\n  font-stretch: " + stretch + ";\n  font-style: normal;\n  font-display: swap;\n}\n";
   }

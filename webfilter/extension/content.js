@@ -35,7 +35,7 @@
         const response = await fetch(chrome.runtime.getURL(fontPath));
         const face = new FontFace(family, await response.arrayBuffer(), {
           weight: "1 1000",
-          stretch: "25% 151%",
+          stretch: family === FAMILY ? "23% 149%" : "25% 151%",
           style: "normal",
           display: "swap",
         });
@@ -274,7 +274,7 @@
     root.innerHTML = `<style>
       .box { position: fixed; box-sizing: border-box; border: 2px solid #8f5cff; background: rgba(143, 92, 255, 0.14); border-radius: 6px; pointer-events: none; display: none; }
       .label { position: absolute; left: -2px; bottom: 100%; margin-bottom: 4px; max-width: 420px; padding: 4px 12px; border-radius: 999px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-        background: #8f5cff; color: #fff; font: 400 18px/1.4 "Google Sans Mono", ui-monospace, monospace; }
+        background: #8f5cff; color: #fff; font: 400 18px/1.4 "Munetios UI v4 Font", system-ui, sans-serif; }
     </style><div class="box"><span class="label"></span></div>`;
     const box = root.querySelector(".box");
     const label = root.querySelector(".label");
