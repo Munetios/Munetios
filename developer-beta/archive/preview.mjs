@@ -11,7 +11,8 @@ const server=createServer(async(req,res)=>{
 })
 await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve))
 const origin=process.env.ARCHIVE_ORIGIN || 'http://127.0.0.1:'+server.address().port
-const browser=await chromium.launch({channel:'chrome',headless:true})
+const browser=await chromium.launch({channel:'chrome',headless:true,
+  args:process.env.ARCHIVE_EDGE ? ['--host-resolver-rules=MAP archive.munetios.com '+process.env.ARCHIVE_EDGE] : []})
 const context=await browser.newContext()
 await context.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort())
 const matrix = process.argv.length>2 ? process.argv.slice(2) :

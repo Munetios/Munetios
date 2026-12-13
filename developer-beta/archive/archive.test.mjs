@@ -42,7 +42,8 @@ test('only read-only pinned source requests, no cookies or live fallback',async 
   const load=async(url,init)=>{
     calls++
     assert.match(url,/^https:\/\/raw\.githubusercontent\.com\/Munetios\/Munetios\/[a-f0-9]{40}\/shared\/app-links\.js$/)
-    assert.equal(init.headers,undefined)
+    assert.deepEqual(Object.keys(init.headers),['User-Agent'])
+    assert.equal(init.redirect,'manual')
     return new Response(null,{status:404})
   }
   const r=await serve(request('photos/v/2026-12-12/shared/app-links.js',{headers:{cookie:'test=1'}}),load)

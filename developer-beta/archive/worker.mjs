@@ -122,8 +122,12 @@ export async function serve(request,load=fetch) {
   const upstream = 'https://raw.githubusercontent.com/Munetios/'+repo+'/'+sha+'/'+path.split('/').map(encodeURIComponent).join('/')
   let res
   try {
-    res = await load(upstream,{redirect:'error',cf:{cacheTtlByStatus:{'200-299':86400,'404':300}}})
-  } catch { return error(502,'Archive source unavailable') }
+    res = await load(upstream,{redirect:'manual',headers:{'User-Agent':'Munetios-Archive/1.0'},cf:{cacheTtlByStatus:{'200-299':86400,'404':300}}})
+  } catch (err) {
+    console.error('Archive fetch failed',repo,err.message)
+    return error(502,'Archive connection failed')
+  }
+  if (!res.ok && res.status!==404) console.warn('Archive upstream status',repo,res.status)
   if (!res.ok) return res.status===404 ? error(404,'No archived file at this commit') : error(502,'Archive source unavailable')
   const headers = {
     'Content-Type':types[ext]+(['html','css','js','mjs','json'].includes(ext)?'; charset=utf-8':''),
