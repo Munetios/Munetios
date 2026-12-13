@@ -35,6 +35,11 @@ export const bootstrap = String.raw`function bootstrap(prefix, day, routes, icon
     constructor(name) { super(scope+name) }
   }
   Object.defineProperty(document,'cookie',{get:()=>'',set:()=>{}})
+  function disableCredentials(root) {
+    const selector='input[type="password"],input[autocomplete="one-time-code"],input[name="apiKey" i],input[id*="apikey" i]'
+    if (root.matches?.(selector)) root.disabled=true
+    root.querySelectorAll?.(selector).forEach(field=>{field.disabled=true})
+  }
   const Clock = Date
   const offset = new Clock(day+'T12:00:00').getTime()-Clock.now()
   window.Date = new Proxy(Clock,{
@@ -104,9 +109,13 @@ export const bootstrap = String.raw`function bootstrap(prefix, day, routes, icon
         base = '/munetios-'+url.hostname.split('.')[0]+'/v/'+day+'/'
       }
       if (!base) return null
+      if (/^account(?:\/|$)/.test(path) && pinned.has('munetios-accounts')) {
+        base=pinned.get('munetios-accounts')
+        path=path.replace(/^account\/?/,'')
+      }
       const parts=path.split('/')
       const destination=pinned.get('munetios-'+parts[0])
-      if (destination && destination!==base && (local || url.hostname==='beta.munetios.com')) {
+      if (destination && destination!==base && url.hostname==='beta.munetios.com') {
         base=destination
         path=parts.slice(1).join('/')
       }
@@ -115,6 +124,7 @@ export const bootstrap = String.raw`function bootstrap(prefix, day, routes, icon
     } catch { return null }
   }
   function updateLink(link) {
+    if (link.hasAttribute('download') && link.href.startsWith('blob:'+location.origin+'/')) return link.href
     const href = archived(link.getAttribute('href') || location.href)
     if (!href) {
       link.removeAttribute('href')
@@ -147,6 +157,7 @@ export const bootstrap = String.raw`function bootstrap(prefix, day, routes, icon
         if (record.target.matches('a[href],area[href]')) updateLink(record.target)
       }
       else for (const node of record.addedNodes) {
+        disableCredentials(node)
         if (node.matches?.('a[href],area[href]')) updateLink(node)
         node.querySelectorAll?.('a[href],area[href]').forEach(updateLink)
       }
@@ -167,6 +178,7 @@ export const bootstrap = String.raw`function bootstrap(prefix, day, routes, icon
     return null
   }
   window.navigation?.addEventListener('navigate',event=>{
+    if (event.downloadRequest!=null && event.destination.url.startsWith('blob:'+location.origin+'/')) return
     if (!event.cancelable || event.hashChange || event.navigationType==='traverse' || event.navigationType==='reload') return
     const href=archived(event.destination.url)
     if (href!==event.destination.url) {

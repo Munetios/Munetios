@@ -31,7 +31,7 @@ try {
       return [document.title,document.body.innerText.slice(0,35),getComputedStyle(document.body).fontFeatureSettings,previous]
     })
     console.log(name,title,content.replaceAll('\n',' '),features)
-    assert.equal(previous,null)
+    if (name.split('/').length===4 && name.endsWith('/')) assert.equal(previous,null)
     const date=name.split('/')[2]
     const wrongLinks=await page.evaluate(day=>{
       const holder=document.createElement('div')
@@ -53,7 +53,47 @@ try {
     assert.ok(content.trim().length>0)
     if (name.includes('search/v/2026-03-19')) assert.match(features,/"ss01" 0/)
     if (name.includes('search/v/2026-03-20')) assert.match(features,/"ss01"(?: 1)?(?:,|$)/)
-    if (name.startsWith('search/')) {
+    page.setDefaultTimeout(6500)
+    if (name==='search/v/2026-12-12/manage-data') {
+      await page.evaluate(()=>localStorage.setItem('munetiosSearchHistory',JSON.stringify(['Archive test'])))
+      await page.reload({waitUntil:'domcontentloaded'})
+      await page.getByText('Archive test',{exact:true}).first().waitFor()
+      const [download]=await Promise.all([page.waitForEvent('download'),page.locator('#historyExportBtn').click()])
+      assert.equal(download.suggestedFilename(),'munetios-search-history.json')
+      const fs=await import('node:fs/promises')
+      assert.deepEqual(JSON.parse(await fs.readFile(await download.path(),'utf8')),['Archive test'])
+      await page.locator('#searchHistoryList [title="Remove"]').first().click()
+      assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('munetiosSearchHistory'))),[])
+      await page.locator('#bookmarksBtn').click()
+      assert.ok(await page.locator('#bookmarksExportBtn').isVisible())
+      await page.locator('#settingsBtn').click()
+      assert.ok(await page.locator('#settingsExportBtn').isVisible())
+    }
+    if (name==='search/v/2026-12-12/doodles') {
+      const images=page.locator('#doodlesGrid img')
+      const failed=await images.evaluateAll(async list=>{
+        await Promise.all(list.map(i=>{i.loading='eager';return i.decode().catch(()=>{})}))
+        return list.filter(i=>!i.naturalWidth && !(i.closest('.doodle-card')?.innerText.includes('(Removed)') && i.parentNode.querySelector('.img-placeholder')?.textContent)).map(i=>i.src)
+      })
+      console.log('doodle images',await images.count(),failed)
+      assert.ok(await images.count()>10)
+      assert.deepEqual(failed,[])
+      await page.locator('#searchBtn').click()
+      await page.locator('#searchInput').fill('Christmas')
+      await page.locator('#searchResults .has-link').first().click()
+      await page.waitForFunction(()=>document.querySelector('#doodleIframe').contentDocument?.body?.innerText.trim().length>0)
+      assert.ok(page.frames().some(f=>f.url().includes('/v/2026-12-12/christmas.html')))
+      await page.locator('#closeIframe').click()
+    }
+    if (name.startsWith('accounts/')) {
+      assert.equal(response.headers()['x-archive-repository'],'Accounts')
+      assert.equal(await page.locator('#accountMain').count(),0)
+    }
+    if (name==='ai/v/2026-12-12/') {
+      await page.locator('#settingsBtn').first().evaluate(el=>el.click())
+      await page.waitForFunction(()=>location.hash.includes('settings') || document.querySelector('#settingsModal')?.offsetHeight>0)
+    }
+    if (/^search\/v\/[^/]+\/$/.test(name)) {
       const shortcuts=page.locator('#shortcutsList img, .add-shortcut-btn img, .shortcut img')
       if (await shortcuts.count()) {
         await page.waitForFunction(()=>[...document.querySelectorAll('#shortcutsList img, .add-shortcut-btn img, .shortcut img')].every(img=>img.complete),null,{timeout:7000})

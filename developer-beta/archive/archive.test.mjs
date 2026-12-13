@@ -57,3 +57,35 @@ test('query shortcut preserves other options', async ()=>{
   const r=await serve(request('search?v=2026-03-20&lang=en'))
   assert.equal(r.headers.get('location'),base+'search/v/2026-03-20/?lang=en')
 })
+test('clean pages and directory links stay on the requested commit',async()=>{
+  const route='search/v/2026-12-12/'
+  const sha=resolve('search','2026-12-12').sha
+  const paths=[]
+  const load=async url=>{
+    assert.ok(url.includes('/'+sha+'/'))
+    const path=url.split('/'+sha+'/')[1]
+    paths.push(path)
+    return ['manage-data.html','doodles.html','timeline/2025/advanced.html','search/2.1.html','apps/index.html'].includes(path)
+      ? new Response('<head></head>') : new Response(null,{status:404})
+  }
+  for(const file of ['manage-data','doodles','timeline/2025/advanced','search/2.1','apps/']) {
+    const r=await serve(request(route+file),load)
+    assert.equal(r.status,200)
+    assert.equal(r.headers.get('content-security-policy').includes('allow-downloads'),file==='manage-data')
+  }
+  assert.equal((await serve(request(route+'apps?x=1'),load)).headers.get('location'),base+route+'apps/?x=1')
+  assert.equal((await serve(request(route+'doodles/?x=1'),load)).headers.get('location'),base+route+'doodles.html?x=1')
+  assert.equal((await serve(request(route+'absent/'),load)).status,404)
+  assert.ok(paths.includes('doodles/index.html'))
+})
+test('Accounts stays on its dedicated history and AI embeds the matching account date',async()=>{
+  assert.equal(resolve('accounts','2026-02-01'),null)
+  assert.equal(resolve('accounts','2026-04-01').repo,'Accounts')
+  assert.equal(resolve('accounts','2026-12-12').repo,'Accounts')
+  assert.equal(resolve('accounts','2026-12-12').folder,null)
+  assert.equal(resolve('accounts',resolve('omniwrite','2026-12-12').sha),null)
+  const accountLink=await serve(request('omniwrite/v/2026-12-12/account/index.html'))
+  assert.equal(accountLink.headers.get('location'),base+'accounts/v/2026-12-12/index.html')
+  const ai=await serve(request('ai/v/2026-12-12/'),fixture('<head></head><iframe src="https://accounts.munetios.com/#/manage"></iframe>'))
+  assert.ok((await ai.text()).includes('src="/munetios-accounts/v/2026-12-12/#/manage"'))
+})

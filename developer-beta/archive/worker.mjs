@@ -50,6 +50,7 @@ function rewrite(text,app,version,snapshot,file) {
   text = text.replace(/(https?:)?\/\/([\w.-]+\.munetios\.com|munetios\.com)\/(?=[^/\s])/gi,
     (match,scheme,host)=>routes[host.toLowerCase()] || match)
     .replace(/https:\/\/cdn\.tailwindcss\.com\/?(?=["'\s<>])/g,'https://cdn.tailwindcss.com/3.4.17')
+    .replace(/https:\/\/unpkg\.com\/tone@14\//g,'https://unpkg.com/tone@14.8.49/')
     .replace(/\/npm\/tesseract\.js@5\//g,'/npm/tesseract.js@5.1.1/')
     .replace(/(\b(?:src|href|poster|action|srcset)\s*=\s*["']|url\(\s*["']?)\/(?!\/|munetios-[\w-]+\/v\/)/gi,'$1'+prefix)
     .replace(/(["'])\/(?!munetios-[\w-]+\/v\/)(?=(?:[\w.-]+\/)*[\w.-]+\.(?:css|js|png|svg|webp|html|woff2?|ttf|json|mp3)\b)/gi,'$1'+prefix)
@@ -95,18 +96,32 @@ export async function serve(request,load=fetch) {
     url.searchParams.delete('v')
     return Response.redirect(url.href,302)
   }
+  if (app==='account') {
+    url.pathname='/munetios-accounts'+url.pathname.slice('/munetios-account'.length)
+    return Response.redirect(url.href,302)
+  }
   const snapshot = resolve(app,version)
   if (!snapshot) return error(404,'No archived commit for this app and version')
   let path
   try { path = decodeURIComponent((match[3]||'/').slice(1)) }
   catch { return error(400,'Invalid file') }
   if (/[\\%?#:\x00-\x1f]|(?:^|\/)\.|\/\/|(?:^|\/)(?:node_modules|api|functions|scripts-server|[^/]*-server|private|_worker|sw\.js|service-worker\.js|server\.js|package(?:-lock)?\.json)(?:\/|$)/i.test(path)) return error(404,'Unavailable file')
-  if (!match[2] || !match[3] || (path && !path.endsWith('/') && !path.split('/').pop().includes('.'))) {
-    url.searchParams.delete('v')
-    url.pathname = pathFor(app,version)+path+(path && !path.endsWith('/') && !path.split('/').pop().includes('.')?'/':'')
+  const redirectTo = relative => {
+    if (!match[2]) url.searchParams.delete('v')
+    url.pathname = pathFor(app,version)+relative
     return Response.redirect(url.href,302)
   }
-  if (!path || path.endsWith('/')) path+='index.html'
+  if (!match[2] || !match[3]) return redirectTo(path)
+  // Shared account-menu CSS and scripts belong to the host app. Account pages have their own history.
+  if ((snapshot.folder || app==='accounts') && /^account(?:\/|$)/.test(path) && !/\.(?:css|m?js|json|png|svg|webp|woff2?|ttf)$/i.test(path)) {
+    const target=app==='accounts' ? version : snapshot.day
+    url.pathname=pathFor('accounts',target)+path.replace(/^account\/?/,'')
+    return Response.redirect(url.href,302)
+  }
+  const requested = path
+  const cleanPage = path && !path.endsWith('/') && (!path.split('/').pop().includes('.') || /\/\d+\.\d+$/.test(path))
+  if (cleanPage) path+='.html'
+  else if (!path || path.endsWith('/')) path+='index.html'
   if (path.startsWith('_icons/')) {
     const key = path.slice(7)
     if (!Object.hasOwn(icons,key)) return error(404,'Unavailable icon')
@@ -119,10 +134,19 @@ export async function serve(request,load=fetch) {
   if (!Object.hasOwn(types,ext)) return error(404,'Unavailable file')
   const {folder,repo,sha,day,commitDay} = snapshot
   if (folder && !suitePaths.has(path.split('/')[0])) path=folder+'/'+path
-  const upstream = 'https://raw.githubusercontent.com/Munetios/'+repo+'/'+sha+'/'+path.split('/').map(encodeURIComponent).join('/')
+  const upstream = file => 'https://raw.githubusercontent.com/Munetios/'+repo+'/'+sha+'/'+file.split('/').map(encodeURIComponent).join('/')
   let res
   try {
-    res = await load(upstream,{redirect:'manual',headers:{'User-Agent':'Munetios-Archive/1.0'},cf:{cacheTtlByStatus:{'200-299':86400,'404':300}}})
+    const read = file => load(upstream(file),{redirect:'manual',headers:{'User-Agent':'Munetios-Archive/1.0'},cf:{cacheTtlByStatus:{'200-299':86400,'404':300}}})
+    res = await read(path)
+    if (res.status===404 && cleanPage) return redirectTo(requested+'/')
+    // A directory URL must keep its slash for relative assets. Flat pages need the parent as their base.
+    if (res.status===404 && requested.endsWith('/') && !requested.endsWith('//')) {
+      const flat=path.slice(0,-'/index.html'.length)+'.html'
+      const alternative=await read(flat)
+      if (alternative.ok) return redirectTo(requested.slice(0,-1)+'.html')
+      res=alternative
+    }
   } catch (err) {
     console.error('Archive fetch failed',repo,err.message)
     return error(502,'Archive connection failed')
@@ -131,10 +155,10 @@ export async function serve(request,load=fetch) {
   if (!res.ok) return res.status===404 ? error(404,'No archived file at this commit') : error(502,'Archive source unavailable')
   const headers = {
     'Content-Type':types[ext]+(['html','css','js','mjs','json'].includes(ext)?'; charset=utf-8':''),
-    'Cache-Control':'public, max-age=3600',
+    'Cache-Control':ext==='html'?'no-cache':'public, max-age=3600',
     'X-Content-Type-Options':'nosniff','Referrer-Policy':'no-referrer',
     'Permissions-Policy':'camera=(), microphone=(), geolocation=()',
-    'Content-Security-Policy':policy,
+    'Content-Security-Policy':app==='search' && path==='manage-data.html' ? policy+' allow-downloads' : policy,
     'X-Archive-Commit':sha,'X-Archive-Repository':repo,'X-Archive-Date':day,'X-Archive-Commit-Date':commitDay
   }
   if (request.method==='HEAD') return new Response(null,{headers})

@@ -11,6 +11,10 @@ The standalone Worker configuration is `../archive.wrangler.toml`. Keep it separ
 - `/munetios-search/v/2026-03-20/apps/` opens the archived launcher.
 - `/munetios-search/v/a7c0473/` selects an unambiguous commit prefix of at least seven characters.
 - `/munetios-api/v/2026-03-20/beautiful-css/beautiful.css` serves the API stylesheet with the March 20 stylistic set correction.
+- `/munetios-search/v/2026-12-12/manage-data` manages only this archive version's local data. JSON exports are available on Manage Data.
+- `/munetios-search/v/2026-12-12/doodles` serves the historical gallery. Flat pages support both clean and .html paths.
+- `/munetios-ai/v/2026-12-12/` serves the archived AI interface without model requests.
+- `/munetios-accounts/v/2026-12-12/` uses only the dedicated Munetios/Accounts repository, even after the suite migration. No live login or account operations are available.
 - `/munetios-omniwrite/v/2026-12-12/` loads the Cloudflare app source.
 - `/munetios-calendar?v=2026-11-19` redirects to a dated Pages build.
 
