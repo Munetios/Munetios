@@ -47,9 +47,9 @@ function remember(task) {
 
 /* ---------------------------------------------------------------- queueing */
 // entries: [{ file, path: "folder/sub" }] (path is the folder path below the target, "" for loose files)
-export async function upload(entries, { parentId = state.rootId, locked = false, itemId = null, onComplete = null } = {}) {
+export async function upload(entries, { parentId = state.rootId, locked = false, itemId = null, directories = [], onComplete = null } = {}) {
     entries = entries.filter(entry => entry.file);
-    if (!entries.length) return;
+    if (!entries.length && !directories.length) return;
     const accountId = state.account?.id;
     const guest = state.guest;
     const stillActive = () => guest ? state.guest && state.account?.id === accountId && !window.MunetiosAccount?.state.account : activeAccount(accountId);
@@ -66,7 +66,7 @@ export async function upload(entries, { parentId = state.rootId, locked = false,
     }
     // Folder uploads: create the folder structure first (existing folders with the same names are reused).
     const folders = new Map([["", parentId]]);
-    const paths = [...new Set(entries.map(entry => entry.path || ""))].filter(Boolean).sort((a, b) => a.split("/").length - b.split("/").length);
+    const paths = [...new Set([...directories, ...entries.map(entry => entry.path || "")])].filter(Boolean).sort((a, b) => a.split("/").length - b.split("/").length);
     for (const path of paths) {
         if (!stillActive()) return;
         try {
@@ -74,6 +74,7 @@ export async function upload(entries, { parentId = state.rootId, locked = false,
             folders.set(path, item.id);
         } catch (error) { errorToast("errCreateFolder", error); return; }
     }
+    if (paths.length && stillActive()) emit("refresh");
     // Name conflicts in each destination folder.
     const plan = entries.map(entry => ({ ...entry, parentId: folders.get(entry.path || "") || parentId, name: Types.cleanName(entry.file.name) || "file", itemId }));
     if (!itemId) {

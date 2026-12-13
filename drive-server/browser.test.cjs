@@ -1234,3 +1234,52 @@ test('Drive plays video and audio with SuperVidPlayer controls, Meet recording c
         fs.rmSync(work, { recursive: true, force: true });
     }
 });
+
+test('ZIP folder upload preserves paths and empty folders, rejects traversal and supports revocable sharing', {
+    skip: !modulePath || !chrome, timeout: 60000,
+}, async () => {
+    const h = await harness();
+    const browser = await require(modulePath).chromium.launch({ executablePath: chrome, headless: true });
+    try {
+        const page = await browser.newPage();
+        await page.context().addCookies([{ name: 'drive_test_account', value: 'alice', url: h.origin }]);
+        await page.goto(h.origin + '/drive/');
+        await page.click('a[data-nav="myDrive"]');
+        const JSZip = require('../photos/jszip.min.js');
+        async function choose(zip) {
+            await page.click('#newButton');
+            const picker = page.waitForEvent('filechooser');
+            await page.getByText('Upload ZIP as folder', { exact: true }).click();
+            await (await picker).setFiles({ name: 'Bundle.zip', mimeType: 'application/zip',
+                buffer: await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' }) });
+        }
+        await choose(new JSZip().file('../bad.txt', 'invalid'));
+        await page.getByText(/Choose a valid, unencrypted ZIP/).waitFor();
+        await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+        const zip = new JSZip();
+        zip.folder('Empty');
+        zip.file('Takeout/notes.txt', 'Shared ZIP content');
+        await choose(zip);
+        await page.getByRole('dialog', { name: 'Bundle' }).getByRole('button', { name: 'Confirm' }).click();
+        await page.waitForSelector('.mu-upload-tray-item.is-done');
+        const bundles = (await h.store.search('101', { q: 'Bundle' }, { limit: 5 })).items;
+        assert.equal(bundles.length, 1);
+        const folder = bundles[0];
+        assert.ok(await h.store.childNamed(folder.id, 'Empty', 'folder'));
+        const nested = await h.store.childNamed(folder.id, 'Takeout', 'folder');
+        const file = await h.store.childNamed(nested.id, 'notes.txt', 'file');
+        const api = h.origin + '/api/drive/v1';
+        const { link } = await page.evaluate(async id => {
+            const { post } = await import('/drive/js/api.js');
+            return post('/items/' + id + '/links', { role: 'viewer', allowDownload: true });
+        }, folder.id);
+        const visitor = await browser.newContext();
+        const url = api + '/public/' + link.url.split('/drive/s/')[1] + '/items/' + file.id + '/content';
+        assert.equal(await (await visitor.request.get(url)).text(), 'Shared ZIP content');
+        await page.evaluate(async id => (await import('/drive/js/api.js')).del('/links/' + id), link.id);
+        assert.equal((await visitor.request.get(url)).status(), 404);
+    } finally {
+        await browser.close();
+        await h.close();
+    }
+});

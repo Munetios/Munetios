@@ -33,17 +33,21 @@ async function unpack(entry, file, signal) {
     return new File([blob], file.name, file);
 }
 
-export async function scan(files, signal) {
+export async function scan(files, signal, directories = null) {
     const groups = new Map();
     const taken = new Set();
     for (const source of files) {
         signal.throwIfAborted();
         const add = (path, entry) => {
             const parts = path.split("/");
-            if (/^takeout$/i.test(parts[0])) parts.shift();
-            if (parts[0] === "__MACOSX" || parts.at(-1) === ".DS_Store" || /^archive_browser\.html$/i.test(parts[0])) return;
+            if (!directories && /^takeout$/i.test(parts[0])) parts.shift();
+            if (!directories && (parts[0] === "__MACOSX" || parts.at(-1) === ".DS_Store" || /^archive_browser\.html$/i.test(parts[0]))) return;
             if (!parts.length || parts.some(part => !Types.cleanName(part) || /[\x00-\x1f\x7f]|^[a-z]:/i.test(part))) throw new Error("Invalid path");
-            const category = product(parts);
+            if (entry?.directory) {
+                directories.add(parts.map(Types.cleanName).join("/"));
+                return;
+            }
+            const category = directories ? "zip" : product(parts);
             const name = Types.cleanName(parts.pop());
             const pathName = parts.map(Types.cleanName).join("/");
             let unique = name;
@@ -60,21 +64,21 @@ export async function scan(files, signal) {
             if (!groups.has(category)) groups.set(category, []);
             groups.get(category).push({ path: pathName, file, load: entry ? abort => unpack(entry, file, abort) : null });
         };
-        if (source.webkitRelativePath) {
+        if (!directories && source.webkitRelativePath) {
             add(source.webkitRelativePath);
         } else {
             await import("../vendor/zip-native.min.js");
             const archive = new window.zip.ZipReader(new window.zip.BlobReader(source), { useWebWorkers: false });
             try {
                 for await (const entry of archive.getEntriesGenerator({ signal })) {
-                    if (entry.directory) continue;
+                    if (entry.directory && !directories) continue;
                     if (entry.encrypted || entry.unixMode && (entry.unixMode & 0xf000) === 0xa000) throw new Error("Unsupported ZIP entry");
-                    add(entry.filename, entry);
+                    add(entry.directory ? entry.filename.replace(/\/$/, "") : entry.filename, entry);
                 }
             } finally { await archive.close(); }
         }
     }
-    if (!groups.size) throw new Error("Empty export");
+    if (!groups.size && !directories?.size) throw new Error("Empty export");
     return groups;
 }
 

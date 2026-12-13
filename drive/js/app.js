@@ -138,7 +138,7 @@ function init() {
         action: (name, items) => Actions.handleAction(name, items), isOffline: id => Offline.isOffline(id),
     };
     Views.setHandlers(handlers);
-    Home.setHandlers({ ...handlers, newFolder: () => Actions.newFolder(), upload: () => Actions.uploadFiles(), uploadFolder: () => Actions.uploadFiles({ folders: true }), newDocument: type => Actions.newDocument(type), newNote: () => Actions.newNote(), importFiles: source => Actions.importFiles(source) });
+    Home.setHandlers({ ...handlers, newFolder: () => Actions.newFolder(), upload: () => Actions.uploadFiles(), uploadZip: () => Actions.uploadZip(), uploadFolder: () => Actions.uploadFiles({ folders: true }), newDocument: type => Actions.newDocument(type), newNote: () => Actions.newNote(), importFiles: source => Actions.importFiles(source) });
     Storage.setHandlers(handlers);
     Search.setHandlers({ ...handlers, pickFolder: () => Actions.pickFolder({ title: t("chooseFolder"), confirm: t("select") }) });
     Settings.setHandlers({ unlockVault: () => Actions.unlockVault() });

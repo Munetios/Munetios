@@ -223,6 +223,64 @@ export function newNote() {
     document.body.append(layer);
     layer.focus();
 }
+export async function uploadZip(parentId = currentFolderId()) {
+    const accountId = state.account?.id;
+    const guest = state.guest;
+    const active = () => state.account?.id === accountId && state.guest === guest &&
+        (guest ? !window.MunetiosAccount?.state.account : String(window.MunetiosAccount?.state.account?.id) === String(accountId) && !window.MunetiosAccount?.state.revocation);
+    const [source] = await pickFiles({ accept: ".zip,application/zip", multiple: false });
+    if (!source || !active()) return;
+    const name = Types.cleanName(source.name.replace(/\.zip$/i, ""));
+    if (!name) return toast(t("errInvalidName"), "error");
+    const directories = new Set();
+    const controller = new AbortController();
+    const status = el("p", { class: "drive-dialog-text", role: "status", text: t("loading") });
+    const start = button(t("confirm"), submit, { primary: true, disabled: true });
+    const modal = dialog({
+        title: name, iconName: "folder_zip", size: "mu-dialog-md", content: [status],
+        actions: [button(t("cancel"), () => modal.close()), start],
+        onClose: () => controller.abort(),
+    });
+    let entries;
+    try {
+        const { scan } = await import("./takeout.js");
+        entries = (await scan([source], controller.signal, directories)).get("zip") || [];
+        if (!active()) return modal.close();
+        const size = entries.reduce((sum, entry) => sum + entry.file.size, 0);
+        const usage = state.usage;
+        if (usage && size > usage.quota - usage.used - (usage.reserved || 0)) {
+            status.textContent = t(guest ? "guestQuota" : "errStorageFull");
+            return;
+        }
+        status.textContent = t("zipSummary", { count: entries.length, size: formatBytes(size) });
+        start.disabled = false;
+    } catch {
+        status.textContent = t("invalidZip");
+    }
+    async function submit() {
+        start.disabled = true;
+        if (guest) {
+            try {
+                for (const entry of entries) {
+                    controller.signal.throwIfAborted();
+                    status.textContent = t("loading") + " " + entry.file.name;
+                    entry.file = await entry.load(controller.signal);
+                }
+            } catch {
+                status.textContent = t("invalidZip");
+                return;
+            }
+        }
+        if (controller.signal.aborted || !active()) return modal.close();
+        modal.close();
+        try {
+            const { item } = await post("/folders", { parentId, name });
+            if (!active()) return;
+            if (parentId === currentFolderId()) addItems([item]);
+            await Uploads.upload(entries, { parentId: item.id, directories: [...directories] });
+        } catch (error) { errorToast("errUpload", error); }
+    }
+}
 export async function uploadFiles({ folders = false, locked = false, parentId = currentFolderId() } = {}) {
     const files = await pickFiles({ multiple: true, directory: folders });
     if (files.length) await Uploads.upload(Uploads.entriesFromPicker(files, folders), { parentId, locked });
@@ -566,6 +624,7 @@ function backgroundMenu(anchor, point) {
     menu(anchor || document.body, [
         canWrite ? { icon: "create_new_folder", label: t("newFolder"), action: () => newFolder() } : null,
         canWrite ? { icon: "upload_file", label: t("fileUpload"), action: () => uploadFiles() } : null,
+        canWrite ? { icon: "folder_zip", label: t("uploadZip"), action: () => uploadZip() } : null,
         canWrite ? { icon: "drive_folder_upload", label: t("folderUpload"), action: () => uploadFiles({ folders: true }) } : null,
         canWrite && state.clipboard ? { icon: "content_paste", label: t("paste"), shortcut: "Ctrl+V", action: () => paste() } : null,
         canWrite ? "sep" : null,
@@ -586,6 +645,7 @@ export function newMenu(anchor) {
         "sep",
         { icon: "upload_file", label: t("fileUpload"), shortcut: "Shift+U", action: () => uploadFiles({ parentId }) },
         { icon: "folder_zip", label: t("takeout"), action: () => importFiles("takeout") },
+        { icon: "folder_zip", label: t("uploadZip"), action: () => uploadZip(parentId) },
         { icon: "drive_folder_upload", label: t("folderUpload"), action: () => uploadFiles({ folders: true, parentId }) },
         "sep",
         state.prefs?.apps.omniwrite !== false ? { icon: "edit_document", label: t("newDocument"), action: () => newDocument("document", parentId) } : null,
