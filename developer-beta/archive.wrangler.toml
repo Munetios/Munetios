@@ -1,0 +1,9 @@
+name = "munetios-archive"
+main = "archive/worker.mjs"
+compatibility_date = "2026-12-04"
+workers_dev = false
+preview_urls = false
+
+[[routes]]
+pattern = "archive.munetios.com"
+custom_domain = true
