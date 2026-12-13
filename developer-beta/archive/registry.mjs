@@ -14,6 +14,8 @@ export const apps = {
   calculator: ['Munetios-Calculator', null, 'calculator'],
   notebook: ['Munetios-Notebook', null, 'notebook'],
   ai: ['Munetios-AI', null, 'ai'],
+  games: ['Games-Hub', null, 'games'],
+  tetris: ['Munetios-Tetris', null, 'tetris'],
   docs: ['Munetios-Docs', null, 'docs'],
   ...Object.fromEntries(['drive','webfilter','wiki','help','mail','classroom','meals'].map(key => [key,[null,key,key]]))
 }

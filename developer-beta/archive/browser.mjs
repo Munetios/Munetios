@@ -84,26 +84,71 @@ export const bootstrap = String.raw`function bootstrap(prefix, day, routes, icon
   XMLHttpRequest.prototype.open = function(method,url,...args) {
     return open.call(this,method,translate(url),...args)
   }
+  const pinned = new Map(Object.values(routes).map(base=>[base.split('/')[1],base]))
   function archived(input) {
+    if (!input) return null
     try {
-      const url = new URL(translate(input))
-      return url.origin===location.origin && Object.values(routes).some(base=>url.pathname.startsWith(base)) ? url.href : null
+      const url = new URL(input,location.href)
+      if (!/^https?:$/.test(url.protocol)) return null
+      const local = url.origin===location.origin || url.hostname==='archive.munetios.com'
+      let base = local ? prefix : routes[url.hostname]
+      let path = url.pathname.slice(1)
+      if (local) {
+        const versioned = /^(munetios-[\w-]+)(?:\/v\/[^/]+)?(?:\/|$)/.exec(path)
+        if (versioned) {
+          base = pinned.get(versioned[1]) || '/'+versioned[1]+'/v/'+day+'/'
+          path = path.slice(versioned[0].length)
+        }
+      }
+      if (!base && /^[a-z0-9-]+\.munetios\.com$/.test(url.hostname)) {
+        base = '/munetios-'+url.hostname.split('.')[0]+'/v/'+day+'/'
+      }
+      if (!base) return null
+      const parts=path.split('/')
+      const destination=pinned.get('munetios-'+parts[0])
+      if (destination && destination!==base && (local || url.hostname==='beta.munetios.com')) {
+        base=destination
+        path=parts.slice(1).join('/')
+      }
+      if (/^(latest|\d{4}-\d\d-\d\d|[a-f0-9]{7,40})$/i.test(url.searchParams.get('v')||'')) url.searchParams.delete('v')
+      return location.origin+base+path+url.search+url.hash
     } catch { return null }
   }
   function updateLink(link) {
-    const href = archived(link.href)
-    if (href && link.href!==href) link.href=href
+    const href = archived(link.getAttribute('href') || location.href)
+    if (!href) {
+      link.removeAttribute('href')
+      link.setAttribute('aria-disabled','true')
+      return null
+    }
+    if (link.href!==href && link.getAttribute('href')!==href) link.setAttribute('href',href)
     if (link.target==='_blank') link.target='_top'
     return href
+  }
+  // Some apps prepare links inside detached templates before displaying a menu.
+  function pinTemplates() {
+    for (const template of document.querySelectorAll('template')) {
+      template.content.querySelectorAll('a[href],area[href]').forEach(updateLink)
+    }
+  }
+  document.addEventListener('DOMContentLoaded',pinTemplates)
+  window.addEventListener('load',pinTemplates)
+  for (const type of [HTMLAnchorElement,HTMLAreaElement]) {
+    const descriptor=Object.getOwnPropertyDescriptor(type.prototype,'href')
+    if (!descriptor?.set) continue
+    Object.defineProperty(type.prototype,'href',{...descriptor,set(value){
+      const pinnedHref=archived(String(value))
+      descriptor.set.call(this,pinnedHref || value)
+    }})
   }
   new MutationObserver(records=>{
     for (const record of records) {
       if (record.type==='attributes') {
-        if (record.target.matches('a[href]')) updateLink(record.target)
+        if (record.target.matches('a[href],area[href]')) updateLink(record.target)
       }
       else for (const node of record.addedNodes) {
-        if (node.matches?.('a[href]')) updateLink(node)
-        node.querySelectorAll?.('a[href]').forEach(updateLink)
+        if (node.matches?.('a[href],area[href]')) updateLink(node)
+        node.querySelectorAll?.('a[href],area[href]').forEach(updateLink)
       }
     }
   }).observe(document,{subtree:true,childList:true,attributes:true,attributeFilter:['href']})
@@ -122,7 +167,7 @@ export const bootstrap = String.raw`function bootstrap(prefix, day, routes, icon
     return null
   }
   window.navigation?.addEventListener('navigate',event=>{
-    if (!event.cancelable || event.hashChange || event.navigationType==='traverse') return
+    if (!event.cancelable || event.hashChange || event.navigationType==='traverse' || event.navigationType==='reload') return
     const href=archived(event.destination.url)
     if (href!==event.destination.url) {
       event.preventDefault()
@@ -130,7 +175,7 @@ export const bootstrap = String.raw`function bootstrap(prefix, day, routes, icon
     }
   })
   document.addEventListener('click',event=>{
-    const link = event.target.closest?.('a[href]')
+    const link = event.target.closest?.('a[href],area[href]')
     if (!link) return
     const href = updateLink(link)
     if (!href) event.preventDefault()
