@@ -1404,3 +1404,48 @@ test('Guest ZIP drop saves the archive and nested files in batches and keeps Hom
         await h.close();
     }
 });
+
+test('Folder double-click opens the same folder in List, Compact and Grid', {
+    skip: !modulePath || !chrome, timeout: 60000,
+}, async () => {
+    const h = await harness();
+    const browser = await require(modulePath).chromium.launch({ executablePath: chrome, headless: true });
+    try {
+        const page = await browser.newPage({ serviceWorkers: 'block' });
+        await page.context().addCookies([{ name: 'drive_test_account', value: 'alice', url: h.origin }]);
+        await page.goto(h.origin + '/drive/');
+        await page.waitForSelector('.drive-home-title');
+        const id = await page.evaluate(async () => {
+            const { post } = await import('/drive/js/api.js');
+            const { item } = await post('/folders', { name: 'Projects' });
+            await post('/folders', { name: 'Inside', parentId: item.id });
+            await post('/folders', { name: 'Another' });
+            return item.id;
+        });
+        for (const [layout, width] of [['List', 1280], ['Compact', 1280], ['Grid', 1280], ['List', 390], ['Compact', 720]]) {
+            await page.setViewportSize({ width, height: 850 });
+            await page.goto(h.origin + '/drive/#/drive');
+            const folder = page.locator('[data-id="' + id + '"]');
+            await folder.waitFor();
+            await page.getByRole('radio', { name: layout, exact: true }).click();
+            const name = folder.getByText('Projects', { exact: true });
+            await name.click();
+            assert.ok(await folder.evaluate(node => node.classList.contains('is-selected')));
+            assert.ok(page.url().endsWith('#/drive'));
+            await page.keyboard.press('Escape');
+            await page.locator('.drive-selection-bar').waitFor({ state: 'hidden' });
+            const box = await name.boundingBox();
+            const x = box.x + box.width / 2, y = box.y + box.height / 2;
+            await page.mouse.click(x, y);
+            await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+            assert.equal(await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('[data-id]')?.dataset.id, [x, y]), id, layout);
+            await page.mouse.click(x, y, { clickCount: 2 });
+            await page.locator('#viewHeading', { hasText: 'Projects' }).waitFor({ timeout: 4000 });
+            assert.ok(page.url().endsWith('#/folder/' + id));
+            await page.locator('[data-id]').getByText('Inside', { exact: true }).waitFor();
+        }
+    } finally {
+        await browser.close();
+        await h.close();
+    }
+});

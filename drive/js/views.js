@@ -30,7 +30,7 @@ export async function showList(next) {
     controller?.abort();
     controller = new AbortController();
     const view = document.getElementById("driveView");
-    view.replaceChildren(buildToolbar(), config.banner || null, buildActionBar(), buildScroller());
+    view.replaceChildren(buildToolbar(), config.banner || null, buildScroller());
     renderSkeleton();
     await loadPage(true);
 }
@@ -67,7 +67,8 @@ function buildToolbar() {
     ], state.view, value => { state.view = value; savePreference("layout.defaultView", value); render(true); });
     const sortButton = config.sortable ? button(sortLabel(), event => openSortMenu(event.currentTarget), { iconName: state.sortDir === "asc" ? "arrow_upward" : "arrow_downward", class: "mu-btn drive-sort", "aria-haspopup": "menu" }) : null;
     const info = iconButton("info", t("details"), () => emit("toggleDetails"), { "aria-pressed": String(state.detailsOpen), class: "mu-icon-btn drive-info-toggle" });
-    return el("div", { class: "drive-toolbar" }, title, el("div", { class: "drive-toolbar-tools" }, config.toolbar || null, sortButton, viewSwitch, info));
+    const heading = el("div", { class: "drive-heading-slot" }, title, buildActionBar());
+    return el("div", { class: "drive-toolbar" }, heading, el("div", { class: "drive-toolbar-tools" }, config.toolbar || null, sortButton, viewSwitch, info));
 }
 const SORT_KEYS = { name: "sortName", size: "sortSize", created: "sortCreated", modified: "sortModified", owner: "sortOwner", type: "sortType" };
 const sortLabel = () => t(SORT_KEYS[state.sort] || "sortName");
