@@ -10,12 +10,16 @@ import { post, get, del, request, ApiError, backoff } from "./api.js";
 import { t, formatBytes, formatDuration } from "./i18n.js";
 import { el, toast, dialog, button, check, errorToast, announce } from "./ui.js";
 import * as Vault from "./vault.js";
-import { GUEST_QUOTA, saveFiles } from "./guest.js";
+import { GUEST_QUOTA, saveFiles, createGuestFolders } from "./guest.js";
 import { mediaThumbnail } from "./thumbnails.js";
 
 const UI = window.MunetiosUI;
 const Types = window.MunetiosDriveTypes;
 const tasks = new Set();
+const batches = [];
+const completed = [];
+let pending = 0, finished = 0;
+const trayWindow = 16;
 let tray = null, running = 0, seq = 0;
 
 const sha256Hex = async buffer => [...new Uint8Array(await crypto.subtle.digest("SHA-256", buffer))].map(b => b.toString(16).padStart(2, "0")).join("");
@@ -26,14 +30,18 @@ const activeAccount = id => id === state.account?.id && String(id) === String(wi
 
 function getTray() {
     tray = UI.uploadTray({ title: t("uploads"), closeLabel: t("close"), cancelLabel: t("cancel"), retryLabel: t("tryAgain"), collapseLabel: t("collapse"), expandLabel: t("expand"), pauseLabel: t("pause"), resumeLabel: t("resume") });
-    tray.onClose = () => { for (const task of [...tasks]) if (task.status === "done" || task.status === "cancelled") tasks.delete(task); };
+    tray.onClose = () => {
+        batches.length = completed.length = 0;
+        pending = finished = 0;
+        tasks.clear();
+        updateTitle();
+    };
     return tray;
 }
 function updateTitle() {
-    const active = [...tasks].filter(task => ["queued", "uploading", "paused", "waiting"].includes(task.status));
-    const done = [...tasks].filter(task => task.status === "done").length;
-    tray?.setTitle(active.length ? t("uploadingCount", { count: active.length }) : t("uploadedCount", { count: done }));
-    emit("uploadsChanged", active.length);
+    const active = activeCount();
+    tray?.setTitle(active ? t("uploadingCount", { count: active }) : t("uploadedCount", { count: finished }));
+    emit("uploadsChanged", active);
 }
 function remember(task) {
     try {
@@ -47,12 +55,12 @@ function remember(task) {
 
 /* ---------------------------------------------------------------- queueing */
 // entries: [{ file, path: "folder/sub" }] (path is the folder path below the target, "" for loose files)
-export async function upload(entries, { parentId = state.rootId, locked = false, itemId = null, directories = [], onComplete = null } = {}) {
+export async function upload(entries, { parentId = state.rootId, locked = false, itemId = null, directories = [], fresh = false, signal = null, progress = null, onComplete = null } = {}) {
     entries = entries.filter(entry => entry.file);
-    if (!entries.length && !directories.length) return;
+    if (!entries.length && !directories.length) return [];
     const accountId = state.account?.id;
     const guest = state.guest;
-    const stillActive = () => guest ? state.guest && state.account?.id === accountId && !window.MunetiosAccount?.state.account : activeAccount(accountId);
+    const stillActive = () => !signal?.aborted && (guest ? state.guest && state.account?.id === accountId && !window.MunetiosAccount?.state.account : activeAccount(accountId));
     if (locked && !Vault.unlocked()) { toast(t("unlockVaultFirst"), "warning"); return; }
     const total = entries.reduce((sum, entry) => sum + entry.file.size, 0);
     const usage = state.usage;
@@ -66,27 +74,49 @@ export async function upload(entries, { parentId = state.rootId, locked = false,
     }
     // Folder uploads: create the folder structure first (existing folders with the same names are reused).
     const folders = new Map([["", parentId]]);
-    const paths = [...new Set([...directories, ...entries.map(entry => entry.path || "")])].filter(Boolean).sort((a, b) => a.split("/").length - b.split("/").length);
+    const paths = new Set(directories);
+    for (const entry of entries) if (entry.path) paths.add(entry.path);
+    if (guest && fresh) {
+        try { await createGuestFolders(paths, folders, stillActive); }
+        catch (error) { if (stillActive()) errorToast("errCreateFolder", error); return; }
+    }
     for (const path of paths) {
+        if (folders.has(path)) continue;
         if (!stillActive()) return;
         try {
             const { item } = await post("/folders/path", { parentId, path: path.split("/") }, { retry: true });
             folders.set(path, item.id);
         } catch (error) { errorToast("errCreateFolder", error); return; }
     }
-    if (paths.length && stillActive()) emit("refresh");
+    if (!stillActive()) return;
+    if (paths.size && !fresh) emit("refresh");
     // Name conflicts in each destination folder.
-    const plan = entries.map(entry => ({ ...entry, parentId: folders.get(entry.path || "") || parentId, name: Types.cleanName(entry.file.name) || "file", itemId }));
-    if (!itemId) {
+    const plan = [];
+    for (const entry of entries) {
+        if (plan.length && plan.length % 1000 === 0) {
+            await new Promise(resolve => setTimeout(resolve, 0));
+            if (!stillActive()) return;
+        }
+        plan.push({ file: entry.file, path: entry.path, load: entry.load, parentId: folders.get(entry.path || "") || parentId,
+            name: Types.cleanName(entry.file.name) || "file", itemId });
+    }
+    if (!itemId && !fresh) {
         const byParent = new Map();
         for (const entry of plan) { if (!byParent.has(entry.parentId)) byParent.set(entry.parentId, []); byParent.get(entry.parentId).push(entry); }
         let decision = state.prefs?.uploads.duplicates || "ask";
         for (const [folderId, list] of byParent) {
             if (!stillActive()) return;
-            let conflicts = [];
-            try { conflicts = (await post("/uploads/check", { parentId: folderId, names: list.map(entry => entry.name) })).conflicts.filter(entry => entry.kind === "file"); } catch { /* checked again on upload */ }
+            const conflicts = new Map();
+            for (let i = 0; i < list.length; i += 100) {
+                if (!stillActive()) return;
+                const names = list.slice(i, i + 100).map(entry => entry.name);
+                try {
+                    const result = await post("/uploads/check", { parentId: folderId, names });
+                    for (const item of result.conflicts) if (item.kind === "file") conflicts.set(item.name.toLowerCase(), item);
+                } catch { /* checked again on upload */ }
+            }
             for (const entry of list) {
-                const conflict = conflicts.find(item => item.name.toLowerCase() === entry.name.toLowerCase());
+                const conflict = conflicts.get(entry.name.toLowerCase());
                 if (!conflict) continue;
                 let choice = decision;
                 if (choice === "ask") {
@@ -97,33 +127,61 @@ export async function upload(entries, { parentId = state.rootId, locked = false,
                 }
                 if (choice === "skip") entry.skip = true;
                 else if (choice === "replace") entry.itemId = conflict.id;
-                else entry.name = uniqueName(entry.name, conflicts.map(item => item.name));
+                else entry.name = uniqueName(entry.name, [...conflicts.keys()]);
             }
         }
     }
     if (!stillActive()) return;
-    const selected = plan.filter(entry => !entry.skip);
-    if (!selected.length) return;
+    const selected = fresh ? plan : plan.filter(entry => !entry.skip);
+    if (!selected.length) return [];
+    const archives = fresh || locked ? [] : selected.filter(entry => !entry.path && !entry.load && /\.zip$/i.test(entry.file.name)).map(entry => entry.file);
     if (guest) {
         try {
-            const result = await saveFiles(selected);
-            if (!stillActive()) return;
-            emit("usageChanged", result.usage);
-            for (const item of result.items) {
-                emit("uploaded", item);
-                onComplete?.(item);
+            let index = 0;
+            while (index < selected.length && stillActive()) {
+                const batch = [];
+                let bytes = 0;
+                while (index < selected.length && batch.length < 100 && bytes < 16 * 1024 * 1024) {
+                    const entry = selected[index++];
+                    if (entry.load) progress?.(entry.file);
+                    const file = entry.load ? await entry.load(signal) : entry.file;
+                    if (!stillActive()) return;
+                    batch.push({ ...entry, file });
+                    bytes += file.size;
+                }
+                const result = await saveFiles(batch);
+                if (!stillActive()) return;
+                emit("usageChanged", result.usage);
+                for (const item of result.items) {
+                    emit("uploaded", item);
+                    onComplete?.(item);
+                }
+                if (index < selected.length) await new Promise(resolve => setTimeout(resolve, 0));
             }
-            toast(t("uploadedCount", { count: result.items.length }), "success");
-        } catch (error) { if (stillActive()) errorToast("errUpload", error); }
-        return;
+            if (stillActive()) toast(t("uploadedCount", { count: selected.length }), "success");
+        } catch (error) { if (stillActive()) errorToast("errUpload", error); return []; }
+        return stillActive() ? archives : [];
     }
     let saved = {};
     try { saved = JSON.parse(localStorage.getItem(sessionsKey()) || "{}"); } catch { /* none */ }
     getTray();
-    for (const entry of selected) {
+    batches.push({ selected, index: 0, accountId, locked, saved, onComplete });
+    pending += selected.length;
+    pump();
+    updateTitle();
+    return archives;
+}
+function fillTray() {
+    while (batches.length && tasks.size < trayWindow) {
+        const batch = batches[0];
+        const { selected, accountId, locked, saved, onComplete } = batch;
+        const entry = selected[batch.index];
+        selected[batch.index++] = null;
+        pending--;
+        if (batch.index === selected.length) batches.shift();
         const task = {
             id: ++seq, load: entry.load, file: entry.file, name: entry.name, parentId: entry.parentId, itemId: entry.itemId, locked, fingerprint: entry.load ? entry.parentId + "|" + fingerprint(entry.file) : fingerprint(entry.file),
-            status: "queued", sent: 0, hashes: [], received: new Set(), speed: 0, attempts: 0, controller: null, accountId: state.account?.id, onComplete,
+            status: "queued", sent: 0, hashes: [], received: new Set(), speed: 0, attempts: 0, controller: null, accountId, onComplete,
         };
         const previous = saved[task.fingerprint];
         if (previous && previous.parentId === task.parentId && (previous.itemId || null) === (task.itemId || null)) {
@@ -135,8 +193,6 @@ export async function upload(entries, { parentId = state.rootId, locked = false,
         task.entry.onResume = () => resume(task);
         tasks.add(task);
     }
-    updateTitle();
-    pump();
 }
 const itemIconFor = name => Types.ICONS[Types.categoryOf(name, "")] || "draft";
 function uniqueName(name, taken) {
@@ -159,13 +215,24 @@ function askDuplicate(name, guest) {
 }
 
 function pump() {
+    fillTray();
     const limit = Number(state.prefs?.uploads.concurrency || 3);
     for (const task of tasks) {
         if (running >= limit) break;
         if (task.status !== "queued") continue;
         running++;
         task.status = "uploading";
-        run(task).finally(() => { running--; updateTitle(); pump(); });
+        run(task).finally(() => {
+            running--;
+            if (task.status === "done" && tasks.delete(task)) {
+                finished++;
+                task.entry.onPause = task.entry.onResume = task.entry.onCancel = task.entry.retry = null;
+                completed.push(task.entry);
+                if (completed.length > trayWindow) completed.shift().remove();
+            }
+            pump();
+            updateTitle();
+        });
     }
 }
 
@@ -260,7 +327,7 @@ async function run(task) {
                 actions: [{ label: t("moveCopyToTrash"), onClick: () => post("/items/trash", { ids: [done.item.id] }).then(() => emit("refresh")).catch(error => errorToast("errTrash", error)) }],
             });
         }
-        if (!task.locked && state.prefs?.uploads.thumbnails !== false) void makeThumbnail(task.file, done.item);
+        if (!task.locked && state.prefs?.uploads.thumbnails !== false) await makeThumbnail(task.file, done.item);
         if (task.fromArchive) task.file = null;
     } catch (error) {
         if (signal.aborted || task.status === "paused" || task.status === "cancelled") return;
@@ -334,13 +401,14 @@ async function cancel(task) {
     task.controller?.abort();
     task.fileKey = null;
     tasks.delete(task);
+    queueMicrotask(pump);
     remember(task);
     if (task.sessionId && wasActive !== "done" && activeAccount(task.accountId)) { try { await del(`/uploads/${task.sessionId}`); } catch { /* expires on its own */ } }
     updateTitle();
 }
 export const pauseAll = () => { for (const task of tasks) pause(task); };
 export const resumeAll = () => { for (const task of tasks) resume(task); };
-export const activeCount = () => [...tasks].filter(task => ["queued", "uploading", "paused", "waiting"].includes(task.status)).length;
+export const activeCount = () => pending + [...tasks].filter(task => ["queued", "uploading", "paused", "waiting"].includes(task.status)).length;
 
 /* ---------------------------------------------------------------- thumbnails (made in the browser) */
 async function makeThumbnail(file, item) {

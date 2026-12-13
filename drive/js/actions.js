@@ -223,12 +223,12 @@ export function newNote() {
     document.body.append(layer);
     layer.focus();
 }
-export async function uploadZip(parentId = currentFolderId()) {
+export async function uploadZip(parentId = currentFolderId(), archive = null) {
     const accountId = state.account?.id;
     const guest = state.guest;
     const active = () => state.account?.id === accountId && state.guest === guest &&
         (guest ? !window.MunetiosAccount?.state.account : String(window.MunetiosAccount?.state.account?.id) === String(accountId) && !window.MunetiosAccount?.state.revocation);
-    const [source] = await pickFiles({ accept: ".zip,application/zip", multiple: false });
+    const [source] = archive ? [archive] : await pickFiles({ accept: ".zip,application/zip", multiple: false });
     if (!source || !active()) return;
     const name = Types.cleanName(source.name.replace(/\.zip$/i, ""));
     if (!name) return toast(t("errInvalidName"), "error");
@@ -238,7 +238,7 @@ export async function uploadZip(parentId = currentFolderId()) {
     const start = button(t("confirm"), submit, { primary: true, disabled: true });
     const modal = dialog({
         title: name, iconName: "folder_zip", size: "mu-dialog-md", content: [status],
-        actions: [button(t("cancel"), () => modal.close()), start],
+        actions: [button(t("cancel"), () => modal.close()), ...(archive ? [] : [start])],
         onClose: () => controller.abort(),
     });
     let entries;
@@ -250,40 +250,45 @@ export async function uploadZip(parentId = currentFolderId()) {
         const usage = state.usage;
         if (usage && size > usage.quota - usage.used - (usage.reserved || 0)) {
             status.textContent = t(guest ? "guestQuota" : "errStorageFull");
+            if (archive) { modal.close(); toast(status.textContent, "error"); }
             return;
         }
         status.textContent = t("zipSummary", { count: entries.length, size: formatBytes(size) });
+        if (archive) return submit();
         start.disabled = false;
     } catch {
+        if (controller.signal.aborted) return;
         status.textContent = t("invalidZip");
+        if (archive) { modal.close(); toast(status.textContent, "error"); }
     }
     async function submit() {
         start.disabled = true;
-        if (guest) {
-            try {
-                for (const entry of entries) {
-                    controller.signal.throwIfAborted();
-                    status.textContent = t("loading") + " " + entry.file.name;
-                    entry.file = await entry.load(controller.signal);
-                }
-            } catch {
-                status.textContent = t("invalidZip");
-                return;
-            }
-        }
         if (controller.signal.aborted || !active()) return modal.close();
-        modal.close();
+        if (!guest) modal.close();
         try {
             const { item } = await post("/folders", { parentId, name });
             if (!active()) return;
             if (parentId === currentFolderId()) addItems([item]);
-            await Uploads.upload(entries, { parentId: item.id, directories: [...directories] });
+            await Uploads.upload(entries, { parentId: item.id, directories: [...directories], fresh: true,
+                signal: guest ? controller.signal : null,
+                progress: file => { status.textContent = t("loading") + " " + file.name; } });
         } catch (error) { errorToast("errUpload", error); }
+        finally { if (guest) modal.close(); }
     }
 }
 export async function uploadFiles({ folders = false, locked = false, parentId = currentFolderId() } = {}) {
     const files = await pickFiles({ multiple: true, directory: folders });
-    if (files.length) await Uploads.upload(Uploads.entriesFromPicker(files, folders), { parentId, locked });
+    if (files.length) await uploadSelection(Uploads.entriesFromPicker(files, folders), { parentId, locked });
+}
+export async function uploadSelection(entries, { parentId, locked = false }) {
+    const accountId = state.account?.id;
+    const guest = state.guest;
+    const archives = await Uploads.upload(entries, { parentId, locked });
+    if (locked || !archives) return;
+    for (const file of archives) {
+        if (state.account?.id !== accountId || state.guest !== guest) return;
+        await uploadZip(parentId, file);
+    }
 }
 export async function importFiles(source, parentId = currentFolderId()) {
     const account = window.MunetiosAccount;

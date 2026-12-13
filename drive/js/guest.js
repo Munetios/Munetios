@@ -75,11 +75,48 @@ export async function localBlob(itemId) {
     if (!(blob instanceof Blob)) fail("notFound", 404);
     return blob;
 }
+// A newly created ZIP folder has no existing children to merge with.
+export async function createGuestFolders(paths, folders, active) {
+    const pending = [];
+    const flush = () => transaction("readwrite", async ({ items }) => {
+        if (!active()) throw new DOMException("Cancelled", "AbortError");
+        const parents = new Set(pending.map(item => item.parentId));
+        for (const item of pending) parents.delete(item.id);
+        for (const id of parents) {
+            const parent = await read(items.get(id));
+            if (parent?.kind !== "folder" || parent.trashedAt) fail("notFound", 404);
+        }
+        for (const item of pending) items.add(item, item.id);
+        pending.length = 0;
+    });
+    for (const path of paths) {
+        let key = "";
+        for (const part of path.split("/")) {
+            const parent = folders.get(key);
+            const name = Types.cleanName(part);
+            if (!name) fail("invalidName");
+            key = key ? key + "/" + name : name;
+            if (folders.has(key)) continue;
+            const item = makeItem(name, parent, "folder");
+            folders.set(key, item.id);
+            pending.push(item);
+            if (pending.length >= 100) await flush();
+        }
+    }
+    if (pending.length) await flush();
+}
 export async function saveFiles(entries) {
-    return transaction("readwrite", async ({ items, blobs }) => {
-        const stored = await read(items.getAll());
-        const byId = new Map([[ROOT, root], ...stored.map(item => [item.id, item])]);
-        let used = quota(stored).used;
+    return transaction("readwrite", async ({ items, blobs, prefs }) => {
+        // Keep the byte total transactional across batches and tabs. Other writes invalidate it.
+        let used = await read(prefs.get("usedBytes"));
+        if (used == null) used = quota(await read(items.getAll())).used;
+        const ids = new Set(entries.flatMap(entry => [entry.parentId, entry.itemId]).filter(id => id && id !== ROOT));
+        const byId = new Map([[ROOT, root]]);
+        await Promise.all([...ids].map(async id => byId.set(id, await read(items.get(id)))));
+        for (const entry of entries) {
+            const previous = entry.itemId && byId.get(entry.itemId);
+            if (previous && !byId.has(previous.parentId)) byId.set(previous.parentId, await read(items.get(previous.parentId)));
+        }
         const changes = [];
         for (const entry of entries) {
             if (entry.file.size > GUEST_QUOTA) fail("guestQuota", 413);
@@ -94,6 +131,7 @@ export async function saveFiles(entries) {
             changes.push({ item: next, file: entry.file });
         }
         verifyQuota(used);
+        prefs.put(used, "usedBytes");
         for (const { item, file } of changes) {
             items.put(item, item.id);
             blobs.put(file, item.id);
@@ -137,6 +175,7 @@ export async function guestRequest(method, path, body, signal) {
     const params = url.searchParams;
     const [group, action, sub] = url.pathname.split("/").filter(Boolean);
     const result = await transaction(method === "GET" && group !== "bootstrap" ? "readonly" : "readwrite", async ({ items, blobs, prefs }) => {
+        if (method !== "GET" || group === "bootstrap") prefs.delete("usedBytes");
         let stored = await read(items.getAll());
         if (group === "bootstrap") {
             const now = Date.now();
@@ -203,7 +242,8 @@ export async function guestRequest(method, path, body, signal) {
             return { item: folder };
         }
         if (group === "uploads" && action === "check" && method === "POST") {
-            return { usage, conflicts: visible.filter(item => item.parentId === body.parentId && body.names.some(name => name.toLowerCase() === item.name.toLowerCase())) };
+            const names = new Set(body.names.map(name => name.toLowerCase()));
+            return { usage, conflicts: visible.filter(item => item.parentId === body.parentId && names.has(item.name.toLowerCase())) };
         }
         if (group === "items" && method === "GET") {
             const item = resolve(action, null, true);

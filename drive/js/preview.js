@@ -200,14 +200,19 @@ async function render(item, kind, signal) {
             return kind === "spreadsheet" ? content : el("div", { class: "drive-preview-doc" }, content);
         }
         case "zip": {
-            let read;
-            if (needsBlob(item) || item.publicUrl) {
-                const blob = item.publicUrl ? await (await fetchOk(item.publicUrl, { signal })).blob() : await readBlob();
-                read = async (start, end) => blob.slice(start, end).arrayBuffer();
-                return el("div", { class: "drive-preview-doc" }, Formats.zipList(await Formats.zipEntries(read, blob.size)));
-            }
-            read = async (start, end) => (await fetchOk(url, { signal, headers: { range: `bytes=${start}-${end - 1}` } })).arrayBuffer();
-            return el("div", { class: "drive-preview-doc" }, Formats.zipList(await Formats.zipEntries(read, item.size)));
+            const blob = !item.publicUrl && needsBlob(item) ? await readBlob() : null;
+            const read = async (start, end) => {
+                signal.throwIfAborted();
+                if (blob) return blob.slice(start, end).arrayBuffer();
+                const response = await fetchOk(url, { signal, headers: { range: "bytes=" + start + "-" + (end - 1) } });
+                if (response.status !== 206 && (start !== 0 || end !== item.size)) {
+                    await response.body?.cancel();
+                    throw new Error("range");
+                }
+                return response.arrayBuffer();
+            };
+            const list = await Formats.zipEntries(read, blob?.size ?? item.size, signal);
+            return el("div", { class: "drive-preview-doc" }, await Formats.zipList(list));
         }
         default: return Formats.unsupported(item, handlers.download && item.canDownload !== false ? () => handlers.download(item) : null);
     }

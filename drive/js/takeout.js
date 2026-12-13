@@ -36,6 +36,8 @@ async function unpack(entry, file, signal) {
 export async function scan(files, signal, directories = null) {
     const groups = new Map();
     const taken = new Set();
+    const suffix = new Map();
+    let tick = performance.now();
     for (const source of files) {
         signal.throwIfAborted();
         const add = (path, entry) => {
@@ -51,7 +53,9 @@ export async function scan(files, signal, directories = null) {
             const name = Types.cleanName(parts.pop());
             const pathName = parts.map(Types.cleanName).join("/");
             let unique = name;
-            for (let n = 2; taken.has((pathName + "/" + unique).toLowerCase()); n++) {
+            const key = (pathName + "/" + name).toLowerCase();
+            for (let n = suffix.get(key) || 2; taken.has((pathName + "/" + unique).toLowerCase()); n++) {
+                suffix.set(key, n + 1);
                 unique = name.replace(/(\.[^.]+)?$/, " (" + n + ")$1");
                 if (!Types.cleanName(unique)) throw new Error("Invalid name");
             }
@@ -71,8 +75,13 @@ export async function scan(files, signal, directories = null) {
             const archive = new window.zip.ZipReader(new window.zip.BlobReader(source), { useWebWorkers: false });
             try {
                 for await (const entry of archive.getEntriesGenerator({ signal })) {
+                    if (performance.now() - tick > 10) {
+                        await new Promise(resolve => setTimeout(resolve, 0));
+                        signal.throwIfAborted();
+                        tick = performance.now();
+                    }
                     if (entry.directory && !directories) continue;
-                    if (entry.encrypted || entry.unixMode && (entry.unixMode & 0xf000) === 0xa000) throw new Error("Unsupported ZIP entry");
+                    if (entry.encrypted || entry.symlink || entry.unixMode && (entry.unixMode & 0xf000) === 0xa000) throw new Error("Unsupported ZIP entry");
                     add(entry.directory ? entry.filename.replace(/\/$/, "") : entry.filename, entry);
                 }
             } finally { await archive.close(); }
@@ -135,22 +144,10 @@ export function openTakeout() {
         const root = "Google Takeout " + new Date().toISOString().slice(0, 10) + " " + crypto.randomUUID().slice(0, 8);
         const entries = [...selected].flat().map(item => ({ ...item, path: root + (item.path ? "/" + item.path : "") }));
         if (guest) {
-            zip.disabled = folder.disabled = submit.disabled = true;
-            list.inert = true;
-            try {
-                for (const [index, item] of entries.entries()) {
-                    status.textContent = t("loading") + " " + (index + 1) + " / " + entries.length;
-                    if (item.load) item.file = await item.load(controller.signal);
-                    controller.signal.throwIfAborted();
-                }
-            } catch {
-                status.textContent = t("takeoutInvalid");
-                zip.disabled = folder.disabled = submit.disabled = list.inert = false;
-                return;
-            }
-        }
-        if (state.account?.id !== accountId || state.guest !== guest) return modal.close();
-        modal.close();
-        await upload(entries, { parentId: state.rootId });
+            zip.disabled = folder.disabled = submit.disabled = list.inert = true;
+        } else modal.close();
+        await upload(entries, { parentId: state.rootId, signal: guest ? controller.signal : null,
+            progress: file => { status.textContent = t("loading") + " " + file.name; } });
+        if (guest) modal.close();
     }
 }

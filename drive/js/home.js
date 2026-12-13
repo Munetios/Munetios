@@ -120,7 +120,13 @@ export async function show() {
         state.items = [...new Map(groups.flatMap(key => data[key]).map(item => [item.id, item])).values()];
     };
     setItems();
-    let uploadsSinceRefresh = null;
+    let uploadsSinceRefresh = null, frame = 0;
+    function recordUpload(item) {
+        // Match the recent activity windows returned by /home.
+        for (const key of ["recentModified", "uploads"]) {
+            data[key] = [item, ...data[key].filter(entry => entry.id !== item.id)].slice(0, 12);
+        }
+    }
     stopRefresh = on("refreshHome", async () => {
         if (uploadsSinceRefresh) return;
         const uploads = new Map();
@@ -129,9 +135,7 @@ export async function show() {
             const fresh = await get("/home", { retry: false });
             if (!home.isConnected) return;
             data = fresh;
-            for (const item of uploads.values()) {
-                for (const key of ["recentModified", "uploads"]) data[key] = [item, ...data[key].filter(entry => entry.id !== item.id)];
-            }
+            for (const item of uploads.values()) recordUpload(item);
             setItems();
             if (state.items.length) home.querySelector(".drive-home-intro")?.remove();
             renderFiles();
@@ -148,12 +152,14 @@ export async function show() {
     stopUploads = on("uploaded", item => {
         if (!home.isConnected) return;
         uploadsSinceRefresh?.set(item.id, item);
-        state.items = [item, ...state.items.filter(entry => entry.id !== item.id)];
-        for (const key of ["recentModified", "uploads"]) {
-            data[key] = [item, ...data[key].filter(entry => entry.id !== item.id)];
-        }
-        home.querySelector(".drive-home-intro")?.remove();
-        renderFiles();
+        recordUpload(item);
+        if (!frame) frame = requestAnimationFrame(() => {
+            frame = 0;
+            if (!home.isConnected) return;
+            setItems();
+            home.querySelector(".drive-home-intro")?.remove();
+            renderFiles();
+        });
     });
     home.querySelector(".drive-home-skeleton").replaceWith(quick, controls, files, storage);
     renderFiles();

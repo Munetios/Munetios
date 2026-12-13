@@ -1,6 +1,6 @@
 // File format readers for previews. Everything here builds DOM nodes from data; nothing from a file is ever
 // inserted as HTML into the app, and no file content runs as script.
-import { el, icon } from "./ui.js";
+import { el, icon, iconButton } from "./ui.js";
 import { t, formatBytes, formatDate } from "./i18n.js";
 import { dimensions, sheetEngine, sheetGrid } from "./sheet-preview.js";
 
@@ -105,7 +105,7 @@ export function parseDelimited(text, delimiter) {
     return rows;
 }
 // Large tables render 200 rows at a time as the person scrolls (every row stays reachable).
-export function table(rows, { header = true } = {}) {
+export function table(rows, { header = true, offset = 0 } = {}) {
     const wrap = el("div", { class: "drive-table-preview mu-scroll" });
     const tableNode = el("table", { class: "mu-table" });
     const columns = rows.reduce((max, row) => Math.max(max, row.length), 0);
@@ -120,7 +120,7 @@ export function table(rows, { header = true } = {}) {
     const more = () => {
         const end = Math.min(rows.length, shown + 200);
         const fragment = document.createDocumentFragment();
-        for (let r = shown; r < end; r++) fragment.append(el("tr", {}, el("td", { class: "drive-row-number", text: String(r + (header ? 0 : 1)) }), Array.from({ length: columns }, (_, c) => el("td", { text: rows[r][c] ?? "" }))));
+        for (let r = shown; r < end; r++) fragment.append(el("tr", {}, el("td", { class: "drive-row-number", text: String(offset + r + (header ? 0 : 1)) }), Array.from({ length: columns }, (_, c) => el("td", { text: rows[r][c] ?? "" }))));
         body.append(fragment);
         shown = end;
     };
@@ -192,50 +192,107 @@ pre { white-space: pre-wrap; }
 
 /* ---------------------------------------------------------------- ZIP listings (central directory via range reads) */
 // read(start, end) returns the bytes [start, end). Works for files on the server (HTTP Range) and Blobs.
-export async function zipEntries(read, size) {
+export async function zipEntries(read, size, signal) {
     const tailSize = Math.min(size, 65_557 + 20);
     const tail = new DataView(await read(size - tailSize, size));
     let eocd = -1;
     for (let i = tail.byteLength - 22; i >= 0; i--) if (tail.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
     if (eocd < 0) throw new Error("notZip");
     let count = tail.getUint16(eocd + 10, true), cdSize = tail.getUint32(eocd + 12, true), cdOffset = tail.getUint32(eocd + 16, true);
-    if (cdOffset === 0xffffffff || count === 0xffff) {
+    if (cdSize === 0xffffffff || cdOffset === 0xffffffff || count === 0xffff) {
         const locator = eocd - 20;
         if (locator >= 0 && tail.getUint32(locator, true) === 0x07064b50) {
             const recordOffset = Number(tail.getBigUint64(locator + 8, true));
+            if (recordOffset + 56 > size) throw new Error("notZip");
             const record = new DataView(await read(recordOffset, recordOffset + 56));
+            if (record.getUint32(0, true) !== 0x06064b50) throw new Error("notZip");
             count = Number(record.getBigUint64(32, true)); cdSize = Number(record.getBigUint64(40, true)); cdOffset = Number(record.getBigUint64(48, true));
         }
     }
-    const cd = new DataView(await read(cdOffset, cdOffset + cdSize));
+    const end = cdOffset + cdSize;
+    if (end > size || count * 46 > cdSize) throw new Error("notZip");
     const decoder = new TextDecoder();
-    const entries = [];
-    for (let at = 0, n = 0; n < count && at + 46 <= cd.byteLength; n++) {
-        if (cd.getUint32(at, true) !== 0x02014b50) break;
-        const nameLength = cd.getUint16(at + 28, true), extra = cd.getUint16(at + 30, true), comment = cd.getUint16(at + 32, true);
-        let size32 = cd.getUint32(at + 24, true), packed = cd.getUint32(at + 20, true);
-        const time = cd.getUint16(at + 12, true), date = cd.getUint16(at + 14, true);
-        const name = decoder.decode(new Uint8Array(cd.buffer, cd.byteOffset + at + 46, nameLength));
-        if (size32 === 0xffffffff) {
-            for (let e = at + 46 + nameLength; e < at + 46 + nameLength + extra - 4;) {
-                const id = cd.getUint16(e, true), length = cd.getUint16(e + 2, true);
-                if (id === 1) { size32 = Number(cd.getBigUint64(e + 4, true)); if (packed === 0xffffffff) packed = Number(cd.getBigUint64(e + 12, true)); break; }
-                e += 4 + length;
-            }
-        }
-        const modified = new Date(1980 + (date >> 9), ((date >> 5) & 15) - 1, date & 31, time >> 11, (time >> 5) & 63, (time & 31) * 2).getTime();
-        entries.push({ name, size: size32, packed, directory: name.endsWith("/"), modified });
-        at += 46 + nameLength + extra + comment;
+    const offsets = [cdOffset];
+    const pageSize = 100;
+    let start = -1, cd;
+    async function refill(at) {
+        signal?.throwIfAborted();
+        const stop = Math.min(at + 512 * 1024, end);
+        cd = new DataView(await read(at, stop));
+        start = at;
+        if (cd.byteLength !== stop - at) throw new Error("notZip");
     }
-    return entries;
+    let files = 0, total = 0;
+    async function walk(at, length, rows) {
+        let tick = performance.now();
+        for (let n = 0; n < length; n++) {
+            if (performance.now() - tick > 10) {
+                await new Promise(resolve => setTimeout(resolve, 0));
+                signal?.throwIfAborted();
+                tick = performance.now();
+            }
+            if (at + 46 > end) throw new Error("notZip");
+            if (!cd || at < start || at + 46 > start + cd.byteLength) await refill(at);
+            let i = at - start;
+            if (cd.getUint32(i, true) !== 0x02014b50) throw new Error("notZip");
+            const names = cd.getUint16(i + 28, true), extra = cd.getUint16(i + 30, true);
+            const step = 46 + names + extra + cd.getUint16(i + 32, true);
+            if (!names || at + step > end) throw new Error("notZip");
+            if (i + step > cd.byteLength) { await refill(at); i = 0; }
+            const directory = cd.getUint8(i + 45 + names) === 47;
+            let bytes = cd.getUint32(i + 24, true);
+            if (bytes === 0xffffffff) {
+                const limit = i + 46 + names + extra;
+                for (let e = i + 46 + names; e + 4 <= limit;) {
+                    const len = cd.getUint16(e + 2, true);
+                    if (e + 4 + len > limit) throw new Error("notZip");
+                    if (cd.getUint16(e, true) === 1 && len >= 8) { bytes = Number(cd.getBigUint64(e + 4, true)); break; }
+                    e += 4 + len;
+                }
+            }
+            if (rows) {
+                const name = decoder.decode(new Uint8Array(cd.buffer, cd.byteOffset + i + 46, names));
+                const time = cd.getUint16(i + 12, true), date = cd.getUint16(i + 14, true);
+                const modified = new Date(1980 + (date >> 9), ((date >> 5) & 15) - 1, date & 31, time >> 11, (time >> 5) & 63, (time & 31) * 2);
+                rows.push([name, directory ? "" : formatBytes(bytes), formatDate(modified.getTime(), { withTime: true })]);
+            } else {
+                if (!directory) { files++; total += bytes; }
+                if ((n + 1) % pageSize === 0 && n + 1 < count) offsets.push(at + step);
+            }
+            at += step;
+        }
+    }
+    await walk(cdOffset, count);
+    return { files, total, pages: offsets.length, signal, async page(index) {
+        const rows = [[t("name"), t("size"), t("modified")]];
+        await walk(offsets[index], Math.min(pageSize, count - index * pageSize), rows);
+        return table(rows, { offset: index * pageSize });
+    } };
 }
-export function zipList(entries) {
-    const files = entries.filter(entry => !entry.directory);
-    const total = files.reduce((sum, entry) => sum + entry.size, 0);
+export async function zipList(list) {
     const wrap = el("div", { class: "drive-zip" });
-    wrap.append(el("p", { class: "mu-muted", text: t("zipSummary", { count: files.length, size: formatBytes(total) }) }));
-    const rows = entries.map(entry => [entry.name, entry.directory ? "" : formatBytes(entry.size), entry.modified ? formatDate(entry.modified, { withTime: true }) : ""]);
-    wrap.append(table([[t("name"), t("size"), t("modified")], ...rows]));
+    const status = el("span", { role: "status" });
+    let current = 0;
+    const prev = iconButton("navigate_before", t("previousPage"), () => show(current - 1));
+    const next = iconButton("navigate_next", t("nextPage"), () => show(current + 1));
+    const summary = el("span", { class: "mu-muted", text: t("zipSummary", { count: list.files, size: formatBytes(list.total) }) });
+    const body = el("div");
+    wrap.append(el("div", { class: "drive-quick" }, summary, list.pages > 1 ? [prev, status, next] : null), body);
+    async function show(index) {
+        prev.disabled = next.disabled = true;
+        try {
+            body.replaceChildren(await list.page(index));
+            current = index;
+            status.textContent = t("fileOfFiles", { index: index + 1, count: list.pages });
+        } catch (error) {
+            if (!body.firstChild) throw error;
+            if (!list.signal?.aborted) status.textContent = t("errLoad");
+        } finally {
+            prev.disabled = current === 0;
+            next.disabled = current === list.pages - 1;
+        }
+    }
+    await show(0);
     return wrap;
 }
 

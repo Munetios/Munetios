@@ -1283,3 +1283,124 @@ test('ZIP folder upload preserves paths and empty folders, rejects traversal and
         await h.close();
     }
 });
+
+test('Drive uploads both ZIP and contents, bounds tray rows and pages large ZIP previews', {
+    skip: !modulePath || !chrome, timeout: 120000,
+}, async () => {
+    const h = await harness();
+    const browser = await require(modulePath).chromium.launch({ executablePath: chrome, headless: true });
+    const JSZip = require('../photos/jszip.min.js');
+    try {
+        const page = await browser.newPage({ serviceWorkers: 'block' });
+        await page.context().addCookies([{ name: 'drive_test_account', value: 'alice', url: h.origin }]);
+        await page.goto(h.origin + '/drive/#/drive');
+        await page.waitForSelector('.drive-scroller');
+        const zip = new JSZip();
+        for (let n = 0; n < 210; n++) zip.file('nested/item' + n + '.txt', 'content ' + n);
+        const buffer = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
+        await page.click('#newButton');
+        const picker = page.waitForEvent('filechooser');
+        await page.click('.drive-menu .mu-menu-item:has-text("File upload")');
+        await (await picker).setFiles({ name: 'Many.zip', mimeType: 'application/zip', buffer });
+        await page.waitForFunction(() => document.querySelector('.mu-upload-tray-title')?.textContent.includes('211') &&
+            !document.querySelector('.mu-upload-tray-item:not(.is-done)'), null, { timeout: 60000 });
+        assert.ok(await page.locator('.mu-upload-tray-item').count() <= 16);
+        const rootId = await page.evaluate(async () => (await import('/drive/js/state.js')).state.rootId);
+        const archive = await h.store.childNamed(rootId, 'Many.zip', 'file');
+        assert.equal(archive.size, buffer.length);
+        const folder = await h.store.childNamed(rootId, 'Many', 'folder');
+        const nested = await h.store.childNamed(folder.id, 'nested', 'folder');
+        for (let n = 0; n < 210; n++) assert.ok(await h.store.childNamed(nested.id, 'item' + n + '.txt', 'file'));
+        await page.locator('.drive-card').filter({ hasText: 'Many.zip' }).dblclick();
+        await page.getByRole('button', { name: 'Next page', exact: true }).click();
+        await page.getByText('nested/item109.txt', { exact: true }).waitFor();
+        assert.equal(await page.locator('.drive-zip tbody tr').count(), 100);
+        await page.getByRole('button', { name: 'Next page', exact: true }).click();
+        await page.getByText('nested/item209.txt', { exact: true }).waitFor();
+        assert.equal(await page.locator('.drive-zip tbody tr').count(), 11);
+        await page.getByRole('button', { name: 'Previous page', exact: true }).click();
+        await page.getByText('nested/item109.txt', { exact: true }).waitFor();
+        await page.getByRole('button', { name: 'Previous page', exact: true }).click();
+        await page.getByText('nested/item0.txt', { exact: true }).waitFor();
+        assert.equal(await page.locator('.drive-zip tbody tr').count(), 100);
+
+        const { link } = await page.evaluate(async id => {
+            const { post } = await import('/drive/js/api.js');
+            return post('/items/' + id + '/links', { role: 'viewer', allowDownload: true });
+        }, nested.id);
+        const visitor = await browser.newPage();
+        await visitor.goto(h.origin + new URL(link.url, h.origin).pathname);
+        await visitor.getByRole('button', { name: 'Next page', exact: true }).click();
+        await visitor.getByRole('button', { name: 'Previous page', exact: true }).waitFor();
+        assert.equal(await visitor.locator('.drive-public-item').count(), 10);
+        await visitor.getByRole('button', { name: 'Previous page', exact: true }).click();
+        await visitor.getByRole('button', { name: 'Next page', exact: true }).waitFor();
+        assert.equal(await visitor.locator('.drive-public-item').count(), 200);
+
+        const large = new JSZip();
+        for (let n = 0; n < 20001; n++) large.file('entry-' + n + '.txt', '');
+        const bytes = await large.generateAsync({ type: 'nodebuffer' });
+        const ranges = [];
+        await page.route('**/large.zip', route => {
+            const match = /^bytes=(\d+)-(\d+)$/.exec(route.request().headers().range || '');
+            if (!match) return route.abort();
+            const part = bytes.subarray(+match[1], +match[2] + 1);
+            ranges.push(part.length);
+            return route.fulfill({ status: 206, body: part, headers: { 'Content-Range': match[0].replace('=', ' ') + '/' + bytes.length } });
+        });
+        await page.evaluate(async size => {
+            const preview = await import('/drive/js/preview.js');
+            await preview.open({ kind: 'file', id: 'large', name: 'large.zip', ext: 'zip', mime: 'application/zip',
+                publicUrl: '/large.zip', publicToken: 'test', size });
+        }, bytes.length);
+        await page.getByText('entry-0.txt', { exact: true }).waitFor();
+        assert.ok(ranges.length > 2 && Math.max(...ranges) <= 512 * 1024);
+        assert.equal(await page.locator('.drive-zip tbody tr').count(), 100);
+        await page.getByRole('button', { name: 'Next page', exact: true }).click();
+        await page.getByText('entry-199.txt', { exact: true }).waitFor();
+        assert.equal(await page.locator('.drive-zip tbody tr').count(), 100);
+    } finally {
+        await browser.close();
+        await h.close();
+    }
+});
+
+test('Guest ZIP drop saves the archive and nested files in batches and keeps Home responsive', {
+    skip: !modulePath || !chrome, timeout: 90000,
+}, async () => {
+    const h = await harness();
+    const browser = await require(modulePath).chromium.launch({ executablePath: chrome, headless: true });
+    try {
+        const page = await browser.newPage({ serviceWorkers: 'block' });
+        const calls = [];
+        page.on('request', request => { if (request.url().includes('/api/drive/')) calls.push(request.url()); });
+        await page.goto(h.origin + '/drive/');
+        await page.waitForSelector('.drive-home-title');
+        const zip = new (require('../photos/jszip.min.js'))();
+        for (let n = 0; n < 501; n++) zip.file('folder' + n + '/note.txt', 'guest' + n);
+        zip.folder('Empty');
+        const bytes = await zip.generateAsync({ type: 'base64' });
+        await page.evaluate(data => {
+            const transfer = new DataTransfer();
+            transfer.items.add(new File([Uint8Array.from(atob(data), c => c.charCodeAt(0))], 'Dropped.ZIP', { type: 'application/zip' }));
+            document.dispatchEvent(new DragEvent('drop', { dataTransfer: transfer, bubbles: true, cancelable: true }));
+        }, bytes);
+        await page.waitForFunction(() => document.querySelector('.drive-home-files')?.innerText.includes('note.txt')
+            && !document.querySelector('.mu-modal:not([hidden])'), null, { timeout: 45000 });
+        assert.ok(await page.locator('.drive-home-row > *').count() <= 24);
+        const stored = await page.evaluate(async () => {
+            const { guestRequest, localBlob } = await import('/drive/js/guest.js');
+            const { rootId } = await guestRequest('GET', '/bootstrap');
+            const children = async id => (await guestRequest('GET', '/items/' + id + '/children?limit=1000')).items;
+            const root = await children(rootId);
+            const entries = await children(root.find(item => item.name === 'Dropped').id);
+            const [file] = await children(entries.find(item => item.name === 'folder500').id);
+            return [root.some(item => item.name === 'Dropped.ZIP'), entries.length, await (await localBlob(file.id)).text()];
+        });
+        assert.deepEqual(stored, [true, 502, 'guest500']);
+        assert.deepEqual(calls, []);
+    } finally {
+        await browser.close();
+        await h.close();
+    }
+});

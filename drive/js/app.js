@@ -162,12 +162,26 @@ function init() {
     on("thumbnail", update => Views.patchItems([update]));
     on("offlineChanged", () => Views.render(false));
     on("usageChanged", usage => { if (usage) state.usage = usage; renderStorageMini(); });
+    const incoming = new Map();
+    let uploadFrame = 0;
+    on("routeChanged", () => incoming.clear());
     on("uploaded", item => {
-        if (item.parentId && item.parentId === state.folder?.id) {
-            const existing = byId(item.id);
-            if (existing) Views.patchItems([item]); else Views.addItems([item]);
-        }
-        if (state.prefs?.notifications.uploads === false) return;
+        if (!item.parentId || item.parentId !== state.folder?.id) return;
+        incoming.set(item.id, item);
+        if (!uploadFrame) uploadFrame = requestAnimationFrame(() => {
+            uploadFrame = 0;
+            if (!incoming.size) return;
+            for (const existing of state.items) {
+                const update = incoming.get(existing.id);
+                if (update) {
+                    Object.assign(existing, update);
+                    incoming.delete(existing.id);
+                }
+            }
+            for (const entry of incoming.values()) if (entry.parentId === state.folder?.id) state.items.push(entry);
+            incoming.clear();
+            Views.render(true);
+        });
     });
     on("pendingChanged", count => { document.getElementById("connectionStatus").dataset.pending = count ? String(count) : ""; });
     on("rerenderSettings", () => route());
@@ -423,7 +437,7 @@ function setupDropUploads() {
         depth = 0; hint.hidden = true;
         const folderTarget = event.target.closest?.("[data-drop-target]")?.dataset.dropTarget;
         const entries = await Uploads.entriesFromDrop(event.dataTransfer);
-        await Uploads.upload(entries, { parentId: folderTarget || Actions.currentFolderId(), locked: state.route.name === "locked" && Vault.unlocked() });
+        await Actions.uploadSelection(entries, { parentId: folderTarget || Actions.currentFolderId(), locked: state.route.name === "locked" && Vault.unlocked() });
     });
 }
 

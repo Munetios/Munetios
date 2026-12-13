@@ -8,7 +8,7 @@ const Types = window.MunetiosDriveTypes;
 const token = location.pathname.split("/").filter(Boolean).pop();
 const API = `/api/drive/v1/public/${encodeURIComponent(token)}`;
 const view = document.getElementById("driveView");
-let link = null, items = [];
+let link = null, folderRequest = 0;
 
 setLanguage("system");
 document.title = "Munetios Drive";
@@ -52,11 +52,13 @@ function showFile(item) {
         el("p", { class: "mu-muted drive-dialog-text" }, icon("shield"), t("publicLinkNote"))));
     void Preview.open(asItem(item), [asItem(item)]);
 }
-async function openFolder(folderId, cursor = null) {
+async function openFolder(folderId, cursor = null, previous = []) {
+    const request = ++folderRequest;
     let data;
     try { data = await api(`/children?${new URLSearchParams({ ...(folderId ? { folder: folderId } : {}), ...(cursor ? { cursor } : {}), sort: "name", limit: "200" })}`); }
-    catch (error) { errorToast("errLoad", error, () => openFolder(folderId, cursor)); return; }
-    items = cursor ? items.concat(data.items) : data.items;
+    catch (error) { if (request === folderRequest) errorToast("errLoad", error, () => openFolder(folderId, cursor, previous)); return; }
+    if (request !== folderRequest) return;
+    const items = data.items;
     const crumbs = el("nav", { class: "drive-breadcrumbs", "aria-label": t("breadcrumbs") }, el("ol", {}, data.breadcrumbs.map((crumb, index) => el("li", {},
         index < data.breadcrumbs.length - 1 ? el("button", { type: "button", class: "drive-crumb", text: crumb.name, onclick: () => openFolder(index === 0 ? null : crumb.id) }) : el("h1", { class: "mu-h-title drive-crumb is-current", id: "viewHeading", text: crumb.name }),
         index < data.breadcrumbs.length - 1 ? icon("chevron_right") : null))));
@@ -70,7 +72,10 @@ async function openFolder(folderId, cursor = null) {
         item.kind === "file" && link.allowDownload ? el("button", { type: "button", class: "mu-icon-btn", "aria-label": t("downloadNamed", { name: item.name }), "data-tooltip": t("download"), onclick: () => downloadUrl(contentUrl(item.id, true)) }, icon("download")) : null)));
     view.replaceChildren(el("div", { class: "drive-toolbar" }, crumbs, link.allowDownload ? null : el("span", { class: "mu-muted", text: t("downloadsOff") })),
         items.length ? list : emptyState("folder_open", t("emptyFolder"), null),
-        data.cursor ? button(t("showMore"), () => openFolder(folderId, data.cursor), { class: "mu-btn drive-more-button" }) : null);
+        previous.length || data.cursor ? el("div", { class: "drive-quick" },
+            previous.length ? button(t("previousPage"), () => openFolder(folderId, previous.at(-1), previous.slice(0, -1))) : null,
+            data.cursor ? button(t("nextPage"), () => openFolder(folderId, data.cursor, [...previous, cursor])) : null) : null);
+    view.scrollTop = 0;
     announce(data.folder.name);
 }
 function askPassword() {

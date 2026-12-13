@@ -120,7 +120,16 @@ function buildScroller() {
     layer = el("div", { class: "drive-layer", role: "list" });
     spacer.append(layer);
     scroller.append(header, spacer);
-    scroller.addEventListener("scroll", () => requestAnimationFrame(() => render(false)), { passive: true });
+    const target = scroller;
+    let scheduled = false;
+    scroller.addEventListener("scroll", () => {
+        if (scheduled) return;
+        scheduled = true;
+        requestAnimationFrame(() => {
+            scheduled = false;
+            if (target === scroller) render(false, true);
+        });
+    }, { passive: true });
     scroller.addEventListener("keydown", onKey);
     scroller.addEventListener("click", onClick);
     scroller.addEventListener("dblclick", onDoubleClick);
@@ -192,7 +201,7 @@ function measure() {
     }
 }
 
-export function render(full = false) {
+export function render(full = false, scrolling = false) {
     if (!config || !scroller?.isConnected) return;
     if (full) measure();
     document.body.dataset.view = state.view;
@@ -215,6 +224,9 @@ export function render(full = false) {
     const top = Math.max(0, scroller.scrollTop - headerHeight);
     const first = Math.max(0, Math.floor(top / geometry.rowHeight) - 3);
     const last = Math.min(rows, Math.ceil((top + scroller.clientHeight) / geometry.rowHeight) + 3);
+    const range = first + ":" + last;
+    if (scrolling && layer.dataset.range === range) return;
+    layer.dataset.range = range;
     const fragment = document.createDocumentFragment();
     layer.style.transform = `translateY(${first * geometry.rowHeight}px)`;
     layer.style.setProperty("--columns", geometry.columns);
