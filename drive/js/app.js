@@ -161,7 +161,14 @@ function init() {
     on("itemChanged", update => Views.patchItems([update]));
     on("thumbnail", update => Views.patchItems([update]));
     on("offlineChanged", () => Views.render(false));
-    on("usageChanged", usage => { if (usage) state.usage = usage; renderStorageMini(); });
+    let storageFrame = 0;
+    on("usageChanged", usage => {
+        if (usage) state.usage = usage;
+        if (!storageFrame) storageFrame = requestAnimationFrame(() => {
+            storageFrame = 0;
+            renderStorageMini();
+        });
+    });
     const incoming = new Map();
     let uploadFrame = 0;
     on("routeChanged", () => incoming.clear());
@@ -171,16 +178,18 @@ function init() {
         if (!uploadFrame) uploadFrame = requestAnimationFrame(() => {
             uploadFrame = 0;
             if (!incoming.size) return;
+            let redraw = !state.items.length;
             for (const existing of state.items) {
                 const update = incoming.get(existing.id);
                 if (update) {
+                    redraw = true;
                     Object.assign(existing, update);
                     incoming.delete(existing.id);
                 }
             }
             for (const entry of incoming.values()) if (entry.parentId === state.folder?.id) state.items.push(entry);
             incoming.clear();
-            Views.render(true);
+            Views.render(redraw, !redraw);
         });
     });
     on("pendingChanged", count => { document.getElementById("connectionStatus").dataset.pending = count ? String(count) : ""; });
@@ -263,6 +272,15 @@ function renderStorageMini() {
     if (!state.usage || state.prefs?.layout.showStorageMeter === false) { node.replaceChildren(); return; }
     const { used, quota } = state.usage;
     const percent = quota ? Math.min(100, (used / quota) * 100) : 0;
+    const meter = node.querySelector(".drive-meter");
+    if (meter && meter.getAttribute("aria-label") === t("storageUsed")) {
+        meter.setAttribute("aria-valuenow", String(Math.round(percent)));
+        meter.classList.toggle("is-danger", percent > 90);
+        meter.classList.toggle("is-warning", percent > 75 && percent <= 90);
+        meter.firstElementChild.style.width = percent + "%";
+        node.querySelector(".drive-storage-text").textContent = t("usedOfShort", { used: formatBytes(used), total: formatBytes(quota) });
+        return;
+    }
     node.replaceChildren(el("a", { class: "drive-storage-link", href: "#/storage" },
         el("span", { class: "drive-storage-label" }, icon("cloud"), t("storage")),
         el("span", { class: "mu-meter drive-meter" + (percent > 90 ? " is-danger" : percent > 75 ? " is-warning" : ""), role: "meter", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": String(Math.round(percent)), "aria-label": t("storageUsed") }, el("span", { style: `width:${percent}%` })),
@@ -436,8 +454,14 @@ function setupDropUploads() {
         event.preventDefault();
         depth = 0; hint.hidden = true;
         const folderTarget = event.target.closest?.("[data-drop-target]")?.dataset.dropTarget;
-        const entries = await Uploads.entriesFromDrop(event.dataTransfer);
-        await Actions.uploadSelection(entries, { parentId: folderTarget || Actions.currentFolderId(), locked: state.route.name === "locked" && Vault.unlocked() });
+        const parentId = folderTarget || Actions.currentFolderId();
+        const accountId = state.account?.id;
+        const locked = state.route.name === "locked" && Vault.unlocked();
+        const directories = [];
+        try {
+            const entries = await Uploads.entriesFromDrop(event.dataTransfer, directories);
+            if (state.account?.id === accountId) await Actions.uploadSelection(entries, { parentId, locked, directories });
+        } catch (error) { errorToast("errUpload", error); }
     });
 }
 

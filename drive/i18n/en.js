@@ -347,6 +347,7 @@
       capOutline: "Text outline",
       capReset: "Reset caption style",
     },
+    uploadDuplicates: {"duplicateCopies":"Duplicate files: {count}"},
     zipPages: {"previousPage":"Previous page","nextPage":"Next page"},
     zipImport: {"uploadZip":"Upload ZIP as folder","invalidZip":"Choose a valid, unencrypted ZIP with files or folders."},
     takeoutImport: {"takeout": "Import data from Google Takeout", "takeoutZip": "Choose ZIP files", "takeoutNote": "Choose Takeout ZIP files or an extracted folder. Selected files keep their formats and folders in a new Google Takeout folder in My Drive.", "takeoutTotal": "Files: {count} · {size}", "takeoutInvalid": "Unable to read this export. Try an unencrypted Takeout ZIP or an extracted folder."},

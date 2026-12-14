@@ -75,14 +75,33 @@ export async function localBlob(itemId) {
     if (!(blob instanceof Blob)) fail("notFound", 404);
     return blob;
 }
-// A newly created ZIP folder has no existing children to merge with.
-export async function createGuestFolders(paths, folders, active) {
+// Index existing destinations once instead of re-reading the entire guest database for every path.
+export async function guestUploadIndex() {
+    const stored = await transaction("readonly", ({ items }) => read(items.getAll()));
+    const folders = new Map(), files = new Map();
+    for (let i = 0; i < stored.length; i++) {
+        if (i && i % 1000 === 0) await new Promise(resolve => setTimeout(resolve, 0));
+        const item = stored[i];
+        if (item.trashedAt) continue;
+        if (item.kind === "folder") {
+            const key = item.parentId + "/" + item.name;
+            if (!folders.has(key)) folders.set(key, item.id);
+        } else if (item.kind === "file") {
+            if (!files.has(item.parentId)) files.set(item.parentId, new Map());
+            files.get(item.parentId).set(item.name.toLowerCase(), { id: item.id, name: item.name });
+        }
+    }
+    return { folders, files };
+}
+
+export async function createGuestFolders(paths, folders, active, existing) {
     const pending = [];
     const flush = () => transaction("readwrite", async ({ items }) => {
         if (!active()) throw new DOMException("Cancelled", "AbortError");
         const parents = new Set(pending.map(item => item.parentId));
         for (const item of pending) parents.delete(item.id);
         for (const id of parents) {
+            if (id === ROOT) continue;
             const parent = await read(items.get(id));
             if (parent?.kind !== "folder" || parent.trashedAt) fail("notFound", 404);
         }
@@ -97,6 +116,8 @@ export async function createGuestFolders(paths, folders, active) {
             if (!name) fail("invalidName");
             key = key ? key + "/" + name : name;
             if (folders.has(key)) continue;
+            const previous = existing?.get(parent + "/" + name);
+            if (previous) { folders.set(key, previous); continue; }
             const item = makeItem(name, parent, "folder");
             folders.set(key, item.id);
             pending.push(item);

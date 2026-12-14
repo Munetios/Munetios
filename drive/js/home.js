@@ -120,7 +120,7 @@ export async function show() {
         state.items = [...new Map(groups.flatMap(key => data[key]).map(item => [item.id, item])).values()];
     };
     setItems();
-    let uploadsSinceRefresh = null, frame = 0;
+    let uploadsSinceRefresh = null, timer = 0, firstPending = 0;
     function recordUpload(item) {
         // Match the recent activity windows returned by /home.
         for (const key of ["recentModified", "uploads"]) {
@@ -151,15 +151,23 @@ export async function show() {
     };
     stopUploads = on("uploaded", item => {
         if (!home.isConnected) return;
-        uploadsSinceRefresh?.set(item.id, item);
+        if (uploadsSinceRefresh) {
+            uploadsSinceRefresh.delete(item.id);
+            uploadsSinceRefresh.set(item.id, item);
+            if (uploadsSinceRefresh.size > 12) uploadsSinceRefresh.delete(uploadsSinceRefresh.keys().next().value);
+        }
         recordUpload(item);
-        if (!frame) frame = requestAnimationFrame(() => {
-            frame = 0;
+        // Paint a burst once, with periodic updates for long transfers.
+        const now = performance.now();
+        if (!timer) firstPending = now;
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+            timer = 0;
             if (!home.isConnected) return;
             setItems();
             home.querySelector(".drive-home-intro")?.remove();
             renderFiles();
-        });
+        }, Math.min(180, Math.max(0, firstPending + 1500 - now)));
     });
     home.querySelector(".drive-home-skeleton").replaceWith(quick, controls, files, storage);
     renderFiles();

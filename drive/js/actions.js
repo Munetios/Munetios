@@ -245,6 +245,14 @@ export async function uploadZip(parentId = currentFolderId(), archive = null) {
     try {
         const { scan } = await import("./takeout.js");
         entries = (await scan([source], controller.signal, directories)).get("zip") || [];
+        // A ZIP exported from the same-named folder already includes the destination root.
+        const underRoot = path => path === name || path.startsWith(name + "/");
+        if (entries.every(entry => underRoot(entry.path)) && [...directories].every(underRoot)) {
+            for (const entry of entries) entry.path = entry.path.slice(name.length + 1);
+            const nested = [...directories];
+            directories.clear();
+            for (const path of nested) if (path !== name) directories.add(path.slice(name.length + 1));
+        }
         if (!active()) return modal.close();
         const size = entries.reduce((sum, entry) => sum + entry.file.size, 0);
         const usage = state.usage;
@@ -280,10 +288,10 @@ export async function uploadFiles({ folders = false, locked = false, parentId = 
     const files = await pickFiles({ multiple: true, directory: folders });
     if (files.length) await uploadSelection(Uploads.entriesFromPicker(files, folders), { parentId, locked });
 }
-export async function uploadSelection(entries, { parentId, locked = false }) {
+export async function uploadSelection(entries, { parentId, locked = false, directories = [] }) {
     const accountId = state.account?.id;
     const guest = state.guest;
-    const archives = await Uploads.upload(entries, { parentId, locked });
+    const archives = await Uploads.upload(entries, { parentId, locked, directories });
     if (locked || !archives) return;
     for (const file of archives) {
         if (state.account?.id !== accountId || state.guest !== guest) return;

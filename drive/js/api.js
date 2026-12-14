@@ -20,7 +20,10 @@ export async function request(method, path, { body, signal, retry = method === "
             throw error;
         }
     }
+    const accountId = state.account?.id;
+    const transfer = path === "/folders/path" || path === "/uploads" || path.startsWith("/uploads/");
     for (let attempt = 0; ; attempt++) {
+        if (transfer && (state.guest || state.account?.id !== accountId)) throw new ApiError("accountLocked", 401);
         if (signal?.aborted) throw new ApiError("aborted", 0);
         let response;
         try {
@@ -38,6 +41,18 @@ export async function request(method, path, { body, signal, retry = method === "
             if (!retry || attempt >= attempts - 1) throw new ApiError(navigator.onLine === false ? "offline" : "network", 0);
             await sleep(backoff(attempt));
             continue;
+        }
+        // Large transfers can span a full rate-limit window. Honor the server's reset time.
+        if (transfer && response.status === 429 && attempt < attempts - 1) {
+            const delay = Number(response.headers.get("retry-after")) * 1000;
+            if (delay > 0 && Number.isFinite(delay)) {
+                const until = Date.now() + delay;
+                while (Date.now() < until) {
+                    if (signal?.aborted || state.guest || state.account?.id !== accountId) throw new ApiError("aborted", 0);
+                    await sleep(Math.min(1000, until - Date.now()));
+                }
+                continue;
+            }
         }
         if ((response.status === 429 || response.status >= 500) && retry && attempt < attempts - 1) {
             const after = Number(response.headers.get("retry-after"));

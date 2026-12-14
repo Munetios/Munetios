@@ -162,8 +162,16 @@ async function loadPage(first = false) {
     try {
         const page = await config.load(first ? null : state.cursor, controller.signal);
         if (id !== requestId) return;
-        const known = new Set(state.items.map(item => item.id));
-        state.items = first ? page.items : state.items.concat(page.items.filter(item => !known.has(item.id)));
+        // The first listing may have been read before an upload finished in this folder.
+        if (first && config.folder && state.items.length) {
+            const merged = new Map(page.items.map(item => [item.id, item]));
+            for (const item of state.items) if (item.parentId === config.folder.id) merged.set(item.id, item);
+            state.items = [...merged.values()];
+        } else if (first) state.items = page.items;
+        else {
+            const known = new Set(state.items.map(item => item.id));
+            state.items = state.items.concat(page.items.filter(item => !known.has(item.id)));
+        }
         state.cursor = page.cursor || null;
         if (page.role && state.folder) state.folder.role = page.role;
         render(true);
@@ -225,8 +233,15 @@ export function render(full = false, scrolling = false) {
     const top = Math.max(0, scroller.scrollTop - headerHeight);
     const first = Math.max(0, Math.floor(top / geometry.rowHeight) - 3);
     const last = Math.min(rows, Math.ceil((top + scroller.clientHeight) / geometry.rowHeight) + 3);
-    const range = first + ":" + last;
-    if (scrolling && layer.dataset.range === range) return;
+    const range = first + ":" + Math.min(state.items.length, last * geometry.columns);
+    if (scrolling && layer.dataset.range === range) {
+        if (!state.cursor && layer.dataset.total !== String(state.items.length)) {
+            layer.dataset.total = String(state.items.length);
+            for (const row of layer.children) row.setAttribute("aria-setsize", layer.dataset.total);
+        }
+        return;
+    }
+    layer.dataset.total = String(state.items.length);
     layer.dataset.range = range;
     const fragment = document.createDocumentFragment();
     layer.style.transform = `translateY(${first * geometry.rowHeight}px)`;

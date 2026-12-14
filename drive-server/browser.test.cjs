@@ -1449,3 +1449,166 @@ test('Folder double-click opens the same folder in List, Compact and Grid', {
         await h.close();
     }
 });
+
+test('Folder upload keeps DOM work bounded on Home while preserving every file', {
+    skip: !modulePath || !chrome, timeout: 120000,
+}, async () => {
+    const h = await harness();
+    const browser = await require(modulePath).chromium.launch({ executablePath: chrome, headless: true });
+    const source = fs.mkdtempSync(path.join(os.tmpdir(), 'drive-many-'));
+    try {
+        const count = 240;
+        for (let i = 0; i < count; i++) fs.writeFileSync(path.join(source, 'sample-' + i + '.bin'), 'copy ' + (i % 30));
+        const page = await browser.newPage({ serviceWorkers: 'block' });
+        await page.context().addCookies([{ name: 'drive_test_account', value: 'alice', url: h.origin }]);
+        await page.goto(h.origin + '/drive/');
+        await page.getByRole('button', { name: 'Folder upload', exact: true }).waitFor();
+        await page.evaluate(() => {
+            const metrics = window.folderMetrics = { peakToasts: 0, trayRows: 0, homeRenders: 0 };
+            new MutationObserver(records => {
+                for (const record of records) {
+                    if (record.target.matches?.('.drive-home-files')) metrics.homeRenders++;
+                    for (const node of record.addedNodes) if (node.matches?.('.mu-upload-tray-item')) metrics.trayRows++;
+                }
+                metrics.peakToasts = Math.max(metrics.peakToasts, document.querySelectorAll('.mu-toast').length);
+            }).observe(document.body, { childList: true, subtree: true });
+        });
+        const chooser = page.waitForEvent('filechooser');
+        await page.getByRole('button', { name: 'Folder upload', exact: true }).click();
+        await (await chooser).setFiles(source);
+        await page.waitForFunction(n => document.querySelector('.mu-upload-tray-title')?.textContent === n + ' uploads complete', count, { timeout: 90000 });
+        const metrics = await page.evaluate(() => window.folderMetrics);
+        assert.ok(metrics.homeRenders > 0);
+        const rootId = await page.evaluate(async () => (await import('/drive/js/state.js')).state.rootId);
+        const folder = await h.store.childNamed(rootId, path.basename(source), 'folder');
+        for (let i = 0; i < count; i++) assert.ok(await h.store.childNamed(folder.id, 'sample-' + i + '.bin', 'file'));
+        assert.ok(metrics.trayRows <= 16);
+        assert.ok(metrics.peakToasts <= 2);
+        assert.ok(metrics.homeRenders < 30);
+        const notice = page.locator('.mu-toast').filter({ hasText: 'Duplicate files: 210' });
+        await notice.getByRole('button', { name: 'Show more' }).click();
+        const review = page.getByRole('dialog', { name: 'Uploads', exact: true });
+        await review.getByRole('button', { name: 'Next page' }).click();
+        await review.getByText('2 of 210', { exact: true }).waitFor();
+        await review.getByRole('button', { name: 'Previous page' }).click();
+        await review.getByText('1 of 210', { exact: true }).waitFor();
+    } finally {
+        await browser.close();
+        await h.close();
+        fs.rmSync(source, { recursive: true, force: true });
+    }
+});
+
+test('Folder and ZIP imports keep nested paths and repeated names under the chosen parent', {
+    skip: !modulePath || !chrome, timeout: 90000,
+}, async () => {
+    const h = await harness();
+    const browser = await require(modulePath).chromium.launch({ executablePath: chrome, headless: true });
+    const source = fs.mkdtempSync(path.join(os.tmpdir(), 'drive-path-'));
+    try {
+        const zip = new (require('../photos/jszip.min.js'))();
+        const paths = ['Zulu/common/item.txt', 'Alpha/common/item.txt', 'Alpha/common/deep/item.txt', 'top.txt'];
+        for (const file of paths) {
+            const target = path.join(source, 'Picked', file);
+            fs.mkdirSync(path.dirname(target), { recursive: true });
+            fs.writeFileSync(target, file);
+            zip.file('Packed/' + file, file, { createFolders: false });
+        }
+        zip.folder('Packed/Empty');
+        zip.file('Packed/zero.txt', '');
+        const buffer = await zip.generateAsync({ type: 'nodebuffer', compression: 'DEFLATE' });
+        for (const guest of [true, false]) {
+            const page = await browser.newPage({ serviceWorkers: 'block' });
+            if (!guest) await page.context().addCookies([{ name: 'drive_test_account', value: 'alice', url: h.origin }]);
+            await page.goto(h.origin + '/drive/');
+            await page.waitForSelector('.drive-home-title');
+            const parentId = await page.evaluate(async () => {
+                const { post } = await import('/drive/js/api.js');
+                return (await post('/folders', { name: 'Destination' })).item.id;
+            });
+            await page.goto(h.origin + '/drive/#/folder/' + parentId);
+            await page.locator('#viewHeading', { hasText: 'Destination' }).waitFor();
+            for (const name of ['Picked', 'Packed']) {
+                await page.click('#newButton');
+                const chooser = page.waitForEvent('filechooser');
+                await page.getByRole('menuitem', { name: name === 'Picked' ? /Folder upload/ : /File upload/ }).click();
+                await (await chooser).setFiles(name === 'Picked' ? path.join(source, name) : { name: 'Packed.zip', mimeType: 'application/zip', buffer });
+                await page.locator('.drive-scroller').getByText(name, { exact: true }).waitFor();
+                if (guest) {
+                    await page.getByText(name === 'Picked' ? '4 uploads complete' : '5 uploads complete', { exact: true }).waitFor();
+                } else {
+                    await page.locator('.mu-upload-tray-title').filter({ hasText: name === 'Picked' ? /^4 uploads complete$/ : /^10 uploads complete$/ }).waitFor();
+                }
+                const tree = await page.evaluate(async ({ name, parentId }) => {
+                    const { get } = await import('/drive/js/api.js');
+                    const { fileBlob } = await import('/drive/js/preview.js');
+                    const children = async id => (await get('/items/' + id + '/children')).items;
+                    const folder = (await children(parentId)).find(item => item.name === name);
+                    const result = [];
+                    async function walk(id, prefix) {
+                        const list = await children(id);
+                        if (!list.length) result.push(prefix);
+                        for (const item of list) {
+                            if (item.kind === 'folder') await walk(item.id, prefix + item.name + '/');
+                            else result.push(prefix + item.name + '=' + await (await fileBlob(item)).text());
+                        }
+                    }
+                    await walk(folder.id, '');
+                    return result.sort();
+                }, { name, parentId });
+                const expected = paths.map(file => file + '=' + file);
+                if (name === 'Packed') expected.push('Empty/', 'zero.txt=');
+                assert.deepEqual(tree, expected.sort());
+            }
+            await page.close();
+        }
+    } finally {
+        await browser.close();
+        await h.close();
+        fs.rmSync(source, { recursive: true, force: true });
+    }
+});
+
+test('Opening a folder during upload retains files completed after the initial listing was read', {
+    skip: !modulePath || !chrome, timeout: 45000,
+}, async () => {
+    const h = await harness();
+    const browser = await require(modulePath).chromium.launch({ executablePath: chrome, headless: true });
+    try {
+        const page = await browser.newPage({ serviceWorkers: 'block' });
+        await page.context().addCookies([{ name: 'drive_test_account', value: 'alice', url: h.origin }]);
+        await page.goto(h.origin + '/drive/');
+        await page.waitForSelector('.drive-home-title');
+        const id = await page.evaluate(async () => {
+            const { post } = await import('/drive/js/api.js');
+            return (await post('/folders', { name: 'In progress' })).item.id;
+        });
+        let release, captured;
+        const ready = new Promise(resolve => { captured = resolve; });
+        const gate = new Promise(resolve => { release = resolve; });
+        await page.route('**/items/' + id + '/children*', async route => {
+            const response = await route.fetch();
+            captured();
+            await gate;
+            await route.fulfill({ response });
+        });
+        await page.goto(h.origin + '/drive/#/folder/' + id);
+        await ready;
+        await page.evaluate(async parentId => {
+            const { upload } = await import('/drive/js/uploads.js');
+            await upload([{ file: new File(['kept'], 'ready.txt'), path: '' }], { parentId });
+        }, id);
+        const file = page.locator('.drive-scroller').getByText('ready.txt', { exact: true });
+        await file.waitFor({ timeout: 7000 });
+        await page.evaluate(async () => {
+            const { on } = await import('/drive/js/state.js');
+            window.finishedListing = new Promise(resolve => on('itemsLoaded', () => resolve(true)));
+        });
+        release();
+        await page.evaluate(() => window.finishedListing);
+        assert.equal(await file.count(), 1);
+    } finally {
+        await browser.close();
+        await h.close();
+    }
+});

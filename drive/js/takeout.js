@@ -41,7 +41,8 @@ export async function scan(files, signal, directories = null) {
     for (const source of files) {
         signal.throwIfAborted();
         const add = (path, entry) => {
-            const parts = path.split("/");
+            const parts = path.replaceAll("\\", "/").split("/");
+            while (parts[0] === ".") parts.shift();
             if (!directories && /^takeout$/i.test(parts[0])) parts.shift();
             if (!directories && (parts[0] === "__MACOSX" || parts.at(-1) === ".DS_Store" || /^archive_browser\.html$/i.test(parts[0]))) return;
             if (!parts.length || parts.some(part => !Types.cleanName(part) || /[\x00-\x1f\x7f]|^[a-z]:/i.test(part))) throw new Error("Invalid path");
@@ -53,13 +54,13 @@ export async function scan(files, signal, directories = null) {
             const name = Types.cleanName(parts.pop());
             const pathName = parts.map(Types.cleanName).join("/");
             let unique = name;
-            const key = (pathName + "/" + name).toLowerCase();
-            for (let n = suffix.get(key) || 2; taken.has((pathName + "/" + unique).toLowerCase()); n++) {
+            const key = pathName + "/" + name.toLowerCase();
+            for (let n = suffix.get(key) || 2; taken.has(pathName + "/" + unique.toLowerCase()); n++) {
                 suffix.set(key, n + 1);
                 unique = name.replace(/(\.[^.]+)?$/, " (" + n + ")$1");
                 if (!Types.cleanName(unique)) throw new Error("Invalid name");
             }
-            taken.add((pathName + "/" + unique).toLowerCase());
+            taken.add(pathName + "/" + unique.toLowerCase());
             const file = entry ? {
                 name: unique, size: entry.uncompressedSize, type: Types.mimeOf(unique),
                 lastModified: entry.lastModDate?.getTime() || source.lastModified,
@@ -82,7 +83,9 @@ export async function scan(files, signal, directories = null) {
                     }
                     if (entry.directory && !directories) continue;
                     if (entry.encrypted || entry.symlink || entry.unixMode && (entry.unixMode & 0xf000) === 0xa000) throw new Error("Unsupported ZIP entry");
-                    add(entry.directory ? entry.filename.replace(/\/$/, "") : entry.filename, entry);
+                    const path = entry.filename.replaceAll("\\", "/");
+                    if (entry.directory && path === "./") continue;
+                    add(entry.directory ? path.replace(/\/$/, "") : path, entry);
                 }
             } finally { await archive.close(); }
         }
