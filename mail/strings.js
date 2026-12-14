@@ -18,6 +18,11 @@
         .replace(/\bAjustes\b/g, "Definições").replace(/\bajustes\b/g, "definições");
     }
   }
+  const christmasSound = {
+    "en-US": "Christmas", "en-GB": "Christmas", "es-419": "Navidad", "es-ES": "Navidad", "es-US": "Navidad",
+    "fr-FR": "Noël", "fr-CA": "Noël", de: "Weihnachten", it: "Natale", "pt-BR": "Natal", "pt-PT": "Natal",
+    "zh-CN": "圣诞节", "zh-TW": "聖誕節", ko: "크리스마스", ar: "عيد الميلاد", hi: "क्रिसमस", co: "Natale",
+  };
   const soundPreview = {
     "en-US": ["Preview sound", "Failed to play the sound."],
     "en-GB": ["Preview sound", "Failed to play the sound."],
@@ -60,6 +65,7 @@
   if (out["pt-PT"]) out["pt-PT"].pref_typography_forceInterfaceFont = "Forçar a utilização do tipo de letra da interface em todos os e-mails";
   for (const [code, catalog] of Object.entries(out)) {
     [catalog.appLauncher, catalog.appLauncherOffline] = launcher[code];
+    catalog.opt_christmas = christmasSound[code];
     [catalog.previewSound, catalog.soundPreviewFailed] = soundPreview[code];
   }
   window.MunetiosMailTranslations = Object.freeze(out);

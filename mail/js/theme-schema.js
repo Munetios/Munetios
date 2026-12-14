@@ -13,7 +13,7 @@ export const DEFAULT_SHORTCUTS = {
     compose: "c", search: "/", reply: "r", replyAll: "a", forward: "f", archive: "e", trash: "#", read: "Shift+I", unread: "Shift+U", star: "s",
     next: "j", previous: "k", open: "o", back: "u", selectAll: "Ctrl+A", send: "Ctrl+Enter", settings: "Ctrl+,", goInbox: "g i", goSent: "g t", goDrafts: "g d", help: "?",
 };
-export const SOUNDS = ["none", "chime", "soft", "bell", "pop"];
+export const SOUNDS = ["none", "chime", "soft", "bell", "pop", "christmas"];
 
 const color = { type: "color" };
 // path: [type, default, ...constraints]
