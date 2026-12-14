@@ -269,7 +269,9 @@
     if (ws !== workspace) return;
     renderAll();
     if (!$("#wfExtensionModal").hidden) renderExtensionModal();
-    if (ws.extension.published || !$("#wfExtensionModal").hidden) preparePackage();
+    // Publish a new signed extension build for managed deployments as soon as an Admin connects.
+    // The installed browser checks update.xml and installs the newer CRX automatically.
+    if (isAdmin() && (ws.extension.published || !$("#wfExtensionModal").hidden)) preparePackage();
     refreshDevices(true);
     refreshRequests();
     loadBypass();
