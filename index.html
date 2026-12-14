@@ -172,7 +172,7 @@
     </script>
 
     <script nonce="IKDjefjewhCujHJeuji3jhekowdijzizkcej">
-      if ("serviceWorker" in navigator) {
+      if ("serviceWorker" in navigator && location.hostname !== "beta.munetios.com") {
         window.addEventListener("load", () => {
           navigator.serviceWorker
             .register("/sw.js", { scope: "/" }) // 👈 Must be absolute

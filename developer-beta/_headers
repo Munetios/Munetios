@@ -42,3 +42,29 @@ https://accounts.munetios.com/account/supervidplayer-connect
   Content-Security-Policy: default-src 'none'; script-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors https://video.munetios.com
   Referrer-Policy: no-referrer
   X-Content-Type-Options: nosniff
+
+# Public static resources shared by Munetios sites and embedded clients.
+/fonts/*
+  Access-Control-Allow-Origin: *
+/shared/*.js
+  Access-Control-Allow-Origin: *
+/shared/*.css
+  Access-Control-Allow-Origin: *
+/munetios-ui/*.css
+  Access-Control-Allow-Origin: *
+/munetios-ui/*.js
+  Access-Control-Allow-Origin: *
+/wiki/images/*
+  Access-Control-Allow-Origin: *
+/munetios-logo*.png
+  Access-Control-Allow-Origin: *
+/ganetios-logo*.png
+  Access-Control-Allow-Origin: *
+/christmas-logo*.svg
+  Access-Control-Allow-Origin: *
+/favicon-ganetios.ico
+  Access-Control-Allow-Origin: *
+/tone.js
+  Access-Control-Allow-Origin: *
+/music.mp3
+  Access-Control-Allow-Origin: *

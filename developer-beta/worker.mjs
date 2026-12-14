@@ -97,6 +97,16 @@ const site = {
             url.pathname = '/';
             return Response.redirect(url.href, 308);
         }
+        if (pathname === '/favicon.ico' && ['GET', 'HEAD'].includes(request.method)) {
+            const icon = appRoots.get(url.hostname);
+            const target = new URL(icon === '/maps' ? '/maps/favicon-new.ico' : (icon || '') + '/favicon.ico', url);
+            if (icon) {
+                const response = await env.ASSETS.fetch(new Request(target, request));
+                if (response.status !== 404) return response;
+            }
+            target.pathname = '/favicon-ganetios.ico';
+            return env.ASSETS.fetch(new Request(target, request));
+        }
         if (isWeather && !weatherAssets.test(pathname) && !siteFiles.has(pathname) && pathname !== '/' && !anyHostApps.test(pathname)) {
             return new Response('Not found', { status: 404, headers: noStore });
         }

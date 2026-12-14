@@ -29,7 +29,8 @@ function copyDirectory(relative, target = relative) {
     }
 }
 
-for (const file of ['index.html', '404.html', '404.css', '404-i18n.js', 'favicon-ganetios.ico', 'ganetios-logo-icon.png', 'munetios-logo-icon.png', 'munetios-logo.png', 'ganetios-ui.css', 'ganetios-ui.js',
+for (const file of ['index.html', '404.html', '404.css', '404-i18n.js', 'favicon-ganetios.ico', 'ganetios-logo-icon.png', 'ganetios-logo.png',
+    'christmas.html', 'christmas-logo.svg', 'christmas-logo-icon.svg', 'munetios-logo-icon.png', 'munetios-logo.png', 'ganetios-ui.css', 'ganetios-ui.js',
     'ganetios-features.js', 'ganetios-features-i18n.js', 'ganetios-locales.js', 'tone.js', 'videos.js',
     // Drive's media player reuses SuperVidPlayer's caption parser, renderer, and styling.
     'supervidplayer/svp-captions.js']) copyAsset(file);
@@ -47,5 +48,5 @@ if (statSync(music).size > maxAssetBytes) {
 }
 
 for (const file of ['wrangler.toml', 'worker.mjs', 'weather-api.mjs', 'maps-api.mjs']) copyFileSync(path.join(__dirname, file), path.join(stage, file));
-copyFileSync(path.join(__dirname, '_headers'), path.join(assets, '_headers'));
+for (const file of ['_headers', '_redirects']) copyFileSync(path.join(__dirname, file), path.join(assets, file));
 process.stdout.write(path.join(stage, 'wrangler.toml') + '\n');
