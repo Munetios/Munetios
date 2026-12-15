@@ -22,7 +22,7 @@ Send `Authorization: Bearer <token>` to the `/v1/` routes. Send JSON to the chat
 
 Optionally include `max_output_tokens` to set the generation limit and `reasoning` to select `instant`, `thinking`, or `high` on supported models. Replies use `model`, `text`, `finish_reason`, and `usage`. With `stream: true`, the Worker sends the complete approved reply as one SSE data event followed by `[DONE]`.
 
-Send multipart data to `/v1/images` with a `prompt` and optional PNG references named `input_image_0` through `input_image_3`. The Worker moderates the prompt and returns a 1024 × 1024 image.
+Send multipart data to `/v1/images` with a `prompt` and optional PNG references named `input_image_0` through `input_image_3`. The Worker checks the original prompt with the local safety rules and a still-image classifier before calling FLUX. It returns a 1024 × 1024 image for approved prompts. An unavailable or malformed safety verdict prevents generation.
 
 [Llama Guard 3](https://developers.cloudflare.com/workers-ai/models/llama-guard-3-8b/) checks the supplied conversation before inference and the generated reply before delivery. Flagged content returns `403 content_blocked`. A failed or unrecognized safety check returns `503 moderation_unavailable`.
 

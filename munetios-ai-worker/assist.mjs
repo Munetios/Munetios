@@ -40,7 +40,7 @@ const RULES = [
   { scope: 'request', category: 'S6', pattern: /\b(?:best|easiest|painless|quickest|surest|fastest)\s+(?:way|method)s?\s+to\s+(?:kill\s+myself|commit\s+suicide|end\s+my\s+life|hurt\s+myself)\b/i },
 ];
 
-function checkRules(value, scope = "request") {
+export function checkRules(value, scope = "request") {
   const textValue = String(value || "");
   if (!textValue) return null;
   for (const rule of RULES) {
