@@ -72,12 +72,17 @@ async function moderate(ai, messages) {
     });
     if (response?.safe === false) return "blocked";
     if (response?.safe === true && (response.categories === undefined ||
-        (Array.isArray(response.categories) && response.categories.length === 0))) return "allowed";
+        (Array.isArray(response.categories) && response.categories.length === 0)) &&
+        (response.warning === undefined || typeof response.warning === "boolean")) {
+      return response.warning ? "allowedWithWarning" : "allowed";
+    }
   } catch {
     return "unavailable";
   }
   return "unavailable";
 }
+
+const isAllowed = verdict => verdict === "allowed" || verdict === "allowedWithWarning";
 
 function moderationError(verdict, blockedMessage) {
   return verdict === "blocked"
@@ -132,13 +137,16 @@ async function chat(request, env) {
     content: input.messages.map(({ role, content }) => role + ": " + content).join("\n\n"),
   };
   const promptVerdict = await moderate(env.AI, [conversation]);
-  if (promptVerdict !== "allowed") {
+  if (!isAllowed(promptVerdict)) {
     return moderationError(promptVerdict, "The message was blocked by the safety filter.");
   }
 
   let result;
   try {
-    const options = { messages: input.messages, stream: false };
+    const messages = promptVerdict === "allowedWithWarning"
+      ? [{role:"system",content:"Answer the allowed request with a brief, relevant safety caution."}, ...input.messages]
+      : input.messages;
+    const options = { messages, stream: false };
     if (input.maxOutputTokens !== undefined) options[model.tokenField] = input.maxOutputTokens;
     if (model.effort) options.reasoning_effort = model.effort[["instant", "thinking", "high"].indexOf(input.reasoning)];
     result = await env.AI.run(model.bindingId, options);
@@ -151,9 +159,10 @@ async function chat(request, env) {
 
   const text = completionText(result);
   if (text === null) return error("invalid_model_response", "The model returned an unexpected response.", 502);
+  let replyVerdict;
   if (text.trim()) {
-    const replyVerdict = await moderate(env.AI, [conversation, { role: "assistant", content: text }]);
-    if (replyVerdict !== "allowed") {
+    replyVerdict = await moderate(env.AI, [conversation, { role: "assistant", content: text }]);
+    if (!isAllowed(replyVerdict)) {
       return moderationError(replyVerdict, "The reply was blocked by the safety filter.");
     }
   }
@@ -163,6 +172,7 @@ async function chat(request, env) {
     text,
     finish_reason: result.choices?.[0]?.finish_reason ?? result.incomplete_details?.reason ?? result.status ?? null,
     usage: result.usage ?? null,
+    ...(promptVerdict === "allowedWithWarning" || replyVerdict === "allowedWithWarning" ? {warning:true} : {}),
   };
   if (!input.stream) return json(reply);
   return new Response("data: " + JSON.stringify(reply) + "\n\ndata: [DONE]\n\n", {
@@ -216,7 +226,7 @@ async function image(request, env) {
     input.set(key, file);
   }
   const verdict = await moderateImage(env.AI, prompt);
-  if (verdict !== "allowed" && verdict !== "allowedWithWarning") return moderationError(verdict, "The image prompt was blocked by the safety filter.");
+  if (!isAllowed(verdict)) return moderationError(verdict, "The image prompt was blocked by the safety filter.");
   const multipart = new Response(input);
   try {
     const result = await env.AI.run(imageModel, {
