@@ -176,16 +176,16 @@ function prepareImagePrompt(prompt) {
   const hardwareScene = /\b(?:physical monitor|computer monitor|laptop|on a desk|in a room|photo of (?:a|the|my) (?:computer|monitor|screen))\b/i.test(subject);
   const directView = interfaceSubject && !hardwareScene;
   const framing = directView
-    ? "Create a straight-on, edge-to-edge screen view. Show the digital content directly, with no physical monitor, desk, keyboard, device frame, or room around it."
+    ? "Straight-on digital screen capture. The screen content fills the entire composition edge to edge."
     : "Keep the requested subject, framing, and visual style.";
   const desktop = directView && /\b(?:windows desktop|desktop screenshot|desktop interface)\b/i.test(subject);
   const details = desktop
     ? "For the desktop view, show its wallpaper and bottom taskbar. If a browser is requested, show its window on the desktop with a tab strip and address bar."
     : "";
   const originality = interfaceSubject
-    ? "Use an original visual design for any third-party interface, consistent with the requested type of screen. Do not produce a deceptive lookalike."
+    ? "Use an original visual design consistent with the requested type of interface."
     : "";
-  return { text:[framing,details,originality,subject].filter(Boolean).join("\n"), desktop };
+  return [framing,details,originality,subject].filter(Boolean).join("\n");
 }
 
 async function image(request, env) {
@@ -197,11 +197,10 @@ async function image(request, env) {
   if (typeof prompt !== "string" || !prompt.trim() || prompt.length > 4000) {
     return error("invalid_image", "Supply an image prompt.", 400);
   }
-  const visual = prepareImagePrompt(prompt);
   const input = new FormData();
-  input.set("prompt", visual.text);
+  input.set("prompt", prepareImagePrompt(prompt));
   input.set("width", "1024");
-  input.set("height", visual.desktop ? "576" : "1024");
+  input.set("height", "1024");
   for (let i = 0; i < 4; i++) {
     const key = "input_image_" + i;
     const file = form.get(key);
