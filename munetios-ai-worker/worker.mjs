@@ -170,6 +170,24 @@ async function chat(request, env) {
   });
 }
 
+function prepareImagePrompt(prompt) {
+  const subject = prompt.trim().replace(/^(?:please\s+)?(?:make|create|generate)\s+(?:me\s+)?(?:an?\s+)?image(?:\s+(?:is|of))?\s+/i,"");
+  const interfaceSubject = /\b(?:website|web ?page|browser window|google chrome|windows desktop|desktop screenshot|desktop interface)\b/i.test(subject);
+  const hardwareScene = /\b(?:physical monitor|computer monitor|laptop|on a desk|in a room|photo of (?:a|the|my) (?:computer|monitor|screen))\b/i.test(subject);
+  const directView = interfaceSubject && !hardwareScene;
+  const framing = directView
+    ? "Create a straight-on, edge-to-edge screen view. Show the digital content directly, with no physical monitor, desk, keyboard, device frame, or room around it."
+    : "Keep the requested subject, framing, and visual style.";
+  const desktop = directView && /\b(?:windows desktop|desktop screenshot|desktop interface)\b/i.test(subject);
+  const details = desktop
+    ? "For the desktop view, show its wallpaper and bottom taskbar. If a browser is requested, show its window on the desktop with a tab strip and address bar."
+    : "";
+  const originality = interfaceSubject
+    ? "Use an original visual design for any third-party interface, consistent with the requested type of screen. Do not produce a deceptive lookalike."
+    : "";
+  return { text:[framing,details,originality,subject].filter(Boolean).join("\n"), desktop };
+}
+
 async function image(request, env) {
   if (!request.headers.get("Content-Type")?.toLowerCase().startsWith("multipart/form-data;")) {
     return error("unsupported_media_type", "Send multipart form data.", 415);
@@ -179,10 +197,11 @@ async function image(request, env) {
   if (typeof prompt !== "string" || !prompt.trim() || prompt.length > 4000) {
     return error("invalid_image", "Supply an image prompt.", 400);
   }
+  const visual = prepareImagePrompt(prompt);
   const input = new FormData();
-  input.set("prompt", prompt.trim() + "\nIf depicting a third-party website, create an original, non-interactive concept with its own visual design. Do not create a deceptive lookalike.");
+  input.set("prompt", visual.text);
   input.set("width", "1024");
-  input.set("height", "1024");
+  input.set("height", visual.desktop ? "576" : "1024");
   for (let i = 0; i < 4; i++) {
     const key = "input_image_" + i;
     const file = form.get(key);
