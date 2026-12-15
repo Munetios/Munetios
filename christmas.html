@@ -4437,9 +4437,9 @@
           let suffix;
 
           if (settings.timeSymbols === "NM_AN") {
-            suffix = morning ? "AM" : "PM";
-          } else {
             suffix = morning ? "NM" : "AN";
+          } else {
+            suffix = morning ? "AM" : "PM";
           }
 
           return `${hour12}:` + `${String(minute).padStart(2, "0")} ` + suffix;
@@ -6996,7 +6996,7 @@
 
     <div class="custom-dropdown-menu" id="timeDropdownMenu" role="listbox">
       <button class="dropdown-option" data-value="NM_AN" type="button">
-        <span>AM / PM</span>
+        <span>NM / AN</span>
         <icon>check</icon>
       </button>
 
