@@ -173,8 +173,8 @@ async function chat(request, env) {
 function prepareImagePrompt(prompt) {
   const subject = prompt.trim()
     .replace(/^(?:please\s+)?(?:make|create|generate)\s+(?:me\s+)?(?:an?\s+)?image(?:\s+(?:is|of))?\s+/i,"")
-    .replace(/\bWindows desktop\s+(?:on|in|with)\s+(?:an?\s+)?(?:open\s+)?(?:Google\s+)?Chrome\b/i,
-      "Windows-inspired desktop with an open Chrome-style browser window")
+    .replace(/\bWindows desktop\s+(?:on|in|with)\s+(?:an?\s+)?(?:open\s+)?(?:Google\s+)?Chrome\b\??/i,
+      "An original desktop screen with an open browser window, a bottom taskbar, and wallpaper visible around the window")
     .replace(/^(?:a\s+)?website\s+(?:on|at)\s+google\.com\??$/i,
       "An original web search homepage with a prominent search field and a clean, uncluttered layout");
   const interfaceSubject = /\b(?:website|web ?page|web search homepage|browser window|google chrome|windows desktop|windows-inspired desktop|desktop screenshot|desktop interface)\b/i.test(subject);
@@ -225,10 +225,14 @@ async function image(request, env) {
     if (typeof result?.image === "string" && result.image.length <= 12_000_000) {
       return json({ image: result.image, ...(verdict === "allowedWithWarning" && {warning:true}) });
     }
+    return error("invalid_model_response", "The image model returned an unexpected response.", 502);
   } catch (failure) {
     if (failure?.status === 429 || failure?.statusCode === 429) {
       return error("rate_limited", "The model is rate limited. Try again shortly.", 429);
     }
+    const numericCode = /\b\d{4}\b/.exec(String(failure?.message ?? ""))?.[0];
+    const status = Number(failure?.status ?? failure?.statusCode);
+    console.warn("FLUX inference failed", {code:numericCode, status:Number.isInteger(status) ? status : undefined});
   }
   return error("model_unavailable", "Image generation is temporarily unavailable.", 502);
 }
