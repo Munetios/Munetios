@@ -227,10 +227,12 @@ async function image(request, env) {
     }
     return error("invalid_model_response", "The image model returned an unexpected response.", 502);
   } catch (failure) {
-    if (failure?.status === 429 || failure?.statusCode === 429) {
+    const numericCode = /^\d{4}$/.test(String(failure?.code)) ? String(failure.code) :
+      /\b\d{4}\b/.exec(String(failure?.message ?? ""))?.[0];
+    if (numericCode === "3030") return error("image_input_rejected", "The image provider rejected the request.", 422);
+    if (failure?.status === 429 || failure?.statusCode === 429 || ["3036","3040"].includes(numericCode)) {
       return error("rate_limited", "The model is rate limited. Try again shortly.", 429);
     }
-    const numericCode = /\b\d{4}\b/.exec(String(failure?.message ?? ""))?.[0];
     const status = Number(failure?.status ?? failure?.statusCode);
     console.warn("FLUX inference failed", {code:numericCode, status:Number.isInteger(status) ? status : undefined});
   }
