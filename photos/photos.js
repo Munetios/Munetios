@@ -96,7 +96,7 @@
     try { return new Intl.NumberFormat(uiLocale(), { style: "unit", unit: units[i], unitDisplay: i ? "short" : "long", maximumFractionDigits: i ? 1 : 0 }).format(v); } catch { return `${v.toFixed(1)} ${["B", "KB", "MB", "GB", "TB"][i]}`; }
   }
   const fmtDate = (value, options) => { try { return new Intl.DateTimeFormat(uiLocale(), options).format(new Date(value)); } catch { return String(value); } };
-  const meridiem = (text) => text.replace(/\bAM\b/g, "NM").replace(/\bPM\b/g, "AN");
+  const meridiem = (text) => text;
   const fmtDateTime = (value) => meridiem(fmtDate(value, { dateStyle: "medium", timeStyle: "short" }));
   const duration = (s) => { s = Math.round(s || 0); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
   function relative(ms) {
