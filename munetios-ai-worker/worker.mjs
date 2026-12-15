@@ -171,21 +171,26 @@ async function chat(request, env) {
 }
 
 function prepareImagePrompt(prompt) {
-  const subject = prompt.trim().replace(/^(?:please\s+)?(?:make|create|generate)\s+(?:me\s+)?(?:an?\s+)?image(?:\s+(?:is|of))?\s+/i,"");
-  const interfaceSubject = /\b(?:website|web ?page|browser window|google chrome|windows desktop|desktop screenshot|desktop interface)\b/i.test(subject);
+  const subject = prompt.trim()
+    .replace(/^(?:please\s+)?(?:make|create|generate)\s+(?:me\s+)?(?:an?\s+)?image(?:\s+(?:is|of))?\s+/i,"")
+    .replace(/\bWindows desktop\s+(?:on|in|with)\s+(?:an?\s+)?(?:open\s+)?(?:Google\s+)?Chrome\b/i,
+      "Windows-inspired desktop with an open Chrome-style browser window")
+    .replace(/^(?:a\s+)?website\s+(?:on|at)\s+google\.com\??$/i,
+      "An original web search homepage with a prominent search field and a clean, uncluttered layout");
+  const interfaceSubject = /\b(?:website|web ?page|web search homepage|browser window|google chrome|windows desktop|windows-inspired desktop|desktop screenshot|desktop interface)\b/i.test(subject);
   const hardwareScene = /\b(?:physical monitor|computer monitor|laptop|on a desk|in a room|photo of (?:a|the|my) (?:computer|monitor|screen))\b/i.test(subject);
   const directView = interfaceSubject && !hardwareScene;
   const framing = directView
     ? "Straight-on digital screen capture. The screen content fills the entire composition edge to edge."
     : "Keep the requested subject, framing, and visual style.";
-  const desktop = directView && /\b(?:windows desktop|desktop screenshot|desktop interface)\b/i.test(subject);
+  const desktop = directView && /\b(?:windows desktop|windows-inspired desktop|desktop screenshot|desktop interface)\b/i.test(subject);
   const details = desktop
     ? "For the desktop view, show its wallpaper and bottom taskbar. If a browser is requested, show its window on the desktop with a tab strip and address bar."
     : "";
   const originality = interfaceSubject
     ? "Use an original visual design consistent with the requested type of interface."
     : "";
-  return [framing,details,originality,subject].filter(Boolean).join("\n");
+  return [subject,framing,details,originality].filter(Boolean).join("\n");
 }
 
 async function image(request, env) {
