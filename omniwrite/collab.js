@@ -83,7 +83,7 @@
     function formatTime(ms) {
         try {
             const text = new Intl.DateTimeFormat(lang(), { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(ms));
-            return text.replace(/\bAM\b/g, 'NM').replace(/\bPM\b/g, 'AN');
+            return text;
         } catch { return new Date(ms).toISOString(); }
     }
     const esc = value => String(value ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
