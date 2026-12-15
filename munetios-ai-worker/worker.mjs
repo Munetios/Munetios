@@ -2,10 +2,17 @@ import { WorkerEntrypoint } from "cloudflare:workers";
 import { handleAssist } from "./assist.mjs";
 
 const models = new Map([
-  ["gpt-oss-20b", { name: "GPT-OSS 20B", bindingId: "@cf/openai/gpt-oss-20b", tokenField: "max_tokens" }],
-  ["gpt-oss-120b", { name: "GPT-OSS 120B", bindingId: "@cf/openai/gpt-oss-120b", tokenField: "max_tokens" }],
-  ["qwen3.8-27b", { name: "Qwen 3.8 27B", bindingId: "@cf/qwen/qwen3.8-27b", tokenField: "max_completion_tokens" }],
+  ["gpt-oss-20b", { name: "GPT-OSS 20B", bindingId: "@cf/openai/gpt-oss-20b", tokenField: "max_tokens", effort: ["low", "medium", "high"] }],
+  ["gpt-oss-120b", { name: "GPT-OSS 120B", bindingId: "@cf/openai/gpt-oss-120b", tokenField: "max_tokens", effort: ["low", "medium", "high"] }],
+  ["gemma-4-26b-a4b-it", { name: "Gemma 4 26B", bindingId: "@cf/google/gemma-4-26b-a4b-it", tokenField: "max_completion_tokens" }],
+  ["deepseek-v4.1-flash-1214", { name: "DeepSeek V4.1 Flash", bindingId: "@cf/deepseek-ai/deepseek-v4.1-flash-1214", tokenField: "max_completion_tokens", effort: ["none", "high", "max"] }],
+  ["qwen3.8-27b", { name: "Qwen 3.8 27B", bindingId: "@cf/qwen/qwen3.8-27b", tokenField: "max_completion_tokens", effort: ["low", "medium", "xhigh"] }],
+  ["glm-5.3", { name: "GLM 5.3", bindingId: "@cf/zai-org/glm-5.3", tokenField: "max_completion_tokens", effort: ["low", "high", "max"] }],
+  ["glm-4.7-flash", { name: "GLM 4.7 Flash", bindingId: "@cf/zai-org/glm-4.7-flash", tokenField: "max_completion_tokens" }],
+  ["llama-3.3-70b-instruct-fp8-fast", { name: "Llama 3.3 70B", bindingId: "@cf/meta/llama-3.3-70b-instruct-fp8-fast", tokenField: "max_tokens" }],
+  ["granite-4.0-h-micro", { name: "Granite 4.0 Micro", bindingId: "@cf/ibm-granite/granite-4.0-h-micro", tokenField: "max_tokens" }],
 ]);
+const imageModel = "@cf/black-forest-labs/flux-2-klein-9b";
 const guardModel = "@cf/meta/llama-guard-3-8b";
 const roles = new Set(["system", "user", "assistant"]);
 const headers = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
@@ -35,12 +42,13 @@ async function authorized(request, secret) {
 
 function readChat(body) {
   if (!body || typeof body !== "object" || Array.isArray(body)) return null;
-  const { model, messages, stream = false, max_output_tokens: maxOutputTokens } = body;
+  const { model, messages, stream = false, max_output_tokens: maxOutputTokens, reasoning = "instant" } = body;
   if (typeof model !== "string" || typeof stream !== "boolean" || !Array.isArray(messages) || !messages.length) return null;
+  if (!["instant", "thinking", "high"].includes(reasoning)) return null;
   if (maxOutputTokens !== undefined && (!Number.isSafeInteger(maxOutputTokens) || maxOutputTokens < 1)) return null;
   if (!messages.every((message) => roles.has(message?.role) && typeof message.content === "string" && message.content.trim())) return null;
   if (!messages.some(({ role }) => role === "user")) return null;
-  return { model, messages: messages.map(({ role, content }) => ({ role, content })), stream, maxOutputTokens };
+  return { model, messages: messages.map(({ role, content }) => ({ role, content })), stream, maxOutputTokens, reasoning };
 }
 
 function completionText(result) {
@@ -106,6 +114,7 @@ async function chat(request, env) {
   try {
     const options = { messages: input.messages, stream: false };
     if (input.maxOutputTokens !== undefined) options[model.tokenField] = input.maxOutputTokens;
+    if (model.effort) options.reasoning_effort = model.effort[["instant", "thinking", "high"].indexOf(input.reasoning)];
     result = await env.AI.run(model.bindingId, options);
   } catch (failure) {
     if (failure?.status === 429 || failure?.statusCode === 429) {
@@ -135,6 +144,44 @@ async function chat(request, env) {
   });
 }
 
+async function image(request, env) {
+  if (!request.headers.get("Content-Type")?.toLowerCase().startsWith("multipart/form-data;")) {
+    return error("unsupported_media_type", "Send multipart form data.", 415);
+  }
+  const form = await request.formData().catch(() => null);
+  const prompt = form?.get("prompt");
+  if (typeof prompt !== "string" || !prompt.trim() || prompt.length > 4000) {
+    return error("invalid_image", "Supply an image prompt.", 400);
+  }
+  const input = new FormData();
+  input.set("prompt", prompt.trim());
+  input.set("width", "1024");
+  input.set("height", "1024");
+  for (let i = 0; i < 4; i++) {
+    const key = "input_image_" + i;
+    const file = form.get(key);
+    if (file === null) continue;
+    if (!(file instanceof File) || file.type !== "image/png" || !file.size || file.size > 1024 * 1024) {
+      return error("invalid_image", "Invalid reference image.", 400);
+    }
+    input.set(key, file);
+  }
+  const verdict = await moderate(env.AI, [{ role: "user", content: "Image generation request: " + prompt }]);
+  if (verdict !== "allowed") return moderationError(verdict, "The image prompt was blocked by the safety filter.");
+  const multipart = new Response(input);
+  try {
+    const result = await env.AI.run(imageModel, {
+      multipart: { body: multipart.body, contentType: multipart.headers.get("Content-Type") },
+    });
+    if (typeof result?.image === "string" && result.image.length <= 12_000_000) return json({ image: result.image });
+  } catch (failure) {
+    if (failure?.status === 429 || failure?.statusCode === 429) {
+      return error("rate_limited", "The model is rate limited. Try again shortly.", 429);
+    }
+  }
+  return error("model_unavailable", "Image generation is temporarily unavailable.", 502);
+}
+
 // Private entrypoint for the Munetios beta frontend Worker (service binding AI_ASSIST, entrypoint "Assist"): Munetios AI
 // in Mail and OmniWrite. Named entrypoints aren't reachable over HTTP, so this needs no bearer token.
 export class Assist extends WorkerEntrypoint {
@@ -151,7 +198,7 @@ export default {
       const ready = Boolean(env.AI?.run && env.MUNETIOS_AI_TOKEN);
       return json({ service: "Munetios AI", status: ready ? "ready" : "unconfigured" }, ready ? 200 : 503);
     }
-    if (pathname !== "/v1/models" && pathname !== "/v1/chat") return error("not_found", "Endpoint not found.", 404);
+    if (!["/v1/models", "/v1/chat", "/v1/images"].includes(pathname)) return error("not_found", "Endpoint not found.", 404);
     const method = pathname === "/v1/models" ? "GET" : "POST";
     if (request.method !== method) return error("method_not_allowed", "Use " + method + ".", 405, { Allow: method });
     if (!env.AI?.run || !env.MUNETIOS_AI_TOKEN) return error("unconfigured", "Munetios AI is unconfigured.", 503);
@@ -161,6 +208,6 @@ export default {
     if (pathname === "/v1/models") {
       return json({ models: Array.from(models, ([id, { name }]) => ({ id, name })) });
     }
-    return chat(request, env);
+    return pathname === "/v1/images" ? image(request, env) : chat(request, env);
   },
 };
