@@ -1966,7 +1966,7 @@
                     class="setting-description"
                     data-i18n="timeSymbolsDescription"
                   >
-                    Choose NM/AN or AM/PM.
+                    Use standard AM/PM by default; legacy NM/AN remains optional.
                   </span>
                 </div>
 
@@ -2478,12 +2478,12 @@
         const STORAGE_SCORE = "munetgame-christmas-high-score";
 
         /*
-            9:41 NM
+            9:41 AM
           */
         const DEFAULT_SUNRISE = 9 * 60 + 41;
 
         /*
-            8:19 AN = 20:19
+            8:19 PM = 20:19
           */
         const DEFAULT_SUNSET = 20 * 60 + 19;
 
@@ -2586,7 +2586,7 @@
 
             timeSymbols: "Time symbols",
 
-            timeSymbolsDescription: "Choose NM/AN or AM/PM.",
+            timeSymbolsDescription: "Use standard AM/PM by default; legacy NM/AN remains optional.",
 
             soundMusic: "Music & Sound",
 
@@ -4377,8 +4377,8 @@
             Custom time text inputs
 
             Supported:
-            9:41 NM
-            8:19 AN
+            9:41 AM
+            8:19 PM
             7:27 AM
             5:28 PM
 
