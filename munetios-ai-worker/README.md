@@ -24,6 +24,10 @@ Optionally include `max_output_tokens` to set the generation limit and `reasonin
 
 Send multipart data to `/v1/images` with a `prompt` and optional PNG references named `input_image_0` through `input_image_3`. The Worker checks the original prompt with the local safety rules and a still-image classifier before calling FLUX. It returns a 1024 × 1024 image for approved prompts. An unavailable or malformed safety verdict prevents generation.
 
+### Allow with warning
+
+An otherwise safe image that might be mistaken for professional guidance or a record of a real event can return `warning: true` alongside the image. Chat and Images show an illustrative-use notice. A warning never overrides a block.
+
 [Llama Guard 3](https://developers.cloudflare.com/workers-ai/models/llama-guard-3-8b/) checks the supplied conversation before inference and the generated reply before delivery. Flagged content returns `403 content_blocked`. A failed or unrecognized safety check returns `503 moderation_unavailable`.
 
 Validate the Worker bundle with `npx wrangler deploy --dry-run`.
