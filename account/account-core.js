@@ -45,8 +45,8 @@
     if (vars) text = text.replace(/\{(\w+)\}/g, (m, name) => (vars[name] ?? m));
     return text;
   }
-  // Times use NM / AN instead of AM / PM.
-  const meridiem = text => text.replace(/\bAM\b/g, "NM").replace(/\bPM\b/g, "AN");
+  // Times use standard AM / PM.
+  const meridiem = text => text;
   const formatDate = value => { try { return new Intl.DateTimeFormat(locale(), accountDateOptions(false)).format(new Date(value)); } catch { return String(value); } };
   const formatTime = value => { try { return meridiem(new Intl.DateTimeFormat(locale(), accountDateOptions(true)).format(new Date(value))); } catch { return String(value); } };
 
