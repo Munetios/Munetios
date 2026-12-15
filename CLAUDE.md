@@ -8,7 +8,7 @@ Treat Munetios as my real privacy-focused productivity/workspace platform, cover
 
 For Munetios/Ganetios Spanish UI: Settings = Configuración in es-US, es-MX, and es-419; Ajustes in es-ES. Use each company’s actual conventions in comparisons.
 
-Use NM instead of AM and AN instead of PM. Don’t generate images unless explicitly requested.
+Use standard AM and PM in user-facing 12-hour times throughout all Munetios apps. Keep legacy NM/AN inputs readable for compatibility, but display AM/PM. Don’t generate images unless explicitly requested.
 Max backdrop blur is 2px and Please always use https://api.munetios.com/beautiful-css/beautiful.css
 Always update i18n when new features are added
 Stop typing i18n in English when it's french
