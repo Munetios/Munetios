@@ -28,8 +28,8 @@
   // Each workspace keeps its own calendars and settings (Personal keeps the original names).
   const SETTINGS_KEY = (window.MunetiosWorkspaceScope ? window.MunetiosWorkspaceScope.local("munetiosCalendar:settings") : "munetiosCalendar:settings");
   const DEFAULTS = {
-    language: "system", view: "month", weekStart: "auto", dateFormat: "locale", timeFormat: "auto", meridiem: "nm-an",
-    meridiemAm: "NM", meridiemPm: "AN", timeZone: "auto", secondaryTimeZone: "", worldClocks: [], showWeekNumbers: false,
+    language: "system", view: "month", weekStart: "auto", dateFormat: "locale", timeFormat: "auto", meridiem: "am-pm",
+    meridiemAm: "AM", meridiemPm: "PM", timeZone: "auto", secondaryTimeZone: "", worldClocks: [], showWeekNumbers: false,
     hideWeekends: false, density: "comfortable", workStart: "09:00", workEnd: "17:00", workDays: [1, 2, 3, 4, 5],
     showWorkingHours: true, defaultDuration: 60, defaultReminder: 10, notifications: false, holidayCountry: "auto",
     showHolidays: true, showBirthdays: true, accountSync: true, labelFilter: [], sharedPrefs: {}, birthdayReminder: true,
@@ -139,9 +139,9 @@
     try { return new Intl.DateTimeFormat(uiLocale(), { hour: "numeric" }).resolvedOptions().hour12 !== false; } catch { return true; }
   }
   function meridiemSymbols() {
-    if (settings.meridiem === "custom") return [settings.meridiemAm || "NM", settings.meridiemPm || "AN"];
+    if (settings.meridiem === "custom") return [settings.meridiemAm || "AM", settings.meridiemPm || "PM"];
     if (settings.meridiem === "locale") return null;
-    return MERIDIEMS[settings.meridiem] || MERIDIEMS["nm-an"];
+    return MERIDIEMS[settings.meridiem] || MERIDIEMS["am-pm"];
   }
   function formatTime(time) {
     const min = typeof time === "number" ? time : toMin(time);
@@ -1649,7 +1649,7 @@
     if (isoDate) date = `${isoDate[1]}-${isoDate[2]}-${isoDate[3]}`;
     const dur = take(/\s(?:for\s|por\s|pour\s|für\s|per\s)?(\d+(?:[.,]\d+)?)\s?(h|hr|hrs|hours?|horas?|heures?|stunden?|ore|m|min|mins|minutes?|minutos?|minuten?|minuti)(?=\s)/i);
     if (dur) { const n = parseFloat(dur[1].replace(",", ".")); duration = /^m/i.test(dur[2]) ? Math.round(n) : Math.round(n * 60); }
-    const [am, pm] = meridiemSymbols() || ["NM", "AN"];
+    const [am, pm] = meridiemSymbols() || ["AM", "PM"];
     const meridiemRe = `(a\\.?m\\.?|p\\.?m\\.?|nm|an|${am.replace(/\./g, "\\.")}|${pm.replace(/\./g, "\\.")})`;
     const tm = take(new RegExp(`\\s(?:at\\s|a las\\s|à\\s|um\\s|alle\\s|às\\s|@)?(\\d{1,2})(?:[:h.](\\d{2}))?\\s?${meridiemRe}?(?=\\s)`, "i"));
     if (tm && (tm[2] || tm[3] || /(at|a las|à|um|alle|às|@)\s/i.test(tm[0]))) {
