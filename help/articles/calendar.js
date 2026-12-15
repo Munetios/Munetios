@@ -19,7 +19,7 @@ Calendar warns you when an event overlaps another. Event types are Event, Focus 
   { s: "calendar-quick-add", t: "Use quick add", k: "quick add natural language tomorrow",
     d: "Type an event the way you'd say it.",
     b: `## Quick add
-Type naturally, such as "Lunch tomorrow at 1 AN". Calendar understands today, tonight, tomorrow, and times.`,
+Type naturally, such as "Lunch tomorrow at 1 PM". Calendar understands today, tonight, tomorrow, and times.`,
     r: ["calendar-create-event"] },
   { s: "calendar-birthdays", t: "Add birthdays", k: "birthday reminders gift ideas",
     d: "Track birthdays, even without the year.",
@@ -72,10 +72,10 @@ In Settings > Formatting, choose your time zone and an optional secondary time z
 ## World clock
 Add clocks for other time zones to the sidebar.`,
     r: ["calendar-formatting"] },
-  { s: "calendar-formatting", t: "Date, time, and NM / AN format", k: "time format nm an am pm week start date format",
+  { s: "calendar-formatting", t: "Date, time, and AM / PM format", k: "time format nm an am pm week start date format",
     d: "Choose date and time formats, meridiem symbols, and the first day of the week.",
     b: `## Formatting
-Settings > Formatting sets the date and time format, the morning and afternoon symbols (NM and AN by default), and the start of the week.`,
+Settings > Formatting sets the date and time format, the morning and afternoon symbols (AM and PM by default), and the start of the week.`,
     r: ["calendar-time-zones"] },
   { s: "calendar-holidays", t: "Show holidays for your country", k: "holidays country",
     d: "Holidays computed for your country.",
