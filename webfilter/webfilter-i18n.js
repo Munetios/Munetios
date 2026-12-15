@@ -103,7 +103,7 @@
     return String(value).replace(/\{(\w+)\}/g, (match, name) => (vars[name] == null ? match : String(vars[name])));
   }
 
-  const meridiem = text => text.replace(/\bAM\b/g, "NM").replace(/\bPM\b/g, "AN");
+  const meridiem = text => text;
   function format(value, options) {
     const date = value instanceof Date ? value : new Date(value);
     if (!value || Number.isNaN(date.getTime())) return "";
