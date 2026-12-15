@@ -103,7 +103,7 @@
         // Month/day/year (US style, as typed in this app's default input).
         m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(t);
         if (m && validDate(+m[3], +m[1], +m[2])) return { value: dateToSerial(+m[3], +m[1], +m[2]), fmt: { t: 'date' } };
-        // Times: 9:30, 14:05:10, 9:30 NM / AN (also AM / PM).
+        // Times: 9:30, 14:05:10, 9:30 AM / PM (legacy NM / AN also accepted).
         m = /^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(NM|AN|AM|PM)?$/i.exec(t);
         if (m) {
             let h = +m[1];
