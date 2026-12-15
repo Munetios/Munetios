@@ -78,9 +78,9 @@ export function formatBytes(bytes) {
 }
 
 const isEnglish = () => locale.startsWith("en");
-// Munetios uses NM and AN instead of AM and PM.
+// Munetios displays standard AM and PM.
 function periods(text) {
-    return isEnglish() ? text.replace(/\bAM\b/g, "NM").replace(/\bPM\b/g, "AN").replace(/\ba\.m\./gi, "NM").replace(/\bp\.m\./gi, "AN") : text;
+    return text;
 }
 
 function timeOptions(extra = {}) {
