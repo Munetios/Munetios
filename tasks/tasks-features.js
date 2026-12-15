@@ -64,7 +64,7 @@
     return (hh ? hh + ":" : "") + mm + ":" + ss;
   };
 
-  // Times show NM and AN instead of AM and PM, in the selected language.
+  // Times show AM and PM in the selected language.
   window.formatTimeValue = function (timeValue) {
     const fallback = getCurrentTranslations().labels.reminderTime;
     if (!timeValue) return fallback;
