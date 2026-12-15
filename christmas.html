@@ -1615,7 +1615,7 @@
             <icon id="clockIcon"> dark_mode </icon>
 
             <div>
-              <div class="hud-value" id="worldClock">6:00 NM</div>
+              <div class="hud-value" id="worldClock">6:00 AM</div>
 
               <div class="hud-label" data-i18n="currentTime">Current time</div>
             </div>
@@ -1625,12 +1625,12 @@
         <div class="daylight-info liquid-surface">
           <div class="daylight-item">
             <icon>light_mode</icon>
-            <span id="hudSunrise"> 9:41 NM </span>
+            <span id="hudSunrise"> 9:41 AM </span>
           </div>
 
           <div class="daylight-item">
             <icon>dark_mode</icon>
-            <span id="hudSunset"> 8:19 AN </span>
+            <span id="hudSunset"> 8:19 PM </span>
           </div>
         </div>
 
@@ -1977,7 +1977,7 @@
                   type="button"
                 >
                   <span class="dropdown-label" id="timeDropdownLabel">
-                    NM / AN
+                    AM / PM
                   </span>
 
                   <icon>expand_more</icon>
@@ -2056,7 +2056,7 @@
                     inputmode="text"
                     autocomplete="off"
                     spellcheck="false"
-                    value="9:41 NM"
+                    value="9:41 AM"
                     aria-label="Sunrise time"
                   />
 
@@ -2102,7 +2102,7 @@
                     inputmode="text"
                     autocomplete="off"
                     spellcheck="false"
-                    value="8:19 AN"
+                    value="8:19 PM"
                     aria-label="Sunset time"
                   />
 
@@ -2202,7 +2202,7 @@
                   </span>
 
                   <span class="preview-value" id="sunrisePreview">
-                    9:41 NM
+                    9:41 AM
                   </span>
                 </div>
               </div>
@@ -2216,7 +2216,7 @@
                   </span>
 
                   <span class="preview-value" id="sunsetPreview">
-                    8:19 AN
+                    8:19 PM
                   </span>
                 </div>
               </div>
@@ -3863,7 +3863,7 @@
         const defaultSettings = {
           language: "en",
 
-          timeSymbols: "NM_AN",
+          timeSymbols: "AM_PM",
 
           sound: true,
 
@@ -6996,7 +6996,7 @@
 
     <div class="custom-dropdown-menu" id="timeDropdownMenu" role="listbox">
       <button class="dropdown-option" data-value="NM_AN" type="button">
-        <span>NM / AN</span>
+        <span>AM / PM</span>
         <icon>check</icon>
       </button>
 
