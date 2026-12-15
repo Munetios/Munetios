@@ -87,8 +87,8 @@ ${table(["Language", "Regional notes"], [
       {
         id: "time", title: "Time format", icon: "schedule",
         html: `
-<p>Munetios apps write times before noon with <strong>NM</strong> and times after noon with <strong>AN</strong>, instead of AM and PM. For example, Calendar's quick add understands “Lunch tomorrow at 1 AN”, and Tasks understands “Call Sam tomorrow 3 AN”. Apps that support a 24-hour clock also let you switch to it.</p>
-${fig("calendar-week-desktop.jpg", "Calendar's week view labels hours with NM and AN.")}`,
+<p>Munetios apps write times before noon with <strong>NM</strong> and times after noon with <strong>AN</strong>, instead of AM and PM. For example, Calendar's quick add understands “Lunch tomorrow at 1 PM”, and Tasks understands “Call Sam tomorrow 3 PM”. Apps that support a 24-hour clock also let you switch to it.</p>
+${fig("calendar-week-desktop.jpg", "Calendar's week view labels hours with AM and PM.")}`,
       },
       {
         id: "faq", title: "Frequently asked questions", icon: "help",
