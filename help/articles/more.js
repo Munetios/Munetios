@@ -43,7 +43,7 @@ See the moon phase, from new moon to full moon.`,
 - Temperature: Fahrenheit (°F) or Celsius (°C).
 - Precipitation: inches or millimeters. Distance: miles or kilometers.
 - Wind: km/h, mph, m/s, or knots. Pressure: hPa or inHg.
-- Time format: automatic, 12-hour (NM and AN), or 24-hour.
+- Time format: automatic, 12-hour (AM and PM), or 24-hour.
 - Theme, language, and Animated sky (moving clouds, rain, snow, and stars).`,
     r: ["weather-get-started", "accessibility-motion"] },
   { s: "weather-sky-previews", t: "Sky previews", k: "sky previews animated sky",
