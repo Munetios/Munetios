@@ -1,6 +1,6 @@
 // Translations and locale-aware formatting for Munetios Classroom.
 // Catalogs: /classroom/i18n/<lang>.js (only the chosen language is downloaded), composed into the 17 Munetios locales
-// by MunetiosLocales. Missing strings fall back to American English. 12-hour times use NM and AN.
+// by MunetiosLocales. Missing strings fall back to American English. 12-hour times use AM and PM.
 const Locales = window.MunetiosLocales;
 const I = window.MunetiosClassroomI18n;
 const english = I.catalogs["en-US"];
@@ -49,7 +49,7 @@ export function formatNumber(value, options = {}) {
   if (!numberFormats.has(key)) numberFormats.set(key, new Intl.NumberFormat(locale, options));
   return numberFormats.get(key).format(value);
 }
-const MERIDIEM = ["NM", "AN"];
+const MERIDIEM = ["AM", "PM"];
 const hour12 = () => (hourCycle === "12" ? true : hourCycle === "24" ? false : undefined);
 function parseDate(value) {
   if (typeof value === "string") {
@@ -89,7 +89,7 @@ export function relativeTime(value) {
   if (abs < 7 * 86400000) return rtf.format(Math.round(diff / 86400000), "day");
   return formatDate(date);
 }
-// "Due tomorrow, 3:00 AN" style text for a due date.
+// "Due tomorrow, 3:00 PM" style text for a due date.
 export function dueText(dueAt) {
   const date = parseDate(dueAt);
   if (!date) return t("noDueDate");
