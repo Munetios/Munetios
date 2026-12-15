@@ -8,7 +8,7 @@
   document.querySelectorAll("[data-i18n]").forEach(node => { node.textContent = t(node.dataset.i18n, node.textContent); });
 
   const formatTime = value => value
-    ? new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value)).replace(/\bAM\b/g, "NM").replace(/\bPM\b/g, "AN")
+    ? new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value))
     : t("ext_never", "Never");
   const modeLabels = {
     allowed: t("ext_mode_allowed", "Full UserCSS"),
