@@ -28,7 +28,7 @@ Send multipart data to `/v1/images` with a `prompt` and optional PNG references 
 
 An otherwise safe image that might be mistaken for professional guidance or a record of a real event can return `warning: true` alongside the image. Chat and Images show an illustrative-use notice. A warning never overrides a block.
 
-[Llama Guard 3](https://developers.cloudflare.com/workers-ai/models/llama-guard-3-8b/) checks the supplied conversation before inference and the generated reply before delivery. Flagged content returns `403 content_blocked`. A failed or unrecognized safety check returns `503 moderation_unavailable`.
+Every hosted chat model uses Munetios's request and reply rules and receives the Munetios safety policy in its system instructions. [Llama Guard 3](https://developers.cloudflare.com/workers-ai/models/llama-guard-3-8b/) provides a separate review of the full supplied conversation and the generated reply before delivery. Flagged content returns `403 content_blocked`. A failed or unrecognized moderation verdict returns `503 moderation_unavailable`.
 
 Validate the Worker bundle with `npx wrangler deploy --dry-run`.
 
