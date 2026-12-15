@@ -1078,7 +1078,7 @@
   //   onPick:   called with the chosen value (null when cleared or reset)
   //   locale:   BCP 47 locale for month, weekday, and number formatting
   //   labels:   translated button and field labels (English defaults below)
-  // Times always show NM / AN instead of AM / PM.
+  // Times use AM / PM.
   const PICKER_LABELS = {
     done: "Done", cancel: "Cancel", reset: "Reset", clear: "Clear", today: "Today", now: "Now",
     previous: "Previous month", next: "Next month", hour: "Hour", minute: "Minute",
@@ -1094,7 +1094,7 @@
     ["#FF6F00", "Amber"], ["#64DD17", "Lime"], ["#FF4081", "Rose"], ["#9E9E9E", "Gray"],
   ];
   const pad2 = (n) => String(n).padStart(2, "0");
-  const meridiem = (s) => String(s).replace(/\bAM\b/g, "NM").replace(/\bPM\b/g, "AN");
+  const meridiem = (s) => String(s);
   let openPicker = null;
   function closePicker(focus = false) {
     const state = openPicker;
@@ -1522,8 +1522,8 @@
       const seg = document.createElement("div");
       seg.className = "mu-segmented";
       seg.setAttribute("role", "group");
-      const nm = button("", "NM", { "aria-pressed": String(state.h < 12) });
-      const an = button("", "AN", { "aria-pressed": String(state.h >= 12) });
+      const nm = button("", "AM", { "aria-pressed": String(state.h < 12) });
+      const an = button("", "PM", { "aria-pressed": String(state.h >= 12) });
       nm.addEventListener("click", () => { if (state.h >= 12) state.h -= 12; nm.setAttribute("aria-pressed", "true"); an.setAttribute("aria-pressed", "false"); });
       an.addEventListener("click", () => { if (state.h < 12) state.h += 12; an.setAttribute("aria-pressed", "true"); nm.setAttribute("aria-pressed", "false"); });
       seg.append(nm, an);
@@ -1583,7 +1583,7 @@
     setTimeout(cal.focus, 20);
     return { close };
   }
-  // Display text for a picker value, with NM / AN for times.
+  // Display text for a picker value, with AM / PM for times.
   function formatPickerValue(kind, value, locale) {
     if (!value) return "";
     locale = locale || navigator.language || "en-US";
