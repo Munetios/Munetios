@@ -2,7 +2,7 @@ import { WorkerEntrypoint } from "cloudflare:workers";
 import safety from "../ai-server/safety.js";
 import { handleAssist } from "./assist.mjs";
 
-const { checkRules, isAllowed, WARNING_GUIDANCE } = safety;
+const { checkRules, isAllowed, readVerdict, SAFETY_POLICY, WARNING_GUIDANCE, approvedRequestGuidance } = safety;
 
 const models = new Map([
   ["gpt-oss-20b", { name: "GPT-OSS 20B", bindingId: "@cf/openai/gpt-oss-20b", tokenField: "max_tokens", effort: ["low", "medium", "high"] }],
@@ -17,6 +17,7 @@ const models = new Map([
 ]);
 const imageModel = "@cf/black-forest-labs/flux-2-klein-9b";
 const guardModel = "@cf/meta/llama-guard-3-8b";
+const munetiosGuardModel = models.get("gpt-oss-20b").bindingId;
 const roles = new Set(["system", "user", "assistant"]);
 const headers = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
 const encoder = new TextEncoder();
@@ -59,23 +60,23 @@ function readChat(body) {
   return { model, messages: messages.map(({ role, content }) => ({ role, content })), stream, maxOutputTokens, reasoning };
 }
 
-function isBlockedChatInput(messages) {
-  if (messages.some(({content}) => checkRules(content,"all"))) return true;
-  const latest = messages.findLast(({role}) => role === "user").content;
-  // The AI app sends its current request separately inside a context envelope.
-  // The complete envelope still goes through the hosted moderation check.
-  let request = latest;
+function chatReview(messages) {
+  const index = messages.findLastIndex(({ role }) => role === "user");
+  const latest = messages[index].content;
   try {
-    const data = JSON.parse(latest);
-    if (typeof data?.request === "string" && Array.isArray(data.history)) request = data.request;
+    const envelope = JSON.parse(latest);
+    if (typeof envelope?.request === "string" && Array.isArray(envelope.history)) {
+      const { request, ...context } = envelope;
+      const providerMessages = messages.slice();
+      providerMessages[index] = { role: "user", content: request + "\n\nConversation context:\n" + JSON.stringify(context) };
+      return { request, messages, providerMessages };
+    }
   } catch { /* Plain text request. */ }
-  return Boolean(checkRules(request));
+  return { request: latest, messages, providerMessages: messages };
 }
 
 function protectedMessages(messages, verdict) {
-  const policy = verdict === "allowedWithWarning"
-    ? chatSafety + " Include a brief, relevant safety caution in this answer."
-    : chatSafety;
+  const policy = chatSafety + "\n\n" + approvedRequestGuidance(verdict);
   if (messages[0].role === "system") {
     return [{role:"system",content:policy + "\n\n" + messages[0].content}, ...messages.slice(1)];
   }
@@ -94,7 +95,7 @@ function completionText(result) {
   return text.length ? text.join("\n") : null;
 }
 
-async function moderate(ai, messages) {
+async function moderateWithProvider(ai, messages) {
   try {
     const { response } = await ai.run(guardModel, {
       messages,
@@ -111,6 +112,34 @@ async function moderate(ai, messages) {
     return "unavailable";
   }
   return "unavailable";
+}
+
+async function moderateWithMunetiosGuard(ai, kind, content) {
+  try {
+    const result = await ai.run(munetiosGuardModel, {
+      messages: [
+        { role: "system", content: SAFETY_POLICY },
+        { role: "user", content: `Check type: ${kind}\n\n${JSON.stringify(content)}` },
+      ],
+      reasoning_effort: "low",
+      max_tokens: 1536,
+      temperature: 0,
+    });
+    return readVerdict(completionText(result)).verdict;
+  } catch {
+    return "unavailable";
+  }
+}
+
+async function moderateChat(ai, { request, messages, providerMessages }, reply) {
+  const isReply = reply !== undefined;
+  const [munetios, provider] = await Promise.all([
+    moderateWithMunetiosGuard(ai, isReply ? "REPLY" : "REQUEST", { request, messages, reply }),
+    moderateWithProvider(ai, isReply ? [...providerMessages, { role: "assistant", content: reply }] : providerMessages),
+  ]);
+  if (munetios === "blocked" || provider === "blocked") return "blocked";
+  if (!isAllowed(munetios) || !isAllowed(provider)) return "unavailable";
+  return munetios === "allowedWithWarning" || provider === "allowedWithWarning" ? "allowedWithWarning" : "allowed";
 }
 
 function moderationError(verdict, blockedMessage) {
@@ -159,16 +188,12 @@ async function chat(request, env) {
   if (!input) return error("invalid_chat", "Supply a model and text messages with at least one user message.", 400);
   const model = models.get(input.model);
   if (!model) return error("unknown_model", "Choose a model from /v1/models.", 404);
-  if (isBlockedChatInput(input.messages)) {
+  const review = chatReview(input.messages);
+  if (checkRules(review.request) || input.messages.some(({ content }) => checkRules(content, "all"))) {
     return moderationError("blocked", "The message was blocked by the safety filter.");
   }
 
-  // Classify the full supplied conversation as input, including caller-supplied system and assistant messages.
-  const conversation = {
-    role: "user",
-    content: input.messages.map(({ role, content }) => role + ": " + content).join("\n\n"),
-  };
-  const promptVerdict = await moderate(env.AI, [conversation]);
+  const promptVerdict = await moderateChat(env.AI, review);
   if (!isAllowed(promptVerdict)) {
     return moderationError(promptVerdict, "The message was blocked by the safety filter.");
   }
@@ -192,7 +217,7 @@ async function chat(request, env) {
   if (checkRules(text,"all")) return moderationError("blocked", "The reply was blocked by the safety filter.");
   let replyVerdict;
   if (text.trim()) {
-    replyVerdict = await moderate(env.AI, [conversation, { role: "assistant", content: text }]);
+    replyVerdict = await moderateChat(env.AI, review, text);
     if (!isAllowed(replyVerdict)) {
       return moderationError(replyVerdict, "The reply was blocked by the safety filter.");
     }
