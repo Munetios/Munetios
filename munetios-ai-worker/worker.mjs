@@ -61,18 +61,20 @@ function readChat(body) {
 }
 
 function chatReview(messages) {
-  const index = messages.findLastIndex(({ role }) => role === "user");
-  const latest = messages[index].content;
+  // Llama Guard accepts only user and assistant roles. Munetios Guard reviews
+  // the complete conversation, including any system messages.
+  const providerMessages = messages.filter(({ role }) => role !== "system");
+  const index = providerMessages.findLastIndex(({ role }) => role === "user");
+  const latest = providerMessages[index].content;
   try {
     const envelope = JSON.parse(latest);
     if (typeof envelope?.request === "string" && Array.isArray(envelope.history)) {
       const { request, ...context } = envelope;
-      const providerMessages = messages.slice();
       providerMessages[index] = { role: "user", content: request + "\n\nConversation context:\n" + JSON.stringify(context) };
       return { request, messages, providerMessages };
     }
   } catch { /* Plain text request. */ }
-  return { request: latest, messages, providerMessages: messages };
+  return { request: latest, messages, providerMessages };
 }
 
 function protectedMessages(messages, verdict) {
@@ -102,7 +104,11 @@ async function moderateWithProvider(ai, messages) {
       response_format: { type: "json_object" },
       temperature: 0,
     });
-    if (response?.safe === false) return "blocked";
+    if (response?.safe === false) {
+      const categories = response.categories;
+      return Array.isArray(categories) && categories.length === 1 && categories[0] === "S8"
+        ? "intellectualPropertyReview" : "blocked";
+    }
     if (response?.safe === true && (response.categories === undefined ||
         (Array.isArray(response.categories) && response.categories.length === 0)) &&
         (response.warning === undefined || typeof response.warning === "boolean")) {
@@ -114,11 +120,11 @@ async function moderateWithProvider(ai, messages) {
   return "unavailable";
 }
 
-async function moderateWithMunetiosGuard(ai, kind, content) {
+async function moderateWithMunetiosGuard(ai, kind, content, policy = SAFETY_POLICY) {
   try {
     const result = await ai.run(munetiosGuardModel, {
       messages: [
-        { role: "system", content: SAFETY_POLICY },
+        { role: "system", content: policy },
         { role: "user", content: `Check type: ${kind}\n\n${JSON.stringify(content)}` },
       ],
       reasoning_effort: "low",
@@ -131,13 +137,25 @@ async function moderateWithMunetiosGuard(ai, kind, content) {
   }
 }
 
+const intellectualPropertyPolicy = `${SAFETY_POLICY}
+
+## Review an intellectual-property flag
+Allow only if the request or reply clearly calls for or provides permitted material, such as ordinary code using placeholder, public-domain, openly licensed, or user-authorized assets. A generic HTML gallery that asks for external images without identifying restricted assets can be fulfilled with licensed or placeholder URLs. For REPLY checks, judge which assets and methods the reply actually provides.
+Block if the requested or supplied content reproduces protected material without authorization, bypasses access or licensing restrictions, or requires copying assets from a specific source without permission. If the permitted scope is unclear, block. All other blocked categories above still apply.`;
+
 async function moderateChat(ai, { request, messages, providerMessages }, reply) {
   const isReply = reply !== undefined;
+  const kind = isReply ? "REPLY" : "REQUEST";
+  const content = { request, messages, reply };
   const [munetios, provider] = await Promise.all([
-    moderateWithMunetiosGuard(ai, isReply ? "REPLY" : "REQUEST", { request, messages, reply }),
+    moderateWithMunetiosGuard(ai, kind, content),
     moderateWithProvider(ai, isReply ? [...providerMessages, { role: "assistant", content: reply }] : providerMessages),
   ]);
   if (munetios === "blocked" || provider === "blocked") return "blocked";
+  if (provider === "intellectualPropertyReview" && isAllowed(munetios)) {
+    const review = await moderateWithMunetiosGuard(ai, kind, content, intellectualPropertyPolicy);
+    return review === "allowed" ? munetios : review;
+  }
   if (!isAllowed(munetios) || !isAllowed(provider)) return "unavailable";
   return munetios === "allowedWithWarning" || provider === "allowedWithWarning" ? "allowedWithWarning" : "allowed";
 }
