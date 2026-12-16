@@ -61,6 +61,11 @@ function render(item, data, refresh, d) {
             el("label", { class: "drive-inline-switch" }, switchControl(t("notifyPeople"), notify, value => { notify = value; }), el("span", { text: t("notifyPeople") })),
             message));
     }
+    // Only editors and owners can inspect collaborator identities. The API also enforces this.
+    if (!canManage) {
+        out.push(el("div", { class: "drive-share-footer" }, button(t("done"), () => d.close(), { primary: true })));
+        return out;
+    }
     // People with access
     const people = el("ul", { class: "drive-people" });
     people.append(personRow(data.owner, t("role_owner"), null));

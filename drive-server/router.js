@@ -807,15 +807,20 @@ function createDriveRouter({ store, resolveAccount, lookupAccountByEmail, lookup
         const loaded = await load(req, res, viewer, req.params.id);
         if (!loaded) return;
         const { item, role } = loaded;
+        const canManage = store.atLeast(role, 'editor');
+        // View-only and commenter access must not reveal collaborator identities or inherited permissions.
+        // Enforce this in the API, not just in the sharing dialog.
+        if (!canManage) {
+            return res.json({ role, locked: item.locked, owner: null, people: [], inherited: [], links: [] });
+        }
         const [direct, inherited] = await Promise.all([store.listPermissions(item.id), store.inheritedPermissions(item)]);
         const everyone = await people([item.ownerId, ...direct.map(entry => entry.accountId), ...inherited.map(entry => entry.accountId)]);
-        const canManage = store.atLeast(role, 'editor');
         res.json({
             role, locked: item.locked,
             owner: everyone.get(item.ownerId),
             people: direct.map(entry => ({ ...everyone.get(entry.accountId), role: entry.role, createdAt: entry.createdAt })),
             inherited: inherited.map(entry => ({ ...everyone.get(entry.accountId), role: entry.role, fromId: entry.fromId, fromName: entry.fromName })),
-            links: canManage ? (await store.listLinks(item.id)).map(link => linkJson(req, link)) : [],
+            links: (await store.listLinks(item.id)).map(link => linkJson(req, link)),
         });
     }));
     router.post('/items/:id/permissions', small, authed(async (req, res, viewer) => {

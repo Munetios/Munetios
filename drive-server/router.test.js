@@ -404,6 +404,46 @@ test('sharing: roles, inherited folder permissions, comments, ownership, and rev
     } finally { await t.close(); }
 });
 
+test('view-only and commenter shares cannot inspect editor collaborators through the sharing API', async () => {
+    const t = await setup();
+    try {
+        const { rootId } = await t.boot('alice');
+        await t.boot('bob');
+        await t.boot('carol');
+        const folder = (await t.call('POST', '/folders', { as: 'alice', body: { parentId: rootId, name: 'Private roster' } })).body.item;
+        const file = (await t.upload('alice', folder.id, 'notes.txt', Buffer.from('private roster'))).body.item;
+        await t.call('POST', `/items/${folder.id}/permissions`, { as: 'alice', body: { email: 'bob@example.com', role: 'viewer' } });
+        await t.call('POST', `/items/${file.id}/permissions`, { as: 'alice', body: { email: 'carol@example.com', role: 'editor' } });
+
+        const editor = await t.call('GET', `/items/${file.id}/sharing`, { as: 'carol' });
+        assert.equal(editor.status, 200);
+        assert.equal(editor.body.people.some(person => person.role === 'editor'), true);
+
+        for (const role of ['viewer', 'commenter']) {
+            if (role === 'commenter') {
+                await t.call('PATCH', `/items/${folder.id}/permissions/202`, { as: 'alice', body: { role } });
+            }
+            const sharing = await t.call('GET', `/items/${file.id}/sharing`, { as: 'bob' });
+            assert.equal(sharing.status, 200);
+            assert.equal(sharing.body.role, role);
+            assert.equal(sharing.body.owner, null);
+            assert.deepEqual(sharing.body.people, []);
+            assert.deepEqual(sharing.body.inherited, []);
+            assert.deepEqual(sharing.body.links, []);
+            assert.equal(JSON.stringify(sharing.body).includes('carol@example.com'), false);
+            assert.equal(JSON.stringify(sharing.body).includes('303'), false);
+        }
+
+        const publicLink = await t.call('POST', `/items/${file.id}/links`, { as: 'alice', body: { role: 'viewer' } });
+        assert.equal(publicLink.status, 201);
+        const token = publicLink.body.link.url.split('/drive/s/')[1];
+        const publicResult = await t.call('GET', `/public/${token}`);
+        assert.equal(publicResult.status, 200);
+        assert.equal(JSON.stringify(publicResult.body).includes('carol@example.com'), false);
+        assert.equal(Object.hasOwn(publicResult.body, 'people'), false);
+    } finally { await t.close(); }
+});
+
 test('public links: unpredictable tokens, passwords, expiry, revocation, download limits, and folder scope', async () => {
     const t = await setup();
     try {
