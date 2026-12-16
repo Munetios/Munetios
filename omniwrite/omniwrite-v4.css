@@ -781,3 +781,18 @@ body.omni-dark-mode .editor-surface .omni-two-column-cell,
     .omni-document-print-area :is(h1, h2, h3, h4, h5, h6) { break-after: avoid; }
     .omni-document-print-area :is(video, audio, omni-video-player, omni-audio-player, munetios-youtube-player) { display: none !important; }
 }
+
+
+/* Keep OmniWrite application text at least 18px without changing document formatting.
+   Native form controls otherwise inherit platform-dependent default sizes. */
+:root {
+    --ow-ui-min-font-size: 18px;
+}
+body :is(button, input, select, textarea, option, optgroup, label, summary, legend, output):not(.editor-surface *) {
+    font-size: max(18px, 1em);
+    font-family: var(--mu-font-family, 'Munetios UI v4 Font', system-ui, sans-serif);
+}
+body :is(.sidebar, .sidebar-more-menu, .navbar, .toolbar, .modal, .dropdown-menu, .dropdown-item, .omni-settings-dialog, .omniwrite-toast)
+    :is(p, span, small, a, label, li, strong, b, button, input, textarea, select):not(icon):not(.mu-icon):not(.material-symbols-rounded):not(.editor-surface *) {
+    font-size: max(18px, 1em);
+}
