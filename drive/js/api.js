@@ -62,6 +62,8 @@ export async function request(method, path, { body, signal, retry = method === "
         }
         if (raw && response.ok) return response;
         const data = (response.headers.get("content-type") || "").includes("json") ? await response.json().catch(() => ({})) : {};
+        // A setting the organization turned off: say so (the action's own message follows).
+        if (!response.ok && (response.status === 403 || response.status === 413)) window.MunetiosOrgPolicies?.report(data.error);
         if (!response.ok) throw new ApiError(data.error || "unavailable", response.status, data);
         return data;
     }

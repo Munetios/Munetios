@@ -155,9 +155,24 @@ function cantCompose() {
     return true;
 }
 
+// Organization policy (managed accounts): AI help and offline mail can be turned off. The person's own preference
+// stays saved; the organization's setting wins while it applies.
+function applyOrganizationPolicy() {
+    const policies = window.MunetiosOrgPolicies;
+    if (!policies || !state.prefs?.behavior) return;
+    if (!policies.allowed("mail", "aiAssist")) state.prefs.behavior.ai = false;
+    if (!policies.allowed("mail", "offlineMail")) {
+        state.prefs.behavior.offline = false;
+        offline.cacheClear().catch(() => {});
+        navigator.serviceWorker?.getRegistrations?.().then(list => list.forEach(reg => { if (new URL(reg.scope).pathname.startsWith("/mail")) reg.unregister(); })).catch(() => {});
+    }
+}
+window.MunetiosOrgPolicies?.onChange(() => { if (state.prefsRaw) applyPreferences(state.prefsRaw); });
+
 export function applyPreferences(data) {
     state.prefsRaw = data || {};
     state.prefs = resolved(state.prefsRaw);
+    applyOrganizationPolicy();
     setLanguage(state.prefs.behavior.language, { timeFormat: state.prefs.behavior.timeFormat, weekStart: state.prefs.behavior.weekStart });
     customize.apply(state.prefs);
     document.body.classList.toggle("hide-header", !state.prefs.layout.headerVisible);

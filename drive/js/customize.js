@@ -7,6 +7,13 @@ import { toast, debounce } from "./ui.js";
 import { t, setLanguage } from "./i18n.js";
 import { localBlob } from "./guest.js";
 
+// Organization policy (managed accounts): offline files can be turned off. The person's preference stays saved;
+// the organization's setting wins while it applies.
+const organizationPrefs = prefs => {
+    if (prefs?.offline && window.MunetiosOrgPolicies?.allowed("drive", "offlineFiles") === false) prefs.offline.enabled = false;
+    return prefs;
+};
+
 const Schema = window.MunetiosDriveSchema;
 const root = document.documentElement;
 const UI = window.MunetiosUI;
@@ -150,7 +157,7 @@ function mergeDeep(base, overlay) {
 
 export function loadPreferences(data) {
     state.prefsRaw = data || {};
-    state.prefs = Schema.resolved(state.prefsRaw);
+    state.prefs = organizationPrefs(Schema.resolved(state.prefsRaw));
     apply(state.prefs);
     setLanguage(state.prefs.language.locale, { timeFormat: state.prefs.language.timeFormat });
 }
@@ -160,7 +167,7 @@ export function savePreference(path, value) {
     const clean = rule ? Schema.cleanValue(rule, value) : undefined;
     if (clean === undefined) return;
     Schema.setPath(state.prefsRaw, path, clean);
-    state.prefs = Schema.resolved(state.prefsRaw);
+    state.prefs = organizationPrefs(Schema.resolved(state.prefsRaw));
     apply(state.prefs);
     if (path.startsWith("language.")) setLanguage(state.prefs.language.locale, { timeFormat: state.prefs.language.timeFormat });
     emit("prefsChanged", path);
@@ -171,14 +178,14 @@ export function resetPreference(path) {
     let node = state.prefsRaw;
     for (const key of keys.slice(0, -1)) { if (!node?.[key]) return; node = node[key]; }
     delete node[keys[keys.length - 1]];
-    state.prefs = Schema.resolved(state.prefsRaw);
+    state.prefs = organizationPrefs(Schema.resolved(state.prefsRaw));
     apply(state.prefs);
     emit("prefsChanged", path);
     pushSoon();
 }
 export function replacePreferences(data) {
     state.prefsRaw = JSON.parse(JSON.stringify(data || {}));
-    state.prefs = Schema.resolved(state.prefsRaw);
+    state.prefs = organizationPrefs(Schema.resolved(state.prefsRaw));
     apply(state.prefs);
     setLanguage(state.prefs.language.locale, { timeFormat: state.prefs.language.timeFormat });
     emit("prefsChanged", "*");

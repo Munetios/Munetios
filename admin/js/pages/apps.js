@@ -38,7 +38,7 @@ async function renderPolicies(page, ctx) {
     await renderPolicy(body, ctx, app, { title: appName(app), description: t("appPoliciesHow"), scope, onScopeChange: remember });
   };
   await draw();
-  page.append(notice(t("appPoliciesStoredNote"), { title: t("enforced_stored") }), notice(t("appsPersonalNote")));
+  page.append(notice(t("appPoliciesEnforcementNote"), { title: t("howPoliciesApply") }), notice(t("appsPersonalNote")));
 }
 
 async function renderList(page, ctx) {

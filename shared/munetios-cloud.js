@@ -45,6 +45,8 @@
     // (for example, a server started before it was installed). Report that once instead of per request.
     // Apps listen for this to explain why a change didn't save.
     if (response.status === 429) window.dispatchEvent(new CustomEvent("munetios-cloud-rate-limited", { detail: data }));
+    // A setting the organization turned off (for example, sharing): say so (the action's own message follows).
+    if (response.status === 403) window.MunetiosOrgPolicies?.report(data?.error);
     if (!response.ok) throw new CloudError(response.status === 404 && !type.includes("json") ? "notDeployed" : data?.error || "unavailable", response.status, data);
     return data;
   }

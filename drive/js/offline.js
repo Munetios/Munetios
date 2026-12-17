@@ -52,6 +52,10 @@ export async function start(accountId) {
         localStorage.setItem(KNOWN, JSON.stringify([...known]));
         for (const id of await tx("files", "readonly", store => wrap(store.getAllKeys())) || []) offlineIds.add(id);
     } catch { db = null; }
+    // Organization policy (managed accounts): offline files off removes the copies kept on this device.
+    const removeAll = () => { if (window.MunetiosOrgPolicies?.allowed("drive", "offlineFiles") === false) for (const id of [...offlineIds]) void removeOffline(id).catch(() => {}); };
+    removeAll();
+    window.MunetiosOrgPolicies?.ready.then(removeAll);
 }
 // Signing out removes that account's offline data. Switching keeps the other signed-in accounts' data.
 export async function forgetAccountsExcept(activeIds) {
@@ -87,6 +91,7 @@ export async function cachedItems() {
 /* ---------------------------------------------------------------- offline files */
 export const isOffline = id => offlineIds.has(id);
 export async function makeAvailable(item, { quiet = false } = {}) {
+    if (window.MunetiosOrgPolicies?.blocked("drive", "offlineFiles")) return false;
     if (!db) { toast(t("errOfflineUnavailable"), "error"); return false; }
     try {
         const version = item.currentVersionId;

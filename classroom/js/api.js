@@ -26,6 +26,8 @@ export async function request(method, url, body, { timeout = 20000, headers = {}
   if (raw && response.ok) return response;
   const type = response.headers.get("content-type") || "";
   const data = type.includes("json") ? await response.json().catch(() => null) : null;
+  // A setting the organization turned off: say so (the action's own message follows).
+  if (response.status === 403) window.MunetiosOrgPolicies?.report(data?.error);
   if (!response.ok) throw new ApiError(data?.error || (response.status === 404 ? "notFound" : "serverError"), response.status, data);
   return data;
 }

@@ -67,8 +67,14 @@ async function unseal(record) {
 
 export async function cachePut(id, value, extra = {}) {
     if (!dbPromise) return;
+    // Organization policy (managed accounts): offline mail off keeps nothing on this device.
+    if (window.MunetiosOrgPolicies?.allowed("mail", "offlineMail") === false) return;
     const sealed = await seal(value);
     await tx("cache", "readwrite", store => store.put({ id, ...sealed, at: Date.now(), ...extra }));
+}
+// Removes the mail kept on this device (organization policy: offline mail off). Drafts and queued actions stay.
+export async function cacheClear() {
+    if (dbPromise) await tx("cache", "readwrite", store => store.clear());
 }
 export async function cacheGet(id) {
     if (!dbPromise) return null;

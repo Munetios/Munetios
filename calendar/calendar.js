@@ -35,6 +35,8 @@
     showHolidays: true, showBirthdays: true, accountSync: true, labelFilter: [], sharedPrefs: {}, birthdayReminder: true,
   };
   let settings = Object.assign({}, DEFAULTS, store.json(SETTINGS_KEY, {}));
+  // Organization policy (managed accounts): the default event length; the organization's value wins while it applies.
+  const defaultDuration = () => Number((window.MunetiosOrgPolicies?.managed && window.MunetiosOrgPolicies.value("calendar", "defaultEventMinutes", 0)) || settings.defaultDuration || 60);
   function saveSettings(patch, { quiet = false } = {}) {
     const next = Object.assign({}, settings, patch, { updatedAt: Date.now() });
     try {
@@ -362,7 +364,7 @@
   function newEvent(fields = {}) {
     const start = fields.start || current;
     const startTime = fields.startTime || "09:00";
-    const endTime = fields.endTime || fromMin(Math.min(toMin(startTime) + Number(settings.defaultDuration || 60), 23 * 60 + 59));
+    const endTime = fields.endTime || fromMin(Math.min(toMin(startTime) + defaultDuration(), 23 * 60 + 59));
     return Object.assign({
       id: uid(), kind: "event", type: "event", calendarId: defaultCalendar()?.id, title: "", start, end: start, startTime, endTime, allDay: false,
       tz: displayTz(), location: "", url: "", description: "", color: "", labels: [], guests: [], reminders: [Number(settings.defaultReminder ?? 10)],
@@ -1632,7 +1634,7 @@
   /* ================================================================ quick add (natural language) */
   function parseQuickAdd(text) {
     let rest = ` ${text} `;
-    let date = current, time = null, duration = Number(settings.defaultDuration || 60), allDay = false;
+    let date = current, time = null, duration = defaultDuration(), allDay = false;
     const words = (key) => t(key).toLocaleLowerCase(uiLocale()).split("|").map((w) => w.trim()).filter(Boolean);
     const take = (re) => { const m = re.exec(rest); if (m) rest = rest.replace(m[0], " "); return m; };
     const wordRe = (list) => new RegExp(`\\s(${list.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})(?=\\s)`, "i");
@@ -2033,7 +2035,7 @@
         const h = Number(slot.dataset.hour);
         const rect = slot.getBoundingClientRect();
         const minute = (e.clientY - rect.top) / rect.height >= 0.5 ? 30 : 0;
-        create("event", { start: col.dataset.date, end: col.dataset.date, startTime: `${pad(h)}:${pad(minute)}`, endTime: fromMin(Math.min(1439, h * 60 + minute + Number(settings.defaultDuration || 60))) });
+        create("event", { start: col.dataset.date, end: col.dataset.date, startTime: `${pad(h)}:${pad(minute)}`, endTime: fromMin(Math.min(1439, h * 60 + minute + defaultDuration())) });
         return;
       }
       const cell = e.target.closest(".cal-month-cell, .cal-allday-cell");

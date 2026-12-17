@@ -255,6 +255,8 @@
         });
         let data = null;
         try { data = await response.json(); } catch {}
+        // A setting the organization turned off: say so (the action's own message follows).
+        if (response.status === 403) window.MunetiosOrgPolicies?.report(data?.error);
         if (!response.ok) throw Object.assign(new Error(data?.error || 'unavailable'), { status: response.status, code: data?.error || 'unavailable', data });
         return data;
     }

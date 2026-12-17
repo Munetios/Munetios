@@ -5,7 +5,7 @@ import { t, has } from "./i18n.js";
 import { orgApi, query } from "./api.js";
 import { h, icon, clear, loading, errorState, errorText, button, select, toggle, input, badge, notice, toastSuccess, toastError, confirmAction } from "./ui.js";
 
-const ENFORCED = { server: "enforced_server", launcher: "enforced_launcher", setup: "enforced_setup", record: "enforced_record", stored: "enforced_stored" };
+const ENFORCED = { server: "enforced_server", launcher: "enforced_launcher", setup: "enforced_setup", record: "enforced_record", app: "enforced_app" };
 
 export const fieldLabel = (key, field) => t(`pf_${key}_${field}`);
 const fieldHelp = (key, field) => (has(`pfh_${key}_${field}`) ? t(`pfh_${key}_${field}`) : "");

@@ -678,7 +678,7 @@ class ComposeWindow {
             else {
                 // Keep a copy on this device, show why the save failed, and retry with backoff (5 s, 10 s, 20 s … up to 2 min).
                 await this.saveLocal();
-                const reason = error instanceof ApiError ? t("error_" + error.code) : "";
+                const reason = error instanceof ApiError ? (window.MunetiosOrgPolicies?.errorMessage(error.code) || t("error_" + error.code)) : "";
                 this.status.textContent = reason ? `${t("draftNotSaved")} ${reason}` : t("draftNotSaved");
                 if (manual) toast(failText(error, "draftNotSaved"), "error");
                 if (!this.closed && !(error instanceof ApiError && [400, 403, 404, 413].includes(error.status))) {

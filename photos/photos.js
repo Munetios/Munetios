@@ -349,6 +349,14 @@
   /* ================================================================ import */
   const isMedia = (file) => /^(image|video)\//.test(file.type);
   async function importFiles(fileList, { albumId = null, locked = false, quiet = false } = {}) {
+    // Organization policy (managed accounts): uploads can be turned off, and each file can have a size limit.
+    const policy = window.MunetiosOrgPolicies;
+    if (policy?.blocked("photos", "uploads")) return [];
+    const maxBytes = policy?.managed ? Number(policy.value("photos", "maxUploadMb", 0)) * 1024 * 1024 : 0;
+    const fitting = maxBytes ? [...fileList].filter(file => file.size <= maxBytes) : [...fileList];
+    if (fitting.length < fileList.length) policy.notify("tooLarge");
+    if (!fitting.length) return [];
+    fileList = fitting;
     const files = [...fileList].filter(isMedia);
     if (files.length < fileList.length && !quiet) notify(t("errorUnsupported"), "error");
     if (!files.length) return [];
@@ -875,6 +883,7 @@
     } catch { notify(t("errorCreateAlbum"), "error"); return null; }
   }
   async function newAlbumFlow(photoIds = []) {
+    if (window.MunetiosOrgPolicies?.blocked("photos", "albums")) return null;
     const name = await promptDialog({ icon: "photo_album", title: t("newAlbum"), label: t("albumName"), confirm: t("create") });
     if (!name) return null;
     const album = await createAlbum(name, photoIds);
@@ -1649,6 +1658,7 @@
 
   /* ================================================================ editor (photo-editor.js) */
   async function openEditor(r) {
+    if (window.MunetiosOrgPolicies?.blocked("photos", "editing")) return;
     let blob;
     try { blob = await getBlob(r); } catch { notify(t("errorOpenPhoto"), "error"); return; }
     if (!window.MunetiosPhotoEditor) { notify(t("errorOpenPhoto"), "error"); return; }

@@ -271,7 +271,7 @@ async function offline(rerender) {
     const usage = await Offline.offlineUsage();
     const pending = await Offline.pendingCount();
     return [
-        group(t("settings_offline"), ["offline.enabled", "offline.metadata"], rerender),
+        window.MunetiosOrgPolicies?.allowed("drive", "offlineFiles") === false ? null : group(t("settings_offline"), ["offline.enabled", "offline.metadata"], rerender),
         el("p", { class: "mu-muted drive-dialog-text", text: t("offlineUsage", { count: usage.count, size: formatBytes(usage.bytes) }) }),
         pending ? alertBox("warning", "sync", t("pendingChanges", { count: pending }), t("pendingChangesDetail"), [button(t("syncNow"), async () => { await Offline.flush(); rerender(); })]) : null,
         el("ul", { class: "drive-offline-list" }, files.map(entry => el("li", {}, icon("offline_pin", true), el("span", { text: entry.item?.name || entry.id }), el("span", { class: "mu-muted", text: formatBytes(entry.blob?.size || 0) }),

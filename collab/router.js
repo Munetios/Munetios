@@ -90,6 +90,14 @@ function createCollabRouter({ store, media, resolveAccount, lookupAccountByEmail
     const canComment = (doc, role) => !doc.locked && ['owner', 'edit', 'suggest'].includes(role);
 
     // Loads :id and the caller's role, and answers the request itself when access is denied.
+    // Organization policies for managed accounts (req.organizationPolicy comes from the enforcement gate in front of this
+    // router). OmniWrite documents follow the omniwrite policy, Sheets spreadsheets the sheets policy.
+    function orgRule(req, doc, field) {
+        const policies = req.organizationPolicy?.policies;
+        if (!policies) return true;
+        return (policies[doc.kind === 'spreadsheet' ? 'sheets' : 'omniwrite'] || {})[field] !== false;
+    }
+
     async function load(req, res, minimum = 'view') {
         if (!DOC_ID.test(req.params.id || '')) { fail(res, 404, 'notFound'); return null; }
         const doc = await store.getDocument(req.params.id);
@@ -289,6 +297,7 @@ function createCollabRouter({ store, media, resolveAccount, lookupAccountByEmail
         if (locked !== undefined && typeof locked !== 'boolean') return fail(res, 400, 'invalidRequest');
         if (linkAccess === undefined && locked === undefined) return fail(res, 400, 'invalidRequest');
         if (contentKey !== undefined && (!linkAccess || linkAccess === 'off' || !validFileKey(contentKey))) return fail(res, 400, 'invalidRequest');
+        if (linkAccess !== undefined && linkAccess !== 'off' && !orgRule(req, access.doc, 'publicLinks')) return fail(res, 403, 'publicLinksBlocked');
         if (await store.updateSettings(access.doc.id, { linkAccess, locked, contentKey }) === false) return fail(res, 404, 'notFound');
         await refreshAccess(access.doc.id);
         const doc = await store.getDocument(access.doc.id);
@@ -331,6 +340,7 @@ function createCollabRouter({ store, media, resolveAccount, lookupAccountByEmail
         if (!ROLES.includes(role) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 ||
             (key !== undefined && !validFileKey(key))) return fail(res, 400, 'invalidRequest');
         if (access.doc.locked) return fail(res, 423, 'locked');
+        if (!orgRule(req, access.doc, 'externalSharing') && !(await req.organizationPolicy.isInternal(email))) return fail(res, 403, 'externalSharingBlocked');
         const person = await lookupAccountByEmail(email);
         if (!person) return fail(res, 404, 'noAccount');
         if (String(person.id) === access.doc.ownerId) return fail(res, 409, 'isOwner');
@@ -452,6 +462,7 @@ function createCollabRouter({ store, media, resolveAccount, lookupAccountByEmail
         const { doc, viewer, role } = access;
         if (doc.locked) return fail(res, 423, 'locked');
         if (!canComment(doc, role)) return fail(res, 403, 'noAccess');
+        if (!orgRule(req, doc, 'comments')) return fail(res, 403, 'commentsBlocked');
         const token = req.body?.token;
         const parentId = req.body?.parentId ?? null;
         if (!validContent(req.body) || (!viewer && (typeof token !== 'string' || !COMMENT_TOKEN.test(token)))
@@ -527,6 +538,7 @@ function createCollabRouter({ store, media, resolveAccount, lookupAccountByEmail
         if (!access) return;
         if (access.doc.locked) return fail(res, 423, 'locked');
         if (access.role !== 'suggest') return fail(res, 403, 'noAccess');
+        if (!orgRule(req, access.doc, 'suggestions')) return fail(res, 403, 'suggestionsBlocked');
         const actor = suggestionActor(access.viewer, req, access.doc.id);
         const baseVersion = Number(req.body?.baseVersion);
         if (!actor || !Number.isSafeInteger(baseVersion) || baseVersion < 1 || !validContent(req.body)) return fail(res, 400, 'invalidRequest');

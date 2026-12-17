@@ -223,6 +223,13 @@ function createCloudRouter({ store, resolveAccount, lookupAccountByEmail, alloca
         const email = String(req.body?.email || '').trim().toLowerCase();
         const role = req.body?.role;
         if (!ROLES.includes(role) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return fail(res, 400, 'invalidRequest');
+        // Organization policies for managed accounts (set by the enforcement gate in front of this router):
+        // Photos sharing off refuses any new person; Calendar external sharing off refuses people outside the organization.
+        const policy = req.organizationPolicy;
+        if (policy) {
+            if (access.space.kind === 'album' && policy.policies.photos?.sharing === false) return fail(res, 403, 'sharingBlocked');
+            if (access.space.kind === 'calendar' && policy.policies.calendar?.externalSharing === false && !(await policy.isInternal(email))) return fail(res, 403, 'externalSharingBlocked');
+        }
         const person = await lookupAccountByEmail(email);
         if (!person) return fail(res, 404, 'noAccount');
         if (String(person.id) === access.space.ownerId) return fail(res, 409, 'isOwner');
