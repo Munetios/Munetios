@@ -22,7 +22,9 @@ const SECTIONS = [
 ];
 // While Mail is unavailable, Settings lists only the sections that work without a mailbox.
 const FAILED_SECTIONS = new Set(["general", "appearance", "customization", "themes", "typography", "layout", "inbox", "compose", "accounts", "folders", "notifications", "sounds", "shortcuts", "language", "accessibility", "about"]);
-const sections = () => state.failed ? SECTIONS.filter(([key]) => FAILED_SECTIONS.has(key)) : SECTIONS;
+// Without a mailbox, Settings lists only the sections that don't depend on one.
+const NO_MAILBOX_SECTIONS = new Set(["general", "appearance", "customization", "themes", "typography", "layout", "notifications", "sounds", "shortcuts", "language", "accessibility", "about"]);
+const sections = () => state.noMailbox ? SECTIONS.filter(([key]) => NO_MAILBOX_SECTIONS.has(key)) : state.failed ? SECTIONS.filter(([key]) => FAILED_SECTIONS.has(key)) : SECTIONS;
 const unavailable = () => alertBox("warning", "cloud_off", t("mailUnavailable"), t("tryAgainLater"), [button(t("retry"), () => location.reload(), { iconName: "refresh" })]);
 let mailboxId = null;
 const box = () => mailboxById(mailboxId) || primaryMailbox();

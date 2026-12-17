@@ -84,10 +84,7 @@ async function boot() {
     const merged = stale ? { data: data.preferences.data, changed: false } : customize.mergeLocalPreferences(data.preferences.data);
     applyPreferences(merged.data);
     if (merged.changed) customize.replacePreferences(merged.data);
-    if (!data.mailboxes.length) {
-        document.getElementById("reader").replaceChildren(alertBox("warning", "mail_lock", t("noMailbox"), t("noMailboxDetail")));
-        return;
-    }
+    if (!data.mailboxes.length) return noMailbox();
     await offline.openFor(data.account.id).catch(() => null);
     if (!stale) offline.cachePut("bootstrap", data).catch(() => {});
     state.deviceMessages = await offline.deviceList().catch(() => []);
@@ -134,6 +131,30 @@ function bootFailed(signedOut) {
     reader.showEmpty();
 }
 
+// The account has no mailbox (for example, an organization account an admin hasn't given one yet). The app still opens,
+// so the header, navigation, search, Customize, Settings (the sections that don't need a mailbox), keyboard shortcuts, and
+// the app launcher keep working, and preferences still sync because they belong to the account.
+function noMailbox() {
+    state.failed = true;
+    state.noMailbox = true;
+    state.counts = state.counts || {};
+    if (!booted) init();
+    booted = true;
+    restoreRoute();
+    sidebar.render();
+    renderHead();
+    list.reload();
+    state.failureNotice = () => alertBox("warning", "mail_lock", t("noMailbox"), `${t("noMailboxDetail")} ${t("noMailboxAdmin")}`);
+    reader.showEmpty();
+}
+
+// Explains why writing mail isn't available right now.
+function cantCompose() {
+    if (!state.failed) return false;
+    toast(state.noMailbox ? t("noMailbox") : state.signedOut ? t("signedOut") : t("mailUnavailable"), "error");
+    return true;
+}
+
 export function applyPreferences(data) {
     state.prefsRaw = data || {};
     state.prefs = resolved(state.prefsRaw);
@@ -172,7 +193,7 @@ function init() {
     });
     document.addEventListener("click", event => { if (document.body.classList.contains("nav-open") && !event.target.closest("#mailSidebar, #navToggle")) document.body.classList.remove("nav-open"); });
     document.getElementById("composeButton").addEventListener("click", () => {
-        if (state.failed) { toast(state.signedOut ? t("signedOut") : t("mailUnavailable"), "error"); return; }
+        if (cantCompose()) return;
         compose?.open();
     });
     document.getElementById("settingsButton").addEventListener("click", () => openSettings());
@@ -219,7 +240,7 @@ function init() {
     on("storageWarning", event => { refreshStorage(); if (event.level >= 80) toast(t("storageWarning", { percent: event.level }), event.level >= 95 ? "error" : "info", 6000); });
     on("reply", ({ item, mode }) => compose?.reply(item, mode));
     on("editDraft", item => compose?.editDraft(item.id));
-    on("composeTo", data => compose?.open(data));
+    on("composeTo", data => { if (!cantCompose()) compose?.open(data); });
     on("cancelOutbound", async message => {
         try { await post(`/outbound/${message.delivery.id}/cancel`); toast(t("sendCanceled"), "success"); reader.closeReader(); list.reload({ keepScroll: true }); }
         catch (error) { toast(actions.failText(error, "errCancelSend"), "error"); }
@@ -471,7 +492,7 @@ function shortcut(event) {
     const ids = list.targetIds(state.items.find(item => item?.id === state.openId));
     const openItemNow = state.items.find(item => item?.id === state.openId);
     const run = {
-        compose: () => compose?.open(), search: () => search.focus(), reply: () => openItemNow && emit("reply", { item: openItemNow, mode: "reply" }),
+        compose: () => { if (!cantCompose()) compose?.open(); }, search: () => search.focus(), reply: () => openItemNow && emit("reply", { item: openItemNow, mode: "reply" }),
         replyAll: () => openItemNow && emit("reply", { item: openItemNow, mode: "replyAll" }), forward: () => openItemNow && emit("reply", { item: openItemNow, mode: "forward" }),
         archive: () => ids.length && actions.archive(ids), trash: () => ids.length && actions.trash(ids), read: () => ids.length && actions.markRead(ids, true), unread: () => ids.length && actions.markRead(ids, false),
         star: () => ids.length && actions.star(ids, !openItemNow?.starred), next: () => list.move(1), previous: () => list.move(-1),

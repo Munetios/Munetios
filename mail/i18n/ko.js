@@ -25,7 +25,7 @@
     emptyScheduled: "예약된 메일이 없습니다", emptyOutbox: "보낼 대기 중인 메일이 없습니다", emptySpam: "스팸이 없습니다", emptySpamDetail: "Mail이 스팸으로 판단한 메일이 여기에 표시됩니다.", emptyTrashState: "휴지통이 비어 있습니다",
     noResults: "일치하는 메일이 없습니다", noResultsDetail: "검색어를 줄이거나 다른 필터를 사용해 보세요.", emptyDevice: "이 기기에 저장된 메일이 없습니다", emptyDeviceDetail: "메일함이 가득 찬 동안 도착한 메일이 여기에 표시됩니다.", emptyFolder: "아직 아무것도 없습니다",
     loadFailed: "불러올 수 없습니다.", tryAgainLater: "잠시 후 다시 시도해 주세요.", offlineNoCache: "오프라인 상태입니다", offlineNoCacheDetail: "이 보기는 아직 이 기기에 저장되지 않았습니다.", offlineMessage: "이 메일은 오프라인에서 볼 수 없습니다.",
-    showingOffline: "이 기기에 저장된 메일을 표시하고 있습니다.", mailUnavailable: "메일 서비스를 일시적으로 사용할 수 없습니다.", noMailbox: "이 계정에는 메일함이 없습니다", noMailboxDetail: "@munetios.com 주소를 가진 Munetios 계정에는 메일함이 제공됩니다. 외부 계정에는 전달 주소가 제공됩니다.",
+    showingOffline: "이 기기에 저장된 메일을 표시하고 있습니다.", mailUnavailable: "메일 서비스를 일시적으로 사용할 수 없습니다.", noMailbox: "이 계정에는 메일함이 없습니다", noMailboxDetail: "@munetios.com 주소를 가진 Munetios 계정에는 메일함이 제공됩니다. 외부 계정에는 전달 주소가 제공됩니다.", noMailboxAdmin: "조직 관리자가 이 계정의 메일함을 만들 수 있습니다.",
     selectMessage: "메일 선택", selectMessageDetail: "메일을 선택하면 여기에서 읽을 수 있습니다.", searchResults: "검색 결과", saveSearch: "검색 저장",
     archivedMessages: "{count}개 보관됨", movedToTrash: "{count}개를 휴지통으로 이동함", reportedSpam: "스팸으로 신고함", notSpamDone: "받은편지함으로 이동함", restoredMessages: "복원됨", movedTo: "{folder}(으)로 이동함",
     deleteForeverTitle: "영구 삭제할까요?", deleteForeverMessage: "메일 {count}개를 영구 삭제할까요? 저장용량이 확보되며 되돌릴 수 없습니다.", deletedForever: "영구 삭제됨", deletedCount: "메일 {count}개 삭제됨",

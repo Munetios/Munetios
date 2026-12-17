@@ -10,7 +10,7 @@ const NAV = [
   { id: "directory", icon: "groups", label: "nav_directory", items: [
     ["users", "nav_users", "users.read"], ["groups", "nav_groups", "groups.read"], ["units", "nav_units", "ous.read"], ["departments", "nav_departments", "users.read"]] },
   { id: "apps", icon: "apps", label: "nav_apps", items: [
-    ["list", "nav_munetiosApps", "apps.read"], ["access", "nav_appAccess", "apps.read"], ["settings", "nav_appSettings", "apps.read"]] },
+    ["list", "nav_munetiosApps", "apps.read"], ["access", "nav_appAccess", "apps.read"], ["policies", "nav_appPolicies", "apps.read"], ["settings", "nav_appSettings", "apps.read"]] },
   { id: "devices", icon: "devices", label: "nav_devices", items: [
     ["managed", "nav_managedDevices", "devices.read"], ["policies", "nav_devicePolicies", "devices.read"], ["browsers", "nav_browserManagement", "devices.read"]] },
   { id: "security", icon: "shield", label: "nav_security", items: [

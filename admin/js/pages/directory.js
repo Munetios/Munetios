@@ -410,6 +410,12 @@ function userView(ctx, look, user, roles, reload) {
   }).catch(error => toastError(error, "err_removeUser")) }));
   if (managed && ctx.can("users.delete") && !isSelf) actions.push(button(t("deleteAccount"), { icon: "delete_forever", kind: "danger", onclick: () => deleteDialog(ctx, look, user) }));
   if (managed && ctx.can("apps.read")) actions.push(h("a.mu-btn", { href: `#/apps/access?scopeType=user&scopeId=${user.id}&label=${encodeURIComponent(user.email)}` }, icon("apps"), h("span", t("appAccessForUser"))));
+  if (managed && ctx.can("apps.read")) actions.push(h("a.mu-btn", { href: `#/apps/policies?scopeType=user&scopeId=${user.id}&label=${encodeURIComponent(user.email)}` }, icon("policy"), h("span", t("policiesForUser"))));
+  // Managed @munetios.com accounts added before mailboxes were created automatically can get one here.
+  if (managed && ctx.can("users.update") && user.hasMailbox === false && user.email.endsWith("@munetios.com")) actions.push(button(t("createMailbox"), { icon: "forward_to_inbox", kind: "primary", onclick: () => confirmAction({
+    title: t("createMailbox"), message: t("createMailboxBody", { email: user.email }), confirmLabel: t("createMailbox"), danger: false, iconName: "forward_to_inbox",
+    run: async () => { await post("mailbox"); toastSuccess(t("mailboxCreated", { email: user.email })); reload(); },
+  }).catch(error => toastError(error, "err_createMailbox")) }));
   if (actions.length) parts.push(section(t("accountActions"), h("div.ad-inline-actions", actions)));
 
   // Roles.
@@ -572,7 +578,8 @@ async function renderGroup(page, ctx, groupId) {
       { label: t("col_status"), render: m => statusBadge(m.status) },
       { label: "", render: m => manage ? iconButton("person_remove", t("removeMember"), () => orgApi(ctx.org.id, `/groups/${group.id}/members/${m.id}`, { method: "DELETE" }).then(() => { toastSuccess(t("memberRemoved")); load(); }).catch(error => toastError(error, "err_updateGroup"))) : "" },
     ], members, { caption: group.name }) : empty("group", t("noMembers"))));
-    if (ctx.can("apps.read")) parts.push(h("div.ad-inline-actions", h("a.mu-btn", { href: `#/apps/access?scopeType=group&scopeId=${group.id}` }, icon("apps"), h("span", t("appAccessForGroup")))));
+    if (ctx.can("apps.read")) parts.push(h("div.ad-inline-actions", h("a.mu-btn", { href: `#/apps/access?scopeType=group&scopeId=${group.id}` }, icon("apps"), h("span", t("appAccessForGroup"))),
+      h("a.mu-btn", { href: `#/apps/policies?scopeType=group&scopeId=${group.id}&label=${encodeURIComponent(group.name)}` }, icon("policy"), h("span", t("policiesForGroup")))));
     return parts;
   }, "err_loadGroups");
   await load();
@@ -615,6 +622,7 @@ async function renderUnits(page, ctx) {
         icon(unit.parentId ? "account_tree" : "domain"),
         h("span.ad-row-main", h("span", unit.name), h("span", [t("membersCount", { count: unit.members }), unit.description].filter(Boolean).join(" · "))),
         h("a.mu-icon-btn", { href: `#/directory/users?ouId=${unit.id}`, "aria-label": t("viewMembers"), title: t("viewMembers") }, icon("group")),
+        unit.parentId && ctx.can("apps.read") ? h("a.mu-icon-btn", { href: `#/apps/policies?scopeType=ou&scopeId=${unit.id}&label=${encodeURIComponent(path(unit.id))}`, "aria-label": t("policiesForUnit"), title: t("policiesForUnit") }, icon("policy")) : null,
         manage ? iconButton("add", t("addChildUnit"), () => unitDialog(ctx, null, unit, units, path, load)) : null,
         manage && unit.parentId ? iconButton("edit", t("editUnit"), () => unitDialog(ctx, unit, byId.get(unit.parentId), units, path, load)) : null,
         manage && unit.parentId ? iconButton("delete", t("deleteUnit"), () => confirmAction({

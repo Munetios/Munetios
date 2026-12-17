@@ -25,7 +25,7 @@
     emptyScheduled: "没有定时邮件", emptyOutbox: "没有等待发送的邮件", emptySpam: "没有垃圾邮件", emptySpamDetail: "Mail 判断为垃圾邮件的内容会显示在这里。", emptyTrashState: "已删除文件夹是空的",
     noResults: "没有匹配的邮件", noResultsDetail: "试试减少关键词或换个筛选条件。", emptyDevice: "此设备上没有邮件", emptyDeviceDetail: "邮箱已满期间收到的邮件会显示在这里。", emptyFolder: "这里还没有内容",
     loadFailed: "无法加载。", tryAgainLater: "请稍后重试。", offlineNoCache: "你处于离线状态", offlineNoCacheDetail: "此视图尚未保存到此设备上。", offlineMessage: "此邮件无法离线查看。",
-    showingOffline: "正在显示保存在此设备上的邮件。", mailUnavailable: "邮件服务暂时不可用。", noMailbox: "此账户没有邮箱", noMailboxDetail: "拥有 @munetios.com 地址的 Munetios 账户会获得邮箱。外部账户会获得一个转发地址。",
+    showingOffline: "正在显示保存在此设备上的邮件。", mailUnavailable: "邮件服务暂时不可用。", noMailbox: "此账户没有邮箱", noMailboxDetail: "拥有 @munetios.com 地址的 Munetios 账户会获得邮箱。外部账户会获得一个转发地址。", noMailboxAdmin: "组织管理员可以为此账户创建邮箱。",
     selectMessage: "选择一封邮件", selectMessageDetail: "选择一封邮件即可在这里阅读。", searchResults: "搜索结果", saveSearch: "保存搜索",
     archivedMessages: "已存档 {count} 封", movedToTrash: "已将 {count} 封移到已删除", reportedSpam: "已举报为垃圾邮件", notSpamDone: "已移到收件箱", restoredMessages: "已恢复", movedTo: "已移到{folder}",
     deleteForeverTitle: "要永久删除吗？", deleteForeverMessage: "要永久删除 {count} 封邮件吗？这会释放存储空间，且无法撤销。", deletedForever: "已永久删除", deletedCount: "已删除 {count} 封邮件",

@@ -8,7 +8,7 @@ const ACTIONS = ["access.denied", "apps.access_update", "data.export", "departme
   "device.update", "device.webfilter_sync", "domain.add", "domain.remove", "domain.update", "domain.verify", "grade_level.create", "grade_level.delete", "grade_level.update", "group.create", "group.delete",
   "group.member_add", "group.member_remove", "group.member_update", "group.update", "integration.link", "integration.unlink", "invitation.revoke", "organization.branding_update", "organization.create",
   "organization.type_change", "organization.update", "ou.create", "ou.delete", "ou.update", "policy.update", "role.create", "role.delete", "role.update", "security.policy_update", "user.create",
-  "user.delete", "user.files_transfer", "user.import", "user.invite", "user.join", "user.move", "user.password_reset", "user.password_reset_complete", "user.reactivate", "user.remove",
+  "user.delete", "user.files_transfer", "user.import", "user.invite", "user.join", "user.mailbox_create", "user.move", "user.password_reset", "user.password_reset_complete", "user.reactivate", "user.remove",
   "user.roles_update", "user.sessions_revoke", "user.setup_complete", "user.suspend", "user.update"];
 
 export async function render(page, ctx, [view]) {

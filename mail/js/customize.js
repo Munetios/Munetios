@@ -141,7 +141,7 @@ export function mergeLocalPreferences(serverData) {
 }
 
 async function push() {
-    if (state.failed) {
+    if (state.failed && !state.noMailbox) {
         try { localStorage.setItem(LOCAL_PREFS, JSON.stringify(state.prefsRaw)); } catch { /* storage blocked */ }
         return;
     }

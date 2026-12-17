@@ -5,7 +5,7 @@ import { t, has } from "./i18n.js";
 import { orgApi, query } from "./api.js";
 import { h, icon, clear, loading, errorState, errorText, button, select, toggle, input, badge, notice, toastSuccess, toastError, confirmAction } from "./ui.js";
 
-const ENFORCED = { server: "enforced_server", launcher: "enforced_launcher", setup: "enforced_setup", record: "enforced_record" };
+const ENFORCED = { server: "enforced_server", launcher: "enforced_launcher", setup: "enforced_setup", record: "enforced_record", stored: "enforced_stored" };
 
 export const fieldLabel = (key, field) => t(`pf_${key}_${field}`);
 const fieldHelp = (key, field) => (has(`pfh_${key}_${field}`) ? t(`pfh_${key}_${field}`) : "");
@@ -21,7 +21,7 @@ function sourceText(source) {
 /**
  * renderPolicy(container, ctx, key, { fields, title, description, scopes, scope })
  *  fields: subset of the policy's fields to show (default all). scopes: scope types offered (default the policy's own).
- *  scope: { scopeType, scopeId } to open first.
+ *  scope: { scopeType, scopeId } to open first. onScopeChange(scope): called whenever a scope is chosen and loaded.
  */
 export async function renderPolicy(container, ctx, key, options = {}) {
   const definition = ctx.catalog.policies.find(item => item.key === key);
@@ -97,6 +97,7 @@ export async function renderPolicy(container, ctx, key, options = {}) {
   }
 
   async function load() {
+    options.onScopeChange?.({ ...state });
     clear(body, loading());
     let data;
     try {
