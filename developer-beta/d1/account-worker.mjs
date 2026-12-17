@@ -96,6 +96,30 @@ function accountHandler(env) {
         },
     }));
     app.post('/api/mail/inbound', express.json({ limit: '2mb' }), auth.mailInbound);
+    // Opt-in SuperVidPlayer launch notifications: the account is derived only from the
+    // verified browser session, never from a client-supplied account ID.
+    app.get('/api/supervidplayer/notify', auth.requireBrowserSession, async (req, res) => {
+        res.set('Cache-Control', 'no-store');
+        try {
+            const saved = await env.ACCOUNTS_DB.prepare(
+                'SELECT 1 FROM munetios_supervidplayer_notifications WHERE account_id = ?'
+            ).bind(req.account.id).first();
+            res.json({ enabled: Boolean(saved) });
+        } catch {
+            res.status(503).json({ error: 'unavailable' });
+        }
+    });
+    app.post('/api/supervidplayer/notify', auth.requireBrowserSession, async (req, res) => {
+        res.set('Cache-Control', 'no-store');
+        try {
+            await env.ACCOUNTS_DB.prepare(
+                'INSERT OR IGNORE INTO munetios_supervidplayer_notifications (account_id) VALUES (?)'
+            ).bind(req.account.id).run();
+            res.json({ enabled: true });
+        } catch {
+            res.status(503).json({ error: 'unavailable' });
+        }
+    });
     app.use('/api/auth', auth);
     const mediaBucket = env.CLOUD_MEDIA;
     app.use('/api/cloud', cloudModule.createCloudRouter({
