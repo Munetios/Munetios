@@ -1132,6 +1132,11 @@
     settings: { definitions: accountSettingDefinitions, get: getAccountSetting, set: setAccountSetting }, displayEmail,
     t, locale, formatDate, formatTime, setLocaleSource(fn) { localeSource = fn; emit(); },
     state, on(listener) { listeners.add(listener); return () => listeners.delete(listener); },
+    // Munetios for Business and Education: a managed account's one-time setup page derives the sign-in secret and a
+    // new wrapped data key in the browser, the same way sign-up does. The password itself never leaves the device.
+    async prepareCredentials(email, password) {
+      return { password: await authSecret(password, email), keys: (await createKeys(password)).material };
+    },
     refresh, signIn, signUp, requestEmailCode: email => api("/email-code", { email }), unlock, signOut, switchAccount, changePassword, deleteAccount, updateProfile, updateProfilePicture, updateProfilePicturePrivacy,
     cloudOwner(provider) { return store.json("munetios-sync-owner", {})[provider]; },
     cloudItems(prefix, provider) {

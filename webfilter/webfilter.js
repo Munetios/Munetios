@@ -439,10 +439,10 @@
     { id: "scenes", icon: "theaters", label: "nav_scenes" },
     { id: "schedules", icon: "schedule", label: "nav_schedules" },
     { id: "safety", icon: "health_and_safety", label: "nav_safety" },
-    { id: "usercss", icon: "format_paint", label: "nav_usercss" },
     { id: "devices", icon: "devices", label: "nav_devices" },
     { id: "requests", icon: "mark_email_unread", label: "nav_requests" },
     { id: "collaborators", icon: "group", label: "nav_collaborators" },
+    { id: "usercss", icon: "format_paint", label: "nav_usercss" },
     { id: "compare", icon: "compare_arrows", label: "nav_compare" },
     { id: "settings", icon: "settings", label: "nav_settings" },
   ];

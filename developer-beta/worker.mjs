@@ -26,8 +26,9 @@ const appRoots = new Map([
     ['wiki.munetios.com', '/wiki'],
     ['classroom.munetios.com', '/classroom'],
     ['help.munetios.com', '/help'],
+    ['admin.munetios.com', '/admin'],
 ]);
-const sharedAssets = /^\/(?:signin|omniwrite|account|fonts|munetios-ui|shared|blocked|mail|calendar|photos|webfilter|maps|classroom|help)(?:\/|$)|^\/(?:tone\.js|ganetios-logo-icon\.png|munetios-logo(?:-icon)?\.png|404(?:\.html|\.css|-i18n\.js)?)$/;
+const sharedAssets = /^\/(?:signin|omniwrite|account|fonts|munetios-ui|shared|blocked|mail|calendar|photos|webfilter|maps|classroom|help|admin)(?:\/|$)|^\/(?:tone\.js|ganetios-logo-icon\.png|munetios-logo(?:-icon)?\.png|404(?:\.html|\.css|-i18n\.js)?)$/;
 const weatherAssets = /^\/(?:weather|fonts|munetios-ui)(?:\/|$)|^\/(?:sw\.js|404(?:\.html|\.css|-i18n\.js)?|shared\/(?:offline-(?:shell|register)|munetios-locales|test-error)\.js)$/;
 const siteFiles = new Set(['/sitemap.xml', '/robots.txt']);
 // Munetios Classroom and the Help Center open at /classroom and /help on every host, including weather.munetios.com,
@@ -55,6 +56,20 @@ export class WeatherRateLimiter extends DurableObject {
     }
 }
 
+// Munetios for Business and Education: Munetios Search has no Munetios API, so an organization's "Search off" setting
+// applies to its page. A signed-in managed account it doesn't allow gets /admin/off instead. The account backend
+// decides (204 = allowed, 401 = the session just ended, so the page opens signed out). Fails closed.
+async function searchPageBlocked(request, env, url) {
+    if (!(request.headers.get('Cookie') || '').includes('munetios_session')) return false;
+    const check = new URL('/api/admin/v1/access/check?app=search', url);
+    try {
+        const verdict = await env.BETA_BACKEND.fetch(new Request(check, { method: 'GET', headers: { Cookie: request.headers.get('Cookie'), Host: url.host, 'X-Forwarded-Proto': url.protocol.slice(0, -1) } }));
+        return verdict.status !== 204 && verdict.status !== 401;
+    } catch {
+        return true;
+    }
+}
+
 function unavailable(isApi) {
     if (isApi) return Response.json({ error: 'unavailable' }, { status: 503, headers: noStore });
     return new Response('The Munetios account server is unavailable.', { status: 503, headers: noStore });
@@ -70,6 +85,10 @@ const site = {
             pathname = canonical.pathname;
         } catch {
             return new Response('Bad request', { status: 400, headers: noStore });
+        }
+        if (url.hostname === 'beta.munetios.com' && (pathname === '/' || pathname === '/index.html')
+            && ['GET', 'HEAD'].includes(request.method) && await searchPageBlocked(request, env, url)) {
+            return new Response(null, { status: 302, headers: { ...noStore, Location: '/admin/off?app=search' } });
         }
         if (url.hostname === 'accounts.munetios.com' && pathname === '/supervidplayer-return'
             && ['GET', 'HEAD'].includes(request.method)) {
@@ -180,6 +199,18 @@ const site = {
         }
         // Munetios Mail API (mail-worker) is a separate Worker reached over a service binding.
         if (/^\/api\/mail\/v1(?:\/|$)/.test(pathname) && env.MAIL_API) {
+            // Munetios for Business and Education: an organization can turn Mail off for its managed accounts. The account
+            // backend decides (204 = allowed), because Mail's Worker doesn't hold organization policies. Fails closed.
+            if (request.headers.get('Cookie')) {
+                const check = new URL('/api/admin/v1/access/check?app=mail', url);
+                let verdict;
+                try {
+                    verdict = await env.BETA_BACKEND.fetch(new Request(check, { method: 'GET', headers: { Cookie: request.headers.get('Cookie'), Host: url.host, 'X-Forwarded-Proto': url.protocol.slice(0, -1) } }));
+                } catch { return unavailable(true); }
+                if (verdict.status !== 204) {
+                    return new Response(verdict.body, { status: verdict.status, headers: { ...noStore, 'Content-Type': 'application/json' } });
+                }
+            }
             try { return await env.MAIL_API.fetch(request); } catch { return unavailable(true); }
         }
         try {

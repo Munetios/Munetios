@@ -64,6 +64,10 @@ custom_domain = true
 pattern = "help.munetios.com"
 custom_domain = true
 
+[[routes]]
+pattern = "admin.munetios.com"
+custom_domain = true
+
 [observability]
 enabled = false
 

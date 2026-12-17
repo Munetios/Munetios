@@ -12,11 +12,12 @@
     supanotes: ["https://notes.munetios.com", "/supanotes/"], maps: ["https://maps.munetios.com", "/maps/"], webfilter: ["https://webfilter.munetios.com", "/webfilter/"],
     weather: ["https://weather.munetios.com", "/weather/"], help: ["https://help.munetios.com", "/help/"], wiki: ["https://wiki.munetios.com", "/wiki/"],
     meals: ["https://calendar.munetios.com", "/calendar/meals/"], accounts: ["https://accounts.munetios.com", "/account/"],
+    admin: ["https://admin.munetios.com", "/admin/"],
     calculator: ["https://calculator.munetios.com", "/"], games: ["https://games.munetios.com", "/"],
   };
   const LOCAL = {
     search: "/", mail: "/mail/", drive: "/drive/", omniwrite: "/omniwrite/", calendar: "/calendar/", classroom: "/classroom/", meet: "/meet/", photos: "/photos/",
-    tasks: "/tasks/", supanotes: "/supanotes/", maps: "/maps/", webfilter: "/webfilter/", weather: "/weather/", help: "/help/", wiki: "/wiki/", meals: "/meals/", accounts: "/account/",
+    tasks: "/tasks/", supanotes: "/supanotes/", maps: "/maps/", webfilter: "/webfilter/", weather: "/weather/", help: "/help/", wiki: "/wiki/", meals: "/meals/", accounts: "/account/", admin: "/admin/",
     calculator: "https://calculator.munetios.com/", games: "https://games.munetios.com/",
   };
   const host = location.hostname;
