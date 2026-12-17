@@ -222,12 +222,10 @@ function placementFields(ctx, look, fixedType) {
 }
 
 async function addUserDialog(ctx, look, fixedType, done) {
+  // An organization domain is optional: without a verified one, new accounts use @munetios.com.
   let domains = [];
-  try { domains = (await orgApi(ctx.org.id, "/domains")).domains.filter(d => d.status === "verified").map(d => d.domain); } catch { /* shown below */ }
-  if (!domains.length) {
-    dialog({ title: t("addUser"), iconName: "person_add", body: [notice(t("needVerifiedDomain"), { tone: "warning" }), ctx.can("domains.manage") ? h("a.mu-btn.mu-btn-primary", { href: "#/organization/domains?add=1", "data-mu-close": "" }, icon("language"), h("span", t("addDomain"))) : null] });
-    return;
-  }
+  try { domains = (await orgApi(ctx.org.id, "/domains")).domains.filter(d => d.status === "verified").sort((a, b) => (b.kind === "primary") - (a.kind === "primary")).map(d => d.domain); } catch { /* @munetios.com still works */ }
+  domains = [...new Set([...domains, "munetios.com"])];
   const first = input({ autocomplete: "off", maxlength: 80, required: true });
   const last = input({ autocomplete: "off", maxlength: 80 });
   const local = input({ autocomplete: "off", spellcheck: "false", maxlength: 64, required: true, dir: "ltr" });
