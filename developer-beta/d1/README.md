@@ -51,3 +51,5 @@ External accounts receive a separate Munetios forwarding address on their first 
 WebFilter workspace state and published extension packages live in the `MunetiosWebFilterStorage` Durable Object. When migrating a deployment that already has WebFilter data outside MySQL, preserve organization IDs, account IDs, enrollment credentials, and CRX bytes so existing devices can continue checking in.
 
 Drive file and thumbnail contents are already in private R2. The Drive service uses its existing SQLite Durable Object for transactional metadata, including quota reservations and permission changes.
+
+Apply `0021_supervidplayer_notifications.sql` before deploying the SuperVidPlayer launch notification API. The `/api/supervidplayer/notify` GET and POST endpoints require a valid Munetios Accounts browser session and save one opt-in request per account in D1. The SuperVidPlayer account iframe calls these endpoints from `accounts.munetios.com`. This migration saves requests; launch-time email delivery must be configured separately before subscribers are actually notified.
