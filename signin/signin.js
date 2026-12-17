@@ -41,6 +41,10 @@
     const forgotEmailResult = document.getElementById('forgotEmailResult');
     const google = document.getElementById('googleSignIn');
     const googleDivider = document.getElementById('googleSignInDivider');
+    const adminSignupLinks = document.querySelectorAll('[data-admin-signup]');
+    for (const link of adminSignupLinks) {
+        link.href = window.MunetiosAppLinks?.url('admin', 'new?type=' + link.dataset.adminSignup) ?? link.href;
+    }
     let googleEnabled = false;
     const params = new URLSearchParams(location.search);
     const googleFactor = params.get('google') === 'factor';
@@ -98,6 +102,8 @@
         root.style.colorScheme = light ? 'light' : 'dark';
     }
     function renderLanguage() {
+        // Shown on both sign in and sign up (Create account); hidden only mid-verification or during a password reset.
+        for (const link of adminSignupLinks) link.hidden = googleFactor || Boolean(resetStep);
         google.hidden = googleFactor || !googleEnabled || Boolean(resetStep) || creating;
         if (googleDivider) googleDivider.hidden = google.hidden;
         document.querySelector("#authCodeField label").textContent = Account.t("factorOrRecovery");

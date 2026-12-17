@@ -17,6 +17,7 @@
   <script src="/account/account-i18n.js" defer></script>
   <script src="/account/account-core.js" defer></script>
   <script src="/omniwrite/local-signin.js" defer></script>
+  <script src="/shared/app-links.js" defer></script>
   <script src="/signin/signin.js" defer></script>
 </head>
 <body class="mu-root signin-page">
@@ -169,6 +170,14 @@
           <a class="mu-btn mu-btn-block mu-google-signin" href="/api/auth/google/start" id="googleSignIn" hidden>
             <img src="/signin/google-g.png" width="22" height="22" alt="">
             <span data-i18n="googleSignIn">Sign in with Google</span>
+          </a>
+          <a class="mu-btn mu-btn-block" href="/admin/new?type=business" data-admin-signup="business">
+            <span class="mu-icon" aria-hidden="true">business_center</span>
+            <span data-i18n="signUpForBusiness">Sign up for business</span>
+          </a>
+          <a class="mu-btn mu-btn-block" href="/admin/new?type=education" data-admin-signup="education">
+            <span class="mu-icon" aria-hidden="true">school</span>
+            <span data-i18n="signUpForEducation">Sign up for education</span>
           </a>
           <p class="mu-muted" id="resetSuccess" data-i18n="passwordResetDone" role="status" hidden></p>
           <form id="resetForm" class="signin-form" hidden>

@@ -667,6 +667,26 @@
     co: ["Scrivite e cinque lettere di l’imagine.", "Lettere di verificazione", "Lettere nove di verificazione", "Cumpletate u CAPTCHA di lettere per cuntinuà.", "E lettere ùn currispondenu micca. Pruvate cù l’imagine nova.", "A verificazione di l’iscrizzione hè scaduta o hè stata ricusata. Pruvate torna."],
   };
   challengeMessages["es-US"] = challengeMessages["es-419"];
+  const organizationSignupKeys = ["signUpForBusiness", "signUpForEducation"];
+  const organizationSignupMessages = {
+    "en-US": ["Sign up for business", "Sign up for education"],
+    "en-GB": ["Sign up for business", "Sign up for education"],
+    "es-419": ["Regístrate para empresas", "Regístrate para educación"],
+    "es-ES": ["Regístrate para empresas", "Regístrate para educación"],
+    "es-US": ["Regístrate para empresas", "Regístrate para educación"],
+    "fr-FR": ["S’inscrire pour les entreprises", "S’inscrire pour l’éducation"],
+    "fr-CA": ["S’inscrire pour les entreprises", "S’inscrire pour l’éducation"],
+    de: ["Für Unternehmen registrieren", "Für Bildungseinrichtungen registrieren"],
+    it: ["Registrati per le aziende", "Registrati per l’istruzione"],
+    "pt-BR": ["Cadastre-se para empresas", "Cadastre-se para educação"],
+    "pt-PT": ["Registe-se para empresas", "Registe-se para educação"],
+    "zh-CN": ["注册企业版", "注册教育版"],
+    "zh-TW": ["註冊企業版", "註冊教育版"],
+    ko: ["비즈니스용 가입", "교육용 가입"],
+    ar: ["التسجيل للأعمال", "التسجيل للتعليم"],
+    hi: ["व्यवसाय के लिए साइन अप करें", "शिक्षा के लिए साइन अप करें"],
+    co: ["Iscrivitevi per l’imprese", "Iscrivitevi per l’educazione"],
+  };
   const codes = ["en-US", "en-GB", "es-419", "es-ES", "es-US", "fr-FR", "fr-CA", "de", "it", "pt-BR", "pt-PT", "zh-CN", "zh-TW", "ko", "ar", "hi", "co"];
   const renamed = { "en-US": built.en, "fr-FR": built.fr };
   const translations = {};
@@ -680,6 +700,7 @@
       ...catalog,
       ...Object.fromEntries(signupKeys.map((key, index) => [key, signup[index]])),
       ...Object.fromEntries(challengeKeys.map((key, index) => [key, challengeMessages[code][index]])),
+      ...Object.fromEntries(organizationSignupKeys.map((key, index) => [key, organizationSignupMessages[code][index]])),
       signedInWoman, signedInMan, signedInNeutral, signupRateLimited: signupRateMessage[code],
     });
   }

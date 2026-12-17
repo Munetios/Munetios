@@ -187,6 +187,8 @@ a.ad-stat:focus-visible { outline: 2px solid var(--ad-accent); outline-offset: 2
 .ad-audit-dates { flex: 1 1 360px; min-inline-size: 0; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); }
 .ad-search { flex: 1 1 260px; min-width: 0; }
 .ad-search input { width: 100%; font-size: 18px; }
+/* In a vertical section (Groups) the box keeps its own height instead of growing 260px tall. */
+.ad-section > .ad-search { flex: 0 0 auto; }
 .ad-row { display: flex; align-items: center; gap: 12px; min-height: 52px; }
 .ad-row-main { min-width: 0; flex: 1; display: flex; flex-direction: column; }
 .ad-row-main > span:last-child:not(:first-child) { color: var(--mu-text-muted); }
