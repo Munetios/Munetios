@@ -39,6 +39,7 @@ const NAV = {
     offline: ["offline_pin", "#/offline"], trash: ["delete", "#/trash"], storage: ["cloud", "#/storage"],
 };
 const CLOUD_ROUTES = new Set(["computers", "sharedWithMe", "sharedByMe", "locked", "offline"]);
+let unavailable = null;
 let booted = false, initialized = false, bootedAccount = null, bootGeneration = 0, notificationsTimer = null, lastUnread = 0;
 
 /* ---------------------------------------------------------------- boot */
@@ -57,13 +58,26 @@ async function boot() {
     clearInterval(notificationsTimer);
     if (account) await Offline.start(account.id);
     if (generation !== bootGeneration) return;
+    unavailable = null;
+    if (!initialized) {
+        // Wire up the interface now, so every button works while Drive loads (or if it can't).
+        // Saved preferences from the last visit keep the appearance steady until Drive answers.
+        const saved = account ? await Offline.readList("bootstrap").catch(() => null) : null;
+        if (generation !== bootGeneration) return;
+        if (!state.prefs) loadPreferences(saved?.items?.preferences?.data ?? null);
+        init();
+        initialized = true;
+        renderNav();
+        renderGuest();
+    }
     let data;
-    try { data = await get("/bootstrap"); }
+    // Two tries, so a failure shows the Drive-unavailable screen (with every button working) within seconds.
+    try { data = await get("/bootstrap", { attempts: 2 }); }
     catch (error) {
         if (generation !== bootGeneration) return;
-        if (state.guest || error.code === "signedOut") { showFatal(error); return; }
+        if (state.guest || error.code === "signedOut") { startUnavailable(error); return; }
         const cached = await Offline.readList("bootstrap");
-        if (!cached) { showFatal(error); return; }
+        if (!cached) { startUnavailable(error); return; }
         data = cached.items;
         toast(t("showingOfflineData"), "warning");
     }
@@ -105,6 +119,34 @@ function resetState() {
     state.boot = null;
     state.items = []; state.selection.clear(); state.folder = null; state.clipboard = null; state.vaultKey = null;
     Vault.lock();
+}
+// Drive couldn't load, and there's no saved copy. The interface still works: New, Settings, Customize, Help,
+// Notifications, and the navigation all open, and anything that needs Drive says why it can't instead of doing nothing.
+function startUnavailable(error) {
+    unavailable = error;
+    if (!state.prefs) loadPreferences(null);
+    if (!initialized) { init(); initialized = true; }
+    renderNav();
+    renderStorageMini();
+    renderGuest();
+    routeBeforeBoot();
+}
+// Before Drive has loaded (or when it can't): Settings opens, and other pages show loading or the error.
+function routeBeforeBoot() {
+    const next = parseHash();
+    Preview.close();
+    toggleSidebar(false);
+    state.route = next;
+    highlightNav();
+    document.body.dataset.route = next.name || "home";
+    if (next.name === "settings") {
+        document.title = `${t("settings")} - Munetios Drive`;
+        Promise.resolve().then(() => Settings.show(next.id || "general")).catch(() => showFatal(unavailable));
+        return;
+    }
+    document.title = "Munetios Drive";
+    if (unavailable) showFatal(unavailable);
+    else document.getElementById("driveView").replaceChildren(el("div", { class: "drive-loading", role: "status", "aria-busy": "true" }, el("span", { class: "mu-visually-hidden", text: t("loading") }), el("span", { class: "mu-skeleton drive-skeleton-block" })));
 }
 function showFatal(error) {
     document.getElementById("driveView").replaceChildren(emptyState("cloud_off", t("errLoad"),
@@ -307,7 +349,7 @@ function parseHash() {
     return { name: names[parts[0] || ""] ?? null, id: parts[1] || null, params };
 }
 async function route() {
-    if (!booted) return;
+    if (!booted) { if (initialized) routeBeforeBoot(); return; }
     let next = parseHash();
     const wrongWorkspace = ["file", "folder"].includes(next.name) && isGuestId(next.id) !== state.guest;
     if (wrongWorkspace || state.guest && CLOUD_ROUTES.has(next.name)) {

@@ -55,8 +55,9 @@ export async function request(method, path, { body, signal, retry = method === "
             }
         }
         if ((response.status === 429 || response.status >= 500) && retry && attempt < attempts - 1) {
+            // Someone is waiting on this request: wait at most a few seconds between tries, then report the error.
             const after = Number(response.headers.get("retry-after"));
-            await sleep(after > 0 ? Math.min(60_000, after * 1000) : backoff(attempt));
+            await sleep(after > 0 ? Math.min(5_000, after * 1000) : backoff(attempt));
             continue;
         }
         if (raw && response.ok) return response;

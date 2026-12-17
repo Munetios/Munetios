@@ -116,11 +116,13 @@ export function apply(prefs) {
 
 /* ---------------------------------------------------------------- saving */
 let saving = Promise.resolve();
-const enqueueSave = debounce(id => { saving = saving.then(() => { if (id === state.account?.id) return push(); }); }, 700);
-const pushSoon = () => enqueueSave(state.account?.id);
+const enqueueSave = debounce(id => { saving = saving.then(() => { if (id === (state.account?.id ?? null)) return push(); }); }, 700);
+const pushSoon = () => enqueueSave(state.account?.id ?? null);
 
 async function push() {
     const boot = state.boot;
+    // Signed in but Drive couldn't load: the change shows on this device, and the person learns it wasn't saved.
+    if (!boot && window.MunetiosAccount?.state.account) { toast(t("errSettings"), "error", { actions: [{ label: t("tryAgain"), onClick: () => pushSoon() }] }); return; }
     if (!boot || !state.account) return;
     try {
         const preferences = await put("/preferences", { data: state.prefsRaw, baseVersion: boot.preferences.version });
