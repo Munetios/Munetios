@@ -3,17 +3,7 @@
 import { t, formatDateTime } from "./i18n.js";
 import { api } from "./api.js";
 import { h, icon, button, field, input, notice, errorText, definitionList } from "./ui.js";
-import { boot, show, tokenFromHash } from "./onboard.js";
-
-function waitForAccount() {
-  return new Promise(resolve => {
-    if (window.MunetiosAccount?.prepareCredentials) return resolve(window.MunetiosAccount);
-    let tries = 0;
-    const timer = setInterval(() => {
-      if (window.MunetiosAccount?.prepareCredentials || ++tries > 100) { clearInterval(timer); resolve(window.MunetiosAccount || null); }
-    }, 50);
-  });
-}
+import { boot, show, tokenFromHash, waitForAccount } from "./onboard.js";
 
 async function start() {
   const root = await boot("setUpAccount");

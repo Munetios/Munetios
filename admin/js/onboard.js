@@ -30,6 +30,17 @@ export function signInLinks(path, { signup = true } = {}) {
     signup ? h("a.mu-btn", { href: `/signin?mode=signup&continue=${next}${location.hash}` }, icon("person_add"), h("span", t("createMunetiosAccount"))) : null);
 }
 
+// The Munetios account client (/account/account-core.js) loads with defer; wait for it before using it.
+export function waitForAccount() {
+  return new Promise(resolve => {
+    if (window.MunetiosAccount?.prepareCredentials) return resolve(window.MunetiosAccount);
+    let tries = 0;
+    const timer = setInterval(() => {
+      if (window.MunetiosAccount?.prepareCredentials || ++tries > 100) { clearInterval(timer); resolve(window.MunetiosAccount || null); }
+    }, 50);
+  });
+}
+
 export function tokenFromHash() {
   const token = new URLSearchParams(location.hash.slice(1)).get("token") || "";
   return /^[a-f0-9]{64}$/.test(token) ? token : null;

@@ -316,6 +316,7 @@
     typeDesc_business: "टीमों और कंपनियों के लिए प्रबंधित खाते, विभाग, डिवाइस और सुरक्षा", typeDesc_education: "स्कूलों के लिए विद्यार्थी, शिक्षक, कक्षाएं, WebFilter और विद्यार्थी सुरक्षा",
     contactPhoneOptional: "संपर्क फ़ोन (वैकल्पिक)", domainOptional: "आपका डोमेन (वैकल्पिक)", domainOptionalHelp: "आप सेटअप के बाद इसे सत्यापित कर सकते हैं",
     newPrivacy: "आपकी निजी फ़ाइलें, ईमेल और दस्तावेज़ आपके ही रहते हैं। संगठन बनाने से उसे इनका एक्सेस नहीं मिलता।",
+    continueSetup: "जारी रखें", adminAccount: "आपका एडमिन खाता", adminAccountIntro: "इसी Munetios खाते से आप एडमिन कंसोल में साइन इन करेंगे। पहले अलग से निजी खाता बनाने की ज़रूरत नहीं है।", yourOrganization: "आपका संगठन", newSignedOutIntro: "अपना एडमिन खाता और संगठन एक साथ बनाएँ।", haveAccountSignIn: "पहले से Munetios खाता है? साइन इन करें", changeDetails: "विवरण बदलें", adminEmailHelp: "पुष्टि के लिए हम एक कोड भेजेंगे। अपने काम या स्कूल का पता इस्तेमाल करें।", err_createAccount: "आपका खाता नहीं बन सका। फिर से कोशिश करें।",
     alreadyInOrgs: "आप पहले से {count} संगठनों में हैं।", alreadyInOrgs_one: "आप पहले से 1 संगठन में हैं।",
     joinOrganization: "संगठन से जुड़ें", joinOrgTitle: "{name} से जुड़ें", invitedEmail: "आमंत्रित ईमेल", joinPrivacy: "आप अपने निजी खाते से जुड़ते हैं। आपकी फ़ाइलें, ईमेल और दस्तावेज़ आपके ही रहते हैं, और एडमिन उन्हें नहीं देख सकते।",
     joinSignIn: "स्वीकार करने के लिए {email} के रूप में साइन इन करें।", joinWrongAccount: "आप {signedIn} के रूप में साइन इन हैं, लेकिन यह आमंत्रण {invited} के लिए है।", useAnotherAccount: "दूसरा खाता इस्तेमाल करें",

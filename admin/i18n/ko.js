@@ -316,6 +316,7 @@
     typeDesc_business: "팀과 회사를 위한 관리 계정, 부서, 기기, 보안", typeDesc_education: "학교를 위한 학생, 교사, 교실, WebFilter, 학생 안전",
     contactPhoneOptional: "연락처 전화번호(선택사항)", domainOptional: "도메인(선택사항)", domainOptionalHelp: "설정 후에 확인할 수 있습니다",
     newPrivacy: "개인 파일, 이메일, 문서는 계속 내 것입니다. 조직을 만들어도 조직이 여기에 액세스할 수 없습니다.",
+    continueSetup: "계속", adminAccount: "관리자 계정", adminAccountIntro: "관리 콘솔에 로그인할 때 사용할 Munetios 계정입니다. 별도의 개인 계정을 먼저 만들 필요가 없습니다.", yourOrganization: "조직", newSignedOutIntro: "관리자 계정과 조직을 한 번에 만드세요.", haveAccountSignIn: "이미 Munetios 계정이 있나요? 로그인", changeDetails: "정보 변경", adminEmailHelp: "확인 코드를 보내 드립니다. 회사 또는 학교 주소를 사용하세요.", err_createAccount: "계정을 만들지 못했습니다. 다시 시도하세요.",
     alreadyInOrgs: "이미 조직 {count}개에 속해 있습니다.", alreadyInOrgs_one: "이미 조직 1개에 속해 있습니다.",
     joinOrganization: "조직에 참여", joinOrgTitle: "{name}에 참여", invitedEmail: "초대받은 이메일", joinPrivacy: "개인 계정으로 참여합니다. 파일, 이메일, 문서는 계속 내 것이며 관리자가 볼 수 없습니다.",
     joinSignIn: "수락하려면 {email}(으)로 로그인하세요.", joinWrongAccount: "{signedIn}(으)로 로그인되어 있지만 이 초대는 {invited}에게 보낸 것입니다.", useAnotherAccount: "다른 계정 사용",

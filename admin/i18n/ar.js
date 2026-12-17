@@ -316,6 +316,7 @@
     typeDesc_business: "حسابات مُدارة وأقسام وأجهزة وأمان للفرق والشركات", typeDesc_education: "الطلاب والمعلمون والفصول وWebFilter وسلامة الطلاب للمدارس",
     contactPhoneOptional: "هاتف التواصل (اختياري)", domainOptional: "نطاقك (اختياري)", domainOptionalHelp: "يمكنك التحقق منه بعد الإعداد",
     newPrivacy: "تبقى ملفاتك الشخصية وبريدك ومستنداتك ملكًا لك. إنشاء مؤسسة لا يمنحها الوصول إليها.",
+    continueSetup: "متابعة", adminAccount: "حساب المشرف", adminAccountIntro: "هذا هو حساب Munetios الذي ستسجّل به الدخول إلى وحدة تحكم المشرف. لا تحتاج إلى إنشاء حساب شخصي منفصل أولًا.", yourOrganization: "مؤسستك", newSignedOutIntro: "أنشئ حساب المشرف ومؤسستك معًا.", haveAccountSignIn: "هل لديك حساب Munetios بالفعل؟ سجّل الدخول", changeDetails: "تغيير البيانات", adminEmailHelp: "سنرسل رمزًا لتأكيده. استخدم عنوان العمل أو المدرسة.", err_createAccount: "تعذّر إنشاء حسابك. حاول مرة أخرى.",
     alreadyInOrgs: "أنت بالفعل عضو في {count} مؤسسة.", alreadyInOrgs_one: "أنت بالفعل عضو في مؤسسة واحدة.",
     joinOrganization: "الانضمام إلى مؤسسة", joinOrgTitle: "الانضمام إلى {name}", invitedEmail: "البريد المدعو", joinPrivacy: "تنضم بحسابك الشخصي. تبقى ملفاتك وبريدك ومستنداتك ملكًا لك، ولا يمكن للمشرفين رؤيتها.",
     joinSignIn: "سجّل الدخول باسم {email} لقبول الدعوة.", joinWrongAccount: "أنت مسجّل الدخول باسم {signedIn}، لكن هذه الدعوة موجهة إلى {invited}.", useAnotherAccount: "استخدام حساب آخر",

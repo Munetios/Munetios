@@ -316,6 +316,7 @@
     typeDesc_business: "面向团队和公司的受管账号、部门、设备和安全功能", typeDesc_education: "面向学校的学生、教师、课堂、WebFilter 和学生安全功能",
     contactPhoneOptional: "联系电话（可选）", domainOptional: "您的域名（可选）", domainOptionalHelp: "您可以在设置完成后验证",
     newPrivacy: "您的个人文件、电子邮件和文档仍归您所有。创建组织不会让组织访问它们。",
+    continueSetup: "继续", adminAccount: "您的管理员帐号", adminAccountIntro: "您将使用此 Munetios 帐号登录管理控制台，无需先另外创建个人帐号。", yourOrganization: "您的组织", newSignedOutIntro: "同时创建您的管理员帐号和组织。", haveAccountSignIn: "已有 Munetios 帐号？登录", changeDetails: "修改信息", adminEmailHelp: "我们会发送验证码进行确认。请使用您的工作或学校邮箱地址。", err_createAccount: "无法创建您的帐号。请重试。",
     alreadyInOrgs: "您已加入 {count} 个组织。", alreadyInOrgs_one: "您已加入 1 个组织。",
     joinOrganization: "加入组织", joinOrgTitle: "加入 {name}", invitedEmail: "受邀电子邮件", joinPrivacy: "您将使用个人账号加入。您的文件、电子邮件和文档仍归您所有，管理员看不到它们。",
     joinSignIn: "请以 {email} 的身份登录以接受邀请。", joinWrongAccount: "您当前以 {signedIn} 的身份登录，但此邀请是发给 {invited} 的。", useAnotherAccount: "使用其他账号",

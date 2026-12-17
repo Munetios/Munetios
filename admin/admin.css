@@ -359,6 +359,17 @@ a.ad-check-item:hover { background: var(--mu-hover, rgba(255, 255, 255, 0.06)); 
 .ad-onboard-brand img { border-radius: 50%; }
 .ad-onboard-logo { width: 64px; height: 64px; border-radius: 18px; object-fit: contain; }
 .ad-type-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+/* /admin/new signed out: the administrator account and the organization in one form. */
+.ad-new-section { display: flex; flex-direction: column; gap: 14px; min-inline-size: 0; }
+.ad-new-section + .ad-new-section { padding-block-start: 20px; border-block-start: 1px solid var(--mu-divider); }
+.ad-new-section[hidden] { display: none; }
+.ad-new-heading { margin: 0; font-size: 24px; font-weight: 300; }
+.ad-new-section .mu-check { display: flex; align-items: flex-start; gap: 10px; }
+.ad-new-section .mu-check input { flex: none; margin-block-start: 4px; }
+.ad-captcha[hidden] { display: none; }
+.ad-captcha-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.ad-captcha-image { max-inline-size: 100%; block-size: auto; border-radius: 12px; background: #fff; }
+.ad-trap { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .ad-type {
     display: flex; flex-direction: column; gap: 8px; align-items: flex-start;
     padding: 18px 20px;
