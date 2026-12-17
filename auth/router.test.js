@@ -154,6 +154,8 @@ function fixtureDatabase() {
             }
             if (sql.startsWith('INSERT INTO munetios_sessions')) { state.sessions.set(args[0], { accountId: id(args[1]), expires: args[2], created: new Date() }); return [{}]; }
             if (sql.startsWith('INSERT INTO munetios_session_devices')) { state.devices.set(args[0], args[1]); return [{}]; }
+            // No fixture account is organization-managed (admin-server/router.test.js covers managed accounts on SQLite).
+            if (sql.startsWith('SELECT status FROM munetios_org_managed_accounts')) return [[]];
             if (sql.startsWith('DELETE FROM munetios_sessions WHERE token_hash')) { state.sessions.delete(args[0]); return [{}]; }
             if (sql.startsWith('DELETE FROM munetios_sessions WHERE expires_at')) { for (const [key, value] of state.sessions) if (value.expires < new Date()) state.sessions.delete(key); return [{}]; }
             if (sql.startsWith('DELETE FROM munetios_sessions WHERE account_id = ? AND token_hash LIKE')) {
@@ -842,7 +844,11 @@ test('invalid sessions are reported as revoked until the user signs out complete
     const again = await request('signin', { email: 'revoked@example.com', password: 'test revoked login password' }, via('accounts.munetios.com'));
     assert.equal(again.status, 200, JSON.stringify(again.body));
     const fresh = pick(again, '__Secure-munetios-shared-session').split(';')[0];
-    const signout = await request('signout', {}, { ...via('mail.munetios.com'), Cookie: `${fresh}; ${seen}` });
+    const signedIn = { ...via('mail.munetios.com'), Cookie: `${fresh}; ${seen}` };
+    const wrongAccount = await request('signout', { accountId: 'different-account' }, signedIn);
+    assert.equal(wrongAccount.status, 409);
+    assert.equal((await request('session', undefined, signedIn)).body.account.id, again.body.account.id);
+    const signout = await request('signout', { accountId: again.body.account.id }, signedIn);
     assert.ok(signout.cookies.some(line => line.startsWith('munetios_seen=;') && line.includes('Domain=munetios.com')));
     const out = await request('session', undefined, via('mail.munetios.com'));
     assert.equal(out.body.account, null);

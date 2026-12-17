@@ -70,7 +70,9 @@ async function sweepAccounts(connection, now = Date.now()) {
         'AND NOT EXISTS (SELECT 1 FROM munetios_sessions WHERE account_id = activity.account_id AND expires_at > ?) ' +
         'ORDER BY last_active_at, account_id LIMIT 50) expired) ' +
         'AND EXISTS (SELECT 1 FROM munetios_account_activity WHERE account_id = munetios_accounts.id AND last_active_at <= ?) ' +
-        'AND NOT EXISTS (SELECT 1 FROM munetios_sessions WHERE account_id = munetios_accounts.id AND expires_at > ?)',
+        'AND NOT EXISTS (SELECT 1 FROM munetios_sessions WHERE account_id = munetios_accounts.id AND expires_at > ?) ' +
+        // Organization-managed accounts belong to their organization, which decides when to delete them.
+        'AND NOT EXISTS (SELECT 1 FROM munetios_org_managed_accounts WHERE account_id = munetios_accounts.id)',
         [cutoff, sessionTime, cutoff, sessionTime]);
     await connection.execute('DELETE FROM munetios_signup_events WHERE created_at <= ?', [now - DAY]);
     await connection.execute('DELETE FROM munetios_signup_challenges WHERE expires_at <= ?', [now]);

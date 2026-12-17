@@ -30,6 +30,8 @@ import { createSyncObjects, moveLegacySyncObjects } from './sync-objects.mjs';
 import { createWebFilterDurableStore } from './webfilter-storage.mjs';
 import { createCollabDirectory, createCollabStore } from './collab-storage.mjs';
 import { calendarReminderRouter, sendCalendarReminders } from './calendar-reminders.mjs';
+import adminModule from '../../admin-server/index.js';
+import driveAdminModule from '../../drive-server/admin.js';
 import accountPage from '../../account/index.html';
 import mailPage from '../../mail/index.html';
 import webFilterPage from '../../webfilter/index.html';
@@ -81,11 +83,26 @@ function createAuth(env) {
     });
 }
 
+// Munetios for Business and Education. Each Worker or Durable Object that serves an app enforces the organization's
+// policies for managed accounts with its own copy of the rules (cached for 30 seconds).
+function createAdmin(env, auth) {
+    const drive = () => env.DRIVE_STORE.getByName('drive');
+    return adminModule.createAdmin({
+        auth, env: { ...env, NODE_ENV: 'production' },
+        publicOrigin: env.PUBLIC_ORIGIN || null,
+        driveAdmin: env.DRIVE_STORE ? {
+            usage: async ids => new Map(Object.entries(await drive().adminUsage(ids.map(String)))),
+            transferAll: (fromId, toId, actorId) => drive().adminTransfer(String(fromId), String(toId), String(actorId)),
+        } : null,
+    });
+}
+
 function accountHandler(env) {
     const app = express();
     app.disable('x-powered-by');
     app.set('trust proxy', 1);
     const auth = createAuth(env);
+    const admin = createAdmin(env, auth);
     app.use('/api/youtube', youtubeModule.createYouTubeRouter({ env }));
     app.get('/api/favicon', faviconModule.createFaviconRoute({
         lookup,
@@ -120,7 +137,11 @@ function accountHandler(env) {
             res.status(503).json({ error: 'unavailable' });
         }
     });
+    app.use('/api/auth/sync', admin.enforcement.sync());
     app.use('/api/auth', auth);
+    app.use('/api/admin/v1', admin.router);
+    app.use('/api/cloud/calendar', admin.enforcement.calendar());
+    app.use('/api/calendar-reminders', admin.enforcement.calendar());
     const mediaBucket = env.CLOUD_MEDIA;
     app.use('/api/cloud', cloudModule.createCloudRouter({
         store: createCloudStore(env.ACCOUNTS_DB, mediaBucket ? null : Number(env.CLOUD_STORAGE_QUOTA), mediaBucket),
@@ -170,8 +191,10 @@ export class MunetiosWebFilterStorage extends DurableObject {
         app.disable('x-powered-by');
         app.set('trust proxy', 1);
         const auth = createAuth(env);
+        const policy = createAdmin(env, auth).enforcement;
         const id = existingCollabId(ctx, env);
         if (id) {
+            app.use('/api/collab', policy.collab());
             this.collabStore = createCollabStore(ctx.storage, env.ACCOUNTS_DB, id, env.CLOUD_MEDIA);
             app.use('/api/collab', collabModule.createCollabRouter({
                 store: this.collabStore,
@@ -182,6 +205,7 @@ export class MunetiosWebFilterStorage extends DurableObject {
                 env,
             }));
         } else {
+            app.use('/api/webfilter', policy.webfilter());
             app.use('/api/webfilter', webFilterModule.createWebFilterRouter({
                 store: createWebFilterDurableStore(ctx.storage),
                 requireDashboardSession: auth.requireBrowserSession,
@@ -229,6 +253,7 @@ export class MunetiosDriveStorage extends DurableObject {
         const app = express();
         app.disable('x-powered-by');
         app.set('trust proxy', 1);
+        app.use('/api/drive/v1', createAdmin(env, auth).enforcement.drive());
         app.use('/api/drive/v1', driveRouter.createDriveRouter({
             store, crypto, env,
             resolveAccount: auth.optionalAccount,
@@ -238,6 +263,18 @@ export class MunetiosDriveStorage extends DurableObject {
         this.handler = httpServerHandler(createServer(app));
         this.maintenance = driveModule.createMaintenance(store);
         this.store = store;
+        this.admin = driveAdminModule.createDriveAdmin(store);
+    }
+
+    // Admin Console: Drive storage used by organization members, and file transfer when an admin removes a managed account.
+    async adminUsage(accountIds) {
+        if (!this.admin) throw new Error('Drive unavailable');
+        return Object.fromEntries(await this.admin.usage(accountIds));
+    }
+
+    adminTransfer(fromId, toId, actorId) {
+        if (!this.admin) throw new Error('Drive unavailable');
+        return this.admin.transferAll(fromId, toId, actorId);
     }
 
     fetch(request) {
@@ -272,6 +309,7 @@ export class MunetiosClassroomStorage extends DurableObject {
         const app = express();
         app.disable('x-powered-by');
         app.set('trust proxy', 1);
+        app.use('/api/classroom/v1', createAdmin(env, auth).enforcement.classroom());
         app.use('/api/classroom/v1', classroomRouter.createClassroomRouter({
             store, env,
             resolveAccount: auth.optionalAccount,
@@ -297,6 +335,9 @@ export default {
     scheduled(controller, env, ctx) {
         ctx.waitUntil(authLifecycle.sweepAccounts(d1Module.createD1AuthDatabase(env.ACCOUNTS_DB), controller.scheduledTime));
         ctx.waitUntil(sendCalendarReminders(env, controller.scheduledTime));
+        if (Math.floor(controller.scheduledTime / 60_000) % 1440 === 30) {
+            ctx.waitUntil(createAdmin(env, createAuth(env)).sweep().catch(error => console.error('Organization maintenance failed.', error?.code || error?.name)));
+        }
         if (Math.floor(controller.scheduledTime / 60_000) % 60 === 0) {
             ctx.waitUntil(env.DRIVE_STORE.getByName('drive').sweep());
         }

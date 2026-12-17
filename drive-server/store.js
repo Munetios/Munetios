@@ -891,6 +891,7 @@ function createDriveStore({ db, objects, crypto, quota = 50_000_000_000, now: cl
         if (filters.shared) where.push('i.shared = 1');
         if (filters.starred) where.push('s.item_id IS NOT NULL');
         if (filters.locked) where.push('i.locked = 1');
+        if (filters.connector) where.push("i.locked = 0 AND i.kind <> 'shortcut'");
         if (filters.tag) { where.push('EXISTS (SELECT 1 FROM drive_tags t WHERE t.item_id = i.id AND t.tag = ?)'); params.push(filters.tag); }
         if (filters.folder) { where.push("i.path LIKE ? ESCAPE '!' AND i.id <> ?"); params.push(likePrefix(filters.folder.path), filters.folder.id); }
         return pageQuery({ ...options, viewerId, where: where.join(' AND '), params });

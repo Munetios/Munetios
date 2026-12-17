@@ -121,7 +121,9 @@ function createAuthRouter({ env = process.env, database, syncObjects, onBrowserS
         if (!schemaReady) {
             schemaReady = (async () => {
                 if (env.AUTH_AUTO_MIGRATE === 'false') return;
-                const statements = readFileSync(path.join(__dirname, 'schema.sql'), 'utf8').split(';').map(sql => sql.replace(/^\s*--.*$/gm, '').trim()).filter(Boolean);
+                // Account tables first, then the Munetios for Business and Education tables that reference them.
+                const statements = [path.join(__dirname, 'schema.sql'), path.join(__dirname, '..', 'admin-server', 'schema.sql')]
+                    .flatMap(file => readFileSync(file, 'utf8').split(';')).map(sql => sql.replace(/^\s*--.*$/gm, '').trim()).filter(Boolean);
                 for (const sql of statements) await pool.query(sql);
                 if (pool.pool) {
                     await pool.query('INSERT IGNORE INTO munetios_account_activity (account_id, last_active_at) SELECT id, ? FROM munetios_accounts', [Date.now()]);
@@ -186,7 +188,9 @@ function createAuthRouter({ env = process.env, database, syncObjects, onBrowserS
             'LEFT JOIN munetios_signup_profiles n ON n.account_id = a.id ' +
             'LEFT JOIN munetios_account_activity activity ON activity.account_id = a.id ' +
             'LEFT JOIN munetios_profile_pictures v ON v.account_id = a.id LEFT JOIN munetios_account_keys k ON k.account_id = a.id ' +
-            'LEFT JOIN munetios_profile_picture_privacy q ON q.account_id = a.id WHERE s.token_hash = ? AND s.expires_at > UTC_TIMESTAMP()',
+            'LEFT JOIN munetios_profile_picture_privacy q ON q.account_id = a.id LEFT JOIN munetios_org_managed_accounts oma ON oma.account_id = a.id ' +
+            // A suspended organization-managed account has no valid sessions anywhere.
+            "WHERE s.token_hash = ? AND s.expires_at > UTC_TIMESTAMP() AND (oma.status IS NULL OR oma.status = 'active')",
             [tokenHash(token)]);
         const row = rows[0];
         if (active && row && Number(row.last_active_at ?? 0) < activityHour(Date.now())) {
@@ -201,6 +205,9 @@ function createAuthRouter({ env = process.env, database, syncObjects, onBrowserS
         ];
     }
     async function issueSession(connection, accountId, req) {
+        // Organization-managed accounts sign in only while active (set up and not suspended).
+        const [[managed]] = await connection.execute('SELECT status FROM munetios_org_managed_accounts WHERE account_id = ?', [accountId]);
+        if (managed && managed.status !== 'active') throw Object.assign(new Error('accountSuspended'), { code: 'accountSuspended' });
         const token = randomBytes(32).toString('hex');
         const writes = [
             accountActivityWrite('?', accountId),
@@ -313,11 +320,11 @@ function createAuthRouter({ env = process.env, database, syncObjects, onBrowserS
     // present without a valid session, the session is only invalid: apps keep the user in place with the
     // "You've been signed out" dialog instead of sending them to the sign-in page.
     const seenOptions = req => usesSharedSession(req, env) ? { ...cookieOptions, secure: true, domain: sharedDomain, maxAge: SEEN_MS } : { ...cookieOptions, maxAge: SEEN_MS };
-    async function browserSession(req, res) {
-        const token = sessionToken(req);
+    async function browserSession(req, res, scoped = false) {
+        let token = sessionToken(req);
         const others = otherTokens(req);
         const seen = Boolean(readCookie(req, SEEN_COOKIE));
-        if (!token && !others.length) return { account: null, accounts: [], ...(seen ? { sessionRevoked: true } : {}) };
+        if (!token && !others.length) return scoped ? [] : { account: null, accounts: [], ...(seen ? { sessionRevoked: true } : {}) };
         const connection = await db();
         let account = await accountFor(connection, token, true);
         const sessionRevoked = Boolean(token && !account) || (!account && seen);
@@ -325,6 +332,7 @@ function createAuthRouter({ env = process.env, database, syncObjects, onBrowserS
         if (!account && list.length) { // the active session expired: switch to the next account
             const [next, ...rest] = list;
             account = next.account; list = rest;
+            token = next.token;
             await connection.execute(...accountActivityWrite('?', account.id));
             writeCookies(res, next.token, rest.map(item => item.token));
         } else if (!account) {
@@ -334,6 +342,10 @@ function createAuthRouter({ env = process.env, database, syncObjects, onBrowserS
         }
         // Sessions that started before the seen cookie existed get it now, so a later invalid session is recognized.
         if (account && !seen) res.cookie(SEEN_COOKIE, '1', seenOptions(req));
+        if (scoped) {
+            const entries = account ? [{ account, token }, ...list] : list;
+            return entries.map(item => ({ account: item.account, key: tokenHash(item.token).slice(0, 24) }));
+        }
         return { account, accounts: list.map(item => item.account), ...(sessionRevoked ? { sessionRevoked: true } : {}) };
     }
 
@@ -356,7 +368,24 @@ function createAuthRouter({ env = process.env, database, syncObjects, onBrowserS
     router.optionalAccount = async (req, res) => (await browserSession(req, res)).account;
     // Active account plus the other accounts signed in on this browser (Munetios Mail's unified inbox).
     router.sessionAccounts = (req, res) => browserSession(req, res);
+    router.scopedSessions = (req, res) => browserSession(req, res, true);
+    router.hasBrowserSessionHistory = req => Boolean(readCookie(req, SEEN_COOKIE));
+    // App-scoped sign-out must also work while the account database is offline.
+    router.scopedSessionKeys = req => [sessionToken(req), ...otherTokens(req)]
+        .filter(Boolean).map(token => tokenHash(token).slice(0, 24));
     router.database = db;
+    router.syncObjects = Boolean(syncObjects);
+    // The active session's account and age, for organization policy checks (no profile lookups, no cookie changes).
+    router.sessionDetails = async req => {
+        const token = sessionToken(req);
+        if (!token) return null;
+        const connection = await db();
+        const [[row]] = await connection.execute('SELECT account_id, created_at FROM munetios_sessions WHERE token_hash = ? AND expires_at > UTC_TIMESTAMP()', [tokenHash(token)]);
+        return row ? { accountId: String(row.account_id), createdAt: new Date(row.created_at).getTime(), tokenHash: tokenHash(token) } : null;
+    };
+    router.endSessionByHash = async hash => {
+        if (HEX64.test(hash || '')) await (await db()).execute('DELETE FROM munetios_sessions WHERE token_hash = ?', [hash]);
+    };
     router.requireSensitiveAction = [throttle, requireSession, reauthenticate];
     router.sweepAccounts = async () => sweepAccounts(await db());
     router.syncRateLimit = syncLimit;
@@ -479,7 +508,13 @@ function createAuthRouter({ env = process.env, database, syncObjects, onBrowserS
             if (!HEX64.test(String(upgrade)) || row.kdf_salt) return fail(res, 401, 'invalidCredentials');
             await connection.execute('UPDATE munetios_accounts SET password_hash = ? WHERE id = ?', [await hashPassword(upgrade), row.id]);
         }
-        const { token, others } = await startSession(connection, req, row.id, req.body.add === true);
+        let session;
+        try { session = await startSession(connection, req, row.id, req.body.add === true); }
+        catch (error) {
+            if (error.code === 'accountSuspended') return fail(res, 403, 'accountSuspended');
+            throw error;
+        }
+        const { token, others } = session;
         writeCookies(res, token, others);
         res.json({ account: await accountFor(connection, token), keys: keysOf(row) });
     });
