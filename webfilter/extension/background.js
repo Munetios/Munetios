@@ -172,14 +172,34 @@ function patternCondition(value, type) {
   return urlPatternCondition(pattern.value, "https?");
 }
 
-// Dedicated advertising and measurement endpoints. Matching stays on the device.
+// Dedicated advertising and cross-site measurement endpoints.
+// Never use hostname prefixes such as "ad*": admin.microsoft.com, adobe.com,
+// and adafruit.com are legitimate websites, not ad-delivery services.
 const ADS_AND_TRACKERS = [
-  "adform.net", "adnxs.com", "adservice.google.com", "ads-twitter.com", "adsrvr.org", "advertising.com",
-  "app-measurement.com", "bat.bing.com", "bizible.com", "clarity.ms", "criteo.com",
-  "criteo.net", "doubleclick.net", "google-analytics.com", "googleadservices.com", "googlesyndication.com",
-  "googletagservices.com", "hotjar.com", "hotjar.io", "mathtag.com", "mixpanel.com", "moatads.com",
-  "omtrdc.net", "outbrain.com", "pubmatic.com", "quantserve.com", "rubiconproject.com", "scorecardresearch.com",
-  "taboola.com", "tealiumiq.com", "turn.com", "wildcard.moat.com", "yieldmo.com", "yldbt.com",
+  "2mdn.net", "adform.net", "adnxs.com", "ads-twitter.com", "adsrvr.org",
+  "advertising.com", "amazon-adsystem.com", "app-measurement.com", "bat.bing.com",
+  "bidr.io", "bizible.com", "bluekai.com", "casalemedia.com", "chartbeat.com",
+  "clarity.ms", "criteo.com", "criteo.net", "demdex.net", "doubleclick.net",
+  "everesttech.net", "google-analytics.com", "googleadservices.com",
+  "googlesyndication.com", "googletagservices.com", "hotjar.com", "hotjar.io",
+  "imrworldwide.com", "indexww.com", "krxd.net", "lijit.com", "mathtag.com",
+  "mixpanel.com", "moatads.com", "omtrdc.net", "openx.net", "outbrain.com",
+  "pippio.com", "pubmatic.com", "quantserve.com", "revcontent.com",
+  "rfihub.com", "rlcdn.com", "rubiconproject.com", "scorecardresearch.com",
+  "sharethrough.com", "smartadserver.com", "spotxchange.com", "taboola.com",
+  "teads.tv", "tealiumiq.com", "turn.com", "yieldmo.com", "yldbt.com",
+];
+// Dedicated tracking hosts: never block their entire parent service domain.
+const ADS_AND_TRACKER_HOSTS = [
+  "adservice.google.com", "analytics.tiktok.com", "analytics.twitter.com",
+  "pixel.facebook.com", "tr.snapchat.com",
+];
+// Preserve admin console functionality. Site-safety, classroom, and hard-block
+// policies still take precedence over this optional privacy filtering.
+const PRIVACY_EXEMPT_INITIATORS = [
+  "admin.microsoft.com", "admin.google.com", "admin.googleworkspace.com",
+  "admin.shopify.com", "admin.atlassian.com", "admin.munetios.com",
+  "webfilter.munetios.com",
 ];
 
 function urlPatternCondition(value, schemes) {
@@ -224,7 +244,13 @@ function compilePrivacyRules(ctx, firstId) {
   const forcedDomains = [...new Set(Engine.FORCED_CATEGORIES.flatMap(category => Engine.categoryDomains(category, policy)))];
   if (forcedDomains.length) blockRequests(base, 1150, { requestDomains: forcedDomains });
   if (policy.global.blockAdsAndTrackers) {
-    add(base, 1040, blocked, { requestDomains: ADS_AND_TRACKERS, excludedResourceTypes: ["main_frame"] });
+    const privacyCondition = {
+      excludedResourceTypes: ["main_frame"],
+      excludedInitiatorDomains: PRIVACY_EXEMPT_INITIATORS,
+    };
+    add(base, 1040, blocked, { ...privacyCondition, requestDomains: ADS_AND_TRACKERS });
+    // Exact hostname filtering prevents accidental blocking of entire app domains.
+    add(base, 1040, blocked, { ...privacyCondition, requestDomains: ADS_AND_TRACKER_HOSTS });
   }
   // Site safety: translation proxies open any website through a translation domain.
   if (policy.global.siteSafety.blockTranslateProxies) {
