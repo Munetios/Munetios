@@ -2506,42 +2506,45 @@
       "lsVideo": "https://www.lightspeedsystems.com/tr/blog/edtech-top-lightspeed-filter-features/",
       "ggtime": "https://docs.goguardian.com/products/admin/configure-at-home-filtering",
       "ggblock": "https://docs2.goguardian.com/products/admin/customize-the-block-page",
-      "seTabs": "https://support.securly.com/hc/en-us/articles/7308774532119-Classroom-What-to-do-when-a-student-is-off-task"
+      "seTabs": "https://support.securly.com/hc/en-us/articles/7308774532119-Classroom-What-to-do-when-a-student-is-off-task",
+      "seEmbed": "https://support.securly.com/hc/en-us/articles/33090570749975-Filter-How-to-allow-embedded-content-on-Securly-Filter",
+      "seAds": "https://support.securly.com/hc/en-us/articles/27869173702423-Filter-Securly-Filter-Category-Examples",
+      "lsAttempt": "https://www.lightspeedsystems.com/en_sg/blog/students-lost-14-5-school-days-last-year-heres-how-teachers-are-taking-them-back/"
     };
     const products = ["Munetios WebFilter","GoGuardian Admin + Teacher","Securly Filter + Classroom","Lightspeed Filter + Classroom"];
     const rows = [
       ["sites",["supported","mEngine",null],["supported","ggallow",null],["supported","seallow",null],["supported","lsLists",null]],
       ["categories",["supported","mEngine",null],["supported","gadmin",null],["supported","seallow",null],["supported","lsLists",null]],
       ["class_rules",["supported","mUI",null],["supported","gg3",null],["supported","sePlans",null],["supported","lsprod",null]],
-      ["keywords",["supported","mEngine",null],["supported","ggkeyword","compare_detail_keywords_1"],["supported","seallow",null],["unverified",null,null]],
+      ["keywords",["supported","mEngine",null],["supported","ggkeyword","compare_detail_keywords_1"],["supported","seallow",null],[null,null,null]],
       ["always_allow",["supported","mEngine","compare_detail_always_allow_0"],["partial","ggallow","compare_detail_always_allow_1"],["partial","se","compare_detail_always_allow_2"],["partial","lvideo","compare_detail_always_allow_3"]],
-      ["hard_block",["supported","mBg","compare_detail_hard_block_0"],["partial","ggembed","compare_detail_hard_block_1"],["unverified",null,null],["unverified",null,null]],
-      ["iframe",["supported","mBg","compare_detail_iframe_0"],["supported","ggembed","compare_detail_iframe_1"],["unverified",null,null],["partial","lsLists","compare_detail_iframe_3"]],
-      ["ads",["supported","mBg","compare_detail_ads_0"],["supported","ggads","compare_detail_ads_1"],["unverified",null,null],["unverified",null,null]],
-      ["trackers",["supported","mBg","compare_detail_trackers_0"],["partial","ggads","compare_detail_trackers_1"],["unverified",null,null],["unverified",null,null]],
+      ["hard_block",["supported","mBg","compare_detail_hard_block_0"],["partial","ggembed","compare_detail_hard_block_1"],[null,null,null],["partial","lsTemp","compare_detail_hard_block_3"]],
+      ["iframe",["supported","mBg","compare_detail_iframe_0"],["supported","ggembed","compare_detail_iframe_1"],["partial","seEmbed","compare_detail_iframe_2"],["partial","lsLists","compare_detail_iframe_3"]],
+      ["ads",["supported","mBg","compare_detail_ads_0"],["supported","ggads","compare_detail_ads_1"],["supported","seAds","compare_detail_ads_2"],[null,null,null]],
+      ["trackers",["supported","mBg","compare_detail_trackers_0"],["partial","ggads","compare_detail_trackers_1"],[null,null,null],[null,null,null]],
       ["safesearch",["supported","mBg",null],["supported","ggsafe",null],["supported","sesafe2",null],["supported","lfilter",null]],
       ["restricted_mode",["supported","mBg",null],["supported","ggrestricted",null],["supported","seSafe","compare_detail_restricted_mode_2"],["supported","lvideo",null]],
       ["video_rules",["supported","mEngine",null],["supported","ggrestricted",null],["supported","seSafe",null],["supported","lsVideo",null]],
-      ["scenes",["supported","mUI","compare_detail_scenes_0"],["supported","gg3","compare_detail_scenes_1"],["supported","sePlans","compare_detail_scenes_2"],["partial","lsprod","compare_detail_scenes_3"]],
+      ["scenes",["supported","mUI","compare_detail_scenes_0"],["supported","gg3","compare_detail_scenes_1"],["supported","sePlans","compare_detail_scenes_2"],["partial","lsTemp","compare_detail_scenes_3"]],
       ["free_time",["supported","mEngine","compare_detail_free_time_0"],["unsupported","gg3","compare_detail_free_time_1"],["partial","seTemp","compare_detail_free_time_2"],["partial","lsTemp","compare_detail_free_time_3"]],
       ["scheduled_sites",["supported","mUI","compare_detail_scheduled_sites_0"],["partial","ggtime","compare_detail_scheduled_sites_1"],["partial","sesched","compare_detail_scheduled_sites_2"],["supported","ls","compare_detail_scheduled_sites_3"]],
       ["screens",["supported","mBg","compare_detail_screens_0"],["supported","ggscreens",null],["supported","seScreen",null],["supported","lsprod",null]],
       ["tabs",["supported","mBg",null],["supported","gteacher",null],["supported","seTabs",null],["supported","lsTabs",null]],
       ["lock",["supported","mBg","compare_detail_lock_0"],["supported","gteacher",null],["supported","seScreen",null],["supported","lclass",null]],
       ["remote_controls",["supported","mBg","compare_detail_remote_controls_0"],["supported","gteacher","compare_detail_remote_controls_1"],["supported","seScreen","compare_detail_remote_controls_2"],["supported","lstabs","compare_detail_remote_controls_3"]],
-      ["requests",["supported","mUI",null],["partial","ggblock","compare_detail_requests_1"],["supported","seStudent","compare_detail_requests_2"],["unverified",null,null]],
+      ["requests",["supported","mUI",null],["partial","ggblock","compare_detail_requests_1"],["supported","seStudent","compare_detail_requests_2"],["partial","lsAttempt","compare_detail_requests_3"]],
       ["temporary",["supported","mEngine",null],["supported","grequest","compare_detail_temporary_1"],["supported","seTemp",null],["supported","lsTemp","compare_detail_temporary_3"]],
-      ["usercss",["supported","mEngine",null],["unverified",null,null],["unverified",null,null],["unverified",null,null]],
-      ["partial_css",["supported","mEngine","compare_detail_partial_css_0"],["unverified",null,null],["unverified",null,null],["unverified",null,null]],
-      ["school_mode",["supported","mBg","compare_detail_school_mode_0"],["unverified",null,null],["unverified",null,null],["unverified",null,null]]
+      ["usercss",["supported","mEngine",null],[null,null,null],[null,null,null],[null,null,null]],
+      ["partial_css",["supported","mEngine","compare_detail_partial_css_0"],[null,null,null],[null,null,null],[null,null,null]],
+      ["school_mode",["supported","mBg","compare_detail_school_mode_0"],[null,null,null],[null,null,null],[null,null,null]]
     ];
     const statuses = {
       supported: { icon: "check_circle", label: "compare_supported" },
       partial: { icon: "remove_circle_outline", label: "compare_status_partial" },
       unsupported: { icon: "cancel", label: "compare_status_unsupported" },
-      unverified: { icon: "help_outline", label: "compare_status_unverified" },
     };
     const mark = (status, source, detail) => {
+      if (!status) return "—";
       const info = statuses[status];
       const label = `<span class="wf-compare-mark is-${status}">${icon(info.icon)}<span>${esc(t(info.label))}</span></span>`;
       return (source ? `<a href="${esc(sources[source])}" target="_blank" rel="noopener noreferrer">${label}</a>` : label) +
