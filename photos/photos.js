@@ -1584,6 +1584,7 @@
 
   /* ---------------------------------------------------------- export, ZIP */
   function openExport(list) {
+    if (window.MunetiosOrgPolicies?.blocked("photos", "downloads")) return;
     const allPhotos = list.every((p) => !p.isVideo);
     const d = dialog({ icon: "download", title: t("download"), size: "md",
       body: allPhotos ? `<div class="ph-form">
@@ -1613,6 +1614,7 @@
     });
   }
   async function exportZip(list) {
+    if (window.MunetiosOrgPolicies?.blocked("photos", "downloads")) return;
     if (!list.length) return;
     if (!window.JSZip) { notify(t("errorExportZip"), "error"); return; }
     const toast = UI.toast(t("preparingZip", { n: num(list.length) }), { duration: 120000 });
@@ -1634,6 +1636,7 @@
     toast.remove();
   }
   async function importZip(file) {
+    if (window.MunetiosOrgPolicies?.blocked("photos", "importArchives")) return;
     if (!window.JSZip) { notify(t("errorImportZip"), "error"); return; }
     try {
       const zip = await JSZip.loadAsync(file);

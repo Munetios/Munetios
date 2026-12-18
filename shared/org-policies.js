@@ -122,6 +122,8 @@
       externalSharing: "#npreviewShareBtn",
       downloadsCopiesPrints: "#npreviewPrintBtn, #exportAllNotesBtn",
       importData: "#importNotesBtn, #importNotesFileInput",
+      drawings: "#insertPaintBtn, #paintModal",
+      links: "#insertLinkBtn, #linkModal",
     },
     tasks: {
       externalSharing: ".share-btn, #shareModal",
@@ -129,17 +131,22 @@
       subtasks: "#subtaskModal",
       downloadsCopiesPrints: "#printAllTasksBtn, #exportTasksBtn, #shareCopyBtn, #sharePrintBtn",
       importData: "#importTasksBtn",
+      categories: "#editCategoryBtn, #editCategoryDropdown, #editCategoriesListDropdown",
     },
     photos: {
       uploads: "#uploadBtn",
       albums: "#newAlbumBtn",
       editing: "[data-v=\"edit\"]",
+      downloads: "[data-v=\"download\"]",
+      importArchives: "#zipInput",
     },
     search: {
       suggestions: "#searchSuggestions",
       imageSearch: "#imagesMoreBtn, #imageSearchWrapper, #imageOptionButton",
       newsSearch: "#newsMoreBtn, #newsPage",
       history: "#searchHistoryPersonalizationSetting",
+      voiceSearch: "#voiceModeBtn, #voiceModeWrapper, #voiceMicBtn",
+      customBackgrounds: "#bgImageUploadBtn, #bgImageFileInput, #bgImageClearBtn",
     },
   };
   GUARDS.calendar = { reminders: "#backgroundReminders" };

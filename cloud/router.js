@@ -168,6 +168,8 @@ function createCloudRouter({ store, resolveAccount, lookupAccountByEmail, alloca
         if (!viewer) return;
         const { kind, key } = req.body || {};
         if (!KINDS.includes(kind) || typeof key !== 'string' || !KEY.test(key) || !validContent(req.body)) return fail(res, 400, 'invalidRequest');
+        // Organization policy (managed accounts): shared calendars can be turned off.
+        if (kind === 'calendar' && req.organizationPolicy?.policies.calendar?.sharedCalendars === false) return fail(res, 403, 'sharedCalendarsBlocked');
         const id = allocateId();
         await store.createSpace({ id, ownerId: String(viewer.id), kind, iv: req.body.iv, ciphertext: req.body.ciphertext, key });
         res.status(201).json({ id, kind, role: 'owner', version: 1 });

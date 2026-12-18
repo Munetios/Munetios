@@ -188,6 +188,7 @@ function createCollabRouter({ store, media, resolveAccount, lookupAccountByEmail
         const viewer = await account(req, res);
         if (!viewer) return fail(res, 401, 'signedOut');
         const { kind } = req.body || {};
+        if (KINDS.includes(kind) && !orgRule(req, { kind }, 'realtimeCollaboration')) return fail(res, 403, 'collaborationBlocked');
         if (!KINDS.includes(kind) || !validContent(req.body)) return fail(res, 400, 'invalidRequest');
         const id = allocateDocumentId();
         await store.createDocument({ id, ownerId: viewer.id, kind, iv: req.body.iv, ciphertext: req.body.ciphertext });
