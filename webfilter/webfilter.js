@@ -2469,29 +2469,99 @@
   }
 
   function renderComparisonPage() {
-    const features = ["sites", "categories", "class_rules", "keywords", "safesearch", "restricted_mode", "video_rules", "screens", "tabs", "lock", "requests", "temporary", "usercss", "school_mode"];
-    const products = [
-      { name: "Munetios WebFilter", supported: features },
-      { name: "GoGuardian", url: "https://www.goguardian.com/admin", supported: ["sites", "categories", "class_rules", "keywords", "video_rules", "screens", "tabs", "lock", "temporary"] },
-      { name: "Securly", url: "https://www.securly.com/filter", supported: ["sites", "categories", "class_rules", "keywords", "safesearch", "restricted_mode", "video_rules", "screens", "tabs", "lock", "requests", "temporary"] },
-      { name: "Lightspeed", url: "https://www.lightspeedsystems.com/products/", supported: ["sites", "categories", "class_rules", "safesearch", "video_rules", "screens", "tabs", "lock"] },
+    // Evidence reviewed 2026-12-18. Keep the wiki comparison in sync.
+    const sources = {
+      "gadmin": "https://docs2.goguardian.com/products/admin/create-a-filtering-policy",
+      "ggallow": "https://docs2.goguardian.com/products/admin/block-and-allow-websites",
+      "ggkeyword": "https://docs2.goguardian.com/products/admin/filtering-with-wildcards",
+      "ggsafe": "https://docs2.goguardian.com/products/admin/global-config",
+      "ggrestricted": "https://docs2.goguardian.com/products/admin/youtube-filtering",
+      "gg3": "https://docs2.goguardian.com/products/teacher/scenes-overview",
+      "gteacher": "https://docs2.goguardian.com/products/teacher/commands-overview",
+      "ggscreens": "https://docs2.goguardian.com/products/teacher/active-screens-view",
+      "grequest": "https://docs2.goguardian.com/products/admin/configure-bypass-passwords",
+      "ggembed": "https://docs2.goguardian.com/products/admin/troubleshoot-iframe-filtering",
+      "ggads": "https://docs2.goguardian.com/products/dns/addeflect",
+      "se": "https://support.securly.com/hc/en-us/articles/205742208-Filter-What-are-the-different-types-of-policies",
+      "seallow": "https://support.securly.com/hc/en-us/articles/360048097514-Filter-How-to-Allow-or-Block-Websites-Domains-or-Keywords-in-Securly-Filter",
+      "seSafe": "https://support.securly.com/hc/en-us/articles/360060892533-Filter-How-to-check-YouTube-settings-on-Google-Workspace",
+      "sesafe2": "https://support.securly.com/hc/en-us/articles/360050706114-Filter-How-does-Securly-Filter-filter-image-searches",
+      "seStudent": "https://support.securly.com/hc/en-us/articles/4409675842967-Filter-How-can-teachers-allow-blocked-sites-for-students",
+      "seTemp": "https://support.securly.com/hc/en-us/articles/115011786608-Filter-How-does-temporarily-allow-sites-work",
+      "seScreen": "https://support.securly.com/hc/en-us/articles/8828762202263-Classroom-How-do-I-get-started-using-Securly-Classroom",
+      "sesched": "https://support.securly.com/hc/en-us/articles/4405219863319-Filter-How-to-set-up-Time-Based-Policies",
+      "ls": "https://www.lightspeedsystems.com/products/lightspeed-filter/",
+      "lsprod": "https://www.lightspeedsystems.com/lightspeed-platform/",
+      "lstabs": "https://www.lightspeedsystems.com/en_sg/blog/empower-teachers-with-visibility-and-control-how-districts-drive-classroom-focus-and-edtech-effectiveness/",
+      "lclass": "https://help.lightspeedsystems.com/s/article/kb-3968761998-lightspeed-classroom---lock-unlock-screens?language=en_US",
+      "lvideo": "https://www.lightspeedsystems.com/he/blog/lightspeed-filter-policy-check-up/",
+      "lfilter": "https://www.lightspeedsystems.com/en_au/blog/from-safe-search-to-safer-search/",
+      "sePlans": "https://support.securly.com/hc/en-us/articles/22825023538455-Classroom-How-do-I-use-Access-Plans",
+      "mEngine": "https://github.com/Munetios/Munetios/blob/27aeab0af1c43f52209a0e126f18d3b510463968/webfilter/webfilter-engine.js",
+      "mBg": "https://github.com/Munetios/Munetios/blob/27aeab0af1c43f52209a0e126f18d3b510463968/webfilter/extension/background.js",
+      "mUI": "https://github.com/Munetios/Munetios/blob/27aeab0af1c43f52209a0e126f18d3b510463968/webfilter/webfilter.js",
+      "lsTemp": "https://www.lightspeedsystems.com/blog/lightspeed-roadmap-what-we-launched-since-june-and-whats-coming-next/",
+      "lsLists": "https://www.lightspeedsystems.com/solutions/safety-wellness/web-filtering/",
+      "lsTabs": "https://www.lightspeedsystems.com/blog/10-lightspeed-classroom-features-for-back-to-school-thatll-make-you-say-where-has-this-been-all-my-life/",
+      "lsVideo": "https://www.lightspeedsystems.com/tr/blog/edtech-top-lightspeed-filter-features/",
+      "ggtime": "https://docs.goguardian.com/products/admin/configure-at-home-filtering",
+      "ggblock": "https://docs2.goguardian.com/products/admin/customize-the-block-page",
+      "seTabs": "https://support.securly.com/hc/en-us/articles/7308774532119-Classroom-What-to-do-when-a-student-is-off-task"
+    };
+    const products = ["Munetios WebFilter","GoGuardian Admin + Teacher","Securly Filter + Classroom","Lightspeed Filter + Classroom"];
+    const rows = [
+      ["sites",["supported","mEngine",null],["supported","ggallow",null],["supported","seallow",null],["supported","lsLists",null]],
+      ["categories",["supported","mEngine",null],["supported","gadmin",null],["supported","seallow",null],["supported","lsLists",null]],
+      ["class_rules",["supported","mUI",null],["supported","gg3",null],["supported","sePlans",null],["supported","lsprod",null]],
+      ["keywords",["supported","mEngine",null],["supported","ggkeyword","compare_detail_keywords_1"],["supported","seallow",null],["unverified",null,null]],
+      ["always_allow",["supported","mEngine","compare_detail_always_allow_0"],["partial","ggallow","compare_detail_always_allow_1"],["partial","se","compare_detail_always_allow_2"],["partial","lvideo","compare_detail_always_allow_3"]],
+      ["hard_block",["supported","mBg","compare_detail_hard_block_0"],["partial","ggembed","compare_detail_hard_block_1"],["unverified",null,null],["unverified",null,null]],
+      ["iframe",["supported","mBg","compare_detail_iframe_0"],["supported","ggembed","compare_detail_iframe_1"],["unverified",null,null],["partial","lsLists","compare_detail_iframe_3"]],
+      ["ads",["supported","mBg","compare_detail_ads_0"],["supported","ggads","compare_detail_ads_1"],["unverified",null,null],["unverified",null,null]],
+      ["trackers",["supported","mBg","compare_detail_trackers_0"],["partial","ggads","compare_detail_trackers_1"],["unverified",null,null],["unverified",null,null]],
+      ["safesearch",["supported","mBg",null],["supported","ggsafe",null],["supported","sesafe2",null],["supported","lfilter",null]],
+      ["restricted_mode",["supported","mBg",null],["supported","ggrestricted",null],["supported","seSafe","compare_detail_restricted_mode_2"],["supported","lvideo",null]],
+      ["video_rules",["supported","mEngine",null],["supported","ggrestricted",null],["supported","seSafe",null],["supported","lsVideo",null]],
+      ["scenes",["supported","mUI","compare_detail_scenes_0"],["supported","gg3","compare_detail_scenes_1"],["supported","sePlans","compare_detail_scenes_2"],["partial","lsprod","compare_detail_scenes_3"]],
+      ["free_time",["supported","mEngine","compare_detail_free_time_0"],["unsupported","gg3","compare_detail_free_time_1"],["partial","seTemp","compare_detail_free_time_2"],["partial","lsTemp","compare_detail_free_time_3"]],
+      ["scheduled_sites",["supported","mUI","compare_detail_scheduled_sites_0"],["partial","ggtime","compare_detail_scheduled_sites_1"],["partial","sesched","compare_detail_scheduled_sites_2"],["supported","ls","compare_detail_scheduled_sites_3"]],
+      ["screens",["supported","mBg","compare_detail_screens_0"],["supported","ggscreens",null],["supported","seScreen",null],["supported","lsprod",null]],
+      ["tabs",["supported","mBg",null],["supported","gteacher",null],["supported","seTabs",null],["supported","lsTabs",null]],
+      ["lock",["supported","mBg","compare_detail_lock_0"],["supported","gteacher",null],["supported","seScreen",null],["supported","lclass",null]],
+      ["remote_controls",["supported","mBg","compare_detail_remote_controls_0"],["supported","gteacher","compare_detail_remote_controls_1"],["supported","seScreen","compare_detail_remote_controls_2"],["supported","lstabs","compare_detail_remote_controls_3"]],
+      ["requests",["supported","mUI",null],["partial","ggblock","compare_detail_requests_1"],["supported","seStudent","compare_detail_requests_2"],["unverified",null,null]],
+      ["temporary",["supported","mEngine",null],["supported","grequest","compare_detail_temporary_1"],["supported","seTemp",null],["supported","lsTemp","compare_detail_temporary_3"]],
+      ["usercss",["supported","mEngine",null],["unverified",null,null],["unverified",null,null],["unverified",null,null]],
+      ["partial_css",["supported","mEngine","compare_detail_partial_css_0"],["unverified",null,null],["unverified",null,null],["unverified",null,null]],
+      ["school_mode",["supported","mBg","compare_detail_school_mode_0"],["unverified",null,null],["unverified",null,null],["unverified",null,null]]
     ];
-    const mark = supported => `<span class="wf-compare-mark${supported ? " is-supported" : ""}">${icon(supported ? "check" : "close")}<span class="wf-visually-hidden">${esc(t(supported ? "compare_supported" : "compare_unconfirmed"))}</span></span>`;
-    const headings = products.map(({ name, url }) => `<th scope="col" translate="no">${url ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(name)}</a>` : esc(name)}</th>`).join("");
-    const rows = features.map(feature => `<tr>
+    const statuses = {
+      supported: { icon: "check_circle", label: "compare_supported" },
+      partial: { icon: "remove_circle_outline", label: "compare_status_partial" },
+      unsupported: { icon: "cancel", label: "compare_status_unsupported" },
+      unverified: { icon: "help_outline", label: "compare_status_unverified" },
+    };
+    const mark = (status, source, detail) => {
+      const info = statuses[status];
+      const label = `<span class="wf-compare-mark is-${status}">${icon(info.icon)}<span>${esc(t(info.label))}</span></span>`;
+      return (source ? `<a href="${esc(sources[source])}" target="_blank" rel="noopener noreferrer">${label}</a>` : label) +
+        (detail ? `<span class="wf-compare-detail mu-muted">${esc(t(detail))}</span>` : "");
+    };
+    const headings = products.map(name => `<th scope="col" translate="no">${esc(name)}</th>`).join("");
+    const body = rows.map(([feature, ...cells]) => `<tr>
       <th scope="row">${esc(t(`compare_feature_${feature}`))}</th>
-      ${products.map(({ supported }) => `<td>${mark(supported.includes(feature))}</td>`).join("")}
+      ${cells.map(cell => `<td>${mark(...cell)}</td>`).join("")}
     </tr>`).join("");
     return hero("compare_arrows", "nav_compare", "compare_desc") + `
       <div class="wf-compare-legend mu-muted" id="wfCompareLegend">
-        <span>${icon("check")}${esc(t("compare_supported"))}</span>
-        <span>${icon("close")}${esc(t("compare_unconfirmed"))}</span>
-        <span>${esc(t("compare_availability"))}</span>
+        ${Object.keys(statuses).map(status => `<span>${mark(status)}</span>`).join("")}
+        <span>${esc(t("compare_reviewed"))}</span>
       </div>
+      <p class="mu-muted">${esc(t("compare_method"))} ${esc(t("compare_availability"))}</p>
       <div class="mu-table-wrap wf-compare-table" tabindex="0" role="region" aria-label="${esc(t("nav_compare"))}" aria-describedby="wfCompareLegend">
         <table class="mu-table"><thead><tr>
           <th scope="col">${esc(t("compare_feature"))}</th>${headings}
-        </tr></thead><tbody>${rows}</tbody></table>
+        </tr></thead><tbody>${body}</tbody></table>
       </div>`;
   }
 

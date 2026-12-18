@@ -806,5 +806,18 @@
   "toast_safesearch_off": "{engine} के लिए सख्त SafeSearch बंद",
   "toast_safety_on": "सुरक्षा चालू की गई",
   "toast_safety_off": "सुरक्षा बंद की गई",
-  "ext_javascript_url_blocked": "आपके स्कूल के WebFilter ने इस पेज पर एक JavaScript लिंक ब्लॉक किया।"
+  "ext_javascript_url_blocked": "आपके स्कूल के WebFilter ने इस पेज पर एक JavaScript लिंक ब्लॉक किया।",
+  "compare_status_partial": "आंशिक समर्थन",
+  "compare_status_unsupported": "असमर्थित",
+  "compare_status_unverified": "सत्यापित नहीं",
+  "compare_feature_always_allow": "हमेशा अनुमति दें (नियम प्राथमिकता)",
+  "compare_feature_hard_block": "सख्त ब्लॉक (बायपास न होने वाले अनुरोध)",
+  "compare_feature_iframe": "एम्बेड किए गए iframe ब्लॉक करना",
+  "compare_feature_ads": "विज्ञापन ब्लॉक करना",
+  "compare_feature_trackers": "ट्रैकर ब्लॉक करना",
+  "compare_feature_scenes": "सीन / दोबारा उपयोग योग्य कक्षा नियम",
+  "compare_feature_free_time": "खाली समय (साधारण ब्लॉक को ओवरराइड करता है)",
+  "compare_feature_scheduled_sites": "साइट शेड्यूल करें",
+  "compare_feature_remote_controls": "रिमोट डिवाइस नियंत्रण (ब्राउज़र/सत्र)",
+  "compare_feature_partial_css": "UserCSS आंशिक रूप से ब्लॉक करें"
 }

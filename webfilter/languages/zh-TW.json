@@ -806,5 +806,18 @@
   "toast_safesearch_off": "已為 {engine} 關閉嚴格安全搜尋",
   "toast_safety_on": "已開啟保護",
   "toast_safety_off": "已關閉保護",
-  "ext_javascript_url_blocked": "你學校的 WebFilter 封鎖了這個網頁上的 JavaScript 連結。"
+  "ext_javascript_url_blocked": "你學校的 WebFilter 封鎖了這個網頁上的 JavaScript 連結。",
+  "compare_status_partial": "部分支援",
+  "compare_status_unsupported": "不支援",
+  "compare_status_unverified": "未驗證",
+  "compare_feature_always_allow": "永遠允許（規則優先順序）",
+  "compare_feature_hard_block": "強制封鎖（不可略過的請求）",
+  "compare_feature_iframe": "內嵌 iframe 封鎖",
+  "compare_feature_ads": "廣告封鎖",
+  "compare_feature_trackers": "追蹤器封鎖",
+  "compare_feature_scenes": "場景 / 可重複使用的課堂規則",
+  "compare_feature_free_time": "自由時間（覆蓋一般封鎖）",
+  "compare_feature_scheduled_sites": "網站排程",
+  "compare_feature_remote_controls": "遠端裝置控制（瀏覽器/工作階段）",
+  "compare_feature_partial_css": "部分封鎖 UserCSS"
 }

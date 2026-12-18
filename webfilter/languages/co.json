@@ -806,5 +806,18 @@
   "toast_safesearch_off": "SafeSearch strettu disattivatu per {engine}",
   "toast_safety_on": "Prutezzione attivata",
   "toast_safety_off": "Prutezzione disattivata",
-  "ext_javascript_url_blocked": "U WebFilter di a vostra scola hà bluccatu un ligame JavaScript nantu à sta pagina."
+  "ext_javascript_url_blocked": "U WebFilter di a vostra scola hà bluccatu un ligame JavaScript nantu à sta pagina.",
+  "compare_status_partial": "Cumpatibilità parziale",
+  "compare_status_unsupported": "Micca supportatu",
+  "compare_status_unverified": "Micca verificatu",
+  "compare_feature_always_allow": "Permette sempre (priorità di e regule)",
+  "compare_feature_hard_block": "Bloccu strettu (richieste senza eccezzione)",
+  "compare_feature_iframe": "Bloccu d’iframe integrati",
+  "compare_feature_ads": "Bloccu di publicità",
+  "compare_feature_trackers": "Bloccu di tracciatori",
+  "compare_feature_scenes": "Scene / regule di classa riutilizabile",
+  "compare_feature_free_time": "Tempu liberu (annulla i blocchi ordinarii)",
+  "compare_feature_scheduled_sites": "Pianificà i siti",
+  "compare_feature_remote_controls": "Cuntrolli à distanza (navigatore/sessione)",
+  "compare_feature_partial_css": "Bluccà parzialmente UserCSS"
 }

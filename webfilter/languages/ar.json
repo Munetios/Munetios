@@ -806,5 +806,18 @@
   "toast_safesearch_off": "تم إيقاف البحث الآمن الصارم في {engine}",
   "toast_safety_on": "تم تفعيل الحماية",
   "toast_safety_off": "تم إيقاف الحماية",
-  "ext_javascript_url_blocked": "حظر WebFilter الخاص بمدرستك رابط JavaScript في هذه الصفحة."
+  "ext_javascript_url_blocked": "حظر WebFilter الخاص بمدرستك رابط JavaScript في هذه الصفحة.",
+  "compare_status_partial": "دعم جزئي",
+  "compare_status_unsupported": "غير مدعوم",
+  "compare_status_unverified": "غير متحقق منه",
+  "compare_feature_always_allow": "السماح دائمًا (أولوية القواعد)",
+  "compare_feature_hard_block": "حظر صارم (طلبات غير قابلة للتجاوز)",
+  "compare_feature_iframe": "حظر إطارات iframe المضمنة",
+  "compare_feature_ads": "حظر الإعلانات",
+  "compare_feature_trackers": "حظر أدوات التتبع",
+  "compare_feature_scenes": "المشاهد / قواعد الصف القابلة لإعادة الاستخدام",
+  "compare_feature_free_time": "وقت حر (يتجاوز الحظر العادي)",
+  "compare_feature_scheduled_sites": "جدولة المواقع",
+  "compare_feature_remote_controls": "التحكم عن بُعد (المتصفح/الجلسة)",
+  "compare_feature_partial_css": "حظر UserCSS جزئيًا"
 }

@@ -806,5 +806,18 @@
   "toast_safesearch_off": "{engine}에서 엄격한 세이프서치 사용 안함",
   "toast_safety_on": "보호 기능 사용",
   "toast_safety_off": "보호 기능 사용 안함",
-  "ext_javascript_url_blocked": "학교의 WebFilter가 이 페이지의 JavaScript 링크를 차단했습니다."
+  "ext_javascript_url_blocked": "학교의 WebFilter가 이 페이지의 JavaScript 링크를 차단했습니다.",
+  "compare_status_partial": "부분 지원",
+  "compare_status_unsupported": "지원되지 않음",
+  "compare_status_unverified": "확인되지 않음",
+  "compare_feature_always_allow": "항상 허용 (규칙 우선순위)",
+  "compare_feature_hard_block": "강제 차단 (우회할 수 없는 요청)",
+  "compare_feature_iframe": "내장 iframe 차단",
+  "compare_feature_ads": "광고 차단",
+  "compare_feature_trackers": "추적기 차단",
+  "compare_feature_scenes": "장면 / 재사용 가능한 수업 규칙",
+  "compare_feature_free_time": "자유 시간 (일반 차단 무시)",
+  "compare_feature_scheduled_sites": "사이트 예약",
+  "compare_feature_remote_controls": "원격 기기 제어 (브라우저/세션)",
+  "compare_feature_partial_css": "UserCSS 부분 차단"
 }

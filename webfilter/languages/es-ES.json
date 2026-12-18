@@ -311,5 +311,18 @@
   "ext_javascript_url_blocked": "El WebFilter de tu centro ha bloqueado un enlace de JavaScript en esta página.",
   "schedules_desc": "Permite o bloquea sitios web en horarios fijos, como bloquear juegos durante la clase o permitir vídeos los viernes.",
   "safesearch_strict_desc": "Filtrado estricto en resultados web, de imágenes y de vídeos",
-  "schedules_inherited_desc": "Tu administrador los ha configurado para todo el espacio de trabajo."
+  "schedules_inherited_desc": "Tu administrador los ha configurado para todo el espacio de trabajo.",
+  "compare_status_partial": "Compatibilidad parcial",
+  "compare_status_unsupported": "No compatible",
+  "compare_status_unverified": "Sin verificar",
+  "compare_feature_always_allow": "Permitir siempre (prioridad de reglas)",
+  "compare_feature_hard_block": "Bloqueo estricto (solicitudes sin excepción)",
+  "compare_feature_iframe": "Bloqueo de iframes integrados",
+  "compare_feature_ads": "Bloqueo de anuncios",
+  "compare_feature_trackers": "Bloqueo de rastreadores",
+  "compare_feature_scenes": "Escenas / reglas de clase reutilizables",
+  "compare_feature_free_time": "Tiempo libre (anula bloqueos ordinarios)",
+  "compare_feature_scheduled_sites": "Programar sitios",
+  "compare_feature_remote_controls": "Controles remotos de dispositivos (navegador/sesión)",
+  "compare_feature_partial_css": "Bloquear parcialmente UserCSS"
 }

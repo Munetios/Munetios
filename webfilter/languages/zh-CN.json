@@ -806,5 +806,18 @@
   "toast_safesearch_off": "已为 {engine} 关闭严格安全搜索",
   "toast_safety_on": "保护已开启",
   "toast_safety_off": "保护已关闭",
-  "ext_javascript_url_blocked": "你学校的 WebFilter 屏蔽了此页面上的一个 JavaScript 链接。"
+  "ext_javascript_url_blocked": "你学校的 WebFilter 屏蔽了此页面上的一个 JavaScript 链接。",
+  "compare_status_partial": "部分支持",
+  "compare_status_unsupported": "不支持",
+  "compare_status_unverified": "未验证",
+  "compare_feature_always_allow": "始终允许（规则优先级）",
+  "compare_feature_hard_block": "强制屏蔽（不可绕过的请求）",
+  "compare_feature_iframe": "嵌入式 iframe 屏蔽",
+  "compare_feature_ads": "广告屏蔽",
+  "compare_feature_trackers": "跟踪器屏蔽",
+  "compare_feature_scenes": "场景 / 可重复使用的课堂规则",
+  "compare_feature_free_time": "自由时间（覆盖普通屏蔽）",
+  "compare_feature_scheduled_sites": "网站定时规则",
+  "compare_feature_remote_controls": "远程设备控制（浏览器/会话）",
+  "compare_feature_partial_css": "部分屏蔽 UserCSS"
 }

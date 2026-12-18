@@ -806,5 +806,18 @@
   "toast_safesearch_off": "SafeSearch estricto desactivado en {engine}",
   "toast_safety_on": "Protección activada",
   "toast_safety_off": "Protección desactivada",
-  "ext_javascript_url_blocked": "El WebFilter de tu escuela bloqueó un enlace de JavaScript en esta página."
+  "ext_javascript_url_blocked": "El WebFilter de tu escuela bloqueó un enlace de JavaScript en esta página.",
+  "compare_status_partial": "Compatibilidad parcial",
+  "compare_status_unsupported": "No compatible",
+  "compare_status_unverified": "Sin verificar",
+  "compare_feature_always_allow": "Permitir siempre (prioridad de reglas)",
+  "compare_feature_hard_block": "Bloqueo estricto (solicitudes sin excepción)",
+  "compare_feature_iframe": "Bloqueo de iframes integrados",
+  "compare_feature_ads": "Bloqueo de anuncios",
+  "compare_feature_trackers": "Bloqueo de rastreadores",
+  "compare_feature_scenes": "Escenas / reglas de clase reutilizables",
+  "compare_feature_free_time": "Tiempo libre (anula bloqueos ordinarios)",
+  "compare_feature_scheduled_sites": "Programar sitios",
+  "compare_feature_remote_controls": "Controles remotos de dispositivos (navegador/sesión)",
+  "compare_feature_partial_css": "Bloquear parcialmente UserCSS"
 }
