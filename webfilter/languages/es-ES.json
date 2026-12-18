@@ -324,5 +324,11 @@
   "compare_feature_free_time": "Tiempo libre (anula bloqueos ordinarios)",
   "compare_feature_scheduled_sites": "Programar sitios",
   "compare_feature_remote_controls": "Controles remotos de dispositivos (navegador/sesión)",
-  "compare_feature_partial_css": "Bloquear parcialmente UserCSS"
+  "compare_feature_partial_css": "Bloquear parcialmente UserCSS",
+  "nav_switching": "Instrucciones para cambiar",
+  "switch_open": "Abrir instrucciones para cambiar",
+  "switch_gg": "Cómo cambiar desde GoGuardian",
+  "switch_se": "Cómo cambiar desde Securly",
+  "switch_ls": "Cómo cambiar desde Lightspeed",
+  "switch_sources": "Documentación oficial"
 }

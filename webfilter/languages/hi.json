@@ -819,5 +819,11 @@
   "compare_feature_free_time": "खाली समय (साधारण ब्लॉक को ओवरराइड करता है)",
   "compare_feature_scheduled_sites": "साइट शेड्यूल करें",
   "compare_feature_remote_controls": "रिमोट डिवाइस नियंत्रण (ब्राउज़र/सत्र)",
-  "compare_feature_partial_css": "UserCSS आंशिक रूप से ब्लॉक करें"
+  "compare_feature_partial_css": "UserCSS आंशिक रूप से ब्लॉक करें",
+  "nav_switching": "बदलने के निर्देश",
+  "switch_open": "बदलने के निर्देश खोलें",
+  "switch_gg": "इससे बदलें: GoGuardian",
+  "switch_se": "इससे बदलें: Securly",
+  "switch_ls": "इससे बदलें: Lightspeed",
+  "switch_sources": "आधिकारिक दस्तावेज़"
 }

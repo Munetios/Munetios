@@ -819,5 +819,11 @@
   "compare_feature_free_time": "Temps libre (dérogation aux blocages ordinaires)",
   "compare_feature_scheduled_sites": "Planifier les sites",
   "compare_feature_remote_controls": "Contrôles à distance (navigateur/session)",
-  "compare_feature_partial_css": "Blocage partiel de UserCSS"
+  "compare_feature_partial_css": "Blocage partiel de UserCSS",
+  "nav_switching": "Instructions de migration",
+  "switch_open": "Ouvrir les instructions de migration",
+  "switch_gg": "Migrer depuis GoGuardian",
+  "switch_se": "Migrer depuis Securly",
+  "switch_ls": "Migrer depuis Lightspeed",
+  "switch_sources": "Documentation officielle"
 }

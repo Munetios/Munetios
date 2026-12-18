@@ -819,5 +819,11 @@
   "compare_feature_free_time": "Freizeit (überschreibt normale Sperren)",
   "compare_feature_scheduled_sites": "Zeitpläne für Websites",
   "compare_feature_remote_controls": "Gerätefernsteuerung (Browser/Sitzung)",
-  "compare_feature_partial_css": "UserCSS teilweise blockieren"
+  "compare_feature_partial_css": "UserCSS teilweise blockieren",
+  "nav_switching": "Wechselanleitung",
+  "switch_open": "Wechselanleitung öffnen",
+  "switch_gg": "Wechsel von GoGuardian",
+  "switch_se": "Wechsel von Securly",
+  "switch_ls": "Wechsel von Lightspeed",
+  "switch_sources": "Offizielle Dokumentation"
 }

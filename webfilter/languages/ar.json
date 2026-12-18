@@ -819,5 +819,11 @@
   "compare_feature_free_time": "وقت حر (يتجاوز الحظر العادي)",
   "compare_feature_scheduled_sites": "جدولة المواقع",
   "compare_feature_remote_controls": "التحكم عن بُعد (المتصفح/الجلسة)",
-  "compare_feature_partial_css": "حظر UserCSS جزئيًا"
+  "compare_feature_partial_css": "حظر UserCSS جزئيًا",
+  "nav_switching": "تعليمات الانتقال",
+  "switch_open": "فتح تعليمات الانتقال",
+  "switch_gg": "الانتقال من GoGuardian",
+  "switch_se": "الانتقال من Securly",
+  "switch_ls": "الانتقال من Lightspeed",
+  "switch_sources": "الوثائق الرسمية"
 }

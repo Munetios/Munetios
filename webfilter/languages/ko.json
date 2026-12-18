@@ -819,5 +819,11 @@
   "compare_feature_free_time": "자유 시간 (일반 차단 무시)",
   "compare_feature_scheduled_sites": "사이트 예약",
   "compare_feature_remote_controls": "원격 기기 제어 (브라우저/세션)",
-  "compare_feature_partial_css": "UserCSS 부분 차단"
+  "compare_feature_partial_css": "UserCSS 부분 차단",
+  "nav_switching": "전환 안내",
+  "switch_open": "전환 안내 열기",
+  "switch_gg": "다음 제품에서 전환: GoGuardian",
+  "switch_se": "다음 제품에서 전환: Securly",
+  "switch_ls": "다음 제품에서 전환: Lightspeed",
+  "switch_sources": "공식 문서"
 }

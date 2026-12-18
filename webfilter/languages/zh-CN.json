@@ -819,5 +819,11 @@
   "compare_feature_free_time": "自由时间（覆盖普通屏蔽）",
   "compare_feature_scheduled_sites": "网站定时规则",
   "compare_feature_remote_controls": "远程设备控制（浏览器/会话）",
-  "compare_feature_partial_css": "部分屏蔽 UserCSS"
+  "compare_feature_partial_css": "部分屏蔽 UserCSS",
+  "nav_switching": "迁移指南",
+  "switch_open": "打开迁移指南",
+  "switch_gg": "从以下产品迁移： GoGuardian",
+  "switch_se": "从以下产品迁移： Securly",
+  "switch_ls": "从以下产品迁移： Lightspeed",
+  "switch_sources": "官方文档"
 }

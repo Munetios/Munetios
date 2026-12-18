@@ -128,6 +128,42 @@ ${table(["Feature","Munetios WebFilter","GoGuardian Admin + Teacher","Securly Fi
 ${note("About this table", "See the linked source for each confirmed or partial capability.")}`,
       },
       {
+        id: "switching", title: "Switching instructions", icon: "swap_horiz",
+        html: `
+<p>Move your school’s web filtering rules and classroom workflows to Munetios WebFilter at your own pace. <a href="/webfilter/#/switching">Open switching instructions in WebFilter</a>.</p>
+${note("Plan the transition before changing device policies", "Munetios WebFilter enforces rules in supported Chrome and Edge browsers using its extension. It does not replace network DNS filtering, system-wide agents, device management, or student safety services. Keep required protections in place, use a managed test group, and have a rollback plan.", "warning")}
+<p>This guide is for a manual migration; Munetios WebFilter does not automatically import competitor CSVs or transfer historical logs, credentials, device enrollments, or class rosters.</p>
+<h3>Switch from GoGuardian</h3>
+<ol><li>In GoGuardian Admin, open Filtering &gt; Policies. Export each applicable policy’s website rules as CSV; record which organizational units and groups use it, including inherited rules.</li>
+<li>Record category settings, SafeSearch, YouTube rules, and any app or extension policies separately because the website CSV does not contain these settings.</li>
+<li>Recreate Teacher Scenes as Munetios Lesson scenes with Allow only or Block lists. Review Admin policy precedence: use Hard block for non-bypassable websites and use Always allow only for intentional exceptions.</li>
+<li>After the pilot succeeds, follow GoGuardian’s product-specific offboarding guide. Keep any extensions required by services your organization still uses.</li></ol>
+<p>Official documentation: <a href="https://docs2.goguardian.com/products/admin/filtering-policies" target="_blank" rel="noopener noreferrer">GoGuardian policy export</a> · <a href="https://docs2.goguardian.com/products/teacher/scenes-overview" target="_blank" rel="noopener noreferrer">GoGuardian Scenes</a> · <a href="https://docs2.goguardian.com/products/org-management/end-goguardian-subscription" target="_blank" rel="noopener noreferrer">GoGuardian offboarding</a></p>
+<h3>Switch from Securly</h3>
+<ol><li>Ask Securly Support to export your Allow and Block lists as CSV. Record Global and custom policies, assigned groups, time-based policies, categories, and YouTube settings separately.</li>
+<li>Move website entries into Munetios Global or class rules. Recreate Classroom Access Plans as Lesson scenes; use Schedule sites for recurring website restrictions.</li>
+<li>Inventory your Securly extension, SmartPAC, DNS, certificates, and any other Securly services. Consult support before changing shared extensions or network settings. Avoid running conflicting filtering extensions on the pilot group.</li></ol>
+<p>Official documentation: <a href="https://support.securly.com/hc/en-us/articles/27312663049751-Filter-Can-I-export-my-allow-list-and-block-lists" target="_blank" rel="noopener noreferrer">Securly list export</a> · <a href="https://support.securly.com/hc/en-us/articles/22825023538455-Classroom-How-do-I-use-Access-Plans" target="_blank" rel="noopener noreferrer">Securly Access Plans</a> · <a href="https://support.securly.com/hc/en-us/articles/33474972845847-Filter-Securly-Filtering-How-to-choose-the-right-filtering-method" target="_blank" rel="noopener noreferrer">Securly filtering methods</a> · <a href="https://support.securly.com/hc/en-us/articles/115015664228-Filter-Securly-is-not-filtering-anything-on-my-network-What-do-I-do-to-troubleshoot" target="_blank" rel="noopener noreferrer">Securly filter compatibility</a></p>
+<h3>Switch from Lightspeed</h3>
+<ol><li>Review your Lightspeed Filter custom allow and block lists, categories, video rules, and group policies. Ask Lightspeed Support about exporting your configuration, or record the relevant website entries securely.</li>
+<li>Recreate Classroom Web Rules lists as Munetios Lesson scenes. Review teacher unblock exceptions and set intentional temporary access or Free Time scenes where appropriate.</li>
+<li>Inventory Lightspeed SmartAgents, network DNS filtering, MDM, and other services. Keep protections required outside the browser, and contact Lightspeed Support for product-specific retirement instructions.</li></ol>
+<p>Official documentation: <a href="https://www.lightspeedsystems.com/solutions/safety-wellness/web-filtering/" target="_blank" rel="noopener noreferrer">Lightspeed filtering policies</a> · <a href="https://www.lightspeedsystems.com/solutions/engagement-impact/cheating-prevention/" target="_blank" rel="noopener noreferrer">Lightspeed Web Rules</a> · <a href="https://www.lightspeedsystems.com/solutions/security-compliance/byod-iot-protection/" target="_blank" rel="noopener noreferrer">Lightspeed network protection</a> · <a href="https://help.lightspeedsystems.com/" target="_blank" rel="noopener noreferrer">Lightspeed support portal</a></p>
+<h3>Switch from another web filter</h3>
+<ol><li>Export or securely record website allow and block rules, category settings, class groups, schedules, exceptions, and deployment policies.</li>
+<li>Separate website rules from device, network, app-management, and safety settings. Contact your existing provider for export and offboarding instructions if needed.</li></ol>
+
+<h3>Set up Munetios WebFilter</h3>
+<ol><li>Choose or create a school workspace. In Classes and Collaborators, recreate class groups and assign the correct admin and teacher permissions.</li>
+<li>Open Web Filter Rules. Extract the website column from exported CSV files and separate allow and block entries. Paste one website or URL per line into Add rules (not the whole CSV). Select Global or the appropriate class, and review domain, URL, and keyword matching. Do not paste wildcards without checking how they translate.</li>
+<li>Recreate categories, Site safety settings, YouTube rules, Schedule sites, and teacher Scenes separately. Ordinary Allow does not override explicit blocks or URL keywords; Always allow overrides ordinary rules but not Hard block or mandatory safety restrictions.</li>
+<li>Use Check a URL in Web Filter Rules to validate expected allow/block outcomes before rollout. Open Extension Download &amp; Deployment and publish or obtain the workspace’s extension ID and install URL. Follow the Google Admin or Microsoft Intune instructions for a small managed pilot group.</li>
+<li>Check enrollment in Remote Devices and test allowed and blocked sites, frame blocking, schedule changes, SafeSearch, YouTube, screen viewing, and classroom controls on the actual pilot devices. Test off-campus coverage if required; resolve gaps before expanding.</li>
+<li>Coordinate the approved cutover with IT. Expand in stages with rollback instructions and maintain required coverage. Retire only the old filtering components that are no longer needed, using the original provider’s instructions.</li></ol>
+<p>Official documentation: <a href="https://support.google.com/chrome/a/answer/6306504" target="_blank" rel="noopener noreferrer">Chrome deployment</a> · <a href="https://learn.microsoft.com/deployedge/microsoft-edge-manage-extensions-policies" target="_blank" rel="noopener noreferrer">Edge deployment</a></p>
+<p>Reviewed December 18, 2026</p>`,
+      },
+      {
         id: "faq", title: "Frequently asked questions", icon: "help",
         html: faq([
           ["What if a device is offline?", "Rules keep working from the last synced policy. Commands run at the next check-in."],

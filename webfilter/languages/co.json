@@ -819,5 +819,11 @@
   "compare_feature_free_time": "Tempu liberu (annulla i blocchi ordinarii)",
   "compare_feature_scheduled_sites": "Pianificà i siti",
   "compare_feature_remote_controls": "Cuntrolli à distanza (navigatore/sessione)",
-  "compare_feature_partial_css": "Bluccà parzialmente UserCSS"
+  "compare_feature_partial_css": "Bluccà parzialmente UserCSS",
+  "nav_switching": "Istruzzioni di migrazione",
+  "switch_open": "Apre l’istruzzioni di migrazione",
+  "switch_gg": "Passà da GoGuardian",
+  "switch_se": "Passà da Securly",
+  "switch_ls": "Passà da Lightspeed",
+  "switch_sources": "Ducumentazione ufficiale"
 }

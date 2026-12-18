@@ -819,5 +819,11 @@
   "compare_feature_free_time": "自由時間（覆蓋一般封鎖）",
   "compare_feature_scheduled_sites": "網站排程",
   "compare_feature_remote_controls": "遠端裝置控制（瀏覽器/工作階段）",
-  "compare_feature_partial_css": "部分封鎖 UserCSS"
+  "compare_feature_partial_css": "部分封鎖 UserCSS",
+  "nav_switching": "移轉指南",
+  "switch_open": "開啟移轉指南",
+  "switch_gg": "從以下產品移轉： GoGuardian",
+  "switch_se": "從以下產品移轉： Securly",
+  "switch_ls": "從以下產品移轉： Lightspeed",
+  "switch_sources": "官方文件"
 }

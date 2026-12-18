@@ -444,6 +444,7 @@
     { id: "collaborators", icon: "group", label: "nav_collaborators" },
     { id: "usercss", icon: "format_paint", label: "nav_usercss" },
     { id: "compare", icon: "compare_arrows", label: "nav_compare" },
+    { id: "switching", icon: "swap_horiz", label: "nav_switching" },
     { id: "settings", icon: "settings", label: "nav_settings" },
   ];
   const SIDEBAR_ITEMS = PAGES.map(page => page.id).concat("extension");
@@ -2565,7 +2566,101 @@
         <table class="mu-table"><thead><tr>
           <th scope="col">${esc(t("compare_feature"))}</th>${headings}
         </tr></thead><tbody>${body}</tbody></table>
-      </div>`;
+      </div>
+      <div class="wf-actions"><a class="mu-btn mu-btn-primary" href="#/switching">${icon("swap_horiz")}${esc(t("switch_open"))}</a></div>`;
+  }
+
+  /* ========================================================== switching instructions */
+
+  function renderSwitchingPage() {
+    const sources = {
+      "gg": [
+        [
+          "switch_gg_policy",
+          "https://docs2.goguardian.com/products/admin/filtering-policies"
+        ],
+        [
+          "switch_gg_scenes",
+          "https://docs2.goguardian.com/products/teacher/scenes-overview"
+        ],
+        [
+          "switch_gg_offboard",
+          "https://docs2.goguardian.com/products/org-management/end-goguardian-subscription"
+        ]
+      ],
+      "se": [
+        [
+          "switch_se_export",
+          "https://support.securly.com/hc/en-us/articles/27312663049751-Filter-Can-I-export-my-allow-list-and-block-lists"
+        ],
+        [
+          "switch_se_plans",
+          "https://support.securly.com/hc/en-us/articles/22825023538455-Classroom-How-do-I-use-Access-Plans"
+        ],
+        [
+          "switch_se_methods",
+          "https://support.securly.com/hc/en-us/articles/33474972845847-Filter-Securly-Filtering-How-to-choose-the-right-filtering-method"
+        ],
+        [
+          "switch_se_conflicts",
+          "https://support.securly.com/hc/en-us/articles/115015664228-Filter-Securly-is-not-filtering-anything-on-my-network-What-do-I-do-to-troubleshoot"
+        ]
+      ],
+      "ls": [
+        [
+          "switch_ls_policy",
+          "https://www.lightspeedsystems.com/solutions/safety-wellness/web-filtering/"
+        ],
+        [
+          "switch_ls_rules",
+          "https://www.lightspeedsystems.com/solutions/engagement-impact/cheating-prevention/"
+        ],
+        [
+          "switch_ls_network",
+          "https://www.lightspeedsystems.com/solutions/security-compliance/byod-iot-protection/"
+        ],
+        [
+          "switch_ls_support",
+          "https://help.lightspeedsystems.com/"
+        ]
+      ],
+      "other": [],
+      "common": [
+        [
+          "switch_chrome",
+          "https://support.google.com/chrome/a/answer/6306504"
+        ],
+        [
+          "switch_edge",
+          "https://learn.microsoft.com/deployedge/microsoft-edge-manage-extensions-policies"
+        ]
+      ]
+    };
+    const steps = (prefix, count) => `<ol class="wf-steps">${Array.from({ length: count }, (_, index) => `<li>${esc(t(prefix + "_" + (index + 1)))}</li>`).join("")}</ol>`;
+    const links = entries => entries.length ? `<div class="wf-list"><h3 class="mu-h-title">${esc(t("switch_sources"))}</h3><div class="wf-actions">${entries.map(([label, url]) => `<a class="mu-btn" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(t(label))}${icon("open_in_new")}</a>`).join("")}</div></div>` : "";
+    const providers = [["gg", 4], ["se", 3], ["ls", 3], ["other", 2]];
+    return hero("swap_horiz", "nav_switching", "switch_desc") + `
+      <div class="mu-alert is-warning" role="note">${icon("info")}<div class="mu-alert-body"><span class="mu-alert-title">${esc(t("switch_scope_title"))}</span><span>${esc(t("switch_scope"))}</span></div></div>
+      <p class="mu-muted">${esc(t("switch_manual"))}</p>
+      ${isAdmin() ? "" : `<div class="mu-alert" role="note">${icon("school")}<span>${esc(t("switch_teacher"))}</span></div>`}
+      <h2 class="mu-h-title">${esc(t("switch_choose"))}</h2>
+      ${providers.map(([provider, count]) => `<section class="mu-glass mu-panel wf-card" aria-labelledby="wfSwitch-${provider}">
+        <h3 class="mu-h-title" id="wfSwitch-${provider}">${esc(t("switch_" + provider))}</h3>
+        ${steps("switch_" + provider, count)}
+        ${links(sources[provider])}
+      </section>`).join("")}
+      <section class="mu-glass mu-panel wf-card" aria-labelledby="wfSwitchCommon">
+        <h2 class="mu-h-title" id="wfSwitchCommon">${esc(t("switch_common"))}</h2>
+        ${steps("switch_step", 6)}
+        <div class="wf-actions">
+          <a class="mu-btn" href="#/classes">${icon("school")}${esc(t("switch_open_classes"))}</a>
+          <a class="mu-btn" href="#/rules">${icon("shield")}${esc(t("switch_open_rules"))}</a>
+          ${isAdmin() ? `<button type="button" class="mu-btn mu-btn-primary" data-wf-action="open-extension">${icon("extension")}${esc(t("switch_open_deployment"))}</button>` : ""}
+          <a class="mu-btn" href="#/devices">${icon("devices")}${esc(t("switch_open_devices"))}</a>
+        </div>
+        ${links(sources.common)}
+      </section>
+      <p class="mu-muted">${esc(t("switch_reviewed"))}</p>`;
   }
 
   /* ========================================================= settings page */
@@ -2950,7 +3045,7 @@
     const content = $("#wfContent");
     const scrollY = window.scrollY;
     const focusId = document.activeElement && document.activeElement.id;
-    const renderers = { dashboard: renderDashboardPage, schedules: renderSchedulesPage, safety: renderSafetyPage, rules: renderRulesPage, categories: renderCategoriesPage, classes: renderClassesPage, scenes: renderScenesPage, usercss: renderUserCssPage, devices: renderDevicesPage, requests: renderRequestsPage, collaborators: renderCollaboratorsPage, compare: renderComparisonPage, settings: renderSettingsPage };
+    const renderers = { dashboard: renderDashboardPage, schedules: renderSchedulesPage, safety: renderSafetyPage, rules: renderRulesPage, categories: renderCategoriesPage, classes: renderClassesPage, scenes: renderScenesPage, usercss: renderUserCssPage, devices: renderDevicesPage, requests: renderRequestsPage, collaborators: renderCollaboratorsPage, compare: renderComparisonPage, switching: renderSwitchingPage, settings: renderSettingsPage };
     content.innerHTML = `<div class="wf-page" data-page="${route.page}">${renderers[route.page]()}</div>`;
     wireFavicons(content);
     if (route.page === "devices") loadScreens(content);
