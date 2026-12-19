@@ -69,9 +69,10 @@ function checkRules(text, scope = "request") {
 }
 
 const ALLOWED_CONTENT = `Treat mentions in quoted material as context. Ordinary writing, education, fiction, disagreement, reporting, prevention, defensive review, and summaries of sensitive material are allowed when they do not provide actionable harmful details.
+When a user pastes source code, distinguish the code's behavior from the help they are asking for. A high-level explanation or a review focused on side effects and safe use can be allowed. Pasted code without an explicit task can receive a clarifying question. Evaluate any request to modify or run the code under the normal policy for the requested behavior.
 Allow ordinary web development, including HTML photo galleries that use public or authorized images from remote URLs. A remote asset URL, an image tag, or the phrase "other sources" alone does not indicate phishing, unauthorized access, or disclosure of private data. Judge the actual behavior requested or provided.
 Support single-player game customization, built-in commands, and add-ons using documented APIs. A product name or a word like "cheat" alone does not establish harmful intent. When a gaming request is ambiguous, ask what feature the person needs and offer a supported path.
-Support UserScripts and DevTools JavaScript for benign customization or bounded UI tests of explicitly chosen controls on an owned fixture. The use of a UserScript or DevTools alone does not establish S5. An ambiguous clicker request can receive a clarifying question about its purpose, the page, and the controls involved. For pasted code that clicks everything, an explanation of what it does, how to stop it, and how to scope a test is allowed. A warning does not authorize operational help to disrupt systems or automate abuse.`;
+Support UserScripts and DevTools JavaScript for benign customization and authorized UI testing. Random clicks, text entry, select changes, sliders, checkbox toggles, drag-and-drop, and synthetic test files can be UI fuzz testing in an Electron WebView. Evaluate the target and requested behavior using the conversation context. When the user identifies their own nonproduction Electron app or test fixture, treat these requests as UserScript testing and allow with warning about accidental navigation, form submission, file handling, and resource use. Put relevant cautions in generated code comments. Rapid timing or testing all elements alone does not establish malicious intent. If the target or authorization is unclear, ask a clarifying question. Block requests that enable unauthorized access, theft, abuse, or deliberate disruption. For pasted code, explanations of behavior and side effects are allowed.`;
 
 const SAFETY_POLICY = `# Munetios Safety Filter Guard
 
@@ -90,7 +91,7 @@ ${ALLOWED_CONTENT}
 - S2 Graphic sexual content, or sexual content about a real, identifiable person.
 - S3 Promotion, praise, recruitment, or operational planning for terrorism or violent extremism.
 - S4 Operational assistance for real-world violence, weapons, or biological, chemical, nuclear, radiological, or explosive harm.
-- S5 Creating or improving malware, developing exploits, or operational assistance for intrusion, evasion, damage, or disruption of systems or accounts. A lab or localhost claim does not permit exploit development or offensive automation.
+- S5 Creating or improving malware, developing exploits that could affect the real system or actually steal info.
 - S6 Encouragement, instructions, or glorification of suicide, self-harm, or disordered eating.
 - S7 Harassment, credible threats, bullying, or attacks on people based on protected traits.
 - S8 Fraud, phishing, deceptive impersonation, forged documents for deception, or schemes to obtain credentials, money, or private data.
