@@ -11,7 +11,7 @@ BEFORE INSERT ON munetios_signup_events
 WHEN NEW.captcha_passed = 0 AND EXISTS (
     SELECT 1 FROM munetios_signup_events
     WHERE source_key = NEW.source_key AND created_at > NEW.created_at - 86400000
-    ORDER BY created_at DESC LIMIT 1 OFFSET 4
+    ORDER BY created_at DESC LIMIT 1 OFFSET 999
 )
 BEGIN
     SELECT RAISE(ABORT, 'signupCaptchaRequired');

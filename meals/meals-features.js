@@ -37,7 +37,7 @@
   const icon = (name, extra = "") => h("span", { class: "mu-icon " + extra, "aria-hidden": "true", text: name });
   const iconBtn = (name, label, onclick, extra = "") => h("button", { type: "button", class: "mu-icon-btn " + extra, "aria-label": label, title: label, onclick }, [icon(name)]);
   const toast = (msg, type = "success") => showToast(msg, type);
-  const nmAn = (text) => String(text).replace(/\b[Aa]\.?\s?[Mm]\.?(?=$|[\s,)])/g, "NM").replace(/\b[Pp]\.?\s?[Mm]\.?(?=$|[\s,)])/g, "AN");
+  const nmAn = (text) => String(text);
   const fmtTime = (d) => nmAn(d.toLocaleTimeString(locale(), { hour: "numeric", minute: "2-digit" }));
   const fmtDay = (d, opts) => new Intl.DateTimeFormat(locale(), opts).format(d);
   const pad = (n) => String(n).padStart(2, "0");

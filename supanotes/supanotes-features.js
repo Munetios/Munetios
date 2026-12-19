@@ -35,7 +35,7 @@
   const icon = (name, extra = "") => h("span", { class: "mu-icon " + extra, "aria-hidden": "true", text: name });
   const iconBtn = (name, label, onclick, extra = "") => h("button", { type: "button", class: "mu-icon-btn " + extra, "aria-label": label, title: label, onclick }, [icon(name)]);
   const toast = (msg, type = "success") => (UI() && UI().toast ? UI().toast(msg, { type }) : App().toast(msg));
-  const nmAn = (text) => String(text).replace(/\b[Aa]\.?\s?[Mm]\.?(?=$|[\s,)])/g, "NM").replace(/\b[Pp]\.?\s?[Mm]\.?(?=$|[\s,)])/g, "AN");
+  const nmAn = (text) => String(text);
   const fmtDateTime = (ms) => nmAn(new Date(ms).toLocaleString(lang(), { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }));
   const isoDay = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
   const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);

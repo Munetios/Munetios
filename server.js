@@ -63,8 +63,9 @@ if (authEnv.MYSQL_HOST && authEnv.MYSQL_USER && authEnv.MYSQL_DATABASE) {
   void sweep();
   setInterval(sweep, 60 * 60 * 1000).unref();
 }
-const requireWebFilterPage = auth.requireBrowserPage("/webfilter/");
-const requireMailPage = auth.requireBrowserPage("/mail/");
+// Signed-out visitors see each app's public overview instead of the sign-in page.
+const requireWebFilterPage = auth.requireBrowserPage("/webfilter/", { overview: "/webfilter/welcome" });
+const requireMailPage = auth.requireBrowserPage("/mail/", { overview: "/mail/overview" });
 app.post('/api/mail/inbound', express.json({ limit: '2mb' }), auth.mailInbound);
 app.use('/api/auth', auth);
 superVidPlayer.install(app, auth, authEnv);
@@ -88,12 +89,22 @@ app.use('/api/webfilter', require('./webfilter-api/router').createWebFilterRoute
 }));
 
 // Real-time collaboration for OmniWrite documents and spreadsheets (end-to-end encrypted content).
-app.use('/api/collab', require('./collab/router').createCollabRouter({
+const { collabMediaPath, createCollabMedia } = require('./collab/media');
+const { diskObjects } = require('./drive-server/objects');
+const collaboration = require('./collab/router').createCollabRouter({
   store: require('./collab/store').createMysqlStore({ database: auth.database, env: authEnv }),
+  media: createCollabMedia(diskObjects(authEnv.DRIVE_DATA_DIR || path.join(__dirname, 'drive-server', 'data', 'objects'))),
   resolveAccount: auth.optionalAccount,
   lookupAccountByEmail: auth.lookupAccountByEmail,
   env: authEnv,
-}));
+});
+app.use('/cdn', (req, res, next) => {
+  const mediaPath = collabMediaPath('/cdn' + req.path);
+  if (!mediaPath || !['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
+  req.url = mediaPath.slice('/api/collab'.length);
+  return collaboration(req, res, next);
+});
+app.use('/api/collab', collaboration);
 
 // Munetios Cloud for Calendar and Photos: shared calendars and albums, chunked media uploads, time zones, and holidays.
 app.use('/api/cloud', require('./cloud/router').createCloudRouter({
@@ -103,6 +114,41 @@ app.use('/api/cloud', require('./cloud/router').createCloudRouter({
   env: authEnv,
   rateLimit: auth.syncRateLimit,
 }));
+
+// Munetios Classroom: classes, classwork, submissions, grades, and calendars. Uses the existing account sessions and database.
+let classroom = null;
+try {
+  classroom = require('./classroom-server').createClassroom({ auth, env: authEnv });
+  setInterval(() => void classroom.sweep(), 24 * 60 * 60 * 1000).unref();
+} catch (error) {
+  console.error('Munetios Classroom is unavailable.', error.message);
+}
+app.use('/api/classroom/v1', (req, res, next) => {
+  if (!classroom) return res.status(503).set('Cache-Control', 'no-store').json({ error: 'unavailable' });
+  return classroom.router(req, res, next);
+});
+
+// Munetios Maps: self-hosted satellite tiles and live traffic from anonymous, opt-in speed reports.
+app.use('/api/maps', require('./maps-server/router').createMapsRouter());
+
+app.get('/api/favicon',require('./favicon-proxy').createFaviconRoute({ lookup: dns.lookup }));
+
+// Munetios Drive: 50 GB of encrypted cloud storage per Munetios account, sharing, versions, and Trash.
+// Uses the existing account sessions and database. File bytes live encrypted in DRIVE_DATA_DIR.
+let drive = null;
+try {
+  drive = require('./drive-server').createDrive({ auth, env: authEnv });
+  if (authEnv.MYSQL_HOST && authEnv.MYSQL_USER && authEnv.MYSQL_DATABASE) {
+    setTimeout(() => void drive.sweep(), 30 * 1000).unref();
+    setInterval(() => void drive.sweep(), 60 * 60 * 1000).unref();
+  }
+} catch (error) {
+  console.error('Munetios Drive is unavailable.', error.message);
+}
+app.use('/api/drive/v1', (req, res, next) => {
+  if (!drive) return res.status(503).set('Cache-Control', 'no-store').json({ error: 'unavailable' });
+  return drive.router(req, res, next);
+});
 
 // Munetios Maps: self-hosted satellite tiles and live traffic from anonymous, opt-in speed reports.
 app.use('/api/maps', require('./maps-server/router').createMapsRouter());
@@ -121,7 +167,7 @@ app.use('/api/weather', async (req, res) => {
 });
 
 // Keep server-side files out of the static site.
-const PRIVATE_PATHS = /^\/(server\.js|favicon-proxy\.js|package(-lock)?\.json|claude\.md|(?:auth|cloud|collab|youtube|supervidplayer-server|webfilter-api|mail-worker|developer-beta|maps-server)(\/|$)|node_modules(\/|$)|\.)/i;
+const PRIVATE_PATHS = /^\/(server\.js|favicon-proxy\.js|package(-lock)?\.json|claude\.md|(?:auth|cloud|collab|youtube|supervidplayer-server|webfilter-api|mail-worker|developer-beta|maps-server|drive-server|classroom-server)(\/|$)|node_modules(\/|$)|\.)/i;
 app.use((req, res, next) => {
   try {
     const pathname = path.posix.normalize(decodeURIComponent(req.path).replace(/\\/g, "/"));
@@ -135,6 +181,33 @@ app.use((req, res, next) => {
 app.get(["/signin", "/signin/"], (req, res) => res.sendFile(path.join(ROOT, "signin", "index.html")));
 // Munetios WebFilter block page: the extension sends blocked tabs here. The console is served statically at /webfilter/.
 app.get(["/blocked", "/blocked/"], (req, res) => res.set("Cache-Control", "no-store").sendFile(path.join(ROOT, "blocked", "index.html")));
+
+// Drive serves a local guest workspace. Its cloud API still requires a Munetios Account.
+const DRIVE_PAGE_HEADERS = {
+  "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://api.munetios.com; font-src 'self' https://api.munetios.com; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; frame-src 'self' blob: https://accounts.munetios.com/account/key-hub https://accounts.munetios.com/account/key-hub.html https://www.munetios.com/apps/; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "no-referrer",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
+  "Cross-Origin-Opener-Policy": "same-origin",
+};
+app.get(/^\/drive\/s\/[A-Za-z0-9_-]{43}\/?$/, (req, res) => {
+  res.set({ ...DRIVE_PAGE_HEADERS, "Cache-Control": "no-store" }).sendFile(path.join(ROOT, "drive", "share.html"), { lastModified: false });
+});
+app.get(["/drive", "/drive/", "/drive/index.html"], (req, res) => {
+  if (req.path !== "/drive/") return res.redirect("/drive/" + req.originalUrl.slice(req.path.length));
+  res.set(DRIVE_PAGE_HEADERS).sendFile(path.join(ROOT, "drive", "index.html"), { cacheControl: false, lastModified: false });
+});
+app.get("/drive/html-preview-frame/", (req, res) => {
+  res.set("Content-Security-Policy", "sandbox allow-scripts; frame-ancestors 'self'").sendFile(path.join(ROOT, "drive", "html-preview-frame", "index.html"));
+});
+
+app.get("/drive/sw.js", (req, res) => res.set({ "Cache-Control": "no-cache", "Service-Worker-Allowed": "/drive/" }).sendFile(path.join(ROOT, "drive", "sw.js")));
+
+app.get("/emailto", (req, res) => {
+  const url = new URL(req.originalUrl, "http://localhost");
+  url.searchParams.set("compose", "1");
+  res.set({ "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" }).redirect("/mail/" + url.search);
+});
 
 app.use((req, res, next) => {
   if (req.method !== "GET" && req.method !== "HEAD") return next();
@@ -157,6 +230,12 @@ app.use((req, res, next) => {
 });
 
 app.get("/omniwrite/overview", (req, res) => res.sendFile(path.join(ROOT, "omniwrite", "overview.html")));
+// Public overview pages for apps that need an account, and the Help Center.
+app.get(["/mail/overview", "/mail/overview.html"], (req, res) => res.sendFile(path.join(ROOT, "mail", "overview.html")));
+app.get(["/webfilter/welcome", "/webfilter/overview"], (req, res) => res.sendFile(path.join(ROOT, "webfilter", "welcome.html")));
+app.get(["/classroom/overview", "/classroom/overview.html"], (req, res) => res.sendFile(path.join(ROOT, "classroom", "overview.html")));
+app.get([/^\/classroom$/, /^\/classroom\/index\.html$/], (req, res) => res.redirect("/classroom/" + req.originalUrl.slice(req.path.length)));
+app.get([/^\/help$/, /^\/help\/index\.html$/], (req, res) => res.redirect("/help/" + req.originalUrl.slice(req.path.length)));
 app.get(require("./photos/routes.js").pathPattern, (req, res) => res.sendFile(path.join(ROOT, "photos", "index.html")));
 app.use(express.static(ROOT, { dotfiles: "ignore", index: "index.html" }));
 

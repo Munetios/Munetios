@@ -213,7 +213,7 @@ export const SECTIONS = {
         "appearance.palette.text", "appearance.palette.muted", "appearance.highContrast", "appearance.background.type", "appearance.background.color", "appearance.background.from", "appearance.background.to",
         "appearance.background.angle", "appearance.background.image", "appearance.background.position", "appearance.background.size", "appearance.background.brightness", "appearance.background.opacity"],
     glass: ["appearance.glass.alpha", "appearance.glass.saturation", "appearance.glass.brightness", "appearance.glass.blur", "appearance.border.color", "appearance.border.opacity", "appearance.shadow", "appearance.radius", "appearance.hover", "appearance.animationSpeed"],
-    typography: ["typography.uiFont", "typography.messageFont", "typography.composeFont", "typography.size", "typography.weight", "typography.opsz", "typography.width", "typography.slant", "typography.roundness",
+    typography: ["typography.uiFont", "typography.forceInterfaceFont", "typography.messageFont", "typography.composeFont", "typography.size", "typography.weight", "typography.opsz", "typography.width", "typography.slant", "typography.roundness",
         "typography.stylisticSets", "typography.features", "typography.letterSpacing", "typography.lineHeight"],
     layout: ["layout.sidebarWidth", "layout.sidebarPosition", "layout.sidebarCollapsed", "layout.listWidth", "layout.readingPane", "layout.readingHeight", "layout.navHidden", "layout.navOrder", "layout.toolbarOrder",
         "layout.toolbarHidden", "layout.density", "layout.previewLines", "layout.avatars", "layout.avatarSize", "layout.iconSize", "layout.composeWidth", "layout.composeHeight", "layout.headerVisible",

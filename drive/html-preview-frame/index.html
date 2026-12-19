@@ -1,0 +1,108 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-cJBtWSxKBUm7AszHTpk9lP2hzH2MHBfsZmSUt/pCkZ4=' 'unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; img-src data:; media-src data:; font-src data:; form-action 'none'; base-uri 'none'">
+<style>.note {color-scheme:light;background:#fff;color:#211a33}.note body{box-sizing:border-box;margin:0 auto;max-width:78ch;padding:24px;font:18px/1.55 system-ui;overflow-wrap:anywhere}.note :is(img,audio,video){max-width:100%}</style>
+<script>
+"use strict";
+
+const blocked = new Set(["base", "embed", "fencedframe", "foreignobject", "frame", "frameset", "iframe", "link", "meta",
+    "noscript", "object", "portal", "script", "set", "animate", "animatemotion", "animatetransform", "template"]);
+const urls = new Set(["action", "archive", "background", "codebase", "data", "formaction", "href", "imagesrcset", "manifest",
+    "ping", "poster", "src", "srcset", "xlink:href"]);
+const media = new Set(["audio", "img", "source", "video"]);
+const classicScript = /^(?:text|application)\/(?:java|ecma)script$/i;
+const nodeAttr = "data-drive-preview-node";
+
+function parse(html, scripts) {
+    const template = document.createElement("template");
+    template.innerHTML = html;
+    for (const node of template.content.querySelectorAll("*")) {
+        if (!template.content.contains(node)) continue;
+        const name = node.localName.toLowerCase();
+        if (blocked.has(name) || name.includes("-")) {
+            if (scripts && name === "script" && node.namespaceURI === "http://www.w3.org/1999/xhtml" &&
+                !node.hasAttribute("src") && (!node.type.trim() || classicScript.test(node.type.trim()))) {
+                scripts.push(node.textContent);
+            }
+            node.remove();
+            continue;
+        }
+        for (const attribute of [...node.attributes]) {
+            const key = attribute.name.toLowerCase();
+            const value = attribute.value.trim();
+            const fragment = (key === "href" || key === "xlink:href") && /^#[^\s]*$/.test(value);
+            const inlineMedia = media.has(name) && (key === "src" || key === "poster") &&
+                /^data:(?:image|audio|video)\/[\w.+-]+[;,]/i.test(value);
+            if (key.startsWith("on") || ["is", "autofocus", "allow", "target", "download", "attributionsrc"].includes(key) ||
+                (scripts && key === nodeAttr) || (urls.has(key) && !fragment && !inlineMedia)) node.removeAttribute(attribute.name);
+        }
+    }
+    return template;
+}
+
+function replaceContent(fragment) {
+    const active = document.activeElement;
+    const previous = active?.getAttribute(nodeAttr);
+    const selection = [active?.selectionStart, active?.selectionEnd];
+    document.body.replaceChildren(fragment);
+    if (!previous) return;
+    const restored = document.querySelector("[" + nodeAttr + '="' + CSS.escape(previous) + '"]');
+    restored?.focus({ preventScroll: true });
+    if (selection.every(Number.isInteger)) restored?.setSelectionRange?.(...selection);
+}
+
+function startPreview(event) {
+    if (event.source !== parent || event.origin !== location.origin || event.data?.type !== "drive-html-preview") return;
+    window.removeEventListener("message", startPreview);
+    const { markup, workerLibrary, workerBootstrap, note } = event.data;
+    if (typeof markup !== "string") return;
+    if (note) document.documentElement.classList.add("note");
+    const scripts = [];
+    const template = parse(markup, scripts);
+    const initial = template.innerHTML;
+    replaceContent(template.content);
+    if (!scripts.length || !workerLibrary || !workerBootstrap) return;
+    const url = URL.createObjectURL(new Blob(['"use strict";\n', workerLibrary, "\n;(", workerBootstrap, ")();\n"], { type: "text/javascript" }));
+    const worker = new Worker(url);
+    const channel = new MessageChannel();
+    let pending = null;
+    channel.port1.onmessage = message => {
+        if (typeof message.data?.markup !== "string") return;
+        const first = pending === null;
+        pending = message.data.markup;
+        if (first) requestAnimationFrame(() => {
+            const markup = pending;
+            pending = null;
+            replaceContent(parse(markup).content);
+        });
+    };
+    worker.postMessage({ markup: initial, scripts, port: channel.port2 }, [channel.port2]);
+    for (const type of ["click", "input", "change", "keydown", "keyup", "submit"]) {
+        document.addEventListener(type, event => {
+            const target = event.target.closest?.("[" + nodeAttr + "]");
+            if (!target) return;
+            channel.port1.postMessage({
+                type, node: target.getAttribute(nodeAttr), value: target.value, checked: target.checked,
+                key: event.key, code: event.code, ctrlKey: event.ctrlKey, shiftKey: event.shiftKey,
+                altKey: event.altKey, metaKey: event.metaKey,
+            });
+        }, true);
+    }
+    window.addEventListener("pagehide", () => {
+        channel.port1.close();
+        worker.terminate();
+        URL.revokeObjectURL(url);
+    }, { once: true });
+}
+
+document.addEventListener("submit", event => event.preventDefault());
+window.addEventListener("message", startPreview);
+</script>
+<title></title>
+</head>
+<body></body>
+</html>

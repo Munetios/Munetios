@@ -1,4 +1,5 @@
 {
+  "encrypted_at_rest": "Được mã hóa khi lưu trữ",
   "read_aloud": "Đọc to",
   "import_spreadsheet": "Nhập bảng tính",
   "document_status_local": "Trên thiết bị",

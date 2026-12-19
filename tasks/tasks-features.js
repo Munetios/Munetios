@@ -43,9 +43,7 @@
   const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
   const sameDay = (a, b) => a && b && a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
   const isoDate = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-  const nmAn = (text) => String(text)
-    .replace(/\b[Aa]\.?\s?[Mm]\.?(?=$|[\s,)])/g, "NM")
-    .replace(/\b[Pp]\.?\s?[Mm]\.?(?=$|[\s,)])/g, "AN");
+  const nmAn = (text) => String(text);
   const dueOf = (task) => { try { return getTaskDueDate(task); } catch { return null; } };
   const fmtDate = (d, opts) => new Intl.DateTimeFormat(lang(), opts).format(d);
   const fmtTime = (d) => nmAn(d.toLocaleTimeString(lang(), { hour: "numeric", minute: "2-digit" }));
@@ -64,7 +62,7 @@
     return (hh ? hh + ":" : "") + mm + ":" + ss;
   };
 
-  // Times show NM and AN instead of AM and PM, in the selected language.
+  // Times show AM and PM in the selected language.
   window.formatTimeValue = function (timeValue) {
     const fallback = getCurrentTranslations().labels.reminderTime;
     if (!timeValue) return fallback;

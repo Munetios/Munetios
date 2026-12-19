@@ -97,6 +97,12 @@ function createMysqlStore({ database, env = process.env }) {
                 'LEFT JOIN munetios_profiles p ON p.account_id = d.owner_id WHERE m.account_id = ? ORDER BY m.added_at DESC', [accountId]);
             return rows.map(row => ({ id: row.id, kind: row.kind, role: row.role, owner: row.display_name || row.email.split('@')[0] }));
         },
+        async getLinkContentKey(id) {
+            const db = await pool();
+            const [rows] = await db.execute(
+                "SELECT k.content_key FROM munetios_collab_link_keys k JOIN munetios_collab_documents d ON d.id = k.document_id WHERE d.id = ? AND d.locked = 0 AND d.link_access <> 'off'", [id]);
+            return rows[0]?.content_key || null;
+        },
         async getInvitationKey(id, accountId) {
             const db = await pool();
             const [rows] = await db.execute(

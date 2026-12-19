@@ -38,16 +38,41 @@ export function linkRisk(href, text) {
     return "";
 }
 
+const FONT_ASSET_DIRECTORY = "/fonts/google-sans-flex/";
+const FONT_PUBLIC_ORIGIN = "https://api.munetios.com";
+const BUILT_IN_FONTS = new Map([
+    ["Munetios UI v4 Font", { file: "munetios-ui-v4-font.ttf", stretch: "23% 149%" }],
+    ["Google Sans Flex", { file: "googlesansflex.ttf", stretch: "25% 151%" }],
+]);
+
+export function builtInFontFace(stack, { bundled = false } = {}) {
+    const family = String(stack || "").split(",")[0].trim().replace(/^['"]|['"]$/g, "");
+    const face = BUILT_IN_FONTS.get(family);
+    return face ? `@font-face{font-family:'${family}';src:url('${bundled ? "" : FONT_PUBLIC_ORIGIN}${FONT_ASSET_DIRECTORY}${face.file}') format('truetype');font-weight:1 1000;font-stretch:${face.stretch};font-display:swap}` : "";
+}
+
 function cleanCss(css, report, allowRemote) {
     let value = String(css).replace(/\/\*[\s\S]*?\*\//g, "");
     if (/@import/i.test(value)) { report.remoteStyles++; value = value.replace(/@import[^;]*;?/gi, ""); }
-    if (/@font-face/i.test(value)) { report.remoteFonts++; value = value.replace(/@font-face\s*\{[^}]*\}/gi, ""); }
+    // Preserve safe font-face rules so typography does not depend on locally installed fonts.
     value = value.replace(/expression\s*\(|javascript:|vbscript:|behavior\s*:|-moz-binding|\\/gi, "");
-    value = value.replace(/url\(\s*(['"]?)([^'")]*)\1\s*\)/gi, (match, quote, url) => {
-        if (/^data:image\//i.test(url) || /^cid:/i.test(url)) return `url("${url.replace(/"/g, "")}")`;
+    let inFontFace = false;
+    value = value.replace(/(@font-face\s*\{)|(\})|url\(\s*(['"]?)([^'")]*)\3\s*\)/gi, (match, opening, closing, quote, raw) => {
+        if (opening) { inFontFace = true; return opening; }
+        if (closing) { inFontFace = false; return closing; }
+        const url = raw.trim();
+        if (inFontFace && /^data:(?:font\/(?:woff2?|ttf|otf|sfnt)|application\/(?:font-woff|x-font-ttf|x-font-opentype));base64,[a-z0-9+/=]+$/i.test(url))
+            return 'url("' + url + '")';
+        if (!inFontFace && (/^data:image\/(png|gif|jpe?g|webp|bmp);/i.test(url) || /^cid:/i.test(url)))
+            return 'url("' + url.replace(/"/g, "") + '")';
+        if (inFontFace) {
+            const bundled = [...BUILT_IN_FONTS.values()].find(({ file }) =>
+                url === FONT_ASSET_DIRECTORY + file || url === FONT_PUBLIC_ORIGIN + FONT_ASSET_DIRECTORY + file);
+            if (bundled) return 'url("' + FONT_ASSET_DIRECTORY + bundled.file + '")';
+        }
         if (isRemote(url)) {
-            report.remoteImages++;
-            return allowRemote ? `url("${proxied(url)}")` : "none";
+            if (inFontFace) report.remoteFonts++; else report.remoteImages++;
+            return allowRemote ? 'url("' + (inFontFace ? "/api/mail/v1/font-proxy?url=" + encodeURIComponent(url.startsWith("//") ? "https:" + url : url) : proxied(url)) + '")' : "none";
         }
         return "none";
     });
@@ -123,31 +148,73 @@ export function sanitizeIncoming(html, { allowRemote = false, cidMap = new Map()
     // Keep <style> blocks from <head> (already cleaned) so legitimate formatting survives.
     const styles = [...doc.head.querySelectorAll("style")].map(node => `<style>${cleanCss(node.textContent, report, allowRemote)}</style>`).join("");
     report.trackers = [...new Set(report.trackers)];
-    return { html: styles + doc.body.innerHTML, report };
+    const bodyFont = document.createElement("body");
+    bodyFont.style.font = doc.body.style.font;
+    if (doc.body.style.fontFamily) bodyFont.style.fontFamily = doc.body.style.fontFamily;
+    return { html: styles + doc.body.innerHTML, report, bodyFont: bodyFont.getAttribute("style") || "" };
 }
 
-const FRAME_CSP = "default-src 'none'; img-src 'self' data: blob:; style-src 'unsafe-inline'; font-src data:; media-src 'none'; form-action 'none'; base-uri 'none'";
+const BEAUTIFUL_CSS = `${FONT_PUBLIC_ORIGIN}/beautiful-css/beautiful.css`;
+const FRAME_CSP = `default-src 'none'; img-src 'self' data: blob:; style-src 'unsafe-inline' ${BEAUTIFUL_CSS}; font-src 'self' data: ${FONT_PUBLIC_ORIGIN}/fonts/; media-src 'none'; form-action 'none'; base-uri 'none'`;
 
-export function srcdoc(bodyHtml, { dark = false, font = "" } = {}) {
+export function srcdoc(bodyHtml, { dark = false, font = "", bodyFont = "" } = {}) {
+    const escapedBodyFont = bodyFont.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
     const color = dark ? "color:#ece9f5;background:#16131f;" : "color:#1d2433;background:#ffffff;";
     return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${FRAME_CSP}"><meta name="referrer" content="no-referrer">` +
-        `<style>html,body{margin:0}body{padding:18px 20px;${color}font:16px/1.55 ${font || "system-ui, sans-serif"};overflow-wrap:anywhere;word-break:break-word}` +
+        `<style>${builtInFontFace("Munetios UI v4 Font", { bundled: true })}</style>` +
+        `<link rel="stylesheet" href="${BEAUTIFUL_CSS}?v=944f2a07a27b" crossorigin="anonymous">` +
+        `<style>html,body{margin:0}body{padding:18px 20px;${color}font-size:16px;line-height:1.55;font-family:${font || "'Munetios UI v4 Font', system-ui, sans-serif"};overflow-wrap:anywhere;word-break:break-word}` +
         `img{max-width:100%;height:auto}table{max-width:100%}a{color:#5b3df5;cursor:pointer}a[data-risk]{text-decoration:underline wavy #d93a2b}` +
         `img[data-blocked]{display:inline-block;min-width:24px;min-height:24px;background:repeating-linear-gradient(45deg,#eee,#eee 6px,#f7f7f7 6px,#f7f7f7 12px);border-radius:6px}` +
-        `pre{white-space:pre-wrap}blockquote{margin:8px 0;padding-left:12px;border-left:3px solid #ccc}</style></head><body>${bodyHtml}</body></html>`;
+        `pre{white-space:pre-wrap}blockquote{margin:8px 0;padding-left:12px;border-left:3px solid #ccc}</style></head><body style="${escapedBodyFont}">${bodyHtml}</body></html>`;
+}
+
+function interfaceFontFace(stack) {
+    const asset = /^"mail-asset-(as_[a-z0-9]{15})",/.exec(stack);
+    if (asset) return '@font-face{font-family:"mail-asset-' + asset[1] + '";src:url("/api/mail/v1/assets/' + asset[1] + '");font-display:swap}';
+    if (stack.startsWith('"Google Sans Code",')) {
+        return '@font-face{font-family:"Google Sans Code";src:url("/fonts/google-sans-code/google-sans-code.ttf") format("truetype");font-weight:300 800;font-display:swap}';
+    }
+    if (stack.startsWith('"Google Sans Flex",')) {
+        const face = builtInFontFace(stack, { bundled: true });
+        return face.slice(0, -1) + ';font-feature-settings:"ss01" on}';
+    }
+    return builtInFontFace(stack, { bundled: true });
 }
 
 // Creates the iframe and wires measurement, link destinations, and safe link opening.
-export function mountFrame(container, html, { dark = false, font = "", onLink } = {}) {
+export function mountFrame(container, html, { dark = false, font = "", bodyFont = "", onLink } = {}) {
     const frame = el("iframe", { sandbox: "allow-same-origin", referrerpolicy: "no-referrer", title: t("messageContent"), loading: "lazy" });
-    frame.srcdoc = srcdoc(html, { dark, font });
+    frame.srcdoc = srcdoc(html, { dark, font, bodyFont });
     container.replaceChildren(frame);
     const preview = el("div", { class: "mail-link-preview mu-tooltip", role: "tooltip", hidden: true });
     document.body.append(preview);
     let observer;
+    let interfaceFont = "";
+    let frameDocument;
+    let fontFace;
+    let originalFonts;
+    function applyInterfaceFont() {
+        if (!frameDocument || (!interfaceFont && !fontFace)) return;
+        fontFace ??= frameDocument.head.appendChild(frameDocument.createElement("style"));
+        fontFace.textContent = interfaceFontFace(interfaceFont);
+        if (!interfaceFont) {
+            for (const [style, value, priority] of originalFonts || []) style.setProperty("font-family", value, priority);
+            originalFonts = null;
+            return;
+        }
+        // Preserve sender declarations, including inline !important, for a live switch back.
+        originalFonts ??= [...fontFace.ownerDocument.querySelectorAll("html, body, body *")]
+            .map(({ style }) => [style, style.getPropertyValue("font-family"), style.getPropertyPriority("font-family")]);
+        for (const [style] of originalFonts) style.setProperty("font-family", interfaceFont, "important");
+    }
     frame.addEventListener("load", () => {
         const doc = frame.contentDocument;
         if (!doc) return;
+        frameDocument = doc;
+        fontFace = undefined;
+        originalFonts = null;
+        applyInterfaceFont();
         const resize = () => { frame.style.height = Math.min(doc.documentElement.scrollHeight + 4, 60_000) + "px"; };
         resize();
         observer = new ResizeObserver(resize);
@@ -174,7 +241,15 @@ export function mountFrame(container, html, { dark = false, font = "", onLink } 
         });
         doc.addEventListener("mouseleave", () => { preview.hidden = true; });
     });
-    return { frame, dispose: () => { observer?.disconnect(); preview.remove(); } };
+    return {
+        frame,
+        setInterfaceFont(stack) {
+            if (stack === interfaceFont) return;
+            interfaceFont = stack;
+            applyInterfaceFont();
+        },
+        dispose: () => { observer?.disconnect(); preview.remove(); },
+    };
 }
 
 // Plain-text messages: escaped text with links created by this page (never from message HTML).

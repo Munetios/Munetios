@@ -70,6 +70,7 @@ export async function reload({ keepScroll = false } = {}) {
         render(); emit("listLoaded");
         return;
     }
+    if (state.noMailbox) { state.items = []; state.total = 0; render(); emit("listLoaded"); return; }
     if (!state.items.length || !keepScroll) showSkeleton();
     try {
         const page = await get("/messages?" + params(0));

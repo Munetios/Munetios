@@ -1,9 +1,9 @@
 import { createServer } from 'node:http';
 import { isIP } from 'node:net';
 import { lookup } from 'node:dns/promises';
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { httpServerHandler } from 'cloudflare:node';
-import { DurableObject } from 'cloudflare:workers';
+import { DurableObject, WorkerEntrypoint } from 'cloudflare:workers';
 import express from 'express';
 import authModule from '../../auth/router.js';
 import authLifecycle from '../../auth/account-lifecycle.js';
@@ -12,8 +12,20 @@ import webFilterModule from '../../webfilter-api/router.js';
 import youtubeModule from '../../youtube/router.js';
 import faviconModule from '../../favicon-proxy.js';
 import collabModule from '../../collab/router.js';
+import collabMedia from '../../collab/media.js';
 import cloudModule from '../../cloud/router.js';
-import { copyLegacyCloudChunks, createCloudStore, removeExpiredCloudObjects } from './cloud-store.mjs';
+import driveModule from '../../drive-server/index.js';
+import driveCrypto from '../../drive-server/crypto.js';
+import driveObjects from '../../drive-server/objects.js';
+import driveStore from '../../drive-server/store.js';
+import driveRouter from '../../drive-server/router.js';
+import driveMcp from '../../drive-server/mcp-read.cjs';
+import { createDriveDatabase, createDrivePeople } from './drive-storage.mjs';
+import { createClassroomDatabase } from './classroom-storage.mjs';
+import classroomCrypto from '../../classroom-server/crypto.js';
+import classroomStore from '../../classroom-server/store.js';
+import classroomRouter from '../../classroom-server/router.js';
+import { createCloudStore, moveLegacyCloudChunks, moveLegacyCloudSpaces, removeExpiredCloudObjects } from './cloud-store.mjs';
 import { createSyncObjects, moveLegacySyncObjects } from './sync-objects.mjs';
 import { createWebFilterDurableStore } from './webfilter-storage.mjs';
 import { createCollabDirectory, createCollabStore } from './collab-storage.mjs';
@@ -75,8 +87,39 @@ function accountHandler(env) {
     app.set('trust proxy', 1);
     const auth = createAuth(env);
     app.use('/api/youtube', youtubeModule.createYouTubeRouter({ env }));
-    app.get('/api/favicon', faviconModule.createFaviconRoute({ lookup, sharePending: false }));
+    app.get('/api/favicon', faviconModule.createFaviconRoute({
+        lookup,
+        sharePending: false,
+        rateLimit(ip) {
+            const key = createHash('sha256').update(ip).digest('hex');
+            return env.FAVICON_QUOTA.getByName(key).consume();
+        },
+    }));
     app.post('/api/mail/inbound', express.json({ limit: '2mb' }), auth.mailInbound);
+    // Opt-in SuperVidPlayer launch notifications: the account is derived only from the
+    // verified browser session, never from a client-supplied account ID.
+    app.get('/api/supervidplayer/notify', auth.requireBrowserSession, async (req, res) => {
+        res.set('Cache-Control', 'no-store');
+        try {
+            const saved = await env.ACCOUNTS_DB.prepare(
+                'SELECT 1 FROM munetios_supervidplayer_notifications WHERE account_id = ?'
+            ).bind(req.account.id).first();
+            res.json({ enabled: Boolean(saved) });
+        } catch {
+            res.status(503).json({ error: 'unavailable' });
+        }
+    });
+    app.post('/api/supervidplayer/notify', auth.requireBrowserSession, async (req, res) => {
+        res.set('Cache-Control', 'no-store');
+        try {
+            await env.ACCOUNTS_DB.prepare(
+                'INSERT OR IGNORE INTO munetios_supervidplayer_notifications (account_id) VALUES (?)'
+            ).bind(req.account.id).run();
+            res.json({ enabled: true });
+        } catch {
+            res.status(503).json({ error: 'unavailable' });
+        }
+    });
     app.use('/api/auth', auth);
     const mediaBucket = env.CLOUD_MEDIA;
     app.use('/api/cloud', cloudModule.createCloudRouter({
@@ -90,9 +133,11 @@ function accountHandler(env) {
         env, requireBrowserSession: auth.requireBrowserSession
     }));
     app.get('/api/collab/shared', collabModule.sharedDirectoryHandler(createCollabDirectory(env.ACCOUNTS_DB), auth.optionalAccount));
+    // Signed-out visitors see Mail's and WebFilter's public overviews; account settings still go to sign-in.
+    const overviews = { mail: '/mail/overview', webfilter: '/webfilter/welcome' };
     for (const [page, html] of [['account', accountPage], ['mail', mailPage], ['webfilter', webFilterPage]]) {
         const canonical = '/' + page + '/';
-        app.get(['/' + page, canonical, canonical + 'index.html'], auth.requireBrowserPage(canonical), (req, res) => {
+        app.get(['/' + page, canonical, canonical + 'index.html'], auth.requireBrowserPage(canonical, { overview: overviews[page] }), (req, res) => {
             if (req.path === '/' + page) return res.redirect(canonical + req.originalUrl.slice(req.path.length));
             res.set('Cache-Control', 'no-store').type('html').send(html);
         });
@@ -112,6 +157,12 @@ function existingCollabId(ctx, env) {
     return collabId.test(id || '') && env.WEBFILTER.idFromName(collabObjectPrefix + id).toString() === ctx.id.toString() ? id : null;
 }
 
+export class MunetiosFaviconQuota extends DurableObject {
+    consume() {
+        return faviconModule.consumeFaviconQuota(this.ctx.storage.kv, 'window');
+    }
+}
+
 export class MunetiosWebFilterStorage extends DurableObject {
     constructor(ctx, env) {
         super(ctx, env);
@@ -124,6 +175,7 @@ export class MunetiosWebFilterStorage extends DurableObject {
             this.collabStore = createCollabStore(ctx.storage, env.ACCOUNTS_DB, id, env.CLOUD_MEDIA);
             app.use('/api/collab', collabModule.createCollabRouter({
                 store: this.collabStore,
+                media: env.CLOUD_MEDIA && collabMedia.createCollabMedia(driveObjects.r2Objects(env.CLOUD_MEDIA, 'drive')),
                 allocateDocumentId: () => id,
                 resolveAccount: auth.optionalAccount,
                 lookupAccountByEmail: auth.lookupAccountByEmail,
@@ -150,15 +202,113 @@ export class MunetiosWebFilterStorage extends DurableObject {
 
 }
 
+export class MunetiosAccountsMcp extends WorkerEntrypoint {
+    async hasAccount(accountId) {
+        if (typeof accountId !== 'string' || !/^[1-9]\d{0,19}$/.test(accountId)) return false;
+        return Boolean(await this.env.ACCOUNTS_DB.prepare('SELECT 1 FROM munetios_accounts WHERE id = ?').bind(accountId).first());
+    }
+
+    findDriveItems(accountId, query, limit) {
+        return this.env.DRIVE_STORE.getByName('drive').mcpFind(accountId, query, limit);
+    }
+
+    readDriveItem(accountId, id) {
+        return this.env.DRIVE_STORE.getByName('drive').mcpRead(accountId, id);
+    }
+}
+
+export class MunetiosDriveStorage extends DurableObject {
+    constructor(ctx, env) {
+        super(ctx, env);
+        if (!env.CLOUD_MEDIA || !/^[a-f0-9]{64}$/i.test(env.DRIVE_MASTER_KEY || '')) return;
+        const db = createDriveDatabase(ctx.storage);
+        const objects = driveObjects.r2Objects(env.CLOUD_MEDIA, 'drive');
+        const crypto = driveCrypto.createDriveCrypto(driveCrypto.loadMasterKey(env));
+        const store = driveStore.createDriveStore({ db, objects, crypto, quota: driveModule.quotaFrom(env) });
+        const auth = createAuth(env);
+        const app = express();
+        app.disable('x-powered-by');
+        app.set('trust proxy', 1);
+        app.use('/api/drive/v1', driveRouter.createDriveRouter({
+            store, crypto, env,
+            resolveAccount: auth.optionalAccount,
+            lookupAccountByEmail: auth.lookupAccountByEmail,
+            lookupPeople: createDrivePeople(env.ACCOUNTS_DB),
+        }));
+        this.handler = httpServerHandler(createServer(app));
+        this.maintenance = driveModule.createMaintenance(store);
+        this.store = store;
+    }
+
+    fetch(request) {
+        return this.handler
+            ? this.handler.fetch(request, this.env, this.ctx)
+            : Response.json({ error: 'unavailable' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+    }
+
+    mcpFind(accountId, query, limit) {
+        if (!this.store) throw new Error('Drive unavailable');
+        return driveMcp.findDriveItems(this.store, accountId, query, limit);
+    }
+
+    mcpRead(accountId, id) {
+        if (!this.store) throw new Error('Drive unavailable');
+        return driveMcp.readDriveItem(this.store, accountId, id);
+    }
+
+    sweep() {
+        return this.maintenance?.();
+    }
+}
+
+export class MunetiosClassroomStorage extends DurableObject {
+    constructor(ctx, env) {
+        super(ctx, env);
+        // CLASSROOM_MASTER_KEY is optional: without it, private text relies on Durable Object storage encryption.
+        const db = createClassroomDatabase(ctx.storage);
+        const crypto = classroomCrypto.createClassroomCrypto(classroomCrypto.loadClassroomKey(env));
+        const store = classroomStore.createClassroomStore({ db, crypto });
+        const auth = createAuth(env);
+        const app = express();
+        app.disable('x-powered-by');
+        app.set('trust proxy', 1);
+        app.use('/api/classroom/v1', classroomRouter.createClassroomRouter({
+            store, env,
+            resolveAccount: auth.optionalAccount,
+            lookupAccountByEmail: auth.lookupAccountByEmail,
+            lookupPeople: createDrivePeople(env.ACCOUNTS_DB),
+        }));
+        this.handler = httpServerHandler(createServer(app));
+        this.store = store;
+    }
+
+    fetch(request) {
+        return this.handler
+            ? this.handler.fetch(request, this.env, this.ctx)
+            : Response.json({ error: 'unavailable' }, { status: 503, headers: { 'Cache-Control': 'no-store' } });
+    }
+
+    sweep() {
+        return this.store?.pruneNotifications();
+    }
+}
+
 export default {
     scheduled(controller, env, ctx) {
         ctx.waitUntil(authLifecycle.sweepAccounts(d1Module.createD1AuthDatabase(env.ACCOUNTS_DB), controller.scheduledTime));
         ctx.waitUntil(sendCalendarReminders(env, controller.scheduledTime));
+        if (Math.floor(controller.scheduledTime / 60_000) % 60 === 0) {
+            ctx.waitUntil(env.DRIVE_STORE.getByName('drive').sweep());
+        }
+        if (Math.floor(controller.scheduledTime / 60_000) % 1440 === 0 && env.CLASSROOM_STORE) {
+            ctx.waitUntil(env.CLASSROOM_STORE.getByName('classroom').sweep());
+        }
         if (env.CLOUD_MEDIA) ctx.waitUntil(removeExpiredCloudObjects(env.ACCOUNTS_DB, env.CLOUD_MEDIA, controller.scheduledTime));
         if (env.CLOUD_MEDIA && env.CLOUD_MEDIA_BACKFILL === 'true') {
-            ctx.waitUntil(copyLegacyCloudChunks(env.ACCOUNTS_DB, env.CLOUD_MEDIA));
+            ctx.waitUntil(moveLegacyCloudChunks(env.ACCOUNTS_DB, env.CLOUD_MEDIA));
+            ctx.waitUntil(moveLegacyCloudSpaces(env.ACCOUNTS_DB, env.CLOUD_MEDIA));
         }
-        if (env.CLOUD_MEDIA && env.OMNIWRITE_R2_BACKFILL === 'true') {
+        if (env.CLOUD_MEDIA && env.SYNC_R2_BACKFILL === 'true') {
             ctx.waitUntil(moveLegacySyncObjects(env.ACCOUNTS_DB, env.CLOUD_MEDIA));
         }
     },
@@ -172,7 +322,31 @@ export default {
         headers.set('Host', url.host);
         if (isIP(ip || '')) headers.set('X-Forwarded-For', ip);
         headers.set('X-Forwarded-Proto', url.protocol.slice(0, -1));
+        const cdnPath = url.hostname === 'drive.munetios.com' && collabMedia.collabMediaPath(url.pathname);
+        if (cdnPath) {
+            const cors = collabMedia.mediaCorsHeaders(headers.get('Origin'));
+            if (request.method === 'OPTIONS' && cors) {
+                return new Response(null, { status: 204, headers: {
+                    ...cors, 'Cache-Control': 'no-store',
+                    'Access-Control-Allow-Methods': 'GET, HEAD', 'Access-Control-Allow-Headers': 'Authorization',
+                } });
+            }
+            if (!['GET', 'HEAD'].includes(request.method) || !collabMedia.requestMediaProof(headers.get('Authorization'))) {
+                return Response.json({ error: 'notFound' }, {
+                    status: 404, headers: { ...(cors || { Vary: 'Origin' }), 'Cache-Control': 'no-store' }
+                });
+            }
+            url.pathname = cdnPath;
+            url.search = '';
+            return routeCollaboration(new Request(url, { method: request.method, headers }), cdnPath, env);
+        }
         const sanitized = new Request(request, { headers });
+        if (/^\/api\/drive\/v1(?:\/|$)/i.test(url.pathname)) {
+            return env.DRIVE_STORE.getByName('drive').fetch(sanitized);
+        }
+        if (/^\/api\/classroom\/v1(?:\/|$)/i.test(url.pathname)) {
+            return env.CLASSROOM_STORE.getByName('classroom').fetch(sanitized);
+        }
         if (/^\/api\/webfilter(?:\/|$)/i.test(url.pathname)) {
             return env.WEBFILTER.getByName('beta').fetch(sanitized);
         }

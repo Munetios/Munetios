@@ -2,9 +2,11 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
-const { createCipheriv, createDecipheriv, randomBytes } = require('node:crypto');
+const { createCipheriv, createDecipheriv, createHash, randomBytes } = require('node:crypto');
 const express = require('express');
 const { createCollabRouter } = require('./router');
+const { createCollabMedia, collabMediaPath } = require('./media');
+const { memoryObjects } = require('../drive-server/objects');
 const { splitParts, PART_BYTES } = require('./store');
 
 const accounts = {
@@ -53,6 +55,7 @@ function memoryStore() {
             const doc = docs.get(id);
             return !doc?.locked && members.get(id)?.has(accountId) ? invitationKeys.get(id) || doc.contentKey : null;
         },
+        async getLinkContentKey(id) { return docs.get(id)?.contentKey; },
         async prepareInvitationKey(id, key) {
             if (!members.get(id)?.size) return false;
             invitationKeys.set(id, key);
@@ -111,12 +114,21 @@ async function setup() {
     const store = memoryStore();
     const app = express();
     app.set('trust proxy', false);
-    app.use('/api/collab', createCollabRouter({
+    const objects = memoryObjects();
+    const router = createCollabRouter({
         store,
+        media: createCollabMedia(objects),
         resolveAccount: async req => accounts[req.get('x-test-account')] || null,
         lookupAccountByEmail: async email => Object.values(accounts).find(a => a.email === email) || null,
         env: {},
-    }));
+    });
+    app.use('/api/collab', router);
+    app.use('/cdn', (req, res, next) => {
+        const target = collabMediaPath('/cdn' + req.path);
+        if (!target) return next();
+        req.url = target.slice('/api/collab'.length);
+        return router(req, res, next);
+    });
     const server = http.createServer(app);
     await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
     const origin = `http://127.0.0.1:${server.address().port}`;
@@ -129,7 +141,7 @@ async function setup() {
         const type = response.headers.get('content-type') || '';
         return { status: response.status, body: type.includes('json') ? await response.json() : null };
     }
-    return { store, call, origin, close: () => new Promise(resolve => { server.closeAllConnections?.(); server.close(resolve); }) };
+    return { store, objects, call, origin, close: () => new Promise(resolve => { server.closeAllConnections?.(); server.close(resolve); }) };
 }
 
 const content = { iv: 'AAAAAAAAAAAAAAAA', ciphertext: 'c2VjcmV0' };
@@ -511,4 +523,48 @@ test('ciphertext splits into database-sized parts', () => {
     const parts = splitParts('a'.repeat(PART_BYTES * 2 + 5));
     assert.equal(parts.length, 3);
     assert.equal(parts.join('').length, PART_BYTES * 2 + 5);
+});
+
+test('Drive CDN images require the document proof and current collaboration access', async () => {
+    const t = await setup();
+    try {
+        const key = randomBytes(32).toString('base64url');
+        const proof = createHash('sha256').update('munetios-collab-media:' + key).digest('base64url');
+        const proofHash = createHash('sha256').update(proof).digest('base64url');
+        const ciphertext = randomBytes(54);
+        const { body: { id } } = await t.call('POST', '/documents', { as: 'owner', body: { kind: 'document', ...content } });
+        const route = '/documents/' + id;
+        const image = { extension: 'webp', proofHash, ciphertext: ciphertext.toString('base64') };
+        const uploaded = await t.call('POST', route + '/media', { as: 'owner', body: image });
+        assert.equal(uploaded.status, 201);
+        const url = t.origin + '/cdn/' + id + '-' + uploaded.body.asset;
+        const auth = { Authorization: 'Bearer ' + proof, Origin: 'https://write.munetios.com' };
+        let response = await fetch(url, { headers: { ...auth, 'X-Test-Account': 'owner' } });
+        assert.equal(response.status, 200);
+        assert.equal(response.headers.get('cache-control'), 'no-store');
+        assert.equal(response.headers.get('access-control-allow-origin'), auth.Origin);
+        assert.deepEqual(Buffer.from(await response.arrayBuffer()), ciphertext);
+        assert.equal((await fetch(url, { headers: { 'X-Test-Account': 'owner' } })).status, 404);
+        assert.equal((await fetch(url, { headers: { ...auth, 'X-Test-Account': 'stranger' } })).status, 404);
+        assert.equal((await fetch(url, { method: 'OPTIONS', headers: { Origin: 'https://untrusted.example' } })).status, 404);
+
+        await t.call('POST', route + '/members', { as: 'owner', body: { email: accounts.editor.email, role: 'view', key } });
+        assert.equal((await fetch(url, { headers: { ...auth, 'X-Test-Account': 'editor' } })).status, 200);
+        assert.equal((await t.call('POST', route + '/media', { as: 'editor', body: image })).status, 403);
+        await t.call('DELETE', route + '/members/2', { as: 'owner' });
+        assert.equal((await fetch(url, { headers: { ...auth, 'X-Test-Account': 'editor' } })).status, 404);
+
+        await t.call('PATCH', route, { as: 'owner', body: { linkAccess: 'edit', contentKey: key } });
+        assert.equal((await fetch(url, { headers: auth })).status, 200);
+        assert.equal((await t.call('POST', route + '/media', { body: { ...image, proofHash: randomBytes(32).toString('base64url') } })).status, 403);
+        assert.equal((await t.call('POST', route + '/media', { body: image })).status, 201);
+        await t.call('PATCH', route, { as: 'owner', body: { linkAccess: 'off' } });
+        assert.equal((await fetch(url, { headers: auth })).status, 404);
+        await t.call('PATCH', route, { as: 'owner', body: { locked: true } });
+        assert.equal((await fetch(url, { headers: { ...auth, 'X-Test-Account': 'owner' } })).status, 404);
+        await t.call('DELETE', route, { as: 'owner' });
+        assert.equal(t.objects.map.size, 0);
+    } finally {
+        await t.close();
+    }
 });

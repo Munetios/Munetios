@@ -1,4 +1,5 @@
 {
+  "encrypted_at_rest": "ذخیرہ ہوتے وقت خفیہ کردہ",
   "insert_from_munetios_photos": "Munetios Photos سے شامل کریں",
   "photos_insert_load_failed": "تصاویر لوڈ نہیں ہو سکیں۔ دوبارہ کوشش کریں",
   "read_aloud": "بلند آواز میں پڑھیں",
@@ -762,6 +763,11 @@
   "img_crop": "کراپ کریں",
   "img_crop_hint": "انتخاب کا خانہ گھسیٹیں، پھر \"لاگو کریں\" پر کلک کریں۔",
   "img_crop_apply": "کراپ لاگو کریں",
+  "img_copy": "تصویر کاپی کریں",
+  "img_download": "تصویر ڈاؤن لوڈ کریں",
+  "img_copied": "تصویر کاپی ہو گئی",
+  "img_copy_failed": "تصویر کاپی نہیں ہو سکی",
+  "img_download_failed": "تصویر ڈاؤن لوڈ نہیں ہو سکی",
   "img_delete": "حذف کریں",
   "img_align_left": "بائیں سیدھ",
   "img_align_center": "درمیان",

@@ -1,4 +1,5 @@
 {
+  "encrypted_at_rest": "నిల్వలో గుప్తీకరించబడింది",
   "insert_from_munetios_photos": "Munetios Photos నుండి చొప్పించండి",
   "photos_insert_load_failed": "ఫోటోలను లోడ్ చేయలేకపోయాము. మళ్లీ ప్రయత్నించండి",
   "read_aloud": "బిగ్గరగా చదవండి",
@@ -762,6 +763,11 @@
   "img_crop": "క్రాప్ చేయి",
   "img_crop_hint": "ఎంపిక బాక్స్‌ను లాగి, ఆపై \"వర్తింపజేయి\"ని క్లిక్ చేయండి.",
   "img_crop_apply": "క్రాప్‌ను వర్తింపజేయి",
+  "img_copy": "చిత్రాన్ని కాపీ చేయండి",
+  "img_download": "చిత్రాన్ని డౌన్‌లోడ్ చేయండి",
+  "img_copied": "చిత్రం కాపీ అయింది",
+  "img_copy_failed": "చిత్రాన్ని కాపీ చేయలేకపోయాం",
+  "img_download_failed": "చిత్రాన్ని డౌన్‌లోడ్ చేయలేకపోయాం",
   "img_delete": "తొలగించు",
   "img_align_left": "ఎడమవైపుకు అమర్చు",
   "img_align_center": "మధ్య",

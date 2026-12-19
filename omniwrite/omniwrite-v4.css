@@ -661,3 +661,138 @@
     .omni-thread-replies { margin-left: 12px; }
     .omni-thread-actions, .omni-reply-form { margin-left: 0; }
 }
+
+/* Munetios AI: the AI button at the top right of the editor, and its panel. The panel uses the Comments panel's classes
+   (mu-side-panel omni-comments-panel, omni-comment-composer, mu-comment bubbles), so it looks and docks the same way. */
+#editorContent .navbar__right .omni-ai-btn { order: 99; min-height: 44px; padding: 0 16px; gap: 6px; flex: none; }
+#editorContent .navbar__right .omni-ai-btn[hidden] { display: none; }
+.omni-ai-btn .mu-icon { color: var(--mu-accent); }
+.omni-ai-btn[aria-expanded="true"] { background: var(--mu-current-bg); border-color: var(--mu-current-border); color: var(--mu-current-text); }
+.omni-ai-btn[aria-expanded="true"] .mu-icon { color: inherit; }
+.omni-ai-section { display: grid; gap: 8px; }
+.omni-ai-scope { margin: 0; }
+.omni-ai-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.omni-ai-actions .mu-chip .mu-icon { font-size: 20px; }
+.omni-ai-actions .mu-chip:disabled { opacity: 0.55; cursor: progress; }
+.omni-ai-result { gap: 12px; }
+.omni-ai-result[hidden] { display: none; }
+.omni-ai-avatar { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: var(--mu-current-bg); color: var(--mu-current-text); }
+.omni-ai-result .mu-comment-meta { flex-wrap: wrap; align-items: center; }
+.omni-ai-status { margin: 0; }
+.omni-ai-status:empty { display: none; }
+.omni-ai-output { max-height: min(40dvh, 380px); overflow-y: auto; line-height: 1.6; overflow-wrap: anywhere; }
+.omni-ai-output:empty { display: none; }
+.omni-ai-output :is(p, ul, ol) { margin: 4px 0 10px; }
+.omni-ai-output > :last-child { margin-bottom: 0; }
+.omni-ai-output :is(ul, ol) { padding-inline-start: 24px; }
+.omni-ai-skeleton { display: grid; gap: 10px; padding-block: 4px; }
+.omni-ai-result-actions { flex-wrap: wrap; }
+.omni-ai-result-actions [hidden] { display: none; }
+.omni-ai-error { display: flex; align-items: center; gap: 8px; margin: 0; }
+.omni-ai-error .mu-icon { color: var(--mu-warning); }
+.omni-ai-footnote { display: flex; align-items: center; gap: 8px; margin: 0; }
+.omni-ai-footnote .mu-icon, .omni-ai-safety > .mu-icon { color: var(--mu-success); }
+.omni-ai-model-status { display: inline-flex; align-items: center; gap: 8px; }
+#aiSettingsCard .omni-ai-safety { margin-top: 14px; }
+#aiSettingsCard .omni-ai-privacy { margin: 12px 0 0; opacity: 0.8; }
+@media (width < 600px) { #editorContent .navbar__right .omni-ai-btn .omni-ai-label { display: none; } #editorContent .navbar__right .omni-ai-btn { padding: 0 12px; } }
+@media (prefers-reduced-motion: reduce) { .omni-ai-skeleton .mu-skeleton { animation: none; } }
+.omni-ai-result .mu-comment-meta .mu-muted { white-space: normal; }
+
+
+/* Editable two-column document blocks: keep a visible paper-like surface in both themes. */
+.editor-surface .omni-two-columns {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+    margin: 14px 0;
+    align-items: stretch;
+}
+.editor-surface .omni-two-column-cell {
+    min-width: 0;
+    min-height: 80px;
+    padding: 14px;
+    border-radius: 16px;
+    background: #f6f3fd;
+    border: 1px solid #e4def3;
+    color: inherit;
+    overflow-wrap: anywhere;
+}
+.editor-surface .omni-two-column-cell > p {
+    margin: 0 0 0.65em;
+}
+.editor-surface .omni-two-column-cell > p:last-child {
+    margin-bottom: 0;
+}
+body.omni-dark-mode .editor-surface .omni-two-column-cell,
+[data-mu-theme="dark"] .editor-surface .omni-two-column-cell {
+    background: rgba(143, 92, 255, 0.18);
+    border-color: rgba(180, 145, 255, 0.32);
+}
+@media (max-width: 560px) {
+    .editor-surface .omni-two-columns {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+/* Printed pages retain document styles, not the editor's screen geometry. */
+.omni-document-print-area .omniwrite-page.editor-surface {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+    background: white !important;
+    color: #1d2433 !important;
+    overflow: visible !important;
+    transform: none !important;
+    box-sizing: border-box;
+}
+@media print {
+    .omni-document-print-area {
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+    }
+    .omni-document-print-area .omni-two-columns {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 16px;
+        align-items: stretch;
+    }
+    .omni-document-print-area .omni-two-column-cell {
+        min-width: 0;
+        background: #f6f3fd !important;
+        border-color: #e4def3 !important;
+        overflow-wrap: anywhere;
+    }
+    .omni-document-print-area table {
+        display: table !important;
+        max-width: 100%;
+    }
+    .omni-document-print-area tr { display: table-row !important; break-inside: avoid; }
+    .omni-document-print-area :is(td, th) { display: table-cell !important; overflow-wrap: anywhere; }
+    .omni-document-print-area :is(img, svg) { max-width: 100%; }
+    .omni-document-print-area :is(h1, h2, h3, h4, h5, h6) { break-after: avoid; }
+    .omni-document-print-area :is(video, audio, omni-video-player, omni-audio-player, munetios-youtube-player) { display: none !important; }
+}
+
+
+/* Keep OmniWrite application text at least 18px without changing document formatting.
+   Native form controls otherwise inherit platform-dependent default sizes. */
+:root {
+    --ow-ui-min-font-size: 18px;
+}
+body :is(button, input, select, textarea, option, optgroup, label, summary, legend, output):not(:where(.editor-surface, .editor-surface *, .doc-header-bar, .doc-header-bar *, .doc-footer-bar, .doc-footer-bar *)) {
+    font-size: max(18px, 1em);
+    font-family: var(--mu-font-family, 'Munetios UI v4 Font', system-ui, sans-serif);
+}
+body :is(.sidebar, .sidebar-more-menu, .navbar, .toolbar, .modal, .dropdown-menu, .dropdown-item, .omni-settings-dialog, .omniwrite-toast)
+    :is(p, span, small, a, label, li, strong, b, button, input, textarea, select):not(icon):not(.mu-icon):not(.material-symbols-rounded):not(:where(.editor-surface, .editor-surface *, .doc-header-bar, .doc-header-bar *, .doc-footer-bar, .doc-footer-bar *)) {
+    font-size: max(18px, 1em);
+}

@@ -1,4 +1,5 @@
 {
+  "encrypted_at_rest": "Bei der Speicherung verschlüsselt",
   "insert_from_munetios_photos": "Aus Munetios Photos einfügen",
   "photos_insert_load_failed": "Fotos konnten nicht geladen werden. Versuche es erneut",
   "read_aloud": "Vorlesen",
@@ -761,6 +762,11 @@
   "img_crop": "Zuschneiden",
   "img_crop_hint": "Ziehe das Auswahlfeld und klicke auf Anwenden.",
   "img_crop_apply": "Zuschnitt anwenden",
+  "img_copy": "Bild kopieren",
+  "img_download": "Bild herunterladen",
+  "img_copied": "Bild kopiert",
+  "img_copy_failed": "Bild konnte nicht kopiert werden",
+  "img_download_failed": "Bild konnte nicht heruntergeladen werden",
   "img_delete": "Löschen",
   "img_align_left": "Linksbündig",
   "img_align_center": "Zentrieren",

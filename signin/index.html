@@ -17,6 +17,7 @@
   <script src="/account/account-i18n.js" defer></script>
   <script src="/account/account-core.js" defer></script>
   <script src="/omniwrite/local-signin.js" defer></script>
+  <script src="/shared/app-links.js" defer></script>
   <script src="/signin/signin.js" defer></script>
 </head>
 <body class="mu-root signin-page">
@@ -170,6 +171,14 @@
             <img src="/signin/google-g.png" width="22" height="22" alt="">
             <span data-i18n="googleSignIn">Sign in with Google</span>
           </a>
+          <a class="mu-btn mu-btn-block" href="/admin/new?type=business" data-admin-signup="business">
+            <span class="mu-icon" aria-hidden="true">business_center</span>
+            <span data-i18n="signUpForBusiness">Sign up for business</span>
+          </a>
+          <a class="mu-btn mu-btn-block" href="/admin/new?type=education" data-admin-signup="education">
+            <span class="mu-icon" aria-hidden="true">school</span>
+            <span data-i18n="signUpForEducation">Sign up for education</span>
+          </a>
           <p class="mu-muted" id="resetSuccess" data-i18n="passwordResetDone" role="status" hidden></p>
           <form id="resetForm" class="signin-form" hidden>
             <p class="mu-muted" id="resetInstructions"></p>
@@ -214,9 +223,9 @@
           <span class="mu-icon-circle signin-brand-mark" aria-hidden="true"><span class="mu-icon">person</span></span>
           <h2 id="accountTitle" class="mu-h-display" data-i18n="account">Munetios account</h2>
           <p class="mu-muted" data-i18n="intro">Your account. Your space.</p>
-          <div class="mu-tags signin-products" id="signinProducts" aria-label="Munetios Search, OmniWrite">
-            <span class="mu-badge" id="signinSearchBadge"><img src="/munetios-logo-icon.png" width="22" height="22" alt=""><span translate="no">Munetios Search</span></span>
-            <span class="mu-badge"><span class="mu-icon" aria-hidden="true">edit_document</span><span translate="no">OmniWrite</span></span>
+          <div class="mu-tags signin-products" id="signinProducts" aria-label="Munetios Ecosystem, Munetios Mail">
+            <span class="mu-badge"><img src="/munetios-logo-icon.png" width="22" height="22" alt=""><span translate="no">Munetios Ecosystem</span></span>
+            <span class="mu-badge"><img src="https://www.munetios.com/apps/mail.png" width="22" height="22" alt=""><span translate="no">Munetios Mail</span></span>
           </div>
         </div>
 

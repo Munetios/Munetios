@@ -22,7 +22,31 @@ const lazy = { compose: () => import("./compose.js"), settings: () => import("./
 
 // Only the Sign in buttons go to the sign-in page. An invalid session never redirects: the account's
 // "You've been signed out" dialog appears and the mail saved on this device stays readable.
-function signIn() { location.assign("/signin?continue=" + encodeURIComponent("/mail/")); }
+function signIn() {
+    const url = new URL(location.href);
+    if (url.searchParams.get("compose") !== "1") url.search = "";
+    if (!new URLSearchParams(url.hash.slice(1)).has("compose")) url.hash = "";
+    url.pathname = "/mail/";
+    location.assign("/signin?continue=" + encodeURIComponent(url.pathname + url.search + url.hash));
+}
+
+function openComposeRequest() {
+    const url = new URL(location.href);
+    const query = url.searchParams;
+    const fragment = new URLSearchParams(url.hash.slice(1));
+    if (query.get("compose") === "1") {
+        if (state.signedOut) return;
+        const email = query.get("email")?.trim();
+        const body = query.get("text") || "";
+        compose.open({ to: email ? [{ email }] : [], subject: query.get("subject") || "", body, text: body });
+        url.search = "";
+    } else if (fragment.has("compose")) {
+        const body = fragment.get("body") || "";
+        compose.open({ to: fragment.get("to") || "", subject: fragment.get("subject") || "", body, text: body });
+        url.hash = "";
+    } else return;
+    history.replaceState(history.state, "", url);
+}
 setSignedOutHandler(async () => {
     state.signedOut = true;
     await Account?.refresh?.().catch(() => null);
@@ -50,23 +74,17 @@ async function boot() {
         const signedOut = error instanceof ApiError && error.code === "signedOut";
         if (signedOut) state.signedOut = true;
         data = await cachedBoot();
-        if (!data) {
-            setLanguage("system");
-            document.getElementById("reader").replaceChildren(signedOut
-                ? alertBox("warning", "logout", t("signedOut"), t("offlineNoCacheDetail"), [button(t("signInAction"), signIn, { primary: true, iconName: "login" })])
-                : alertBox("danger", "error", t("mailUnavailable"), t("tryAgainLater"), [button(t("retry"), () => location.reload())]));
-            return;
-        }
+        if (!data) return bootFailed(signedOut);
         stale = true;
     }
     state.boot = data;
     state.accountId = data.account.id;
     state.counts = data.counts;
-    applyPreferences(data.preferences.data);
-    if (!data.mailboxes.length) {
-        document.getElementById("reader").replaceChildren(alertBox("warning", "mail_lock", t("noMailbox"), t("noMailboxDetail")));
-        return;
-    }
+    // Preferences changed while Mail was unavailable are merged into the synced copy.
+    const merged = stale ? { data: data.preferences.data, changed: false } : customize.mergeLocalPreferences(data.preferences.data);
+    applyPreferences(merged.data);
+    if (merged.changed) customize.replacePreferences(merged.data);
+    if (!data.mailboxes.length) return noMailbox();
     await offline.openFor(data.account.id).catch(() => null);
     if (!stale) offline.cachePut("bootstrap", data).catch(() => {});
     state.deviceMessages = await offline.deviceList().catch(() => []);
@@ -77,7 +95,12 @@ async function boot() {
     sidebar.renderStorage();
     renderHead();
     list.measure();
-    lazy.compose().then(module => { compose = module; module.init(); module.recoverDrafts(); });
+    lazy.compose().then(async module => {
+        compose = module;
+        module.init();
+        await module.recoverDrafts();
+        openComposeRequest();
+    });
     if (!stale) registerServiceWorker();
     await list.reload();
     if (!state.signedOut) sync.start(data.seq);
@@ -86,9 +109,70 @@ async function boot() {
     offline.cachePrune((state.prefs.behavior.offlineDays || 30) * 86_400_000).catch(() => {});
 }
 
+// Mail couldn't load and nothing is saved on this device. The app still opens with no mailbox, so the header, navigation,
+// search, Customize, Settings (sections that work without a mailbox), keyboard shortcuts, and the app launcher keep
+// working. Preferences are kept on this device until Mail is back.
+function bootFailed(signedOut) {
+    state.failed = true;
+    state.boot = { account: { id: null }, counts: {}, mailboxes: [], folders: [], labels: [], themes: [], assets: [], linked: [], savedSearches: [], senders: [], accounts: [],
+        preferences: { data: customize.localPreferences() || {}, version: 0 } };
+    state.counts = {};
+    applyPreferences(state.boot.preferences.data);
+    if (!booted) init();
+    booted = true;
+    restoreRoute();
+    sidebar.render();
+    renderHead();
+    list.reload();
+    // The reading pane keeps showing why Mail is unavailable, also after moving between views.
+    state.failureNotice = () => signedOut
+        ? alertBox("warning", "logout", t("signedOut"), t("offlineNoCacheDetail"), [button(t("signInAction"), signIn, { primary: true, iconName: "login" })])
+        : alertBox("danger", "error", t("mailUnavailable"), t("tryAgainLater"), [button(t("retry"), () => location.reload())]);
+    reader.showEmpty();
+}
+
+// The account has no mailbox (for example, an organization account an admin hasn't given one yet). The app still opens,
+// so the header, navigation, search, Customize, Settings (the sections that don't need a mailbox), keyboard shortcuts, and
+// the app launcher keep working, and preferences still sync because they belong to the account.
+function noMailbox() {
+    state.failed = true;
+    state.noMailbox = true;
+    state.counts = state.counts || {};
+    if (!booted) init();
+    booted = true;
+    restoreRoute();
+    sidebar.render();
+    renderHead();
+    list.reload();
+    state.failureNotice = () => alertBox("warning", "mail_lock", t("noMailbox"), `${t("noMailboxDetail")} ${t("noMailboxAdmin")}`);
+    reader.showEmpty();
+}
+
+// Explains why writing mail isn't available right now.
+function cantCompose() {
+    if (!state.failed) return false;
+    toast(state.noMailbox ? t("noMailbox") : state.signedOut ? t("signedOut") : t("mailUnavailable"), "error");
+    return true;
+}
+
+// Organization policy (managed accounts): AI help and offline mail can be turned off. The person's own preference
+// stays saved; the organization's setting wins while it applies.
+function applyOrganizationPolicy() {
+    const policies = window.MunetiosOrgPolicies;
+    if (!policies || !state.prefs?.behavior) return;
+    if (!policies.allowed("mail", "aiAssist")) state.prefs.behavior.ai = false;
+    if (!policies.allowed("mail", "offlineMail")) {
+        state.prefs.behavior.offline = false;
+        offline.cacheClear().catch(() => {});
+        navigator.serviceWorker?.getRegistrations?.().then(list => list.forEach(reg => { if (new URL(reg.scope).pathname.startsWith("/mail")) reg.unregister(); })).catch(() => {});
+    }
+}
+window.MunetiosOrgPolicies?.onChange(() => { if (state.prefsRaw) applyPreferences(state.prefsRaw); });
+
 export function applyPreferences(data) {
     state.prefsRaw = data || {};
     state.prefs = resolved(state.prefsRaw);
+    applyOrganizationPolicy();
     setLanguage(state.prefs.behavior.language, { timeFormat: state.prefs.behavior.timeFormat, weekStart: state.prefs.behavior.weekStart });
     customize.apply(state.prefs);
     document.body.classList.toggle("hide-header", !state.prefs.layout.headerVisible);
@@ -123,7 +207,10 @@ function init() {
         customize.savePreference("layout.sidebarCollapsed", collapsed);
     });
     document.addEventListener("click", event => { if (document.body.classList.contains("nav-open") && !event.target.closest("#mailSidebar, #navToggle")) document.body.classList.remove("nav-open"); });
-    document.getElementById("composeButton").addEventListener("click", () => compose?.open());
+    document.getElementById("composeButton").addEventListener("click", () => {
+        if (cantCompose()) return;
+        compose?.open();
+    });
     document.getElementById("settingsButton").addEventListener("click", () => openSettings());
     document.getElementById("customizeButton").addEventListener("click", () => lazy.studio().then(module => module.open()));
     on("openStorage", () => lazy.storage().then(module => module.open()));
@@ -168,7 +255,7 @@ function init() {
     on("storageWarning", event => { refreshStorage(); if (event.level >= 80) toast(t("storageWarning", { percent: event.level }), event.level >= 95 ? "error" : "info", 6000); });
     on("reply", ({ item, mode }) => compose?.reply(item, mode));
     on("editDraft", item => compose?.editDraft(item.id));
-    on("composeTo", data => compose?.open(data));
+    on("composeTo", data => { if (!cantCompose()) compose?.open(data); });
     on("cancelOutbound", async message => {
         try { await post(`/outbound/${message.delivery.id}/cancel`); toast(t("sendCanceled"), "success"); reader.closeReader(); list.reload({ keepScroll: true }); }
         catch (error) { toast(actions.failText(error, "errCancelSend"), "error"); }
@@ -420,7 +507,7 @@ function shortcut(event) {
     const ids = list.targetIds(state.items.find(item => item?.id === state.openId));
     const openItemNow = state.items.find(item => item?.id === state.openId);
     const run = {
-        compose: () => compose?.open(), search: () => search.focus(), reply: () => openItemNow && emit("reply", { item: openItemNow, mode: "reply" }),
+        compose: () => { if (!cantCompose()) compose?.open(); }, search: () => search.focus(), reply: () => openItemNow && emit("reply", { item: openItemNow, mode: "reply" }),
         replyAll: () => openItemNow && emit("reply", { item: openItemNow, mode: "replyAll" }), forward: () => openItemNow && emit("reply", { item: openItemNow, mode: "forward" }),
         archive: () => ids.length && actions.archive(ids), trash: () => ids.length && actions.trash(ids), read: () => ids.length && actions.markRead(ids, true), unread: () => ids.length && actions.markRead(ids, false),
         star: () => ids.length && actions.star(ids, !openItemNow?.starred), next: () => list.move(1), previous: () => list.move(-1),

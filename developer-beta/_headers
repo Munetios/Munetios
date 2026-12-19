@@ -1,3 +1,18 @@
+# Account pages cannot be framed. Keep the two cross-origin integrations restricted.
+https://accounts.munetios.com/*
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Frame-Options: DENY
+
+https://accounts.munetios.com/account/key-hub
+  ! Content-Security-Policy
+  ! X-Frame-Options
+  Content-Security-Policy: frame-ancestors https://munetios.com https://*.munetios.com
+
+https://accounts.munetios.com/account/supervidplayer-connect
+  ! Content-Security-Policy
+  ! X-Frame-Options
+  Content-Security-Policy: default-src 'none'; script-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors https://video.munetios.com
+
 /mail/sw.js
   Service-Worker-Allowed: /
 
@@ -18,3 +33,38 @@
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 /omniwrite/overview
   Cache-Control: public, max-age=0, must-revalidate, no-transform
+
+/drive/html-preview-frame/
+  Content-Security-Policy: sandbox allow-scripts; frame-ancestors 'self'
+
+/account/supervidplayer-connect
+  Cache-Control: no-store, no-transform
+  Content-Security-Policy: default-src 'none'; script-src 'self'; connect-src 'self'; base-uri 'none'; frame-ancestors https://video.munetios.com
+  Referrer-Policy: no-referrer
+  X-Content-Type-Options: nosniff
+
+# Public static resources shared by Munetios sites and embedded clients.
+/fonts/*
+  Access-Control-Allow-Origin: *
+/shared/*.js
+  Access-Control-Allow-Origin: *
+/shared/*.css
+  Access-Control-Allow-Origin: *
+/munetios-ui/*.css
+  Access-Control-Allow-Origin: *
+/munetios-ui/*.js
+  Access-Control-Allow-Origin: *
+/wiki/images/*
+  Access-Control-Allow-Origin: *
+/munetios-logo*.png
+  Access-Control-Allow-Origin: *
+/ganetios-logo*.png
+  Access-Control-Allow-Origin: *
+/christmas-logo*.svg
+  Access-Control-Allow-Origin: *
+/favicon-ganetios.ico
+  Access-Control-Allow-Origin: *
+/tone.js
+  Access-Control-Allow-Origin: *
+/music.mp3
+  Access-Control-Allow-Origin: *

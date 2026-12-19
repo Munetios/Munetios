@@ -1,0 +1,10 @@
+/* OmniWrite inside Munetios Classroom (classroom-embed.js adds .omni-classroom-embed only when Classroom frames it).
+   Classroom's header has the title, back, and Turn in, so only the document and its editing tools show here. */
+html.omni-classroom-embed :is(omniwrite-sidebar, #sidebar, #sidebarResizeHandle, #toggleSidebar, #pinDocumentBtn, #lockDocumentBtn, #shPinDocumentBtn, #shLockDocumentBtn) {
+    display: none !important;
+}
+
+/* The title capsule normally starts after the menu button, which is hidden here. */
+html.omni-classroom-embed #editorContent .navbar__left::before {
+    left: 0;
+}

@@ -45,7 +45,7 @@
   }
   const icon = (name, extra = "") => h("span", { class: "mu-icon " + extra, "aria-hidden": "true", text: name });
   const toast = (msg, type = "success") => (UI()?.toast ? UI().toast(msg, { type }) : window._mapsApi?.toast(msg));
-  const nmAn = (text) => String(text).replace(/\b[Aa]\.?\s?[Mm]\.?(?=$|[\s,)])/g, "NM").replace(/\b[Pp]\.?\s?[Mm]\.?(?=$|[\s,)])/g, "AN");
+  const nmAn = (text) => String(text);
   const fmtTime = (d) => nmAn(d.toLocaleTimeString(langCode(), { hour: "numeric", minute: "2-digit" }));
   const fmtNum = (n, digits = 1) => new Intl.NumberFormat(langCode(), { maximumFractionDigits: digits }).format(n);
   const isoDay = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");

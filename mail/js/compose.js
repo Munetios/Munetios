@@ -2,7 +2,7 @@
 // (rich text, HTML source, split HTML + live preview, visual designer, plain text), attachments with progress,
 // cancel, and retry, Munetios Photos, inline and pasted images, signatures, templates, priority, scheduled sending,
 // undo send, attachment reminders, personalization, and autosave to this device and the server.
-import { state, emit, mailboxes, mailboxById, primaryMailbox } from "./state.js";
+import { state, emit, on, mailboxes, mailboxById, primaryMailbox } from "./state.js";
 import { get, post, del, upload, fetchBlob, idempotencyKey, ApiError } from "./api.js";
 import { t, formatBytes, formatDateTime } from "./i18n.js";
 import { el, icon, iconButton, button, menu, closeMenu, toast, confirmDialog, dialog, select, pickFiles, download, debounce, promptDialog } from "./ui.js";
@@ -10,9 +10,10 @@ import { RichEditor } from "./editor.js";
 import { CodeEditor } from "./code-editor.js";
 import { Designer, designToHtml, templateDesign } from "./designer.js";
 import { formatHtml, validateHtml, inlineCss, htmlToText, textToHtml, emailDocument, buildEml, mentionsAttachment, hasVariables, personalize } from "./html-tools.js";
-import { sanitizeIncoming, srcdoc } from "./render-email.js";
+import { builtInFontFace, sanitizeIncoming, srcdoc } from "./render-email.js";
 import { showUndo, pickDateTime, errorText, failText } from "./actions.js";
 import * as offline from "./offline.js";
+import { aiEnabled, helpMeWrite } from "./ai.js";
 
 const windows = [];
 let focused = null;
@@ -20,6 +21,8 @@ const signatureCache = new Map();
 const dock = () => document.getElementById("composeDock");
 
 export function init() {
+    // Help me write follows Settings > Munetios AI in every open Write window.
+    on("prefsChanged", () => { for (const win of windows) if (win.aiButton) win.aiButton.hidden = !aiEnabled(); });
     window.addEventListener("beforeunload", event => { if (windows.some(win => win.dirty || win.uploading())) { windows.forEach(win => win.saveLocal()); event.preventDefault(); } });
 }
 export const hasOpen = () => windows.length > 0;
@@ -286,7 +289,9 @@ class ComposeWindow {
             "sep",
             { icon: "delete", label: t("discardDraft"), danger: true, action: () => this.discard() },
         ], { label: t("more") }));
-        return el("div", { class: "mail-compose-foot" }, el("div", { class: "mail-send-group" }, sendButton, scheduleButton), attach, signature, templates, priority, more, el("span", { class: "mail-spacer" }), this.status);
+        this.aiButton = el("button", { type: "button", class: "mu-btn mail-ai-write", hidden: !aiEnabled(), "aria-haspopup": "dialog", "data-tooltip": t("helpMeWrite") }, icon("auto_awesome"), el("span", { class: "mail-ai-write-label", text: t("helpMeWrite") }));
+        this.aiButton.addEventListener("click", () => helpMeWrite(this));
+        return el("div", { class: "mail-compose-foot" }, el("div", { class: "mail-send-group" }, sendButton, scheduleButton), this.aiButton, attach, signature, templates, priority, more, el("span", { class: "mail-spacer" }), this.status);
     }
 
     /* ---------------------------------------------------------------- editors */
@@ -353,7 +358,7 @@ class ComposeWindow {
     }
 
     previewPane() {
-        this.previewFrame = el("iframe", { sandbox: "", title: t("livePreview"), referrerpolicy: "no-referrer" });
+        this.previewFrame = el("iframe", { sandbox: "allow-same-origin", title: t("livePreview"), referrerpolicy: "no-referrer" });
         this.previewStage = el("div", { class: "mail-preview-stage" }, this.previewFrame);
         const size = el("div", { class: "mu-segmented is-icons", role: "group", "aria-label": t("previewDevice") }, ...[["desktop_windows", "100%", t("desktop")], ["tablet_mac", "768px", t("tablet")], ["smartphone", "375px", t("mobile")]].map(([name, width, label], index) => {
             const node = el("button", { type: "button", "aria-pressed": String(index === 0), "aria-label": label, title: label }, icon(name));
@@ -374,8 +379,8 @@ class ComposeWindow {
         this.previewTimer = setTimeout(() => {
             const source = this.code.value;
             if (this.previewFrame) {
-                const { html } = sanitizeIncoming(source, { allowRemote: true, cidMap: this.cidMap() });
-                this.previewFrame.srcdoc = srcdoc(html, { dark: this.previewDark });
+                const { html, bodyFont } = sanitizeIncoming(source, { allowRemote: true, cidMap: this.cidMap() });
+                this.previewFrame.srcdoc = srcdoc(html, { dark: this.previewDark, bodyFont });
             }
             const issues = validateHtml(source);
             this.code.setIssues(issues);
@@ -387,9 +392,9 @@ class ComposeWindow {
     }
 
     previewDialog() {
-        const frame = el("iframe", { sandbox: "", title: t("preview"), style: "width:100%;height:65vh;border:0;border-radius:16px;background:#fff" });
-        const { html } = sanitizeIncoming(this.currentHtml(false), { allowRemote: true, cidMap: this.cidMap() });
-        frame.srcdoc = srcdoc(html);
+        const frame = el("iframe", { sandbox: "allow-same-origin", title: t("preview"), style: "width:100%;height:65vh;border:0;border-radius:16px;background:#fff" });
+        const { html, bodyFont } = sanitizeIncoming(this.currentHtml(false), { allowRemote: true, cidMap: this.cidMap() });
+        frame.srcdoc = srcdoc(html, { bodyFont });
         const d = dialog({ title: t("preview"), iconName: "visibility", size: "mu-dialog-lg", content: [frame], actions: [button(t("close"), () => d.close(), { primary: true })] });
     }
 
@@ -427,6 +432,10 @@ class ComposeWindow {
             doc.querySelectorAll("mark.mail-find-hit").forEach(mark => mark.replaceWith(...mark.childNodes));
             doc.querySelectorAll("ul[data-checklist] li").forEach(li => { if (forDelivery) li.prepend(li.dataset.checked === "true" ? "☑ " : "☐ "); });
             html = doc.body.innerHTML;
+            const usesMunetiosFont = [...doc.body.querySelectorAll("[style], font[face]")].some(node =>
+                (node.style.fontFamily || node.getAttribute("face") || "").replace(/['"]/g, "").split(",")
+                    .some(family => family.trim().toLowerCase() === "munetios ui v4 font"));
+            if (forDelivery && usesMunetiosFont) html = `<style>${builtInFontFace("Munetios UI v4 Font")}</style>` + html;
         } else if (this.mode === "html" || this.mode === "split") html = this.code.value;
         else if (this.mode === "designer") html = designToHtml(this.design);
         else html = textToHtml(this.plain?.value ?? this.text);
@@ -669,7 +678,7 @@ class ComposeWindow {
             else {
                 // Keep a copy on this device, show why the save failed, and retry with backoff (5 s, 10 s, 20 s … up to 2 min).
                 await this.saveLocal();
-                const reason = error instanceof ApiError ? t("error_" + error.code) : "";
+                const reason = error instanceof ApiError ? (window.MunetiosOrgPolicies?.errorMessage(error.code) || t("error_" + error.code)) : "";
                 this.status.textContent = reason ? `${t("draftNotSaved")} ${reason}` : t("draftNotSaved");
                 if (manual) toast(failText(error, "draftNotSaved"), "error");
                 if (!this.closed && !(error instanceof ApiError && [400, 403, 404, 413].includes(error.status))) {

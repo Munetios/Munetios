@@ -1,4 +1,5 @@
 {
+  "encrypted_at_rest": "संग्रहित डेटा एन्क्रिप्ट किया गया है",
   "insert_from_munetios_photos": "Munetios Photos से जोड़ें",
   "photos_insert_load_failed": "फ़ोटो लोड नहीं हो सकीं। फिर से कोशिश करें",
   "read_aloud": "ज़ोर से पढ़ें",
@@ -762,6 +763,11 @@
   "img_crop": "क्रॉप",
   "img_crop_hint": "चयन बॉक्स खींचें, फिर «लागू करें» पर क्लिक करें।",
   "img_crop_apply": "क्रॉप लागू करें",
+  "img_copy": "चित्र कॉपी करें",
+  "img_download": "चित्र डाउनलोड करें",
+  "img_copied": "चित्र कॉपी हो गया",
+  "img_copy_failed": "चित्र कॉपी नहीं हो सका",
+  "img_download_failed": "चित्र डाउनलोड नहीं हो सका",
   "img_delete": "हटाएं",
   "img_align_left": "बाएँ संरेखित करें",
   "img_align_center": "बीच में",

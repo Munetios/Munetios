@@ -144,6 +144,10 @@ function createCloudRouter({ store, resolveAccount, lookupAccountByEmail, alloca
     }
 
     /* ---------- spaces ---------- */
+    const contentSnapshot = async space => store.getContentSnapshot
+        ? store.getContentSnapshot(space.id)
+        : { version: space.version, iv: space.iv, ciphertext: await store.getContent(space.id) };
+
     router.get('/spaces', wrap(async (req, res) => {
         const viewer = await signedIn(req, res);
         if (!viewer) return;
@@ -164,6 +168,8 @@ function createCloudRouter({ store, resolveAccount, lookupAccountByEmail, alloca
         if (!viewer) return;
         const { kind, key } = req.body || {};
         if (!KINDS.includes(kind) || typeof key !== 'string' || !KEY.test(key) || !validContent(req.body)) return fail(res, 400, 'invalidRequest');
+        // Organization policy (managed accounts): shared calendars can be turned off.
+        if (kind === 'calendar' && req.organizationPolicy?.policies.calendar?.sharedCalendars === false) return fail(res, 403, 'sharedCalendarsBlocked');
         const id = allocateId();
         await store.createSpace({ id, ownerId: String(viewer.id), kind, iv: req.body.iv, ciphertext: req.body.ciphertext, key });
         res.status(201).json({ id, kind, role: 'owner', version: 1 });
@@ -173,9 +179,10 @@ function createCloudRouter({ store, resolveAccount, lookupAccountByEmail, alloca
         const access = await load(req, res);
         if (!access) return;
         const { space, role, viewer } = access;
+        const content = await contentSnapshot(space);
+        if (!content) return fail(res, 404, 'notFound');
         res.json({
-            id: space.id, kind: space.kind, role, version: space.version, key: space.key, iv: space.iv,
-            ciphertext: await store.getContent(space.id), owner: await ownerJson(space),
+            id: space.id, kind: space.kind, role, key: space.key, ...content, owner: await ownerJson(space),
             me: { accountId: String(viewer.id), name: displayName(viewer) },
         });
     }));
@@ -189,7 +196,8 @@ function createCloudRouter({ store, resolveAccount, lookupAccountByEmail, alloca
         if (version === null) {
             const latest = await store.getSpace(access.space.id);
             if (!latest) return fail(res, 404, 'notFound');
-            return res.status(409).json({ error: 'conflict', version: latest.version, iv: latest.iv, ciphertext: await store.getContent(latest.id) });
+            const content = await contentSnapshot(latest);
+            return content ? res.status(409).json({ error: 'conflict', ...content }) : fail(res, 404, 'notFound');
         }
         broadcast(access.space.id, { type: 'content', version, by: String(access.viewer.id) });
         res.json({ version });
@@ -217,6 +225,13 @@ function createCloudRouter({ store, resolveAccount, lookupAccountByEmail, alloca
         const email = String(req.body?.email || '').trim().toLowerCase();
         const role = req.body?.role;
         if (!ROLES.includes(role) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return fail(res, 400, 'invalidRequest');
+        // Organization policies for managed accounts (set by the enforcement gate in front of this router):
+        // Photos sharing off refuses any new person; Calendar external sharing off refuses people outside the organization.
+        const policy = req.organizationPolicy;
+        if (policy) {
+            if (access.space.kind === 'album' && policy.policies.photos?.sharing === false) return fail(res, 403, 'sharingBlocked');
+            if (access.space.kind === 'calendar' && policy.policies.calendar?.externalSharing === false && !(await policy.isInternal(email))) return fail(res, 403, 'externalSharingBlocked');
+        }
         const person = await lookupAccountByEmail(email);
         if (!person) return fail(res, 404, 'noAccount');
         if (String(person.id) === access.space.ownerId) return fail(res, 409, 'isOwner');

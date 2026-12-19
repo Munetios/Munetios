@@ -1,4 +1,5 @@
 {
+  "encrypted_at_rest": "Salattu tallennettuna",
   "insert_from_munetios_photos": "Lisää Munetios Photosista",
   "photos_insert_load_failed": "Kuvia ei voitu ladata. Yritä uudelleen",
   "read_aloud": "Lue ääneen",
@@ -762,6 +763,11 @@
   "img_crop": "Rajaa",
   "img_crop_hint": "Vedä valintaruutua ja napsauta sitten Käytä.",
   "img_crop_apply": "Käytä rajausta",
+  "img_copy": "Kopioi kuva",
+  "img_download": "Lataa kuva",
+  "img_copied": "Kuva kopioitu",
+  "img_copy_failed": "Kuvan kopiointi epäonnistui",
+  "img_download_failed": "Kuvan lataaminen epäonnistui",
   "img_delete": "Poista",
   "img_align_left": "Tasaa vasemmalle",
   "img_align_center": "Keskitä",

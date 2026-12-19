@@ -15,6 +15,7 @@
 const express = require('express');
 const { randomBytes, createHash } = require('node:crypto');
 const { expectedBrowserOrigin } = require('../auth/public-hosts');
+const { checkMediaProofHash, mediaCorsHeaders, requestMediaProof } = require('./media');
 
 const ROLES = ['edit', 'suggest', 'view'];
 const LINK_ACCESS = ['off', 'view', 'suggest', 'edit'];
@@ -47,7 +48,7 @@ function sharedDirectoryHandler(store, resolveAccount) {
     };
 }
 
-function createCollabRouter({ store, resolveAccount, lookupAccountByEmail, allocateDocumentId = newDocumentId, env = process.env }) {
+function createCollabRouter({ store, media, resolveAccount, lookupAccountByEmail, allocateDocumentId = newDocumentId, env = process.env }) {
     const router = express.Router();
     const rooms = new Map(); // document id -> Set of live connections
     const fail = (res, status, code) => res.status(status).json({ error: code });
@@ -56,6 +57,7 @@ function createCollabRouter({ store, resolveAccount, lookupAccountByEmail, alloc
 
     router.use((req, res, next) => {
         res.set({ 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' });
+        if (req.method === 'OPTIONS' && /^\/documents\/[^/]+\/media\/[^/]+$/.test(req.path)) return next();
         if (req.method !== 'GET' && req.method !== 'HEAD') {
             let expected;
             try { expected = expectedBrowserOrigin(req, env); }
@@ -88,6 +90,14 @@ function createCollabRouter({ store, resolveAccount, lookupAccountByEmail, alloc
     const canComment = (doc, role) => !doc.locked && ['owner', 'edit', 'suggest'].includes(role);
 
     // Loads :id and the caller's role, and answers the request itself when access is denied.
+    // Organization policies for managed accounts (req.organizationPolicy comes from the enforcement gate in front of this
+    // router). OmniWrite documents follow the omniwrite policy, Sheets spreadsheets the sheets policy.
+    function orgRule(req, doc, field) {
+        const policies = req.organizationPolicy?.policies;
+        if (!policies) return true;
+        return (policies[doc.kind === 'spreadsheet' ? 'sheets' : 'omniwrite'] || {})[field] !== false;
+    }
+
     async function load(req, res, minimum = 'view') {
         if (!DOC_ID.test(req.params.id || '')) { fail(res, 404, 'notFound'); return null; }
         const doc = await store.getDocument(req.params.id);
@@ -178,6 +188,7 @@ function createCollabRouter({ store, resolveAccount, lookupAccountByEmail, alloc
         const viewer = await account(req, res);
         if (!viewer) return fail(res, 401, 'signedOut');
         const { kind } = req.body || {};
+        if (KINDS.includes(kind) && !orgRule(req, { kind }, 'realtimeCollaboration')) return fail(res, 403, 'collaborationBlocked');
         if (!KINDS.includes(kind) || !validContent(req.body)) return fail(res, 400, 'invalidRequest');
         const id = allocateDocumentId();
         await store.createDocument({ id, ownerId: viewer.id, kind, iv: req.body.iv, ciphertext: req.body.ciphertext });
@@ -218,6 +229,48 @@ function createCollabRouter({ store, resolveAccount, lookupAccountByEmail, alloc
         res.json({ ready });
     }));
 
+    if (media) {
+        router.options('/documents/:id/media/:asset', (req, res) => {
+            const cors = mediaCorsHeaders(req.get('origin'));
+            if (!cors) return fail(res, 404, 'notFound');
+            res.set({ ...cors, 'Access-Control-Allow-Methods': 'GET, HEAD', 'Access-Control-Allow-Headers': 'Authorization' });
+            res.status(204).end();
+        });
+        router.get('/documents/:id/media/:asset', wrap(async (req, res) => {
+            res.set(mediaCorsHeaders(req.get('origin')) || { Vary: 'Origin' });
+            const proof = requestMediaProof(req.get('authorization'));
+            if (!proof || !DOC_ID.test(req.params.id)) return fail(res, 404, 'notFound');
+            const doc = await store.getDocument(req.params.id);
+            if (!doc || doc.kind !== 'document' || doc.locked || !await roleFor(doc, await account(req, res))) {
+                return fail(res, 404, 'notFound');
+            }
+            const bytes = await media.read(doc.id, req.params.asset, proof);
+            if (!bytes) return fail(res, 404, 'notFound');
+            res.set('Cross-Origin-Resource-Policy', 'same-site').type('application/octet-stream').send(bytes);
+        }));
+        const imageUpload = express.json({ limit: '24mb', strict: true });
+        router.post('/documents/:id/media', imageUpload, wrap(async (req, res) => {
+            const access = await load(req, res, 'suggest');
+            if (!access) return;
+            const { doc, viewer, role } = access;
+            if (doc.locked || doc.kind !== 'document') return fail(res, 404, 'notFound');
+            const memberRole = viewer && await store.getMemberRole(doc.id, viewer.id);
+            if (role !== 'owner' && (RANK[memberRole] || 0) < RANK.suggest) {
+                const key = await store.getLinkContentKey?.(doc.id);
+                if (!checkMediaProofHash(key, req.body?.proofHash)) return fail(res, 403, 'noAccess');
+            }
+            const asset = await media.create(doc.id, req.body || {});
+            if (!asset) return fail(res, 400, 'invalidRequest');
+            const latest = await store.getDocument(doc.id);
+            const currentRole = latest && await roleFor(latest, viewer);
+            if (!latest || latest.locked || (RANK[currentRole] || 0) < RANK.suggest) {
+                await media.remove(doc.id, asset);
+                return fail(res, 404, 'notFound');
+            }
+            res.status(201).json({ asset });
+        }));
+    }
+
     router.put('/documents/:id/content', large, wrap(async (req, res) => {
         const access = await load(req, res, 'edit');
         if (!access) return;
@@ -245,6 +298,7 @@ function createCollabRouter({ store, resolveAccount, lookupAccountByEmail, alloc
         if (locked !== undefined && typeof locked !== 'boolean') return fail(res, 400, 'invalidRequest');
         if (linkAccess === undefined && locked === undefined) return fail(res, 400, 'invalidRequest');
         if (contentKey !== undefined && (!linkAccess || linkAccess === 'off' || !validFileKey(contentKey))) return fail(res, 400, 'invalidRequest');
+        if (linkAccess !== undefined && linkAccess !== 'off' && !orgRule(req, access.doc, 'publicLinks')) return fail(res, 403, 'publicLinksBlocked');
         if (await store.updateSettings(access.doc.id, { linkAccess, locked, contentKey }) === false) return fail(res, 404, 'notFound');
         await refreshAccess(access.doc.id);
         const doc = await store.getDocument(access.doc.id);
@@ -256,6 +310,7 @@ function createCollabRouter({ store, resolveAccount, lookupAccountByEmail, alloc
         const access = await load(req, res, 'owner');
         if (!access) return;
         await store.deleteDocument(access.doc.id);
+        if (media) await media.removeDocument(access.doc.id).catch(error => console.error('Failed to remove shared Drive images', error.name));
         for (const connection of [...(rooms.get(access.doc.id) || [])]) close(connection, { type: 'deleted' });
         rooms.delete(access.doc.id);
         res.json({ ok: true });
@@ -286,6 +341,7 @@ function createCollabRouter({ store, resolveAccount, lookupAccountByEmail, alloc
         if (!ROLES.includes(role) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254 ||
             (key !== undefined && !validFileKey(key))) return fail(res, 400, 'invalidRequest');
         if (access.doc.locked) return fail(res, 423, 'locked');
+        if (!orgRule(req, access.doc, 'externalSharing') && !(await req.organizationPolicy.isInternal(email))) return fail(res, 403, 'externalSharingBlocked');
         const person = await lookupAccountByEmail(email);
         if (!person) return fail(res, 404, 'noAccount');
         if (String(person.id) === access.doc.ownerId) return fail(res, 409, 'isOwner');
@@ -407,6 +463,7 @@ function createCollabRouter({ store, resolveAccount, lookupAccountByEmail, alloc
         const { doc, viewer, role } = access;
         if (doc.locked) return fail(res, 423, 'locked');
         if (!canComment(doc, role)) return fail(res, 403, 'noAccess');
+        if (!orgRule(req, doc, 'comments')) return fail(res, 403, 'commentsBlocked');
         const token = req.body?.token;
         const parentId = req.body?.parentId ?? null;
         if (!validContent(req.body) || (!viewer && (typeof token !== 'string' || !COMMENT_TOKEN.test(token)))
@@ -482,6 +539,7 @@ function createCollabRouter({ store, resolveAccount, lookupAccountByEmail, alloc
         if (!access) return;
         if (access.doc.locked) return fail(res, 423, 'locked');
         if (access.role !== 'suggest') return fail(res, 403, 'noAccess');
+        if (!orgRule(req, access.doc, 'suggestions')) return fail(res, 403, 'suggestionsBlocked');
         const actor = suggestionActor(access.viewer, req, access.doc.id);
         const baseVersion = Number(req.body?.baseVersion);
         if (!actor || !Number.isSafeInteger(baseVersion) || baseVersion < 1 || !validContent(req.body)) return fail(res, 400, 'invalidRequest');

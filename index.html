@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="en">
   <head>
+    <script src="/shared/org-policies.js" data-apps="search"></script>
     <script src="/shared/test-error.js"></script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -172,7 +173,7 @@
     </script>
 
     <script nonce="IKDjefjewhCujHJeuji3jhekowdijzizkcej">
-      if ("serviceWorker" in navigator) {
+      if ("serviceWorker" in navigator && location.hostname !== "beta.munetios.com") {
         window.addEventListener("load", () => {
           navigator.serviceWorker
             .register("/sw.js", { scope: "/" }) // 👈 Must be absolute
@@ -232,7 +233,7 @@
         padding: 0;
         font-family:
           "Munetios UI v4 Font", "Google Sans", "Roboto", "Noto Sans", Arial, sans-serif;
-        font-variation-settings: "ROND" 50, "opsz" 18;
+        font-variation-settings: "ROND" 20, "opsz" 18;
 
       }
       h1,
@@ -4616,6 +4617,8 @@ html.halloween-season .topbar-right {
                 >Calculator</a
               >
               <a class="footer-link" href="https://tasks.munetios.com">Tasks</a>
+              <a class="footer-link" href="https://classroom.munetios.com" translate="no">Classroom</a>
+              <a class="footer-link" href="https://help.munetios.com" data-translate="helpCenter">Help Center</a>
               <a class="footer-link" href="https://photos.munetios.com"
                 >Photos</a
               >
@@ -6092,6 +6095,8 @@ html.halloween-season .topbar-right {
             <a class="mu-tile apps-tile" href="https://calendar.munetios.com/new/meals"><span class="mu-icon" aria-hidden="true">restaurant</span><span data-translate="meals">Meals</span></a>
             <a class="mu-tile apps-tile" href="https://notes.munetios.com"><span class="mu-icon" aria-hidden="true">sticky_note_2</span><span translate="no">SupaNotes</span></a>
             <a class="mu-tile apps-tile" href="https://tasks.munetios.com"><span class="mu-icon" aria-hidden="true">task_alt</span><span translate="no">Tasks</span></a>
+            <a class="mu-tile apps-tile" href="https://classroom.munetios.com"><img src="/classroom/munetios-classroom-logo-192.png" alt="" width="28" height="28"><span translate="no">Classroom</span></a>
+            <a class="mu-tile apps-tile" href="https://help.munetios.com"><span class="mu-icon" aria-hidden="true">help</span><span data-translate="helpCenter">Help Center</span></a>
             <a class="mu-tile apps-tile" href="https://docs.munetios.com"><span class="mu-icon" aria-hidden="true">description</span><span translate="no">Docs</span></a>
             <a class="mu-tile apps-tile" href="https://photos.munetios.com"><span class="mu-icon" aria-hidden="true">photo_library</span><span translate="no">Photos</span></a>
             <a class="mu-tile apps-tile" href="https://calculator.munetios.com"><span class="mu-icon" aria-hidden="true">calculate</span><span translate="no">Calculator</span></a>
@@ -6223,6 +6228,14 @@ html.halloween-season .topbar-right {
           <a href="https://tasks.munetios.com" class="sidebar-item">
             <icon>task</icon>
             <span data-translate="tasks">Tasks</span>
+          </a>
+          <a href="https://classroom.munetios.com" class="sidebar-item">
+            <img src="/classroom/munetios-classroom-logo-192.png" alt="" width="24" height="24">
+            <span translate="no">Classroom</span>
+          </a>
+          <a href="https://help.munetios.com" class="sidebar-item">
+            <icon>help</icon>
+            <span data-translate="helpCenter">Help Center</span>
           </a>
           <a
             href="https://www.munetios.com/labs"
@@ -8213,6 +8226,7 @@ if (isAmerica250Date && logo) {
 
           const translations = {
             en: {
+              helpCenter: "Help Center",
               name: "English",
               // Search & Main UI
               searchPlaceholder: "Search The Web",
@@ -8530,6 +8544,7 @@ if (isAmerica250Date && logo) {
               countryLabel: "Country",
             },
             es: {
+              helpCenter: "Centro de ayuda",
               name: "Spanish",
               // Search & Main UI
               searchPlaceholder: "Buscar en la Web",
@@ -8730,6 +8745,7 @@ if (isAmerica250Date && logo) {
               failedToExtractText: "No se pudo extraer el texto.",
             },
             fr: {
+              helpCenter: "Centre d'aide",
               name: "French",
               // Search & Main UI
               searchPlaceholder: "Rechercher sur le Web",
@@ -8932,6 +8948,7 @@ if (isAmerica250Date && logo) {
               failedToExtractText: "Échec de l'extraction du texte.",
             },
             de: {
+              helpCenter: "Hilfe-Center",
               name: "German",
               // Search & Main UI
               searchPlaceholder: "Im Web suchen",
@@ -9134,6 +9151,7 @@ if (isAmerica250Date && logo) {
               failedToExtractText: "Text konnte nicht extrahiert werden.",
             },
             it: {
+              helpCenter: "Centro assistenza",
               name: "Italian",
               // Search & Main UI
               searchPlaceholder: "Cerca sul Web",
@@ -9331,6 +9349,7 @@ if (isAmerica250Date && logo) {
               failedToExtractText: "Impossibile estrarre il testo.",
             },
             pt: {
+              helpCenter: "Central de Ajuda",
               name: "Portuguese",
               // Search & Main UI
               searchPlaceholder: "Pesquisar na Web",
@@ -9820,6 +9839,7 @@ if (isAmerica250Date && logo) {
             },
             tr: {
               name: "Turkish",
+              helpCenter: "Yardım Merkezi",
               // Search & Main UI
               searchPlaceholder: "Web'de Ara",
               settingsBtn: "Ayarlar",
@@ -10543,6 +10563,7 @@ if (isAmerica250Date && logo) {
               raceCarGame: "Kilpa-autopeli",
             },
             zh: {
+              helpCenter: "帮助中心",
               name: "Chinese (Simplified)",
               // Search & Main UI
               searchPlaceholder: "搜索网络",
@@ -10728,6 +10749,7 @@ if (isAmerica250Date && logo) {
               failedToExtractText: "提取文字失败。",
             },
             "zh-TW": {
+              helpCenter: "說明中心",
               name: "Chinese (Traditional)",
               // Search & Main UI
               searchPlaceholder: "搜尋網路",
@@ -10872,6 +10894,7 @@ if (isAmerica250Date && logo) {
             },
             ja: {
               name: "Japanese",
+              helpCenter: "ヘルプセンター",
               // Search & Main UI
               searchPlaceholder: "ウェブを検索",
               settingsBtn: "設定",
@@ -11070,6 +11093,7 @@ if (isAmerica250Date && logo) {
               failedToExtractText: "テキストの抽出に失敗しました。",
             },
             ko: {
+              helpCenter: "고객센터",
               name: "Korean",
               // Search & Main UI
               searchPlaceholder: "웹 검색",
@@ -11265,6 +11289,7 @@ if (isAmerica250Date && logo) {
               failedToExtractText: "텍스트 추출에 실패했습니다.",
             },
             ar: {
+              helpCenter: "مركز المساعدة",
               name: "Arabic",
               // Search & Main UI
               searchPlaceholder: "البحث على الويب",
@@ -11597,6 +11622,7 @@ if (isAmerica250Date && logo) {
             },
             ru: {
               name: "Russian",
+              helpCenter: "Справочный центр",
               // Search & Main UI
               searchPlaceholder: "Поиск в Интернете",
               settingsBtn: "Настройки",
@@ -12522,6 +12548,7 @@ if (isAmerica250Date && logo) {
               raceCarGame: "Versenyautó játék",
             },
             hi: {
+              helpCenter: "सहायता केंद्र",
               name: "Hindi",
               // Search & Main UI
               searchPlaceholder: "वेब पर खोजें",
@@ -12991,6 +13018,7 @@ if (isAmerica250Date && logo) {
             },
             vi: {
               name: "Vietnamese",
+              helpCenter: "Trung tâm trợ giúp",
               // Search & Main UI
               searchPlaceholder: "Tìm kiếm trên web",
               settingsBtn: "Cài đặt",
@@ -15916,6 +15944,7 @@ if (isAmerica250Date && logo) {
               countryLabel: "Dziko",
             },
             co: {
+              helpCenter: "Centru d'aiutu",
               name: "Corsican",
               searchPlaceholder: "Cercà in a reta",
               settingsBtn: "Paràmetri",

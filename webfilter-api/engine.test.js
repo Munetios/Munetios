@@ -3,6 +3,43 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const E = require('../webfilter/webfilter-engine.js');
 
+test('privacy categories stay blocked across allow rules, overrides and bypasses', () => {
+  const policy = {
+    global: {
+      categoryOverrides: { 'draftkings.com': 'sports', 'www.pornhub.com': 'health', 'local-casino.example': 'gambling' },
+      rules: [{ action: 'allow', type: 'domain', value: 'draftkings.com' }],
+    },
+    classes: [{ id: 'class-a', globalExceptions: { categories: ['gambling', 'adult'] } }],
+  };
+  const ctx = { classId: 'class-a', tempAllows: [{ pattern: 'pornhub.com' }] };
+  for (const [domain, category] of [['draftkings.com', 'gambling'], ['www.pornhub.com', 'adult'], ['local-casino.example', 'gambling']]) {
+    assert.equal(E.categorize(domain, policy).category, category);
+    assert.equal(E.evaluateAccess(domain, policy, ctx).bypassable, false);
+    assert.equal(E.evaluateAccess(domain, policy, ctx).rule.value, category);
+  }
+  assert.equal(E.normalizePolicy(policy).global.blockAdsAndTrackers, true);
+  assert.equal(E.normalizePolicy({ global: { blockAdsAndTrackers: false } }).global.blockAdsAndTrackers, false);
+});
+
+test('hard block takes priority over allows and honors its scope and enabled state', () => {
+  const rule = { action: 'hard-block', type: 'url', value: 'media.example/restricted' };
+  const policy = {
+    global: { rules: [{ action: 'allow', type: 'domain', value: 'media.example' }] },
+    classes: [{ id: 'class-a', rules: [rule] }],
+  };
+  const target = 'https://media.example/restricted/embed';
+  assert.equal(E.evaluateAccess(target, policy).blocked, false);
+  assert.equal(E.evaluateAccess(target, policy, { classId: 'class-a', tempAllows: [{ pattern: 'media.example' }] }).bypassable, false);
+  assert.equal(E.evaluateAccess('https://media.example/restricted-index', policy, { classId: 'class-a' }).blocked, false);
+  rule.enabled = false;
+  assert.equal(E.evaluateAccess(target, policy, { classId: 'class-a' }).blocked, false);
+});
+
+// Site safety defaults: strict SafeSearch on every engine and JavaScript URLs blocked.
+const SAFETY_DEFAULTS = {
+  safeSearch: ['google', 'bing', 'duckduckgo', 'yahoo', 'brave'], blockJavascriptUrls: true, blockTranslateProxies: false, httpsOnly: false,
+};
+
 test('site safety policies inherit global controls and isolate class video blocks', () => {
   const globalId = 'AbCdEf12345';
   const classId = 'ZYxWV_1234A';
@@ -14,10 +51,10 @@ test('site safety policies inherit global controls and isolate class video block
     ],
   };
   assert.deepEqual(E.effectiveSiteControls(rules, 'class-a'), {
-    safeModes: ['google', 'youtube', 'munetios'], youtubeRestriction: 'Strict', blockedYouTubeVideos: [globalId, classId],
+    ...SAFETY_DEFAULTS, safeModes: ['google', 'youtube', 'munetios'], youtubeRestriction: 'Strict', blockedYouTubeVideos: [globalId, classId],
   });
   assert.deepEqual(E.effectiveSiteControls(rules, 'class-b'), {
-    safeModes: ['google'], youtubeRestriction: null, blockedYouTubeVideos: [globalId],
+    ...SAFETY_DEFAULTS, safeModes: ['google'], youtubeRestriction: null, blockedYouTubeVideos: [globalId],
   });
   for (const url of [
     'https://m.youtube.com/watch?list=abc&v=' + globalId,
@@ -42,8 +79,9 @@ test('a classroom can allow an inherited YouTube video block or block another vi
       { id: 'class-b' },
     ],
   };
+  // Strict SafeSearch is on by default, so Google SafeSearch is forced too.
   assert.deepEqual(E.effectiveSiteControls(policy, 'class-a'), {
-    safeModes: ['youtube'], youtubeRestriction: 'Strict', blockedYouTubeVideos: [classroomBlock],
+    ...SAFETY_DEFAULTS, safeModes: ['google', 'youtube'], youtubeRestriction: 'Strict', blockedYouTubeVideos: [classroomBlock],
   });
   assert.deepEqual(E.effectiveSiteControls(policy, 'class-b').blockedYouTubeVideos, [inheritedVideo]);
   assert.deepEqual(E.effectiveSiteControls(policy).blockedYouTubeVideos, [inheritedVideo]);
@@ -118,6 +156,54 @@ test('web filter precedence: global block beats class allow; class block applies
   const locked = { global: { allowlistOnly: true, rules: [{ type: 'domain', value: 'ok.example', action: 'allow' }] } };
   assert.equal(E.evaluateAccess('https://other.example', locked).reason, 'allowlist-only');
   assert.equal(E.evaluateAccess('https://ok.example', locked).blocked, false);
+});
+
+test('Always allow overrides ordinary block lists, keyword rules and blocked URL words', () => {
+  const p = { global: {
+    rules: [
+      { id: 'al', type: 'domain', value: 'school.example', action: 'always-allow' },
+      { id: 'bl', type: 'domain', value: 'school.example', action: 'block' },
+      { id: 'kw', type: 'keyword', value: 'forbidden', action: 'block' },
+      { id: 'other', type: 'domain', value: 'ordinary.example', action: 'allow' },
+      { id: 'other-block', type: 'keyword', value: 'ordinary', action: 'block' },
+    ],
+    blockedText: ['casino'],
+    blockedCategories: ['unrated'],
+  }, classes: [{ id: 'math', rules: [{ id: 'class-block', action: 'block', type: 'domain', value: 'school.example' }] }] };
+  const url = 'https://math.school.example/forbidden/casino?q=casino';
+  const ctx = { classId: 'math', tempBlocks: [{ pattern: 'school.example' }] };
+  assert.equal(E.evaluateAccess(url, p, ctx).reason, 'always-allow-rule');
+  assert.equal(E.evaluateAccess(url, p, ctx).scope, 'global');
+  assert.deepEqual(E.textFilterFor(url, p, ctx), { phrases: [], exempt: true });
+  assert.equal(E.evaluateAccess('https://ordinary.example', p).reason, 'global-block');
+  assert.equal(E.evaluateAccess('https://other.example/forbidden', p).reason, 'global-block');
+  assert.equal(E.evaluateAccess('https://other.example/casino', p).reason, 'blocked-text');
+  assert.equal(E.evaluateAccess('https://school.example.evil.test/forbidden', p).blocked, true);
+  assert.equal(E.evaluateAccess('https://school.example/anything', p).reason, 'always-allow-rule');
+
+  p.global.rules[0].enabled = false;
+  assert.equal(E.evaluateAccess(url, p, ctx).reason, 'temporary');
+  p.global.rules[0].enabled = true;
+  p.global.rules.push({ id: 'hard', action: 'hard-block', type: 'domain', value: 'school.example' });
+  assert.equal(E.evaluateAccess(url, p, ctx).bypassable, false);
+  assert.equal(E.evaluateAccess('https://draftkings.com/', { global: { rules: [
+    { type: 'domain', value: 'draftkings.com', action: 'always-allow' },
+  ] } }).bypassable, false);
+});
+
+test('Always allow can be class-specific; ordinary Allow respects Global URL block rules', () => {
+  const p = {
+    global: { rules: [{ action: 'block', type: 'domain', value: 'docs.example' }] },
+    classes: [
+      { id: 'a', rules: [{ action: 'always-allow', type: 'domain', value: 'sub.docs.example' }] },
+      { id: 'b', rules: [{ action: 'allow', type: 'domain', value: 'docs.example' }] },
+    ],
+  };
+  assert.equal(E.evaluateAccess('https://sub.docs.example/', p, { classId: 'a' }).reason, 'always-allow-rule');
+  assert.equal(E.evaluateAccess('https://docs.example/', p, { classId: 'a' }).reason, 'global-block');
+  assert.equal(E.evaluateAccess('https://sub.docs.example/', p, { classId: 'b' }).reason, 'global-block');
+  assert.equal(E.evaluateAccess('https://docs.example/', p).reason, 'global-block');
+  assert.equal(E.normalizePolicy({ global: { rules: [{ action: 'always-allow', type: 'keyword', value: 'foo' }] } }).global.rules.length, 0);
 });
 
 test('UserCSS lists: most restrictive wins and blocked web filter pages are restricted', () => {
@@ -315,18 +401,20 @@ test('the injected @font-face never sets font-feature-settings on page elements'
   assert.equal((css.match(/\{/g) || []).length, 1);
 });
 
-test('blocked text blocks matching URLs, skips allow-listed sites, and matches whole words only', () => {
-  const p = { global: { rules: [{ type: 'domain', value: 'kids.example', action: 'allow' }], blockedText: ['bad word', 'casino'] }, classes: [{ id: 'c', name: 'C', blockedText: ['poker'] }] };
+test('blocked text applies to ordinary Allow but not Always allow, and matches whole words only', () => {
+  const p = { global: { rules: [{ type: 'domain', value: 'kids.example', action: 'allow' }, { type: 'domain', value: 'trusted.example', action: 'always-allow' }], blockedText: ['bad word', 'casino'] }, classes: [{ id: 'c', name: 'C', blockedText: ['poker'] }] };
   assert.equal(E.evaluateAccess('https://search.example/?q=Bad+Word', p).reason, 'blocked-text');
   assert.equal(E.evaluateAccess('https://search.example/bad-word', p).rule.value, 'bad word');
   assert.equal(E.evaluateAccess('https://search.example/?q=badwords', p).blocked, false);
-  assert.equal(E.evaluateAccess('https://kids.example/?q=casino', p).reason, 'allow-rule');
+  assert.equal(E.evaluateAccess('https://kids.example/?q=casino', p).reason, 'blocked-text');
+  assert.equal(E.evaluateAccess('https://trusted.example/?q=casino', p).reason, 'always-allow-rule');
   assert.equal(E.evaluateAccess('https://x.example/?q=poker', p).blocked, false);
   assert.equal(E.evaluateAccess('https://x.example/?q=poker', p, { classId: 'c' }).scope, 'c');
   assert.equal(E.findBlockedText('a classic class', ['ass']), null);
   assert.equal(E.findBlockedText('ｃａｓｉｎｏ night', ['casino']), 'casino');
   assert.equal(E.stripBlockedText('Play CASINO now', ['casino']), 'Play  now');
-  assert.deepEqual(E.textFilterFor('https://kids.example/', p), { phrases: [], exempt: true });
+  assert.deepEqual(E.textFilterFor('https://kids.example/', p), { phrases: ['bad word', 'casino'], exempt: false });
+  assert.deepEqual(E.textFilterFor('https://trusted.example/?q=casino', p), { phrases: [], exempt: true });
   assert.deepEqual(E.textFilterFor('https://a.example/', p, { classId: 'c' }).phrases, ['bad word', 'casino', 'poker']);
   assert.equal(E.textFilterFor('https://wf.example/blocked?url=casino', p, { blockPageUrl: 'https://wf.example/blocked' }).exempt, true);
 });
@@ -356,7 +444,11 @@ test('categories: built-in list, custom overrides, Unrated default, and allow ru
 test('teachers: class rules come first and Global rules, categories and words can be switched off for one class', () => {
   const p = { global: { rules: [{ id: 'g1', type: 'domain', value: 'youtube.com', action: 'block' }, { id: 'g2', type: 'domain', value: 'games.example', action: 'block' }], blockedText: ['casino'], blockedCategories: ['games'] },
     classes: [{ id: 'bio', name: 'Bio', rules: [{ id: 'c1', type: 'domain', value: 'youtube.com', action: 'allow' }], globalExceptions: { rules: ['g2'], categories: ['games'], text: ['casino'] } }, { id: 'art', name: 'Art' }] };
+  // An ordinary class Allow respects the Global block until the Teacher switches that rule off for the class.
+  assert.equal(E.evaluateAccess('https://youtube.com', p, { classId: 'bio' }).reason, 'global-block');
+  p.classes[0].globalExceptions.rules.push('g1');
   assert.equal(E.evaluateAccess('https://youtube.com', p, { classId: 'bio' }).reason, 'allow-rule');
+  p.classes[0].globalExceptions.rules.pop();
   assert.equal(E.evaluateAccess('https://youtube.com', p, { classId: 'art' }).reason, 'global-block');
   assert.equal(E.evaluateAccess('https://games.example', p, { classId: 'bio' }).blocked, false);
   assert.equal(E.evaluateAccess('https://games.example', p, { classId: 'art' }).blocked, true);
@@ -396,4 +488,142 @@ test('the built-in category list covers over 5,000 websites, each a valid domain
   assert.ok(seen.size > 5000, 'only ' + seen.size + ' sites');
   assert.ok(E.BUILTIN_CATEGORY_COUNT > 5000);
   for (const [name, category] of seen) assert.equal(E.categorize('https://www.' + name + '/', {}).category, category, name);
+});
+
+test('scenes: Lesson Allow only and Block, Free time allow lists, scheduled ends and session allows', () => {
+  const now = 10000;
+  const scenes = [
+    { id: 'lesson-allow', name: 'Math lesson', type: 'lesson', mode: 'allow', sites: ['desmos.com'] },
+    { id: 'lesson-block', name: 'Quiz', type: 'lesson', mode: 'block', sites: ['wikipedia.org'] },
+    { id: 'free', name: 'Free time', type: 'free', sites: ['coolmathgames.com'] },
+  ];
+  const policy = active => ({
+    global: { rules: [{ action: 'block', type: 'domain', value: 'coolmathgames.com' }, { action: 'hard-block', type: 'domain', value: 'blocked.example' }] },
+    classes: [{ id: 'c', scenes, activeScene: active, session: { id: 's', startedAt: 0, endsAt: now + 1000, allows: ['news.example'] } }],
+  });
+  const ctx = { classId: 'c', now };
+  const allowOnly = policy({ sceneId: 'lesson-allow', startedAt: 0, endsAt: 0 });
+  assert.equal(E.evaluateAccess('https://www.desmos.com/calculator', allowOnly, ctx).reason, 'scene-allow');
+  const other = E.evaluateAccess('https://example.org/', allowOnly, ctx);
+  assert.equal(other.reason, 'scene-block');
+  assert.equal(other.rule.scene, 'Math lesson');
+  assert.equal(E.evaluateAccess('https://news.example/', allowOnly, ctx).reason, 'session-allow');
+  assert.equal(E.evaluateAccess('https://blocked.example/', allowOnly, ctx).reason, 'global-block');
+
+  const blockList = policy({ sceneId: 'lesson-block', startedAt: 0, endsAt: 0 });
+  assert.equal(E.evaluateAccess('https://en.wikipedia.org/wiki/Cell', blockList, ctx).reason, 'scene-block');
+  assert.equal(E.evaluateAccess('https://example.org/', blockList, ctx).blocked, false);
+
+  const free = policy({ sceneId: 'free', startedAt: 0, endsAt: now + 500 });
+  assert.equal(E.evaluateAccess('https://coolmathgames.com/', free, ctx).reason, 'scene-allow');
+  assert.equal(E.evaluateAccess('https://coolmathgames.com/', free, { classId: 'c', now: now + 600 }).reason, 'global-block');
+  assert.equal(E.evaluateAccess('https://news.example/', free, { classId: 'c', now: now + 2000 }).blocked, false);
+  assert.equal(E.evaluateAccess('https://news.example/', free, { classId: 'c', now: now + 2000 }).reason, 'open');
+});
+
+test('block page settings are cleaned and default to showing every button', () => {
+  assert.deepEqual(E.normalizePolicy(null).global.blockPage, { title: '', message: '', showBypass: true });
+  const custom = E.normalizePolicy({ global: { blockPage: { title: '  Hold on \u0007', message: 'x'.repeat(700), showRequest: false, showBypass: false } } }).global.blockPage;
+  assert.equal(custom.title, 'Hold on');
+  assert.equal(custom.message.length, 600);
+  assert.equal('showRequest' in custom, false);
+  assert.equal(custom.showBypass, false);
+});
+
+test('active Scenes change class access without affecting other classes', () => {
+  const now = Date.now();
+  const lesson = { id: 'lesson', name: 'Reading', type: 'lesson', mode: 'allow', sites: ['reading.example'] };
+  const free = { id: 'free', name: 'Break', type: 'free', sites: ['games.example'] };
+  const p = { classes: [
+    { id: 'reading', scenes: [lesson, free], activeScene: { sceneId: lesson.id, startedAt: now, endsAt: 0 } },
+    { id: 'other' },
+  ] };
+  const context = { classId: 'reading', now };
+  assert.equal(E.evaluateAccess('https://reading.example/chapter', p, context).reason, 'scene-allow');
+  assert.equal(E.evaluateAccess('https://games.example/play', p, context).reason, 'scene-block');
+  assert.equal(E.evaluateAccess('https://games.example/play', p, { classId: 'other', now }).blocked, false);
+  p.classes[0].activeScene = { sceneId: free.id, startedAt: now, endsAt: now + 60_000 };
+  assert.equal(E.evaluateAccess('https://games.example/play', p, context).reason, 'scene-allow');
+  assert.equal(E.evaluateAccess('https://reading.example/chapter', p, context).blocked, false);
+  assert.equal(E.activeScene(E.normalizePolicy(p).classes[0], now + 61_000), null);
+});
+
+test('Scenes cannot bypass hard blocks and expired Scenes stop enforcing', () => {
+  const now = Date.now();
+  const p = { global: { rules: [{ id: 'hard', type: 'domain', value: 'private.example', action: 'hard-block' }] },
+    classes: [{ id: 'class-a', scenes: [{ id: 'lesson', type: 'lesson', mode: 'allow', sites: ['private.example'] }],
+      activeScene: { sceneId: 'lesson', startedAt: now - 120_000, endsAt: now + 1_000 } }] };
+  assert.equal(E.evaluateAccess('https://private.example/', p, { classId: 'class-a', now }).bypassable, false);
+  assert.equal(E.evaluateAccess('https://ordinary.example/', p, { classId: 'class-a', now }).reason, 'scene-block');
+  assert.equal(E.evaluateAccess('https://ordinary.example/', p, { classId: 'class-a', now: now + 2_000 }).reason, 'open');
+});
+
+test('strict SafeSearch is forced on every search engine by default and can be turned off per engine', () => {
+  const open = { global: {}, classes: [] };
+  const controls = E.effectiveSiteControls(open);
+  const force = url => E.forcedSafeUrl(url, controls.safeModes, controls.safeSearch);
+  assert.equal(force('https://www.google.com/search?q=x&safe=off'), 'https://www.google.com/search?q=x&safe=active');
+  assert.equal(force('https://www.bing.com/search?q=x'), 'https://www.bing.com/search?q=x&adlt=strict');
+  assert.equal(force('https://duckduckgo.com/?q=x'), 'https://duckduckgo.com/?q=x&kp=1');
+  assert.equal(force('https://search.yahoo.com/search?p=x'), 'https://search.yahoo.com/search?p=x&vm=r');
+  assert.equal(force('https://search.brave.com/search?q=x'), 'https://search.brave.com/search?q=x&safesearch=strict');
+  assert.equal(force('https://www.bing.com/search?q=x&adlt=strict'), '');
+  assert.equal(force('https://example.org/search?q=x'), '');
+  const off = { global: { siteSafety: { safeSearch: { bing: false, google: false } } }, classes: [] };
+  const relaxed = E.effectiveSiteControls(off);
+  assert.deepEqual(relaxed.safeSearch, ['duckduckgo', 'yahoo', 'brave']);
+  assert.equal(relaxed.safeModes.includes('google'), false);
+  // A class Google SafeSearch switch still forces Google.
+  off.classes.push({ id: 'class-a', safeModes: { google: true } });
+  assert.ok(E.effectiveSiteControls(off, 'class-a').safeSearch.includes('google'));
+});
+
+test('JavaScript URLs are blocked by default except on allowed websites', () => {
+  assert.equal(E.javascriptUrlAllowed({ global: {}, classes: [] }, 'https://example.org/'), false);
+  const policy = { global: { siteSafety: { javascriptAllowedSites: ['tools.example', 'bad pattern ##'] } }, classes: [] };
+  assert.deepEqual(E.normalizePolicy(policy).global.siteSafety.javascriptAllowedSites, ['tools.example']);
+  assert.equal(E.javascriptUrlAllowed(policy, ['https://app.tools.example/page']), true);
+  assert.equal(E.javascriptUrlAllowed(policy, ['https://example.org/', 'https://tools.example/']), true);
+  assert.equal(E.javascriptUrlAllowed(policy, ['about:blank', 'https://example.org/']), false);
+  assert.equal(E.javascriptUrlAllowed({ global: { siteSafety: { blockJavascriptUrls: false } }, classes: [] }, 'https://example.org/'), true);
+  for (const value of ['javascript:alert(1)', '  JavaScript:void(0)', '\u0001java\tscript:x', 'java\nscript:x']) assert.equal(E.isJavascriptUrl(value), true, value);
+  for (const value of ['https://javascript.info', '#javascript:', 'data:text/html,x']) assert.equal(E.isJavascriptUrl(value), false, value);
+});
+
+test('translation proxies are blocked only when Site safety turns it on, and never bypassable', () => {
+  const on = { global: { siteSafety: { blockTranslateProxies: true } }, classes: [] };
+  for (const url of ['https://games-example-com.translate.goog/', 'https://translate.google.com/translate?u=https://games.example', 'https://translate.googleusercontent.com/x']) {
+    const verdict = E.evaluateAccess(url, on, { tempAllows: [{ pattern: 'translate.goog' }] });
+    assert.equal(verdict.blocked, true, url);
+    assert.equal(verdict.bypassable, false, url);
+  }
+  assert.equal(E.evaluateAccess('https://translate.google.com/?sl=en', on).blocked, false);
+  assert.equal(E.evaluateAccess('https://games-example-com.translate.goog/', { global: {}, classes: [] }).blocked, false);
+});
+
+test('scheduled rules apply only on their days and times, including overnight windows', () => {
+  const at = (day, hours, minutes = 0) => new Date(2026, 11, 13 + day, hours, minutes).getTime(); // Dec 13, 2026 is a Sunday
+  const block = { id: 'r1', action: 'block', type: 'domain', value: 'games.example', schedule: { days: [1, 2, 3, 4, 5], start: '08:00', end: '15:00' } };
+  const policy = { global: { rules: [block] }, classes: [{ id: 'class-a', rules: [{ id: 'r2', action: 'allow', type: 'domain', value: 'video.example', schedule: { days: [5], start: '13:00', end: '14:00' } }], allowlistOnly: true }] };
+  assert.equal(E.evaluateAccess('https://games.example', policy, { now: at(1, 9) }).blocked, true);
+  assert.equal(E.evaluateAccess('https://games.example', policy, { now: at(1, 15) }).blocked, false);
+  assert.equal(E.evaluateAccess('https://games.example', policy, { now: at(6, 9) }).blocked, false);
+  // A scheduled allow inside allow-only mode.
+  assert.equal(E.evaluateAccess('https://video.example', policy, { classId: 'class-a', now: at(5, 13, 30) }).blocked, false);
+  assert.equal(E.evaluateAccess('https://video.example', policy, { classId: 'class-a', now: at(5, 14) }).blocked, true);
+  // Overnight: Friday 22:00 to Saturday 06:00.
+  const night = { days: [5], start: '22:00', end: '06:00' };
+  assert.equal(E.scheduleActive(night, at(5, 23)), true);
+  assert.equal(E.scheduleActive(night, at(6, 5, 59)), true);
+  assert.equal(E.scheduleActive(night, at(6, 6)), false);
+  assert.equal(E.scheduleActive(night, at(4, 23)), false);
+  // Next change times drive extension alarms and dashboard refreshes.
+  assert.equal(E.nextScheduleChange([block], at(1, 9)), at(1, 15));
+  assert.equal(E.nextScheduleChange([block], at(5, 16)), at(8, 8));
+  assert.equal(E.nextScheduleChange([{ ...block, enabled: false }], at(1, 9)), 0);
+  // Broken schedules never loosen the filter.
+  assert.equal(E.isRuleActive({ action: 'block', schedule: { days: [], start: '08:00', end: '09:00' } }, at(1, 8)), true);
+  assert.equal(E.isRuleActive({ action: 'allow', schedule: { days: [1], start: '25:00', end: '09:00' } }, at(1, 8)), false);
+  assert.equal(E.normalizeSchedule({ days: [1, 1, 9, '2'], start: '08:00', end: '08:00' }), null);
+  assert.deepEqual(E.normalizeSchedule({ days: [3, 1, 1, '2'], start: '08:00', end: '09:30' }), { days: [1, 2, 3], start: '08:00', end: '09:30' });
 });

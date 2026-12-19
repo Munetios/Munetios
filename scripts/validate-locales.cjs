@@ -161,4 +161,21 @@ for (const [key, value] of Object.entries(webfilter('pt-BR'))) assert.ok(!/\b[Pp
   assert.equal(actx.MunetiosYouTubeI18n.get("pt-PT", "settings"), "Ajustes");
   assert.equal(actx.MunetiosLocales.toTraditional("设置"), "設定");
 }
+// Munetios AI strings (Mail and OmniWrite): all 17 locales, every key, no English left in other languages, regional rules.
+{
+  const ictx = { console, navigator: { language: "en-US", languages: ["en-US"] }, localStorage: { getItem: () => null, setItem() {} } }; ictx.window = ictx; vm.createContext(ictx);
+  for (const file of ["shared/munetios-locales.js", "mail/i18n/core.js", "mail/i18n/fr.js", "mail/i18n/es.js", "mail/i18n/de.js", "mail/i18n/it.js", "mail/i18n/pt.js", "mail/i18n/zh.js", "mail/i18n/ko.js", "mail/i18n/ar.js", "mail/i18n/hi.js", "mail/i18n/ai.js", "mail/strings.js", "omniwrite/omni-ai-i18n.js"]) vm.runInContext(read(file), ictx);
+  const codes = ictx.MunetiosLocales.CODES;
+  const aiKeys = Object.keys(ictx.MunetiosMailI18n.en).filter(key => /^(ai[A-Z]|helpMeWrite$|settings_ai$|pref_behavior_ai$)/.test(key));
+  const mailEnglish = Object.fromEntries(aiKeys.map(key => [key, ictx.MunetiosMailTranslations["en-US"][key]]));
+  for (const [label, catalog, english] of [["Mail AI", ictx.MunetiosMailTranslations, mailEnglish], ["OmniWrite AI", ictx.OmniAIStrings, ictx.OmniAIStrings["en-US"]]]) {
+    assert.deepEqual(Object.keys(catalog).sort(), [...codes].sort(), `${label}: locales`);
+    for (const code of codes) {
+      check(catalog[code], english, `${label} ${code}`);
+      if (!code.startsWith("en")) checkEnglishSentences(catalog[code], english, `${label} ${code}`);
+    }
+    for (const [k, v] of Object.entries(catalog["en-GB"])) assert.ok(!/Couldn't/.test(v), `${label} en-GB: ${k}`);
+  }
+  for (const [k, v] of Object.entries(ictx.OmniAIStrings["pt-BR"])) assert.ok(!/[Pp]esquis/.test(v), `OmniWrite AI pt-BR search: ${k}`);
+}
 console.log(`PASS: ${covered.length} Ganetios regional catalogs, Ganetios features in all ${ganetiosLocales.length} language options, ${cache.size} OmniWrite catalogs, and all account/sign-in catalogs; key coverage, placeholders, Unicode, and Portuguese terminology.`);

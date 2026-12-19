@@ -27,6 +27,8 @@ function errorText(error) {
 // (quota exceeded, invalid address, file too large, offline) when the server gave one.
 const GENERIC_ERRORS = new Set(["unavailable", "internal", "invalidRequest", "notFound", "forbidden", "actionFailed"]);
 export function failText(error, key) {
+    const organization = error instanceof ApiError && window.MunetiosOrgPolicies?.errorMessage(error.code);
+    if (organization) return organization;
     if (error instanceof ApiError && !GENERIC_ERRORS.has(error.code)) {
         const specific = t("error_" + error.code);
         if (specific) return specific;

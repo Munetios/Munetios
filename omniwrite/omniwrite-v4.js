@@ -1,7 +1,7 @@
 /*!
  * OmniWrite on Munetios UI v4
  * - omniFormatDate(): one date format everywhere (medium date + short time,
- *   in the OmniWrite language, NM/AN instead of AM/PM)
+ *   in the OmniWrite language, AM/PM)
  * - Generic modals get the v4 dialog layout as they open: icon circle +
  *   title + round close button in one header row, v4 primary/danger actions,
  *   v4 fields and muted text. Specialized modals keep their own design.
@@ -14,7 +14,7 @@
   const language = () => {
     try { return localStorage.getItem("omniwrite-lang") || navigator.language || "en"; } catch { return navigator.language || "en"; }
   };
-  const meridiem = text => text.replace(/\bAM\b/g, "NM").replace(/\bPM\b/g, "AN");
+  const meridiem = text => text;
   function format(value, options) {
     const date = value instanceof Date ? value : new Date(value);
     if (Number.isNaN(date.getTime())) return "";

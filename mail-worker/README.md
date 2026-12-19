@@ -33,3 +33,9 @@ Anyone can register an available `@munetios.com` address directly as a personal 
 New `@munetios.com` personal accounts get their mailbox when they register. Existing `@munetios.com` accounts can be provisioned by an operator after confirming address ownership. Insert their account ID into `munetios_mailboxes`.
 
 **Incomplete** Mail at `/mail/` provides a plain-text Inbox, Sent folder, and Compose. The app stores messages for the provisioned account in MySQL.
+
+## Receiving mail from external account addresses
+
+An external account sign-in address does not grant access to its mailbox. Open Munetios Mail to provision the account's unique `inbox-…@munetios.com` forwarding address, then configure automatic forwarding to that exact address in the external provider's settings and complete any confirmation required by that provider. Keep the original copy if desired. New forwarded messages are delivered over SMTP through Cloudflare Email Routing to `munetios-mail`, and normal mailbox rules, spam filtering, quota and deduplication apply. No provider-specific mailbox APIs or external mailbox credentials are required. Forwarding does not import historical messages or synchronize read/delete state. Providers that do not support automatic forwarding cannot be connected by this method. Never route based on untrusted To or Delivered-To headers; use the SMTP envelope recipient and the existing mailbox ownership checks.
+
+To verify setup, send a test message to the external address from a separate mailbox and confirm it appears in the intended Munetios mailbox (including Spam if classified there). Repeat with a second message and check that no other account can access either message.

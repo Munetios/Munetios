@@ -1,6 +1,6 @@
 # Munetios
 
-This repository contains the Munetios Search, Munetios Accounts, OmniWrite and Sheets, Munetios Calendar, Munetios Photos, Munetios Mail, SuperVidPlayer, Ganetios Weather, WebFilter, and the shared Munetios UI v4 components. The local server uses Express and serves the browser apps and their API routes from one origin.
+This repository contains the Munetios Search, Munetios Accounts, OmniWrite and Sheets, Munetios Calendar, Munetios Photos, Munetios Mail, Munetios Weather, WebFilter, and the shared Munetios UI v4 components. The local server uses Express and serves the browser apps and their API routes from one origin.
 
 ## Run locally
 
@@ -28,6 +28,8 @@ Open [http://localhost:3000](http://localhost:3000). The server listens on loopb
 | `/tasks/` | Munetios Tasks (accounts and end-to-end encrypted sync) |
 | `/supanotes/` | Munetios SupaNotes (accounts and end-to-end encrypted sync) |
 | `/meals/` | Munetios Meals (accounts and end-to-end encrypted sync) |
+| `/classroom/` | Munetios Classroom (classes, classwork, submissions, grades; public overview at `/classroom/overview`; see the [Classroom server](classroom-server/)) |
+| `/help/` | Munetios Help Center (public, searchable articles for every app) |
 | `/maps/` | Munetios Maps (accounts, end-to-end encrypted sync, self-hosted satellite imagery, and live traffic) |
 | `/munetios-ui/` | Munetios UI v4 component previews |
 

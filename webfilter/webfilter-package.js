@@ -119,6 +119,42 @@
     return concat([encoder.encode("Cr24"), u32(3), u32(header.length), header, zipBytes]);
   }
 
+  async function readPublishedInstall(url, appId, orgId) {
+    const bytes = await readBytes(url);
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    const decoder = new TextDecoder();
+    if (bytes.length < 12 || view.getUint32(0, true) !== 0x34327243 || view.getUint32(4, true) !== 3) {
+      throw new Error("Invalid CRX3 header");
+    }
+    const files = new Map();
+    for (let offset = 12 + view.getUint32(8, true); offset + 30 <= bytes.length && view.getUint32(offset, true) === 0x04034b50;) {
+      const nameOffset = offset + 30;
+      const nameEnd = nameOffset + view.getUint16(offset + 26, true);
+      const start = nameEnd + view.getUint16(offset + 28, true);
+      const end = start + view.getUint32(offset + 18, true);
+      if (end > bytes.length) throw new Error("Invalid ZIP entry");
+      const name = decoder.decode(bytes.subarray(nameOffset, nameEnd));
+      if (name === "manifest.json" || name === "config.json") {
+        const method = view.getUint16(offset + 8, true);
+        if (method !== 0 && method !== 8) throw new Error("Unsupported ZIP compression");
+        const entry = bytes.subarray(start, end);
+        const data = method === 8
+          ? await new Response(new Blob([entry]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer()
+          : entry;
+        files.set(name, JSON.parse(decoder.decode(data)));
+        if (files.size === 2) break;
+      }
+      offset = end;
+    }
+    const spki = files.get("manifest.json")?.key;
+    const config = files.get("config.json");
+    if (!spki || await extensionIdFromSpki(fromBase64(spki)) !== appId ||
+        config?.orgId !== orgId || typeof config.enrollToken !== "string" || !config.enrollToken) {
+      throw new Error("The signed package does not match this workspace");
+    }
+    return { key: { spki }, enrollToken: config.enrollToken };
+  }
+
   /* ------------------------------------------------------------- files */
 
   async function readBytes(url) {
@@ -164,7 +200,12 @@
     }
   }
 
-  const CHROME_LOCALES = { en: "en-US", es: "es-ES", es_419: "es-419", pt_BR: "pt-BR", pt_PT: "pt-PT", fr: "fr" };
+  // chrome.i18n folders (Chrome has no fr_CA, es_US or Corsican folder: those use fr, es_419 and en).
+  const CHROME_LOCALES = {
+    en: "en-US", en_GB: "en-GB", es: "es-ES", es_419: "es-419", fr: "fr-FR", de: "de", it: "it",
+    pt_BR: "pt-BR", pt_PT: "pt-PT", zh_CN: "zh-CN", zh_TW: "zh-TW", ko: "ko", ar: "ar", hi: "hi",
+  };
+  const RTL = new Set(["ar"]);
 
   // Same chain as webfilter-i18n.js: English, then each fallback file, then the locale's own file.
   async function catalogFor(locale, index, english) {
@@ -180,7 +221,7 @@
     return Object.assign({}, english, ...files);
   }
 
-  async function locales() {
+  async function locales(frameTemplate) {
     const [english, index] = await Promise.all([
       readText(BASE + "languages/en-US.json").then(JSON.parse),
       readText(BASE + "languages/index.json").then(JSON.parse),
@@ -192,6 +233,16 @@
       // Extension pages use chrome.i18n: their own strings plus the policy report and category names.
       Object.keys(english).filter(key => /^(ext_|v_|cat_)/.test(key)).forEach(key => { messages[key] = { message: catalog[key] }; });
       out.push({ name: "_locales/" + folder + "/messages.json", data: JSON.stringify(messages, null, 2) });
+    }
+    // Blocked-frame pages for every WebFilter language.
+    const entities = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" };
+    for (const file of index.languages) {
+      const catalog = await catalogFor(file, index, english);
+      const fields = { lang: file, dir: RTL.has(file) ? "rtl" : "ltr", title: catalog.block_title, body: catalog.block_body };
+      out.push({
+        name: "frame-blocked/" + file + ".html",
+        data: frameTemplate.replace(/{{(lang|dir|title|body)}}/g, (_, key) => fields[key].replace(/[&<>"]/g, char => entities[char])),
+      });
     }
     return out;
   }
@@ -213,11 +264,12 @@
    * Returns the list of files in the extension bundle.
    */
   async function extensionFiles(options) {
-    const [engine, categories, background, screenPrivacy, content, youtubePolicy, pagesCss, popupHtml, popupJs, editorHtml, editorJs, editorCss, font, googleFont, license, iconList, localeFiles] = await Promise.all([
+    const [engine, categories, background, screenPrivacy, scriptUrls, content, youtubePolicy, pagesCss, popupHtml, popupJs, editorHtml, editorJs, editorCss, font, googleFont, license, iconList, localeFiles] = await Promise.all([
       readText(BASE + "webfilter-engine.js"),
       readText(BASE + "webfilter-categories.js"),
       readText(BASE + "extension/background.js"),
       readText(BASE + "extension/screen-privacy.js"),
+      readText(BASE + "extension/script-urls.js"),
       readText(BASE + "extension/content.js"),
       readText(BASE + "extension/youtube-policy.js"),
       readText(BASE + "extension/pages.css"),
@@ -230,7 +282,7 @@
       readBytes(ROOT + "fonts/google-sans-flex/googlesansflex.ttf"),
       readText(ROOT + "fonts/google-sans-flex/OFL.txt"),
       icons(),
-      locales(),
+      readText(BASE + "extension/frame-blocked.html").then(locales),
     ]);
     const iconMap = {};
     iconList.forEach(icon => { iconMap[String(icon.size)] = "icons/icon-" + icon.size + ".png"; });
@@ -250,13 +302,14 @@
       host_permissions: ["<all_urls>"],
       content_scripts: [
         { matches: ["http://*/*", "https://*/*"], js: ["screen-privacy.js"], run_at: "document_start", all_frames: true, match_origin_as_fallback: true },
+        { matches: ["http://*/*", "https://*/*"], js: ["script-urls.js"], run_at: "document_start", all_frames: true, match_origin_as_fallback: true },
         { matches: ["<all_urls>"], js: ["policy-engine.js", "content.js"], run_at: "document_start", all_frames: false },
         {
           matches: ["*://*.youtube.com/*", "*://*.youtube-nocookie.com/*", "*://*.youtubeeducation.com/*", "*://youtu.be/*"],
           js: ["policy-engine.js", "youtube-policy.js"], run_at: "document_start", all_frames: true,
         },
       ],
-      web_accessible_resources: [{ resources: ["fonts/munetios-ui-v4-font.ttf", "fonts/googlesansflex.ttf", "icons/icon-48.png"], matches: ["<all_urls>"] }],
+      web_accessible_resources: [{ resources: ["fonts/munetios-ui-v4-font.ttf", "fonts/googlesansflex.ttf", "icons/icon-48.png", "frame-blocked/*.html"], matches: ["<all_urls>"] }],
       storage: { managed_schema: "schema.json" },
     };
     if (options.key && options.key.spki) manifest.key = options.key.spki;
@@ -271,6 +324,7 @@
       { name: "categories.js", data: categories },
       { name: "background.js", data: background },
       { name: "screen-privacy.js", data: screenPrivacy },
+      { name: "script-urls.js", data: scriptUrls },
       { name: "content.js", data: content },
       { name: "youtube-policy.js", data: youtubePolicy },
       { name: "pages.css", data: pagesCss },
@@ -311,6 +365,7 @@
     crx,
     createSigningKey,
     extensionIdFromSpki,
+    readPublishedInstall,
     extensionFiles,
     buildZip,
     buildCrx,

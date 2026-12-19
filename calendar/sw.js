@@ -3,7 +3,7 @@ importScripts("/shared/offline-shell.js");
 const root = new URL(self.registration.scope).pathname;
 const REMINDER_CACHE = "munetios-calendar-reminders-local";
 self.installMunetiosOfflineShell({
-  cacheName: "munetios-calendar-v10",
+  cacheName: "munetios-calendar-v11",
   obsolete: (name) => name !== REMINDER_CACHE && (name.startsWith("munetios-calendar") || name === "munetios-cache-v2"),
   required: [
     "./", "calendar.css", "calendar.js", "calendar-i18n.js", "calendar-reminder-client.js",

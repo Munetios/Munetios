@@ -7,7 +7,7 @@
  * Storage: IndexedDB "omniwrite-sheets", every workbook AES-GCM encrypted with a key kept on
  * this device (the same model OmniWrite uses for documents).
  * Sync: registers an "omniwrite-sheets" provider with ../account/account-core.js, so
- * workbooks sync end-to-end encrypted with the Munetios account, like OmniWrite documents.
+ * workbooks sync with the Munetios account. Locked workbooks sync end-to-end encrypted.
  */
 (() => {
     'use strict';
@@ -22,7 +22,7 @@
         'fontSizeDecreaseBtn', 'fontSizeDisplay', 'fontSizeIncreaseBtn', 'formatGroupBtn', 'functionBtn', 'importFileInput', 'insertBtn', 'insertChartBtn',
         'italicBtn', 'lockDocumentBtn', 'mergeBtn', 'mobileEditorToolbar', 'mobileEditorToolsBtn', 'moreEditorBtn', 'numberFormatBtn', 'numberFormatLabel',
         'numberFormatText', 'percentBtn', 'pinDocumentBtn', 'redoBtn', 'replaceAllBtn', 'replaceInDocumentBtn', 'replaceInput', 'replaceOneBtn', 'replaceRow',
-        'savingStatus', 'savingStatusIcon', 'savingStatusPill', 'shareDocumentBtn', 'textColorBar', 'textColorBtn', 'underlineBtn', 'undoBtn', 'versionHistoryBtn',
+        'savingStatus', 'savingStatusIcon', 'savingStatusPill', 'driveSavingStatusMobile', 'shareDocumentBtn', 'textColorBar', 'textColorBtn', 'underlineBtn', 'undoBtn', 'versionHistoryBtn',
         'wrapBtn', 'addSheetBtn', 'allSheetsBtn', 'strikethroughBtn', 'readingModeBtn', 'previewBtn', 'splitScreenBtn']);
     const domId = id => (id === 'editorContent' ? SHEET_PAGE_ID : PREFIXED_IDS.has(id) ? 'sh' + id.charAt(0).toUpperCase() + id.slice(1) : id);
     const $ = id => document.getElementById(domId(id));
@@ -256,9 +256,8 @@
         root.querySelectorAll('[data-i18n-aria-label]').forEach(el => el.setAttribute('aria-label', t(el.getAttribute('data-i18n-aria-label'))));
         root.querySelectorAll('[data-i18n-placeholder]').forEach(el => { el.placeholder = t(el.getAttribute('data-i18n-placeholder')); });
     }
-    const meridiem = text => String(text).replace(/\bAM\b/g, 'NM').replace(/\bPM\b/g, 'AN');
     function formatDateTime(ms) {
-        try { return meridiem(new Intl.DateTimeFormat(numberLocale(), { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(ms))); } catch { return new Date(ms).toISOString(); }
+        try { return new Intl.DateTimeFormat(numberLocale(), { dateStyle: 'medium', timeStyle: 'short' }).format(new Date(ms)); } catch { return new Date(ms).toISOString(); }
     }
 
     /* ================================================================ toasts, tooltips, dialogs */
@@ -967,6 +966,7 @@
                     try {
                         await persistBook(snapshot);
                         if (saveRevisions.get(id) === revision) dirty.delete(id);
+                        window.dispatchEvent(new CustomEvent('omni-sheets-saved', { detail: [id] }));
                         saveSnapshot(snapshot).catch(error => console.warn('Sheets: version snapshot failed', error));
                     } catch (error) { failed = true; console.error('Sheets: workbook save failed', error); }
                 }
@@ -996,14 +996,36 @@
         const status = account && account.state.status;
         return status === 'paused' ? account.t('syncOff') : status === 'full' ? account.t('storageFull') : t('sync_failed_saved_locally');
     }
+    let lastStatus = [];
+    function workbookProtection() {
+        const book = editor.book;
+        return t(book?.locked || book?.lock || book?.lockPassphraseHash ? 'e2e_encrypted' : 'encrypted_at_rest');
+    }
     function setStatus(text, icon) {
+        lastStatus = [text, icon];
+        if (text === t('e2e_encrypted')) text = workbookProtection();
         const label = $('savingStatus'), iconEl = $('savingStatusIcon');
         const account = window.MunetiosAccount;
         if (account?.state.revocation && icon !== 'error') { text = syncFailureText(); icon = 'cloud_off'; }
         const offline = navigator.onLine === false && icon !== 'error';
+        const driveStatus = window.OmniDriveSavingStatus?.(true);
+        $('savingStatusPill').classList.toggle('omni-is-drive', Boolean(driveStatus));
+        if (driveStatus && !offline && icon !== 'error') {
+            const draft = editor.editing && (cellEditor.style.display === 'block' ? cellEditor.value : formulaInput.value) !== editor.editing.original;
+            const pending = draft || dirty.has(editor.book?.id) || driveStatus.icon === 'sync';
+            text = pending ? t('saving') : driveStatus.text || t('sheets_save_failed');
+            icon = pending ? 'sync' : driveStatus.icon;
+        }
         label.textContent = offline ? t('you_are_offline') : text;
         iconEl.textContent = offline ? 'cloud_off' : icon || 'lock';
+        const mobileDriveStatus = $('driveSavingStatusMobile');
+        if (mobileDriveStatus) {
+            const status = driveStatus ? label.textContent : '';
+            mobileDriveStatus.hidden = !driveStatus;
+            if (mobileDriveStatus.textContent !== status) mobileDriveStatus.textContent = status;
+        }
     }
+    window.addEventListener('omni-drive-status', () => setStatus(...(lastStatus.length ? lastStatus : [t('e2e_encrypted')])));
     window.addEventListener('beforeunload', event => {
         if (!dirty.size && !saving) return;
         flushSaves();
@@ -1850,9 +1872,9 @@
 
     function layoutEditorHeight() {
         const shell = $('sheetsEditorShell');
-        if (!shell || !$('editorContent').classList.contains('active')) return;
+        if (!shell || !isSheetPageActive()) return;
         const top = shell.getBoundingClientRect().top + (document.querySelector('.main-container')?.scrollTop || 0);
-        const bar = $('mobileEditorToolbar');
+        const bar = $('shMobileEditorToolbar');
         const barSpace = bar && getComputedStyle(bar).display !== 'none' ? bar.getBoundingClientRect().height + 20 : 0;
         const height = window.visualViewport ? window.visualViewport.height : window.innerHeight;
         shell.style.height = Math.max(window.innerWidth <= 1025 ? 260 : 320, height - top - 12 - barSpace) + 'px';
@@ -4345,6 +4367,7 @@
             openBookRoute(book.id);
             window.hideSidebarIfMobile?.();
             showSyncedToast(t('sheets_imported', { name: book.title }));
+            return book;
         } catch (error) {
             console.error(error);
             showToast(t('sheets_import_failed'), { type: 'error' });
@@ -4478,7 +4501,7 @@
     function openInfo() {
         if (!editor.book) return;
         const stats = bookStats(editor.book);
-        const encrypted = syncSignedIn() ? t('synced') + ' · ' + t('e2e_encrypted') : t('e2e_encrypted');
+        const encrypted = workbookProtection();
         openDialog({
             title: t('spreadsheet_info'), maxWidth: 560,
             html: `<div class="mu-group"><div class="mu-row"><span class="mu-icon-circle"><span class="mu-icon" aria-hidden="true">schedule</span></span><div class="mu-row-info"><span class="mu-row-title">${esc(t('sheets_created'))}</span><span class="mu-row-subtitle">${esc(formatDateTime(editor.book.created))}</span></div></div><div class="mu-row"><span class="mu-icon-circle"><span class="mu-icon" aria-hidden="true">edit_calendar</span></span><div class="mu-row-info"><span class="mu-row-title">${esc(t('sheets_updated'))}</span><span class="mu-row-subtitle">${esc(formatDateTime(editor.book.updatedAt))}</span></div></div><div class="mu-row"><span class="mu-icon-circle"><span class="mu-icon" aria-hidden="true">tab</span></span><div class="mu-row-info"><span class="mu-row-title">${esc(t('sheets_tabs'))}</span><span class="mu-row-subtitle">${stats.sheets}</span></div></div><div class="mu-row"><span class="mu-icon-circle"><span class="mu-icon" aria-hidden="true">grid_on</span></span><div class="mu-row-info"><span class="mu-row-title">${esc(t('sheets_cells'))}</span><span class="mu-row-subtitle">${new Intl.NumberFormat(numberLocale()).format(stats.cells)}</span></div></div><div class="mu-row"><span class="mu-icon-circle"><span class="mu-icon" aria-hidden="true">bar_chart</span></span><div class="mu-row-info"><span class="mu-row-title">${esc(t('charts'))}</span><span class="mu-row-subtitle">${stats.charts}</span></div></div><div class="mu-row"><span class="mu-icon-circle"><span class="mu-icon" aria-hidden="true">lock</span></span><div class="mu-row-info"><span class="mu-row-title">${esc(t('sheets_encryption'))}</span><span class="mu-row-subtitle">${esc(encrypted)}</span></div></div></div>`
@@ -4605,6 +4628,7 @@
         if (!editor.book || typeof window.showSavingStatusModal !== 'function') return;
         window.showSavingStatusModal({
             status: $('savingStatus').textContent,
+            protection: workbookProtection(),
             icon: $('savingStatusIcon').textContent || 'lock',
             countLabelKey: 'sheets_cells',
             count: new Intl.NumberFormat(numberLocale()).format(bookStats(editor.book).cells),
@@ -5741,6 +5765,21 @@
         isActive: isSheetPageActive,
         create: newBlankBook,
         importFile,
+        driveTitle(id, accountId) {
+            const book = findBook(id);
+            const owner = window.MunetiosAccount.cloudOwner('omniwrite-sheets');
+            if (!book || book.trashed || book.locked || hiddenCloudBooks.has(id) || (owner && owner !== accountId) ||
+                (book.collab && (book.collab.role !== 'owner' || book.collab.inaccessible ||
+                    (book.collab.viewerAccountId !== undefined && book.collab.viewerAccountId !== accountId)))) return null;
+            const workspace = store.json('omniwrite-workspaces', []).find(item => item.id === book.workspaceId);
+            return workspace?.locked ? null : book.title || t('sheets_untitled');
+        },
+        exportDriveWorkbook(id, commit = false) {
+            const book = findBook(id);
+            if (!book || book.trashed || book.locked) return null;
+            if (commit && editor.book === book) commitEdit();
+            return Files.exportNativeWorkbook(book);
+        },
         pickImport,
         templates: () => TEMPLATES.map(tpl => ({ id: tpl.id, icon: tpl.icon, name: t(tpl.title), desc: t(tpl.desc) })),
         templatePreview: templatePreviewHtml,

@@ -1,4 +1,5 @@
 {
+  "encrypted_at_rest": "Imesimbwa wakati wa kuhifadhiwa",
   "insert_from_munetios_photos": "Ingiza kutoka Munetios Photos",
   "photos_insert_load_failed": "Picha hazikuweza kupakiwa. Jaribu tena",
   "read_aloud": "Soma kwa sauti",
@@ -762,6 +763,11 @@
   "img_crop": "Punguza",
   "img_crop_hint": "Buruta kisanduku cha uteuzi, kisha ubofye Tumia.",
   "img_crop_apply": "Tumia Upunguzaji",
+  "img_copy": "Nakili picha",
+  "img_download": "Pakua picha",
+  "img_copied": "Picha imenakiliwa",
+  "img_copy_failed": "Imeshindikana kunakili picha",
+  "img_download_failed": "Imeshindikana kupakua picha",
   "img_delete": "Futa",
   "img_align_left": "Panga kushoto",
   "img_align_center": "Katikati",

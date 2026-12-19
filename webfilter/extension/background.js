@@ -9,7 +9,11 @@
  * - Blocked pages are replaced by the WebFilter block page at <server>/blocked.
  *   Restricted pages, including /blocked itself, never receive UserCSS.
  * - Blocked text: URLs containing it are blocked, and each page's content script gets
- *   the list to remove it while students type. Websites on an allow rule are exempt.
+ *   the list so text containing it can't be submitted. Nothing students type is changed.
+ *   Only Always allow (plus bypasses and Teacher session/Scene allows) is exempt.
+ * - Scenes and sessions: a Teacher's active Scene (Free time allow list, Lesson Allow only or Block)
+ *   and websites allowed for a running session are compiled into the same redirect rules, and an
+ *   alarm refreshes everything when a scene, session or temporary rule ends.
  * - UserCSS editor (side panel): students write their own styles; they only run when
  *   "Inject UserCSS" is on, and always through the school's UserCSS policy sandbox.
  * - Remote management: waits for commands while the periodic heartbeat reports device status.
@@ -18,6 +22,8 @@ importScripts("categories.js", "policy-engine.js");
 
 const Engine = self.MunetiosWebFilterEngine;
 const HEARTBEAT_ALARM = "mwf-heartbeat";
+const EXPIRY_ALARM = "mwf-expiry";
+const SCREEN_PRIVACY_VERSION = 2;
 const injected = new Map();
 const tabQueues = new Map();
 const mainRequests = new Map();
@@ -140,13 +146,123 @@ function redirectTo(ctx, mode) {
   return { type: "redirect", redirect: { url: blockPage(ctx, mode) } };
 }
 
+// The 17 WebFilter languages; browser locales map onto them (es-MX -> es-419, zh-HK -> zh-TW, ...).
+const FRAME_LOCALES = ["en-US", "en-GB", "es-419", "es-ES", "es-US", "fr-FR", "fr-CA", "de", "it", "pt-BR", "pt-PT", "zh-CN", "zh-TW", "ko", "ar", "hi", "co"];
+function frameBlockPath() {
+  const language = chrome.i18n.getUILanguage().replace(/_/g, "-");
+  const family = language.split("-")[0];
+  const region = (language.split("-")[1] || "").toUpperCase();
+  let locale = FRAME_LOCALES.find(item => item.toLowerCase() === language.toLowerCase()) || "";
+  if (!locale) {
+    if (family === "en") locale = ["GB", "AU", "NZ", "IE", "IN", "ZA"].includes(region) ? "en-GB" : "en-US";
+    else if (family === "es") locale = region === "ES" ? "es-ES" : region === "US" ? "es-US" : "es-419";
+    else if (family === "fr") locale = region === "CA" ? "fr-CA" : "fr-FR";
+    else if (family === "pt") locale = region === "PT" ? "pt-PT" : "pt-BR";
+    else if (family === "zh") locale = ["TW", "HK", "MO", "HANT"].includes(region) ? "zh-TW" : "zh-CN";
+    else locale = FRAME_LOCALES.includes(family) ? family : "en-US";
+  }
+  return "/frame-blocked/" + locale + ".html";
+}
+
 function patternCondition(value, type) {
   const pattern = Engine.normalizePattern(value, type);
   if (!pattern) return null;
   if (pattern.type === "domain") return { regexFilter: ALL_PAGES, requestDomains: [pattern.value] };
   if (pattern.type === "keyword") return { regexFilter: "^(https?://.*" + escapeRegex(pattern.value) + ".*)$" };
-  const prefix = pattern.value.replace(/^www\./, "");
-  return { regexFilter: "^(https?://(?:www\\.)?" + escapeRegex(prefix) + "(?:[/?#].*)?)$" };
+  return urlPatternCondition(pattern.value, "https?");
+}
+
+// Dedicated advertising and cross-site measurement endpoints.
+// Never use hostname prefixes such as "ad*": admin.microsoft.com, adobe.com,
+// and adafruit.com are legitimate websites, not ad-delivery services.
+const ADS_AND_TRACKERS = [
+  "2mdn.net", "adform.net", "adnxs.com", "ads-twitter.com", "adsrvr.org",
+  "advertising.com", "amazon-adsystem.com", "app-measurement.com", "bat.bing.com",
+  "bidr.io", "bizible.com", "bluekai.com", "casalemedia.com", "chartbeat.com",
+  "clarity.ms", "criteo.com", "criteo.net", "demdex.net", "doubleclick.net",
+  "everesttech.net", "google-analytics.com", "googleadservices.com",
+  "googlesyndication.com", "googletagservices.com", "hotjar.com", "hotjar.io",
+  "imrworldwide.com", "indexww.com", "krxd.net", "lijit.com", "mathtag.com",
+  "mixpanel.com", "moatads.com", "omtrdc.net", "openx.net", "outbrain.com",
+  "pippio.com", "pubmatic.com", "quantserve.com", "revcontent.com",
+  "rfihub.com", "rlcdn.com", "rubiconproject.com", "scorecardresearch.com",
+  "sharethrough.com", "smartadserver.com", "spotxchange.com", "taboola.com",
+  "teads.tv", "tealiumiq.com", "turn.com", "yieldmo.com", "yldbt.com",
+];
+// Dedicated tracking hosts: never block their entire parent service domain.
+const ADS_AND_TRACKER_HOSTS = [
+  "adservice.google.com", "analytics.tiktok.com", "analytics.twitter.com",
+  "pixel.facebook.com", "tr.snapchat.com",
+];
+// Preserve admin console functionality. Site-safety, classroom, and hard-block
+// policies still take precedence over this optional privacy filtering.
+const PRIVACY_EXEMPT_INITIATORS = [
+  "admin.microsoft.com", "admin.google.com", "admin.googleworkspace.com",
+  "admin.shopify.com", "admin.atlassian.com", "admin.munetios.com",
+  "webfilter.munetios.com",
+];
+
+function urlPatternCondition(value, schemes) {
+  const prefix = value.replace(/^www\./, "");
+  const endOfHost = prefix.search(/[/?]/);
+  const host = endOfHost === -1 ? prefix : prefix.slice(0, endOfHost);
+  const path = endOfHost === -1 ? "" : prefix.slice(endOfHost);
+  const tail = path.includes("?") ? ".*" : "(?:[/?#].*)?";
+  return { regexFilter: "^(?:" + schemes + ")://(?:[^/?]*@)?(?:www\\.)?" + escapeRegex(host) + "(?::[0-9]+)?" + escapeRegex(path) + tail + "$" };
+}
+
+function hardBlockCondition(rule) {
+  const pattern = Engine.normalizePattern(rule.value, rule.type);
+  if (!pattern) return null;
+  if (pattern.type === "domain") return { requestDomains: [pattern.value] };
+  if (pattern.type === "keyword") {
+    const keyword = escapeRegex(pattern.value);
+    return { regexFilter: "^(?:https?|wss?)://(?:[^/?]*@)?[^/?]*" + keyword + "|^(?:https?|wss?)://[^/?]+[/?][^#]*" + keyword };
+  }
+  return urlPatternCondition(pattern.value, "https?|wss?");
+}
+
+function compilePrivacyRules(ctx, firstId) {
+  const policy = Engine.normalizePolicy(ctx.policy);
+  const klass = policy.classes.find(item => item.id === ctx.classId);
+  const global = Engine.effectiveGlobal(policy, ctx.classId);
+  const base = [];
+  const hard = [];
+  let id = firstId;
+  const blocked = { type: "block" };
+  const topLevel = ctx.blockPageUrl ? redirectTo(ctx, "blocked") : blocked;
+  const add = (rules, priority, action, condition) => rules.push({ id: id++, priority, action, condition });
+  if (ctx.blockPageUrl) {
+    const target = ctx.blockPageUrl.replace(/\/$/, "");
+    add(base, 1200, { type: "allow" }, { resourceTypes: ["main_frame", "sub_frame"], regexFilter: "^" + escapeRegex(target) + "/?(?:[?#]|$)" });
+  }
+  const blockRequests = (rules, priority, condition) => {
+    add(rules, priority, blocked, { ...condition, excludedResourceTypes: ["main_frame", "sub_frame"] });
+    add(rules, priority, { type: "redirect", redirect: { extensionPath: frameBlockPath() } }, { ...condition, resourceTypes: ["sub_frame"] });
+    if (!ctx.locked) add(rules, priority, topLevel, { ...condition, resourceTypes: ["main_frame"] });
+  };
+  const forcedDomains = [...new Set(Engine.FORCED_CATEGORIES.flatMap(category => Engine.categoryDomains(category, policy)))];
+  if (forcedDomains.length) blockRequests(base, 1150, { requestDomains: forcedDomains });
+  if (policy.global.blockAdsAndTrackers) {
+    const privacyCondition = {
+      excludedResourceTypes: ["main_frame"],
+      excludedInitiatorDomains: PRIVACY_EXEMPT_INITIATORS,
+    };
+    add(base, 1040, blocked, { ...privacyCondition, requestDomains: ADS_AND_TRACKERS });
+    // Exact hostname filtering prevents accidental blocking of entire app domains.
+    add(base, 1040, blocked, { ...privacyCondition, requestDomains: ADS_AND_TRACKER_HOSTS });
+  }
+  // Site safety: translation proxies open any website through a translation domain.
+  if (policy.global.siteSafety.blockTranslateProxies) {
+    blockRequests(base, 1150, { requestDomains: ["translate.goog", "translate.googleusercontent.com"] });
+    blockRequests(base, 1150, { regexFilter: "^https?://translate\\.google\\.(?:com|[a-z]{2}|(?:com|co)\\.[a-z]{2})/(?:translate|website)[/?].*[?&]u=" });
+  }
+  for (const rule of global.rules.concat(klass?.rules || [])) {
+    if (rule.enabled === false || rule.action !== "hard-block" || !Engine.isRuleActive(rule, ctx.now)) continue;
+    const condition = hardBlockCondition(rule);
+    if (condition) blockRequests(hard, 1050, condition);
+  }
+  return { base, hard, nextId: id };
 }
 
 function blockDetails(verdict) {
@@ -155,6 +271,8 @@ function blockDetails(verdict) {
     reason,
     blockId: Engine.blockedWebsiteId(rule?.id, [scope, reason, rule?.value].join(":")),
     category: reason === "category-block" ? rule?.value : undefined,
+    sceneName: reason === "scene-block" ? String(rule?.scene || "").slice(0, 120) : undefined,
+    sceneMode: reason === "scene-block" ? rule?.sceneMode || "" : undefined,
     until: rule?.until || 0,
   };
 }
@@ -164,35 +282,63 @@ function compileRedirectRules(ctx) {
   const klass = ctx.classId ? policy.classes.find(item => item.id === ctx.classId) || null : null;
   const global = Engine.effectiveGlobal(policy, ctx.classId);
   const rules = [];
+  const frameBlock = { type: "redirect", redirect: { extensionPath: frameBlockPath() } };
+  const push = (priority, action, condition, resourceTypes) => {
+    rules.push({ id: rules.length + 1, priority, action, condition: { ...condition, resourceTypes, isUrlFilterCaseSensitive: false } });
+  };
   const add = (priority, action, condition) => {
     if (!condition) return;
-    rules.push({ id: rules.length + 1, priority, action, condition: Object.assign({ resourceTypes: ["main_frame"], isUrlFilterCaseSensitive: false }, condition) });
+    if (action.type === "allow") {
+      push(priority, action, condition, ctx.blockPageUrl ? ["main_frame", "sub_frame"] : ["sub_frame"]);
+      return;
+    }
+    if (ctx.blockPageUrl) push(priority, action, condition, ["main_frame"]);
+    push(priority, frameBlock, condition, ["sub_frame"]);
   };
   const allow = { type: "allow" };
   let serverHost = "";
   try { serverHost = new URL(ctx.settings.serverUrl).hostname; } catch (error) { serverHost = ""; }
-  if (serverHost) add(1000, allow, { requestDomains: [serverHost] });
+  if (serverHost) push(1000, allow, { requestDomains: [serverHost] }, ["main_frame"]);
   if (ctx.locked) {
     add(900, redirectTo(ctx, "lock"), { regexFilter: ALL_PAGES });
     return rules;
   }
   const block = redirectTo(ctx, "blocked");
+  // Always allow overrides ordinary blocks, Scenes and blocked URL words, but not privacy/hard blocks.
+  const alwaysAllowRules = global.rules.concat(klass?.rules || []);
+  alwaysAllowRules.filter(rule => rule.enabled !== false && rule.action === "always-allow" && Engine.isRuleActive(rule, ctx.now) &&
+    (rule.type === "domain" || rule.type === "url")).forEach(rule => add(950, allow, patternCondition(rule.value, rule.type)));
   ctx.tempAllows.forEach(item => add(800, allow, patternCondition(item.pattern)));
   ctx.tempBlocks.forEach(item => add(700, block, patternCondition(item.pattern)));
-  const ruleSet = (list, action, priority) => list.filter(rule => rule.enabled !== false && rule.action === action).forEach(rule => {
+  // Websites allowed for a running session, then the class's active Scene.
+  const session = Engine.activeSession(klass, ctx.now);
+  if (session) session.allows.forEach(site => add(680, allow, patternCondition(site)));
+  const scene = Engine.activeScene(klass, ctx.now);
+  if (scene) {
+    if (scene.type === "lesson" && scene.mode === "block") {
+      scene.sites.forEach(site => add(660, block, patternCondition(site)));
+    } else {
+      scene.sites.forEach(site => add(660, allow, patternCondition(site)));
+      if (scene.type === "lesson") add(640, block, { regexFilter: ALL_PAGES });
+    }
+  }
+  // Scheduled rules are only compiled while they apply; scheduleExpiry wakes the worker when that changes.
+  const ruleSet = (list, action, priority) => list.filter(rule => rule.enabled !== false && rule.action === action && Engine.isRuleActive(rule, ctx.now)).forEach(rule => {
     add(priority, action === "allow" ? allow : block, patternCondition(rule.value, rule.type));
   });
-  if (klass) { ruleSet(klass.rules, "block", 600); ruleSet(klass.rules, "allow", 500); }
-  ruleSet(global.rules, "block", 400);
-  ruleSet(global.rules, "allow", 300);
+  if (klass) ruleSet(klass.rules, "block", 620);
+  ruleSet(global.rules, "block", 610);
+  // URL/word blocks take precedence over both class and Global ordinary Allow.
   const phrases = Array.from(new Set(global.blockedText.concat(klass ? klass.blockedText : []).map(Engine.normalizePhrase).filter(Boolean)));
   phrases.forEach(phrase => {
     const words = phrase.split(" ").map(escapeRegex);
-    add(250, block, { regexFilter: "^(https?://.*?" + SEP + words.join(SEP + "+") + "(?:" + SEP + "|$).*)$" });
+    add(600, block, { regexFilter: "^(https?://.*?" + SEP + words.join(SEP + "+") + "(?:" + SEP + "|$).*)$" });
   });
+  if (klass) ruleSet(klass.rules, "allow", 500);
+  ruleSet(global.rules, "allow", 490);
   const blocked = Array.from(new Set(global.blockedCategories.concat(klass ? klass.blockedCategories : [])));
   const overrides = Engine.categoryOverridesOf(policy);
-  blocked.filter(category => category !== "unrated").forEach(category => {
+  blocked.filter(category => category !== "unrated" && !Engine.FORCED_CATEGORIES.includes(category)).forEach(category => {
     const domains = Engine.categoryDomains(category, policy);
     if (domains.length) add(200, block, { regexFilter: ALL_PAGES, requestDomains: domains });
     if (category === "education") add(200, block, { regexFilter: "^(https?://[^/:]*\\.(?:edu|(?:edu|ac|sch)\\.[a-z]{2})(?::\\d+)?(?:[/?#].*)?)$" });
@@ -214,7 +360,7 @@ function compileRedirectRules(ctx) {
 }
 
 function compileSiteModeRules(ctx, firstId) {
-  const { safeModes, youtubeRestriction } = Engine.effectiveSiteControls(ctx.policy, ctx.classId);
+  const { safeModes, safeSearch, httpsOnly, youtubeRestriction } = Engine.effectiveSiteControls(ctx.policy, ctx.classId);
   const rules = [];
   const forceParam = (key, value, match, resourceTypes) => {
     rules.push({
@@ -224,8 +370,20 @@ function compileSiteModeRules(ctx, firstId) {
       condition: { ...match, resourceTypes, requestMethods: ["get"] },
     });
   };
-  if (safeModes.includes("google")) {
-    forceParam("safe", "active", { regexFilter: Engine.GOOGLE_SEARCH_FILTER }, ["main_frame", "sub_frame", "xmlhttprequest"]);
+  // Strict SafeSearch on every search engine the workspace forces it for.
+  const engines = new Set(safeSearch);
+  if (safeModes.includes("google")) engines.add("google");
+  engines.forEach(engine => {
+    const rule = Engine.SAFE_SEARCH[engine];
+    if (rule) forceParam(rule.key, rule.value, { regexFilter: rule.filter }, ["main_frame", "sub_frame", "xmlhttprequest"]);
+  });
+  if (httpsOnly) {
+    rules.push({
+      id: firstId + rules.length,
+      priority: 70,
+      action: { type: "upgradeScheme" },
+      condition: { regexFilter: "^http://", excludedRequestDomains: ["localhost"], resourceTypes: ["main_frame", "sub_frame"] },
+    });
   }
   if (safeModes.includes("munetios")) {
     forceParam("schoolMode", "true", { requestDomains: ["munetios.com"] }, ["main_frame", "sub_frame"]);
@@ -251,22 +409,39 @@ function syncRedirectRules() {
 async function updateRedirectRules() {
   if (!chrome.declarativeNetRequest) return;
   const context = await getContext();
-  const redirects = context.blockPageUrl ? compileRedirectRules(context) : [];
-  const modeRules = compileSiteModeRules(context, redirects.length + 1);
+  const redirects = compileRedirectRules(context);
+  const { base, hard, nextId } = compilePrivacyRules(context, redirects.length + 1);
+  const modeRules = compileSiteModeRules(context, nextId);
   const youtubeHeader = rules => rules.flatMap(rule => rule.action.requestHeaders || []).find(header => header.header.toLowerCase() === "youtube-restrict")?.value;
-  let existing = [];
-  try {
-    existing = await chrome.declarativeNetRequest.getDynamicRules();
-    await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: existing.map(rule => rule.id), addRules: redirects.concat(modeRules) });
-  } catch (error) {
-    // Too many or invalid rules: the navigation listener below still enforces everything.
-    console.warn("Munetios WebFilter: redirect rules not applied", error);
+  const existing = await chrome.declarativeNetRequest.getDynamicRules();
+  const removeRuleIds = existing.map(rule => rule.id);
+  const privacyAndModes = base.concat(modeRules);
+  await scheduleExpiry(context);
+  for (const addRules of [privacyAndModes.concat(hard, redirects), privacyAndModes.concat(hard), privacyAndModes]) {
     try {
-      existing = await chrome.declarativeNetRequest.getDynamicRules();
-      await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds: existing.map(rule => rule.id), addRules: modeRules });
-    } catch (ignored) { return false; }
+      await chrome.declarativeNetRequest.updateDynamicRules({ removeRuleIds, addRules });
+      return youtubeHeader(existing) !== youtubeHeader(addRules);
+    } catch (error) {
+      console.warn("Munetios WebFilter: network rules not applied", error);
+    }
   }
-  return youtubeHeader(existing) !== youtubeHeader(modeRules);
+  return false;
+}
+
+// Wake up when a Scene, session or temporary rule ends so the redirect rules match the engine.
+async function scheduleExpiry(ctx) {
+  if (!chrome.alarms) return;
+  const policy = Engine.normalizePolicy(ctx.policy);
+  const klass = policy.classes.find(item => item.id === ctx.classId) || null;
+  const ends = [
+    Engine.activeScene(klass, ctx.now)?.endsAt,
+    Engine.activeSession(klass, ctx.now)?.endsAt,
+    Engine.nextScheduleChange(policy.global.rules.concat(klass?.rules || []), ctx.now) || undefined,
+    ...ctx.tempBlocks.map(item => item.until),
+    ...ctx.tempAllows.map(item => item.until),
+  ].filter(time => Number.isFinite(time) && time > ctx.now);
+  if (!ends.length) { await chrome.alarms.clear(EXPIRY_ALARM).catch(() => {}); return; }
+  await chrome.alarms.create(EXPIRY_ALARM, { when: Math.min(...ends) + 500 });
 }
 
 function isBlockPage(url, ctx) {
@@ -298,7 +473,8 @@ async function enforce(tabId, url, ctx, applySiteModes = true) {
   const verdict = Engine.evaluateAccess(url, context.policy, context);
   if (!verdict.blocked) {
     if (!applySiteModes) return false;
-    const forcedUrl = Engine.forcedSafeUrl(url, Engine.effectiveSiteControls(context.policy, context.classId).safeModes);
+    const controls = Engine.effectiveSiteControls(context.policy, context.classId);
+    const forcedUrl = Engine.forcedSafeUrl(url, controls.safeModes, controls.safeSearch);
     if (!forcedUrl) return false;
     // Declarative rules cover requests. This also covers same-document navigations and
     // pages explicitly allowed by a higher-priority rule.
@@ -309,6 +485,19 @@ async function enforce(tabId, url, ctx, applySiteModes = true) {
   await removeInjected(tabId, 0);
   await showBlockPage(tabId, context, "blocked", url);
   return true;
+}
+
+async function enforceFrame(tabId, { documentId, url }, ctx) {
+  if (!documentId || !isWebUrl(url)) return;
+  const context = ctx || await getContext();
+  if (isBlockPage(url, context) || (!context.locked && !Engine.evaluateAccess(url, context.policy, context).blocked)) return;
+  await chrome.scripting.executeScript({
+    target: { tabId, documentIds: [documentId] },
+    func: (expectedUrl, destination) => {
+      if (location.href === expectedUrl) location.replace(destination);
+    },
+    args: [url, chrome.runtime.getURL(frameBlockPath().slice(1))],
+  }).catch(() => {});
 }
 
 async function removeInjected(tabId, frameId) {
@@ -422,7 +611,13 @@ async function refreshAllTabs() {
       await chrome.tabs.reload(tab.id).catch(() => {});
       return;
     }
-    await applyToTab(tab.id, 0, tab.url);
+    await Promise.all([
+      applyToTab(tab.id, 0, tab.url),
+      chrome.webNavigation.getAllFrames({ tabId: tab.id }).then(frames =>
+        Promise.all((frames || []).filter(frame => frame.frameId !== 0 && !frame.errorOccurred)
+          .map(frame => enforceFrame(tab.id, frame, ctx)))
+      ).catch(() => {}),
+    ]);
   }));
 }
 
@@ -433,7 +628,10 @@ chrome.webNavigation.onBeforeNavigate.addListener(details => {
   enforce(details.tabId, details.url, null, false).catch(() => {});
 });
 chrome.webNavigation.onCommitted.addListener(details => {
-  if (details.frameId !== 0) return;
+  if (details.frameId !== 0) {
+    enforceFrame(details.tabId, details).catch(() => {});
+    return;
+  }
   const request = mainRequests.get(details.tabId);
   const startUrl = navigationStarts.get(details.tabId);
   mainRequests.delete(details.tabId);
@@ -446,9 +644,13 @@ chrome.webNavigation.onCommitted.addListener(details => {
 });
 chrome.webNavigation.onHistoryStateUpdated.addListener(details => {
   if (details.frameId === 0) applyToTab(details.tabId, 0, details.url);
+  else enforceFrame(details.tabId, details).catch(() => {});
   if (Engine.YOUTUBE_VIDEO_DOMAINS.some(domain => Engine.hostMatches(Engine.parseUrl(details.url)?.hostname, domain))) {
     chrome.tabs.sendMessage(details.tabId, { type: "mwf:youtube-navigated" }, { frameId: details.frameId, documentId: details.documentId }).catch(() => {});
   }
+});
+chrome.webNavigation.onReferenceFragmentUpdated.addListener(details => {
+  if (details.frameId !== 0) enforceFrame(details.tabId, details).catch(() => {});
 });
 function rememberWebTab(tab) {
   if (tab && tab.id != null && isWebUrl(tab.url)) chrome.storage.session.set({ lastWebTabId: tab.id }).catch(() => {});
@@ -517,8 +719,8 @@ async function screenPrivacySnapshot(tab) {
   const [active] = await chrome.tabs.query({ active: true, windowId: tab.windowId });
   if (active?.id !== tab.id || active.url !== tab.url || active.pendingUrl || active.status !== "complete") return null;
   const frames = await chrome.webNavigation.getAllFrames({ tabId: tab.id });
-  if (!frames?.some(frame => frame.frameId === 0) ||
-      frames.some(frame => !frame.documentId || frame.errorOccurred || frame.documentLifecycle !== "active")) return null;
+  if (!frames?.some(frame => frame.frameId === 0 && frame.documentId) ||
+      frames.some(frame => !frame.documentId || frame.errorOccurred || (frame.documentLifecycle && frame.documentLifecycle !== "active"))) return null;
   const checks = await Promise.all(frames.map(async frame => {
     const revision = await chrome.tabs.sendMessage(tab.id, { type: "mwf:screen-privacy" }, { documentId: frame.documentId });
     return Number.isSafeInteger(revision) ? [frame.documentId, revision] : null;
@@ -583,12 +785,27 @@ async function sendHeartbeat() {
   const settings = await getSettings();
   if (!connected(settings)) return { ok: false, reason: "not-configured" };
   const deviceId = settings.deviceId || (await ensureDeviceId());
-  const [tabs, active, local] = await Promise.all([
+  const [tabs, active, local, ctx] = await Promise.all([
     chrome.tabs.query({}),
     chrome.tabs.query({ active: true, lastFocusedWindow: true }),
     chrome.storage.local.get(["policyVersion", "locked", "tempBlocks"]),
+    getContext(),
   ]);
-  const activeTab = active[0] || tabs.find(tab => tab.active) || null;
+  const reportedTabs = await Promise.all(tabs.filter(tab => Number.isInteger(tab.id)).map(async tab => {
+    const item = { id: tab.id, url: tab.url || "", title: tab.title || "", active: !!tab.active };
+    if (!isBlockPage(tab.url, ctx)) return item;
+    // A block page reports the website it replaced (without credentials) so a Teacher can allow it.
+    const block = await readBlock(tab.id).catch(() => null);
+    if (block?.mode !== "blocked" || !sameBlockLocation(tab.url, block.url) || !isWebUrl(block.target)) return item;
+    try {
+      const blockedUrl = new URL(block.target);
+      blockedUrl.username = "";
+      blockedUrl.password = "";
+      item.blockedUrl = blockedUrl.href;
+    } catch (error) { /* report the tab without it */ }
+    return item;
+  }));
+  const activeTab = active[0] || tabs.find(tab => tab.active && isWebUrl(tab.url)) || null;
   const platform = await chrome.runtime.getPlatformInfo().catch(() => ({ os: "" }));
   const [attributes, screen] = await Promise.all([deviceAttributes(), captureScreen(activeTab)]);
   try {
@@ -602,7 +819,7 @@ async function sendHeartbeat() {
         assetId: attributes.assetId || "",
         location: attributes.location || "",
         screen,
-        screenPrivacy: 1,
+        screenPrivacy: SCREEN_PRIVACY_VERSION,
         user: settings.studentName || (await profileEmail()),
         classId: settings.classId,
         managedClassId: settings.managed.classId ? settings.classId : "",
@@ -613,7 +830,7 @@ async function sendHeartbeat() {
         locked: !!local.locked,
         policyVersion: local.policyVersion || 0,
         tempBlocks: (local.tempBlocks || []).filter(block => !block.until || block.until > Date.now()),
-        tabs: tabs.filter(tab => Number.isInteger(tab.id)).map(tab => ({ id: tab.id, url: tab.url || "", title: tab.title || "", active: !!tab.active })),
+        tabs: reportedTabs,
       }),
     });
     await chrome.storage.local.set({
@@ -744,13 +961,20 @@ async function handleBlockPage(type, message, sender) {
     blockedUrl.username = "";
     blockedUrl.password = "";
     const available = connected(settings);
-    const bypass = available ? await api(settings, "/bypass", { method: "GET", signal: AbortSignal.timeout(700) }).catch(() => null) : null;
-    return { verified: true, mode, available, bypassEnabled: bypass?.enabled === true, workspaceName, blockedUrl: blockedUrl.href, ...blockDetails(verdict) };
+    const bypass = available && verdict.bypassable !== false ? await api(settings, "/bypass", { method: "GET", signal: AbortSignal.timeout(700) }).catch(() => null) : null;
+    const blockPageSettings = Engine.normalizePolicy(ctx.policy).global.blockPage;
+    return {
+      verified: true, mode, available, workspaceName, blockedUrl: blockedUrl.href, ...blockDetails(verdict),
+      bypassEnabled: bypass?.enabled === true && blockPageSettings.showBypass,
+      custom: { title: blockPageSettings.title, message: blockPageSettings.message },
+    };
   }
   if (mode !== "blocked" || ctx.locked || !connected(settings) || !isWebUrl(target)) return { ok: false, error: "unavailable" };
   if (type !== "mwf:blocked-status" && !Engine.evaluateAccess(target, ctx.policy, ctx).blocked) return { ok: false, error: "unavailable" };
   const deviceId = settings.deviceId || (await ensureDeviceId());
+  const pageSettings = Engine.normalizePolicy(ctx.policy).global.blockPage;
   if (type === "mwf:blocked-bypass") {
+    if (!pageSettings.showBypass || Engine.evaluateAccess(target, ctx.policy, ctx).bypassable === false) return { ok: false, error: "unavailable" };
     try {
       const result = await api(settings, "/bypass/verify", { method: "POST", body: JSON.stringify({ password: String(message.password || ""), url: target, deviceId }) });
       const host = new URL(target).hostname.replace(/^www\./, "");
@@ -854,6 +1078,16 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       return true;
     }
   }
+  // JavaScript URLs are blocked unless the page (or the tab's top page) is on the allowed list.
+  if (type === "mwf:script-urls" && sender.id === chrome.runtime.id) {
+    getContext().then(ctx => sendResponse({ allowed: Engine.javascriptUrlAllowed(ctx.policy, [sender.url, sender.tab?.url, sender.origin]) }), () => sendResponse({ allowed: false }));
+    return true;
+  }
+  if (type === "mwf:script-url-blocked" && sender.id === chrome.runtime.id && sender.tab && sender.tab.id != null) {
+    const message = chrome.i18n.getMessage("ext_javascript_url_blocked") || "Your school's WebFilter blocked a JavaScript link on this page.";
+    chrome.tabs.sendMessage(sender.tab.id, { type: "mwf:notice", message }, { frameId: 0 }).catch(() => {});
+    return false;
+  }
   if (type === "mwf:page" && sender.tab && sender.tab.id != null) {
     applyToTab(sender.tab.id, sender.frameId || 0, sender.url || message.url).then(sendResponse, () => sendResponse({ restricted: true }));
     return true;
@@ -932,6 +1166,7 @@ chrome.runtime.onInstalled.addListener(() => { start(); });
 chrome.runtime.onStartup.addListener(() => { start(); });
 chrome.alarms.onAlarm.addListener(alarm => {
   if (alarm.name === HEARTBEAT_ALARM) heartbeat().finally(watchRemoteCommands);
+  if (alarm.name === EXPIRY_ALARM) refreshAllTabs().catch(() => {});
 });
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === "managed") refreshAllTabs().then(heartbeat).finally(watchRemoteCommands);

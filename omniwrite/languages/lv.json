@@ -1,4 +1,5 @@
 {
+  "encrypted_at_rest": "Šifrēts glabāšanas laikā",
   "insert_from_munetios_photos": "Ievietot no Munetios Photos",
   "photos_insert_load_failed": "Neizdevās ielādēt fotoattēlus. Mēģiniet vēlreiz",
   "read_aloud": "Lasīt skaļi",
@@ -762,6 +763,11 @@
   "img_crop": "Apgriezt",
   "img_crop_hint": "Velciet atlases rāmi un pēc tam noklikšķiniet uz “Lietot”.",
   "img_crop_apply": "Lietot apgriešanu",
+  "img_copy": "Kopēt attēlu",
+  "img_download": "Lejupielādēt attēlu",
+  "img_copied": "Attēls nokopēts",
+  "img_copy_failed": "Neizdevās nokopēt attēlu",
+  "img_download_failed": "Neizdevās lejupielādēt attēlu",
   "img_delete": "Dzēst",
   "img_align_left": "Līdzināt pa kreisi",
   "img_align_center": "Centrā",

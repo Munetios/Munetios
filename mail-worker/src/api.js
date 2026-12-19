@@ -6,7 +6,7 @@ import { listMessages, counts, getMessage, threadMessages, updateMessages, delet
 import { createUpload, deleteUpload, uploadFromAttachment, uploadFromMessage, saveDraft, loadDraft, discardDraft, sendMessage, cancelOutbound, retryOutbound, startForwardingVerification, confirmForwarding, startLinkVerification, confirmLink, removeLink, rateLimit } from "./outbound.js";
 import * as org from "./organize.js";
 import { storageSummary, readBlob } from "./storage.js";
-import { proxyImage } from "./proxy.js";
+import { proxyImage, proxyFont } from "./proxy.js";
 import { startExport, listExports, exportObject, importEml, exportSettings, restoreSettings, exportContacts, importContacts } from "./transfer.js";
 import { pendingDeviceDeliveries, deviceDeliveryObject, acknowledgeDeviceDelivery } from "./device-delivery.js";
 import { fail, json, errorResponse, readJson, PRIVATE_HEADERS, now, QUOTA_BYTES, MAX_MESSAGE_BYTES, MAX_RECIPIENTS, MAX_ATTACHMENTS } from "./util.js";
@@ -129,6 +129,7 @@ export async function handleApi(request, env, execCtx) {
             return env.MAIL_HUB.get(env.MAIL_HUB.idFromName("account:" + accountId)).fetch(request);
         }
         if (path === "/proxy" && method === "GET") return await proxyImage(env, url.searchParams.get("url") || "");
+        if (path === "/font-proxy" && method === "GET") return await proxyFont(env, url.searchParams.get("url") || "");
 
         // ---- mail held for this device because the mailbox was full
         if (path === "/device-deliveries" && method === "GET") return json({ deliveries: await pendingDeviceDeliveries(env, (await scopedMailboxes(env, session, mailboxParam(url))).map(row => row.id)) });

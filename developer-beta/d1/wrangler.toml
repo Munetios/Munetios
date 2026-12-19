@@ -18,8 +18,8 @@ AUTH_SHARE_MUNETIOS_SESSION = "true"
 MAIL_WORKER_URL = "https://munetios-mail.munetios.workers.dev"
 GOOGLE_CLIENT_URL = "https://beta.munetios.com/api/auth/google/callback"
 CLOUD_STORAGE_QUOTA = "2000000000"
-CLOUD_MEDIA_BACKFILL = "false"
-OMNIWRITE_R2_BACKFILL = "false"
+CLOUD_MEDIA_BACKFILL = "true"
+SYNC_R2_BACKFILL = "true"
 
 [[services]]
 binding = "MUNETIOS_MAIL"
@@ -27,16 +27,40 @@ service = "munetios-mail"
 
 [[rules]]
 type = "Text"
-globs = ["**/*.html"]
+globs = ["**/*.html", "**/*.sql"]
 fallthrough = true
 
 [[durable_objects.bindings]]
 name = "WEBFILTER"
 class_name = "MunetiosWebFilterStorage"
 
+[[durable_objects.bindings]]
+name = "DRIVE_STORE"
+class_name = "MunetiosDriveStorage"
+
+[[durable_objects.bindings]]
+name = "CLASSROOM_STORE"
+class_name = "MunetiosClassroomStorage"
+
+[[durable_objects.bindings]]
+name = "FAVICON_QUOTA"
+class_name = "MunetiosFaviconQuota"
+
 [[migrations]]
 tag = "webfilter-v1"
 new_sqlite_classes = ["MunetiosWebFilterStorage"]
+
+[[migrations]]
+tag = "drive-v1"
+new_sqlite_classes = ["MunetiosDriveStorage"]
+
+[[migrations]]
+tag = "favicon-quota-v1"
+new_sqlite_classes = ["MunetiosFaviconQuota"]
+
+[[migrations]]
+tag = "classroom-v1"
+new_sqlite_classes = ["MunetiosClassroomStorage"]
 
 [[d1_databases]]
 binding = "ACCOUNTS_DB"

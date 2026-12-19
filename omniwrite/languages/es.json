@@ -1,4 +1,5 @@
 {
+  "encrypted_at_rest": "Cifrado en reposo",
   "insert_from_munetios_photos": "Insertar desde Munetios Photos",
   "photos_insert_load_failed": "No se pudieron cargar las fotos. Vuelve a intentarlo",
   "read_aloud": "Leer en voz alta",
@@ -762,6 +763,11 @@
   "img_crop": "Recortar",
   "img_crop_hint": "Arrastra el cuadro de selección y haz clic en Aplicar.",
   "img_crop_apply": "Aplicar recorte",
+  "img_copy": "Copiar imagen",
+  "img_download": "Descargar imagen",
+  "img_copied": "Imagen copiada",
+  "img_copy_failed": "No se pudo copiar la imagen",
+  "img_download_failed": "No se pudo descargar la imagen",
   "img_delete": "Eliminar",
   "img_align_left": "Alinear a la izquierda",
   "img_align_center": "Centrar",

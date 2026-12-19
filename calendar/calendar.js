@@ -28,13 +28,15 @@
   // Each workspace keeps its own calendars and settings (Personal keeps the original names).
   const SETTINGS_KEY = (window.MunetiosWorkspaceScope ? window.MunetiosWorkspaceScope.local("munetiosCalendar:settings") : "munetiosCalendar:settings");
   const DEFAULTS = {
-    language: "system", view: "month", weekStart: "auto", dateFormat: "locale", timeFormat: "auto", meridiem: "nm-an",
-    meridiemAm: "NM", meridiemPm: "AN", timeZone: "auto", secondaryTimeZone: "", worldClocks: [], showWeekNumbers: false,
+    language: "system", view: "month", weekStart: "auto", dateFormat: "locale", timeFormat: "auto", meridiem: "am-pm",
+    meridiemAm: "AM", meridiemPm: "PM", timeZone: "auto", secondaryTimeZone: "", worldClocks: [], showWeekNumbers: false,
     hideWeekends: false, density: "comfortable", workStart: "09:00", workEnd: "17:00", workDays: [1, 2, 3, 4, 5],
     showWorkingHours: true, defaultDuration: 60, defaultReminder: 10, notifications: false, holidayCountry: "auto",
     showHolidays: true, showBirthdays: true, accountSync: true, labelFilter: [], sharedPrefs: {}, birthdayReminder: true,
   };
   let settings = Object.assign({}, DEFAULTS, store.json(SETTINGS_KEY, {}));
+  // Organization policy (managed accounts): the default event length; the organization's value wins while it applies.
+  const defaultDuration = () => Number((window.MunetiosOrgPolicies?.managed && window.MunetiosOrgPolicies.value("calendar", "defaultEventMinutes", 0)) || settings.defaultDuration || 60);
   function saveSettings(patch, { quiet = false } = {}) {
     const next = Object.assign({}, settings, patch, { updatedAt: Date.now() });
     try {
@@ -49,7 +51,9 @@
   }
 
   /* ================================================================ language */
-  const language = () => Cloud.resolveLanguage(settings.language === "system" ? navigator.language : settings.language);
+  const resolveLanguagePreference = (value) => Cloud.resolveLanguage(value === "system" ? navigator.language : value);
+  const activeLocale = resolveLanguagePreference(settings.language);
+  const language = () => activeLocale;
   // The locale used for dates and numbers. "es" follows Spain, "en" follows the United States.
   // Intl has no Corsican data, so Corsican dates and numbers use the conventions of Corsica (fr-FR).
   const uiLocale = () => (language() === "co" ? "fr-FR" : language());
@@ -137,9 +141,9 @@
     try { return new Intl.DateTimeFormat(uiLocale(), { hour: "numeric" }).resolvedOptions().hour12 !== false; } catch { return true; }
   }
   function meridiemSymbols() {
-    if (settings.meridiem === "custom") return [settings.meridiemAm || "NM", settings.meridiemPm || "AN"];
+    if (settings.meridiem === "custom") return [settings.meridiemAm || "AM", settings.meridiemPm || "PM"];
     if (settings.meridiem === "locale") return null;
-    return MERIDIEMS[settings.meridiem] || MERIDIEMS["nm-an"];
+    return MERIDIEMS[settings.meridiem] || MERIDIEMS["am-pm"];
   }
   function formatTime(time) {
     const min = typeof time === "number" ? time : toMin(time);
@@ -360,7 +364,7 @@
   function newEvent(fields = {}) {
     const start = fields.start || current;
     const startTime = fields.startTime || "09:00";
-    const endTime = fields.endTime || fromMin(Math.min(toMin(startTime) + Number(settings.defaultDuration || 60), 23 * 60 + 59));
+    const endTime = fields.endTime || fromMin(Math.min(toMin(startTime) + defaultDuration(), 23 * 60 + 59));
     return Object.assign({
       id: uid(), kind: "event", type: "event", calendarId: defaultCalendar()?.id, title: "", start, end: start, startTime, endTime, allDay: false,
       tz: displayTz(), location: "", url: "", description: "", color: "", labels: [], guests: [], reminders: [Number(settings.defaultReminder ?? 10)],
@@ -1577,6 +1581,7 @@
       else if (name === "DESCRIPTION") ev.description = unescape(value);
       else if (name === "LOCATION") ev.location = unescape(value);
       else if (name === "URL") ev.url = value;
+      else if (name === "UID") ev.uid = value;
       else if (name === "CATEGORIES") ev.labels = unescape(value).split(",").map((s) => s.trim()).filter(Boolean);
       else if (name === "ATTENDEE") { const mail = value.replace(/^mailto:/i, ""); if (mail.includes("@")) (ev.guests = ev.guests || []).push(mail); }
       else if (name === "DTSTART" || name === "DTEND") {
@@ -1629,7 +1634,7 @@
   /* ================================================================ quick add (natural language) */
   function parseQuickAdd(text) {
     let rest = ` ${text} `;
-    let date = current, time = null, duration = Number(settings.defaultDuration || 60), allDay = false;
+    let date = current, time = null, duration = defaultDuration(), allDay = false;
     const words = (key) => t(key).toLocaleLowerCase(uiLocale()).split("|").map((w) => w.trim()).filter(Boolean);
     const take = (re) => { const m = re.exec(rest); if (m) rest = rest.replace(m[0], " "); return m; };
     const wordRe = (list) => new RegExp(`\\s(${list.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})(?=\\s)`, "i");
@@ -1646,7 +1651,7 @@
     if (isoDate) date = `${isoDate[1]}-${isoDate[2]}-${isoDate[3]}`;
     const dur = take(/\s(?:for\s|por\s|pour\s|für\s|per\s)?(\d+(?:[.,]\d+)?)\s?(h|hr|hrs|hours?|horas?|heures?|stunden?|ore|m|min|mins|minutes?|minutos?|minuten?|minuti)(?=\s)/i);
     if (dur) { const n = parseFloat(dur[1].replace(",", ".")); duration = /^m/i.test(dur[2]) ? Math.round(n) : Math.round(n * 60); }
-    const [am, pm] = meridiemSymbols() || ["NM", "AN"];
+    const [am, pm] = meridiemSymbols() || ["AM", "PM"];
     const meridiemRe = `(a\\.?m\\.?|p\\.?m\\.?|nm|an|${am.replace(/\./g, "\\.")}|${pm.replace(/\./g, "\\.")})`;
     const tm = take(new RegExp(`\\s(?:at\\s|a las\\s|à\\s|um\\s|alle\\s|às\\s|@)?(\\d{1,2})(?:[:h.](\\d{2}))?\\s?${meridiemRe}?(?=\\s)`, "i"));
     if (tm && (tm[2] || tm[3] || /(at|a las|à|um|alle|às|@)\s/i.test(tm[0]))) {
@@ -1667,6 +1672,17 @@
   }
 
   /* ================================================================ settings dialog */
+  function languageText() {
+    const name = Cloud.languageName(resolveLanguagePreference(settings.language), uiLocale());
+    return settings.language === "system" ? `${t("systemDefault")} (${name})` : name;
+  }
+  function pickAppLanguage(onSaved) {
+    Cloud.pickLanguage({ value: settings.language, uiLocale: uiLocale(), t, onPick: (value) => {
+      if (value === settings.language || !saveSettings({ language: value })) return;
+      onSaved?.();
+      if (resolveLanguagePreference(value) !== activeLocale) notify(A.t("languageReloadRequired"));
+    } });
+  }
   function openSettings() {
     const opt = (value, label, selected) => `<option value="${esc(value)}"${String(selected) === String(value) ? " selected" : ""}>${esc(label)}</option>`;
     const sample = "2026-11-21";
@@ -1675,7 +1691,6 @@
     // 2026-11-01 is a Sunday, so day i of that week has weekday number i.
     const weekStarts = [["auto", t("weekStartAuto")], ...[1, 2, 3, 4, 5, 6, 0].map((day) => [String(day), intl(`2026-11-0${day + 1}`, { weekday: "long" })])];
     const zoneText = (z) => (z === "auto" ? `${t("useDeviceZone")} (${zoneLabel(BROWSER_TZ).city})` : z ? `${zoneLabel(z).city} (${zoneLabel(z).offset})` : t("none"));
-    const languageText = settings.language === "system" ? `${t("systemDefault")} (${Cloud.languageName(language(), uiLocale())})` : Cloud.languageName(language(), uiLocale());
     const accountSyncText = signedIn() ? t("syncOnHelp") : t("syncSignedOutHelp");
     const row = (title, sub, control) => `<div class="mu-row"><div class="mu-row-info"><span class="mu-row-title">${esc(title)}</span>${sub ? `<span class="mu-row-subtitle">${esc(sub)}</span>` : ""}</div><div class="cal-setting-control">${control}</div></div>`;
     const sw = (name, on, label) => `<label class="mu-switch"><input type="checkbox" data-setting="${name}" ${on ? "checked" : ""} aria-label="${esc(label)}"><span class="mu-switch-track"></span></label>`;
@@ -1689,7 +1704,7 @@
           <button type="button" role="tab" data-mu-tab="data" aria-selected="false">${esc(t("dataAndSync"))}</button>
         </div>
         <div data-mu-panel="general" class="mu-group">
-          ${row(t("language"), t("languageHelp"), `<button type="button" class="mu-btn" id="langBtn"><span class="mu-icon" aria-hidden="true">translate</span><span>${esc(languageText)}</span></button>`)}
+          ${row(t("language"), t("languageHelp"), `<button type="button" class="mu-btn" id="langBtn"><span class="mu-icon" aria-hidden="true">translate</span><span>${esc(languageText())}</span></button>`)}
           ${row(t("theme"), "", `<div class="mu-segmented" role="group" aria-label="${esc(t("theme"))}" id="themeSeg">${["system", "light", "dark"].map((v) => `<button type="button" data-theme-pref="${v}" aria-pressed="${UI.theme.get() === v}">${esc(t({ system: "themeSystem", light: "themeLight", dark: "themeDark" }[v]))}</button>`).join("")}</div>`)}
           ${row(t("defaultView"), "", sel("view", VIEWS.map((v) => [v, viewLabel(v)]), t("defaultView")))}
           ${row(t("defaultDuration"), "", sel("defaultDuration", [15, 30, 45, 60, 90, 120].map((m) => [String(m), formatDuration(m)]), t("defaultDuration")))}
@@ -1764,7 +1779,9 @@
     });
     d.modal.addEventListener("input", (event) => { const el = event.target.closest("input.mu-input[data-setting]"); if (el) applyChange(el.dataset.setting, el.value.trim() || DEFAULTS[el.dataset.setting]); });
     d.q("#themeSeg").addEventListener("click", (event) => { const b = event.target.closest("[data-theme-pref]"); if (!b) return; UI.theme.set(b.dataset.themePref); d.qa("#themeSeg button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); });
-    d.q("#langBtn").addEventListener("click", () => Cloud.pickLanguage({ value: settings.language, uiLocale: uiLocale(), t, onPick: (value) => { if (saveSettings({ language: value })) { buildCatalog(); translateUI(); fillViewSelect(); render(); d.close(); openSettings(); } } }));
+    d.q("#langBtn").addEventListener("click", () => pickAppLanguage(() => {
+      d.q("#langBtn span:last-child").textContent = languageText();
+    }));
     d.q("#zoneBtn").addEventListener("click", () => pickTimeZone({ value: settings.timeZone, onPick: (value) => { if (saveSettings({ timeZone: value })) { d.q("#zoneBtn span:last-child").textContent = zoneText(value); preview(); render(); } } }));
     d.q("#zone2Btn").addEventListener("click", () => pickTimeZone({ value: settings.secondaryTimeZone, allowNone: true, title: t("secondaryTimeZone"), onPick: (value) => { const v = value === "auto" ? BROWSER_TZ : value; if (saveSettings({ secondaryTimeZone: v })) { d.q("#zone2Btn span:last-child").textContent = zoneText(v); render(); } } }));
     d.q("#countryBtn").addEventListener("click", () => pickCountry((value) => { if (saveSettings({ holidayCountry: value })) { holidayErrorShown = false; d.q("#countryBtn span:last-child").textContent = value === "auto" ? `${t("automatic")} (${countryName(holidayCountry())})` : countryName(value); render(); } }));
@@ -1861,7 +1878,7 @@
       { icon: "upload_file", label: t("importIcs"), run: () => $("icsInput").click() },
       { icon: "download", label: t("exportAll"), run: () => download(`munetios-calendar-${todayIso()}.ics`, toIcs([...items.values()].filter((i) => !isDeleted(i))), "text/calendar") },
       { icon: "print", label: t("print"), run: () => print() },
-      { icon: "translate", label: t("language"), run: () => Cloud.pickLanguage({ value: settings.language, uiLocale: uiLocale(), t, onPick: (value) => { if (saveSettings({ language: value })) { buildCatalog(); translateUI(); fillViewSelect(); render(); } } }) },
+      { icon: "translate", label: t("language"), run: () => pickAppLanguage() },
       { icon: "public", label: t("timeZone"), run: () => pickTimeZone({ value: settings.timeZone, onPick: (value) => { if (saveSettings({ timeZone: value })) render(); } }) },
       { icon: "dark_mode", label: t("toggleTheme"), run: () => UI.theme.set(document.documentElement.dataset.muTheme === "dark" ? "light" : "dark") },
       { icon: "settings", label: t("settings"), run: openSettings },
@@ -2018,7 +2035,7 @@
         const h = Number(slot.dataset.hour);
         const rect = slot.getBoundingClientRect();
         const minute = (e.clientY - rect.top) / rect.height >= 0.5 ? 30 : 0;
-        create("event", { start: col.dataset.date, end: col.dataset.date, startTime: `${pad(h)}:${pad(minute)}`, endTime: fromMin(Math.min(1439, h * 60 + minute + Number(settings.defaultDuration || 60))) });
+        create("event", { start: col.dataset.date, end: col.dataset.date, startTime: `${pad(h)}:${pad(minute)}`, endTime: fromMin(Math.min(1439, h * 60 + minute + defaultDuration())) });
         return;
       }
       const cell = e.target.closest(".cal-month-cell, .cal-allday-cell");
@@ -2133,6 +2150,68 @@
     });
     if (signedIn() && !A.state.offline) { loadedShared = true; loadSharedCalendars(); }
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+    openMeetHandoff();
+    syncClassroom();
+  }
+
+  // Munetios Classroom hands over its calendar with #classroomSync=1. Due dates and class meetings go into a
+  // "Munetios Classroom" calendar on this device; syncing again updates those events instead of adding copies.
+  async function syncClassroom() {
+    const params = new URLSearchParams(location.hash.slice(1));
+    if (!params.has("classroomSync")) return;
+    history.replaceState(history.state, "", location.pathname + location.search);
+    let text;
+    try {
+      const response = await fetch("/api/classroom/v1/calendar.ics", { credentials: "same-origin", cache: "no-store", signal: AbortSignal.timeout(15000) });
+      if (response.status === 401) { notify(t("classroomSignIn"), "info"); return; }
+      if (!response.ok) throw new Error("classroom");
+      text = await response.text();
+    } catch { notify(t("classroomSyncFailed"), "error"); return; }
+    const parsed = parseIcs(text).filter((ev) => ev.uid);
+    let cal = calendars.find((c) => c.classroom && !c.shared);
+    if (!cal) {
+      cal = { id: uid(), name: "Munetios Classroom", color: "#8f5cff", visible: true, classroom: true, updatedAt: Date.now() };
+      calendars.push(cal);
+      await saveCalendars();
+    }
+    const existing = new Map([...items.values()].filter((i) => i.calendarId === cal.id && i.classroomUid).map((i) => [i.classroomUid, i]));
+    let count = 0;
+    try {
+      for (const p of parsed) {
+        const current = existing.get(p.uid);
+        const fields = { calendarId: cal.id, title: p.title || t("untitled"), start: p.start, end: p.end || p.start, startTime: p.startTime, endTime: p.endTime || p.startTime, allDay: p.allDay, tz: p.tz,
+          location: p.location || "", url: p.url || "", description: p.description || "", recurrence: p.recurrence || { freq: "none", interval: 1, byDay: [], until: "", count: 0 }, classroomUid: p.uid, deletedAt: null };
+        const ev = current ? Object.assign(current, fields) : newEvent(Object.assign(fields, { reminders: [60] }));
+        await commitItem(ev);
+        existing.delete(p.uid);
+        count++;
+      }
+      // Work that was deleted or unassigned in Classroom leaves this calendar too.
+      for (const stale of existing.values()) await purgeItem(stale);
+    } catch { notify(t("classroomSyncFailed"), "error"); render(); return; }
+    render();
+    notify(count ? t("classroomSynced", { n: num(count) }) : t("classroomNothing"), count ? "success" : "info");
+  }
+
+  // Munetios Meet hands over a meeting in the URL fragment (never sent to a server). The event editor opens
+  // prefilled; nothing is saved until the person saves it.
+  function openMeetHandoff() {
+    const params = new URLSearchParams(location.hash.slice(1));
+    if (!params.has("meetCode")) return;
+    history.replaceState(history.state, "", location.pathname + location.search);
+    const date = /^\d{4}-\d{2}-\d{2}$/.test(params.get("meetDate") || "") ? params.get("meetDate") : current;
+    const endDate = /^\d{4}-\d{2}-\d{2}$/.test(params.get("meetEndDate") || "") ? params.get("meetEndDate") : date;
+    const time = value => (/^\d{2}:\d{2}$/.test(value || "") ? value : null);
+    const url = params.get("meetUrl") || "";
+    const safeUrl = /^https?:\/\//i.test(url) ? url : "";
+    const freq = { daily: "daily", weekdays: "weekdays", weekly: "weekly", biweekly: "weekly", monthly: "monthly" }[params.get("meetRepeat")] || "none";
+    const recurrence = { freq, interval: params.get("meetRepeat") === "biweekly" ? 2 : 1, byDay: [], until: "", count: 0 };
+    const event = newEvent({
+      title: (params.get("meetTitle") || "").slice(0, 200), start: date, end: endDate,
+      startTime: time(params.get("meetStart")) || "09:00", endTime: time(params.get("meetEnd")) || undefined,
+      location: safeUrl, url: safeUrl, description: `Munetios Meet · ${String(params.get("meetCode") || "").replace(/[^a-z-]/g, "")}`, recurrence,
+    });
+    openEventEditor(event, { isNew: true });
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
   else start();

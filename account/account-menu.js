@@ -9,6 +9,8 @@
   const A = window.MunetiosAccount;
   if (!A) return;
   const t = A.t;
+  const options = A.menuOptions || {};
+  const identityOnly = options.identityOnly === true;
   const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
   const notify = (message, type = "info") => (window.MunetiosUI?.toast ? window.MunetiosUI.toast(message, { type }) : window.showToast?.(message));
   const here = () => location.pathname + location.search + location.hash;
@@ -17,7 +19,7 @@
   // Invalid session: the avatar keeps showing, with a red error badge on its bottom corner.
   const revoked = () => Boolean(A.state.revocation && A.state.account);
   const errorBadge = () => (revoked() ? '<span class="mu-account-badge" aria-hidden="true"><span class="mu-icon mu-icon-filled">error</span></span>' : "");
-  const signInHref = () => `/signin?${new URLSearchParams({ continue: here() })}`;
+  const signInHref = (add = false) => options.signInHref?.(add) || `/signin?${new URLSearchParams({ continue: here(), ...(add ? { add: "1" } : {}) })}`;
   let menu = null, trigger = null, expanded = { workspaces: false, accounts: false }, cleanup = null;
 
   function status() {
@@ -50,7 +52,7 @@
         slot.append(signIn);
       }
       signIn.hidden = false;
-      signIn.href = `/signin?continue=${encodeURIComponent(here())}`;
+      signIn.href = signInHref();
       return;
     }
     if (signIn) signIn.hidden = true;
@@ -63,9 +65,9 @@
       button.addEventListener("click", () => (menu ? closeMenu(true) : openMenu(button)));
       slot.append(button);
     }
-    const s = status();
-    button.dataset.status = s.key;
-    button.setAttribute("aria-label", `${t("accountMenu")}: ${account.displayName || A.displayEmail(account)}. ${s.text}`);
+    const s = identityOnly ? null : status();
+    if (s) button.dataset.status = s.key;
+    button.setAttribute("aria-label", `${t("accountMenu")}: ${account.displayName || A.displayEmail(account)}${s ? `. ${s.text}` : ""}`);
     if (slot.dataset.accountPlacement === "sidebar") button.title = account.displayName || A.displayEmail(account);
     button.innerHTML = `<span class="mu-account-avatar-wrap">${avatar(account)}${errorBadge()}</span>${slot.dataset.accountPlacement === "sidebar" ? `<span class="mu-account-sidebar-name">${esc(account.displayName || A.displayEmail(account))}</span><span class="mu-icon" aria-hidden="true">expand_less</span>` : ""}`;
   }
@@ -105,25 +107,25 @@
     if (!menu) return;
     const account = A.state.account;
     if (!account) { closeMenu(false); return; }
-    const s = status();
-    checkPasswordless();
+    const s = identityOnly ? null : status();
+    if (s) checkPasswordless();
     const addPassword = passwordless.id === account.id && passwordless.value && ["locked", "paused"].includes(A.state.status);
-    const list = A.workspaces.list();
-    const active = A.workspaces.active();
+    const list = identityOnly ? [] : A.workspaces.list();
+    const active = identityOnly ? null : A.workspaces.active();
     const others = A.state.accounts || [];
     menu.innerHTML = `
       <div class="mu-account-head">${avatar(account, true)}<div class="mu-account-who">${account.displayName ? `<span class="mu-account-name">${esc(account.displayName)}</span>` : ""}<span class="mu-account-email">${esc(A.displayEmail(account))}</span></div><button type="button" class="mu-btn mu-account-manage" data-action="settings"><span class="mu-icon" aria-hidden="true">manage_accounts</span><span>${esc(t("accountSettings"))}</span></button></div>
-      <div class="mu-account-status is-${s.key}" role="status">
+      ${s ? `<div class="mu-account-status is-${s.key}" role="status">
         <span class="mu-icon mu-icon-filled" aria-hidden="true">${s.icon}</span>
         <span class="mu-account-status-text"><span>${esc(s.text)}</span>${s.sub ? `<span class="mu-account-status-sub"><span class="mu-icon" aria-hidden="true">lock</span>${esc(s.sub)}</span>` : ""}${s.plain ? `<span class="mu-account-status-sub">${esc(s.plain)}</span>` : ""}</span>
         ${s.signIn ? `<a class="mu-btn mu-btn-primary mu-account-unlock" role="menuitem" href="${esc(signInHref())}"><span class="mu-icon" aria-hidden="true">login</span><span>${esc(t("signIn"))}</span></a>` : ""}
         ${s.action ? `<button type="button" class="mu-btn mu-btn-primary mu-account-unlock" data-action="unlock">${esc(t("unlockSync"))}</button>` : ""}
         ${addPassword ? `<button type="button" class="mu-btn mu-account-unlock" data-action="add-password"><span class="mu-icon" aria-hidden="true">password</span><span>${esc(t("addPassword"))}</span></button>` : ""}
-      </div>
+      </div>` : ""}
       <div class="mu-menu-sep"></div>
-      ${item("toggle-workspaces", "workspaces", t("workspaces"), `aria-expanded="${expanded.workspaces}"`).replace("</button>", `<span class="mu-icon mu-account-chevron" aria-hidden="true">${expanded.workspaces ? "expand_less" : "expand_more"}</span></button>`)}
-      ${expanded.workspaces && revoked() ? `<div class="mu-account-sub" role="group" aria-label="${esc(t("workspaces"))}"><p class="mu-account-empty mu-account-load-error" role="alert"><span class="mu-icon" aria-hidden="true">error</span><span>${esc(t("wsLoadFailed"))}</span></p></div>` : ""}
-      ${expanded.workspaces && !revoked() ? `<div class="mu-account-sub" role="group" aria-label="${esc(t("workspaces"))}">${list.map(ws => `<button type="button" class="mu-menu-item${ws.id === active ? " is-selected" : ""}" role="menuitemradio" aria-checked="${ws.id === active}" data-action="workspace" data-id="${esc(ws.id)}"><span class="mu-account-ws-initial" aria-hidden="true">${esc(([...A.workspaces.label(ws)][0] || "?").toLocaleUpperCase())}</span><span class="mu-account-item-label">${esc(A.workspaces.label(ws))}</span>${ws.id === active ? '<span class="mu-icon mu-menu-check" aria-hidden="true">check</span>' : ""}</button>`).join("")}</div>` : ""}
+      ${!identityOnly ? item("toggle-workspaces", "workspaces", t("workspaces"), `aria-expanded="${expanded.workspaces}"`).replace("</button>", `<span class="mu-icon mu-account-chevron" aria-hidden="true">${expanded.workspaces ? "expand_less" : "expand_more"}</span></button>`) : ""}
+      ${!identityOnly && expanded.workspaces && revoked() ? `<div class="mu-account-sub" role="group" aria-label="${esc(t("workspaces"))}"><p class="mu-account-empty mu-account-load-error" role="alert"><span class="mu-icon" aria-hidden="true">error</span><span>${esc(t("wsLoadFailed"))}</span></p></div>` : ""}
+      ${!identityOnly && expanded.workspaces && !revoked() ? `<div class="mu-account-sub" role="group" aria-label="${esc(t("workspaces"))}">${list.map(ws => `<button type="button" class="mu-menu-item${ws.id === active ? " is-selected" : ""}" role="menuitemradio" aria-checked="${ws.id === active}" data-action="workspace" data-id="${esc(ws.id)}"><span class="mu-account-ws-initial" aria-hidden="true">${esc(([...A.workspaces.label(ws)][0] || "?").toLocaleUpperCase())}</span><span class="mu-account-item-label">${esc(A.workspaces.label(ws))}</span>${ws.id === active ? '<span class="mu-icon mu-menu-check" aria-hidden="true">check</span>' : ""}</button>`).join("")}</div>` : ""}
       ${item("toggle-accounts", "switch_account", t("switchAccounts"), `aria-expanded="${expanded.accounts}"`).replace("</button>", `<span class="mu-icon mu-account-chevron" aria-hidden="true">${expanded.accounts ? "expand_less" : "expand_more"}</span></button>`)}
       ${expanded.accounts ? `<div class="mu-account-sub" role="group" aria-label="${esc(t("switchAccounts"))}">${others.length ? others.map(other => `<button type="button" class="mu-menu-item" role="menuitem" data-action="switch" data-id="${esc(other.id)}">${avatar(other)}<span class="mu-account-item-label">${esc(other.displayName || A.displayEmail(other))}</span></button>`).join("") : `<p class="mu-account-empty">${esc(t("noOtherAccounts"))}</p>`}</div>` : ""}
       ${item("add", "person_add", t("addAccount"))}
@@ -190,12 +192,12 @@
       return;
     }
     if (action === "add") {
-      const url = `/signin?add=1&continue=${encodeURIComponent(here())}`;
+      const url = signInHref(true);
       if (window.OmniLocalSignIn) window.OmniLocalSignIn.start(url);
       else location.href = url;
       return;
     }
-    if (action === "settings") { location.href = `/account/?from=${encodeURIComponent(here())}`; return; }
+    if (action === "settings") { location.href = options.settingsHref || `/account/?from=${encodeURIComponent(here())}`; return; }
     if (action === "add-password") { location.assign("/signin/?forgot=1"); return; }
     if (action === "unlock") { closeMenu(false); openUnlock(); return; }
     if (action === "switch") {

@@ -9,8 +9,33 @@ const MAX_REDIRECTS = 4;
 const MAX_META_REFRESHES = 3;
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 1 day for found icons
 const MISS_TTL_MS = 10 * 60 * 1000; // 10 minutes for failures
+const QUOTA = 500;
+const QUOTA_WINDOW_MS = 60 * 60 * 1000;
+const FALLBACK_ICON = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><circle cx="16" cy="16" r="12" fill="none" stroke="#7157a8" stroke-width="2"/><ellipse cx="16" cy="16" rx="5" ry="12" fill="none" stroke="#7157a8" stroke-width="2"/><path d="M4 16h24" stroke="#7157a8" stroke-width="2"/></svg>');
 
-function createFaviconRoute({ lookup, sharePending = true }) {
+function consumeFaviconQuota(storage, key, now = Date.now()) {
+  const saved = storage.get(key);
+  const window = saved?.resetAt > now ? saved : { used: 0, resetAt: now + QUOTA_WINDOW_MS };
+  if (window.used >= QUOTA) return Math.ceil((window.resetAt - now) / 1000);
+  storage.put(key, { used: window.used + 1, resetAt: window.resetAt });
+  return 0;
+}
+
+function createLocalRateLimiter() {
+  const windows = new Map();
+  const storage = { get: key => windows.get(key), put: (key, value) => windows.set(key, value) };
+  let sweepAt = 0;
+  return ip => {
+    const now = Date.now();
+    if (now >= sweepAt) {
+      for (const [key, window] of windows) if (window.resetAt <= now) windows.delete(key);
+      sweepAt = now + 60 * 1000;
+    }
+    return consumeFaviconQuota(storage, ip, now);
+  };
+}
+
+function createFaviconRoute({ lookup, sharePending = true, rateLimit = createLocalRateLimiter() }) {
   /* ── SSRF protection: never let the proxy reach private or local addresses ── */
   const blocked = new net.BlockList();
   [
@@ -87,13 +112,14 @@ function createFaviconRoute({ lookup, sharePending = true }) {
     return Buffer.concat(chunks);
   }
 
-  async function fetchPublic(startUrl, accept, maxBytes, truncate) {
+  async function fetchPublic(startUrl, accept, maxBytes, truncate, deadline) {
     let url = new URL(startUrl);
     for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
+      if (deadline.aborted) throw deadline.reason;
       await assertPublicUrl(url);
       const response = await fetch(url, {
         redirect: "manual",
-        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+        signal: AbortSignal.any([deadline, AbortSignal.timeout(FETCH_TIMEOUT_MS)]),
         referrerPolicy: "no-referrer",
         credentials: "omit",
         headers: { Accept: accept, "User-Agent": "Mozilla/5.0 (compatible; FaviconProxy/1.0)" },
@@ -128,8 +154,8 @@ function createFaviconRoute({ lookup, sharePending = true }) {
     return null;
   }
 
-  async function fetchIcon(url) {
-    const { body } = await fetchPublic(url, "image/*,*/*;q=0.5", MAX_ICON_BYTES);
+  async function fetchIcon(url, deadline) {
+    const { body } = await fetchPublic(url, "image/*,*/*;q=0.5", MAX_ICON_BYTES, false, deadline);
     const type = sniffImageType(body);
     if (!type) throw new Error("Not an image");
     return { type, body };
@@ -141,6 +167,10 @@ function createFaviconRoute({ lookup, sharePending = true }) {
   }
 
   function findIconLinks(html, baseUrl) {
+    const declaredBase = readAttribute(/<base\b[^>]*>/i.exec(html)?.[0] || "", "href");
+    if (declaredBase) {
+      try { baseUrl = new URL(declaredBase, baseUrl); } catch (_) {}
+    }
     const links = [];
     const tagPattern = /<link\b[^>]*>/gi;
     let match;
@@ -182,21 +212,33 @@ function createFaviconRoute({ lookup, sharePending = true }) {
   }
 
   async function resolveFavicon(domain) {
-    try {
-      return await fetchIcon("https://" + domain + "/favicon.ico");
-    } catch (_) {}
-    // Some sites answer "/" with a tiny page that meta-refreshes elsewhere
-    // (e.g. calendar.munetios.com -> /new), so follow a few of those hops.
-    let pageUrl = "https://" + domain + "/";
-    for (let hop = 0; hop <= MAX_META_REFRESHES && pageUrl; hop++) {
-      const page = await fetchPublic(pageUrl, "text/html,*/*;q=0.5", MAX_HTML_BYTES, true);
-      const html = page.body.toString("utf8");
-      for (const iconUrl of findIconLinks(html, page.url)) {
+    const deadline = AbortSignal.timeout(12_000);
+    for (const protocol of ["https:", "http:"]) {
+      const root = protocol + "//" + domain;
+      try {
+        return await fetchIcon(root + "/favicon.ico", deadline);
+      } catch (_) {}
+      let pageUrl = root + "/";
+      let pageLoaded = false;
+      for (let hop = 0; hop <= MAX_META_REFRESHES && pageUrl && !deadline.aborted; hop++) {
+        let page;
         try {
-          return await fetchIcon(iconUrl);
-        } catch (_) {}
+          page = await fetchPublic(pageUrl, "text/html,*/*;q=0.5", MAX_HTML_BYTES, true, deadline);
+          pageLoaded = true;
+        } catch (_) { break; }
+        const html = page.body.toString("utf8");
+        const candidates = new Set(findIconLinks(html, page.url).map(url => url.href));
+        candidates.add(new URL("/favicon.ico", page.url).href);
+        candidates.delete(root + "/favicon.ico");
+        for (const iconUrl of candidates) {
+          if (deadline.aborted) break;
+          try {
+            return await fetchIcon(iconUrl, deadline);
+          } catch (_) {}
+        }
+        pageUrl = findMetaRefresh(html, page.url);
       }
-      pageUrl = findMetaRefresh(html, page.url);
+      if (pageLoaded || deadline.aborted) break;
     }
     throw new Error("No favicon found");
   }
@@ -250,19 +292,31 @@ function createFaviconRoute({ lookup, sharePending = true }) {
     const domain = normalizeDomain(req.query.domain);
     res.set({
       "X-Content-Type-Options": "nosniff",
-      "Cross-Origin-Resource-Policy": "same-origin",
+      "Cross-Origin-Resource-Policy": "cross-origin",
+      "Access-Control-Allow-Origin": "*",
+      "Access-Control-Expose-Headers": "Retry-After, X-Favicon-Fallback",
       // Proxied icons (SVG in particular) must never run scripts on this origin.
       "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox",
     });
-    if (!domain) return res.status(400).type("text/plain").send("Invalid domain");
+    let retryAfter;
+    try {
+      retryAfter = await rateLimit(req.ip || req.socket.remoteAddress || "unknown");
+    } catch (_) {
+      return res.set("Cache-Control", "no-store").status(503).type("text/plain").send("Favicon service unavailable");
+    }
+    if (retryAfter) {
+      return res.set({ "Cache-Control": "no-store", "Retry-After": String(retryAfter) })
+        .status(429).type("text/plain").send("Favicon rate limit exceeded");
+    }
+    if (!domain) return res.set("Cache-Control", "no-store").status(400).type("text/plain").send("Invalid domain");
     const icon = await getFavicon(domain);
     if (!icon) {
-      res.set("Cache-Control", "public, max-age=600");
-      return res.status(404).type("text/plain").send("Favicon not found");
+      res.set({ "Cache-Control": "private, max-age=600", "X-Favicon-Fallback": "1" });
+      return res.type("image/svg+xml").send(FALLBACK_ICON);
     }
-    res.set("Cache-Control", "public, max-age=86400");
+    res.set("Cache-Control", "private, max-age=86400");
     res.type(icon.type).send(icon.body);
   };
 }
 
-module.exports = { createFaviconRoute };
+module.exports = { createFaviconRoute, consumeFaviconQuota };

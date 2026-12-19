@@ -1,4 +1,5 @@
 {
+  "encrypted_at_rest": "Disulitkan semasa disimpan",
   "insert_from_munetios_photos": "Sisipkan daripada Munetios Photos",
   "photos_insert_load_failed": "Foto tidak dapat dimuatkan. Cuba lagi",
   "read_aloud": "Baca dengan kuat",
@@ -762,6 +763,11 @@
   "img_crop": "Pangkas",
   "img_crop_hint": "Seret kotak pilihan, kemudian klik Guna.",
   "img_crop_apply": "Guna Pangkasan",
+  "img_copy": "Salin imej",
+  "img_download": "Muat turun imej",
+  "img_copied": "Imej disalin",
+  "img_copy_failed": "Gagal menyalin imej",
+  "img_download_failed": "Gagal memuat turun imej",
   "img_delete": "Padam",
   "img_align_left": "Jajar kiri",
   "img_align_center": "Tengah",

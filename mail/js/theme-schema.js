@@ -13,7 +13,7 @@ export const DEFAULT_SHORTCUTS = {
     compose: "c", search: "/", reply: "r", replyAll: "a", forward: "f", archive: "e", trash: "#", read: "Shift+I", unread: "Shift+U", star: "s",
     next: "j", previous: "k", open: "o", back: "u", selectAll: "Ctrl+A", send: "Ctrl+Enter", settings: "Ctrl+,", goInbox: "g i", goSent: "g t", goDrafts: "g d", help: "?",
 };
-export const SOUNDS = ["none", "chime", "soft", "bell", "pop"];
+export const SOUNDS = ["none", "chime", "soft", "bell", "pop", "christmas"];
 
 const color = { type: "color" };
 // path: [type, default, ...constraints]
@@ -51,6 +51,7 @@ export const SCHEMA = {
     "appearance.animationSpeed": { type: "number", min: 0, max: 2, step: 0.1, default: 1 },
 
     "typography.uiFont": { type: "font", default: "Munetios UI v4 Font" },
+    "typography.forceInterfaceFont": { type: "bool", default: false },
     "typography.messageFont": { type: "font", default: "Munetios UI v4 Font" },
     "typography.composeFont": { type: "font", default: "Munetios UI v4 Font" },
     "typography.size": { type: "number", min: 18, max: 28, step: 1, default: 18 },
@@ -79,8 +80,8 @@ export const SCHEMA = {
     "layout.avatars": { type: "bool", default: true },
     "layout.avatarSize": { type: "number", min: 24, max: 56, step: 2, default: 40 },
     "layout.iconSize": { type: "number", min: 18, max: 30, step: 1, default: 24 },
-    "layout.composeWidth": { type: "number", min: 420, max: 1100, step: 10, default: 640 },
-    "layout.composeHeight": { type: "number", min: 360, max: 960, step: 10, default: 620 },
+    "layout.composeWidth": { type: "number", min: 420, max: 1100, step: 10, default: 900 },
+    "layout.composeHeight": { type: "number", min: 360, max: 960, step: 10, default: 860 },
     "layout.headerVisible": { type: "bool", default: true },
     "layout.quickActions": { type: "list", of: QUICK_ACTIONS, default: ["archive", "trash", "read", "snooze"] },
     "layout.swipeLeft": { type: "enum", values: SWIPE_ACTIONS, default: "archive" },
@@ -110,6 +111,7 @@ export const SCHEMA = {
     "behavior.weekStart": { type: "enum", values: ["auto", "0", "1", "2", "3", "4", "5", "6"], default: "auto" },
     "behavior.reduceMotion": { type: "enum", values: ["system", "on", "off"], default: "system" },
     "behavior.linkWarnings": { type: "bool", default: true },
+    "behavior.ai": { type: "bool", default: true },
 };
 
 export const THEME_PREFIXES = ["appearance.", "typography.", "layout."];

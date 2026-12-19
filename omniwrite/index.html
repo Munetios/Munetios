@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <script src="/shared/org-policies.js" data-apps="omniwrite sheets"></script>
     <script src="/shared/test-error.js"></script>
         <script nonce="erjntgeryfheusjfhbdffeshF34YUH34yuhfuew8ufh34uidIRFEh3ui">
         try {
@@ -272,6 +273,7 @@ if ('serviceWorker' in navigator) {
     <script src="lazy-dom.js"></script>
     <script src="font-settings.js"></script>
     <script src="omniwrite-v4.js"></script>
+    <script src="classroom-embed.js"></script>
     <link rel="stylesheet" href="../munetios-ui/munetios-ui-v4.css">
     <link rel="stylesheet" href="../account/account-menu.css">
     <link rel="stylesheet" href="omniwrite.css">
@@ -280,6 +282,7 @@ if ('serviceWorker' in navigator) {
     <link rel="stylesheet" href="sheets/sheets-shell.css">
     <link rel="stylesheet" href="sheets/sheets.css">
     <link rel="stylesheet" href="omniwrite-v4.css">
+    <link rel="stylesheet" href="classroom-embed.css">
 </head>
 <body>
     <noscript>
@@ -662,7 +665,7 @@ if ('serviceWorker' in navigator) {
                                 <div class="liquid-glass" id="shDocumentTitle" style="padding: 16px 14px;"><span contenteditable="true" id="shEditableTitle" spellcheck="false" role="textbox" aria-label="Rename Spreadsheet" data-i18n-aria-label="rename_spreadsheet"></span></div>
                                 <div class="saving-time" id="shSavingStatusPill" role="button" tabindex="0" aria-label="Saving status" data-i18n-aria-label="topbar_saving_status">
                                     <icon id="shSavingStatusIcon" style="font-size: 20px; vertical-align: middle; margin-right: 6px;">lock</icon>
-                                    <span id="shSavingStatus" data-omni-no-translate>End to end encrypted</span>
+                                    <span id="shSavingStatus" data-omni-no-translate aria-live="polite">Encrypted at rest</span>
                                 </div>
                             </div>
                             <div class="navbar__right liquid-glass" style="padding: 6px 14px; display: flex; align-items: center; gap: 15px;">
@@ -678,6 +681,7 @@ if ('serviceWorker' in navigator) {
                                 <icon id="shMoreEditorBtn" tabindex="0" role="button" aria-label="More Options" data-i18n-title="more_options" aria-haspopup="menu">more_vert</icon>
                             </div>
                         </div>
+                        <div id="shDriveSavingStatusMobile" class="omni-drive-mobile-status mu-muted" aria-live="polite" hidden></div>
                     </div>
                     <div class="editor-content-editor">
                         <div class="omni-toolbar-shell">
@@ -783,7 +787,7 @@ if ('serviceWorker' in navigator) {
                             <div id="savingStatusPill">
                                 <div class="saving-time" id="savingStatusDetails" role="button" tabindex="0" aria-label="Saving status" data-i18n-aria-label="topbar_saving_status">
                                     <icon id="savingStatusIcon" aria-hidden="true">lock</icon>
-                                    <span id="savingStatus" data-omni-no-translate aria-live="polite">End to end encrypted</span>
+                                    <span id="savingStatus" data-omni-no-translate aria-live="polite">Encrypted at rest</span>
                                 </div>
                                 <button type="button" id="syncLocalDocumentBtn" class="mu-icon-btn mu-icon-btn-sm" title="Sync document" aria-label="Sync document" data-i18n-title="sync_local_document" data-i18n-aria-label="sync_local_document" hidden>
                                     <span class="mu-icon" aria-hidden="true">sync</span>
@@ -803,6 +807,7 @@ if ('serviceWorker' in navigator) {
                     <icon id="moreEditorBtn" title="More Options">more_vert</icon>
                 </div>
             </div>
+            <div id="driveSavingStatusMobile" class="omni-drive-mobile-status mu-muted" aria-live="polite" hidden></div>
             <div class="editor-content-editor">
                 <div class="toolbar liquid-glass">
                     <div class="toolbar-item" id="fontStylesBtn" title="Font Styles" style="min-width: 120px; vertical-align: center; display: flex; align-items: center; justify-content: center;">
@@ -1584,6 +1589,10 @@ if ('serviceWorker' in navigator) {
         .omni-img-toolbar {
             position: fixed;
             display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            box-sizing: border-box;
+            max-width: calc(100vw - 16px);
             gap: 4px;
             border-radius: var(--mu-radius-pill);
             padding: 4px;
@@ -3035,10 +3044,12 @@ if ('serviceWorker' in navigator) {
     function showSavingStatusModal(details) {
         const custom = details && typeof details === 'object' && !(details instanceof Event) ? details : null;
         const metrics = custom ? { words: custom.count } : getDocumentMetrics();
-        const status = custom?.status || document.getElementById('savingStatus')?.textContent || _t('e2e_encrypted');
+        const protection = custom?.protection || documentProtection();
+        const status = custom?.status || document.getElementById('savingStatus')?.textContent || protection;
         const icon = custom?.icon || document.getElementById('savingStatusIcon')?.textContent || 'lock';
         const countLabelKey = custom?.countLabelKey || 'word_count';
-        const queueText = custom ? custom.queue : (savePending ? _t('saving') : (saveQueued ? _t('queued') : _t('clear')));
+        const driveSaving = window.OmniDriveSavingStatus?.(Boolean(custom))?.icon === 'sync';
+        const queueText = driveSaving ? _t('saving') : custom ? custom.queue : (savePending ? _t('saving') : (saveQueued ? _t('queued') : _t('clear')));
         const modal = document.createElement('div');
         modal.className = 'modal';
         modal.innerHTML = `
@@ -3048,7 +3059,7 @@ if ('serviceWorker' in navigator) {
                 <p style="opacity:0.75;margin:8px 0 0;" id="savingStatusModalText">${status}</p>
                 <div class="saving-status-modal-grid">
                     <div class="saving-status-card"><span data-i18n="connection">Connection</span><strong>${navigator.onLine ? _t('online') : _t('you_are_offline')}</strong></div>
-                    <div class="saving-status-card"><span data-i18n="encryption">Encryption</span><strong>${_t('enabled')}</strong></div>
+                    <div class="saving-status-card"><span data-i18n="encryption">Encryption</span><strong>${escapeHtml(protection)}</strong></div>
                     <div class="saving-status-card"><span data-i18n="${countLabelKey}">${escapeHtml(_t(countLabelKey))}</span><strong>${metrics.words}</strong></div>
                     <div class="saving-status-card"><span data-i18n="save_queue">Save Queue</span><strong>${queueText}</strong></div>
                 </div>
@@ -4160,8 +4171,7 @@ if ('serviceWorker' in navigator) {
     }
 
     /* ---------- Munetios account sync bridge ----------
-       OmniWrite folders and documents sync end-to-end encrypted through
-       ../account/account-core.js. Recovery placeholders never sync. */
+       Documents sync through account-core.js. Recovery placeholders never sync. */
     const OMNI_SYNC_ID = /^[A-Za-z0-9:._-]{1,170}$/;
     const OMNI_SYNC_DOC_PREFIX = 'omniwrite:doc:';
     let manualDocumentSync = null;
@@ -4425,6 +4435,12 @@ if ('serviceWorker' in navigator) {
         if (window.MunetiosAccount) start(); else window.addEventListener('load', start, { once: true });
     }
 
+    function documentProtection() {
+        const id = getCurrentDocIdFromHash();
+        const doc = documents.find(item => item?.id === id);
+        return _t(doc?.locked || doc?.lock || doc?.lockPassphraseHash ? 'e2e_encrypted' : 'encrypted_at_rest');
+    }
+
     // Update saving status UI
     function updateSavingStatus(status, iconOverride) {
         latestSavingStatus = status;
@@ -4452,9 +4468,24 @@ if ('serviceWorker' in navigator) {
         } else if (linkShared && status === _t('e2e_encrypted')) {
             status = _t('saved');
             iconOverride = 'cloud_done';
+        } else if (status === _t('e2e_encrypted')) {
+            status = documentProtection();
+        }
+        const driveStatus = window.OmniDriveSavingStatus?.(false);
+        document.getElementById('savingStatusPill')?.classList.toggle('omni-is-drive', Boolean(driveStatus));
+        if (driveStatus && !offline && status !== _t('storage_unavailable') && status !== _t('save_failed')) {
+            const pending = !isSaved || driveStatus.icon === 'sync';
+            status = pending ? _t('saving') : driveStatus.text || _t('save_failed');
+            iconOverride = pending ? 'sync' : driveStatus.icon;
         }
         const savingStatusElement = document.getElementById('savingStatus');
         const savingStatusIcon = document.getElementById('savingStatusIcon');
+        const mobileDriveStatus = document.getElementById('driveSavingStatusMobile');
+        if (mobileDriveStatus) {
+            const text = driveStatus ? (offline ? _t('you_are_offline') : status) : '';
+            mobileDriveStatus.hidden = !driveStatus;
+            if (mobileDriveStatus.textContent !== text) mobileDriveStatus.textContent = text;
+        }
         if (savingStatusElement) {
             savingStatusElement.textContent = offline && !localDoc ? _t('you_are_offline') : status;
         }
@@ -4476,6 +4507,7 @@ if ('serviceWorker' in navigator) {
         }
         document.body.classList.toggle('omni-offline', typeof navigator !== 'undefined' && navigator.onLine === false);
     }
+    window.addEventListener('omni-drive-status', () => updateSavingStatus(latestSavingStatus ?? _t('e2e_encrypted'), latestSavingIcon));
 
     // Calculate estimated save time based on content size
     function estimateSaveTime(contentSize) {
@@ -4587,6 +4619,7 @@ if ('serviceWorker' in navigator) {
             }
             documentSaveSnapshots = nextSnapshots;
             documentStoreIds = currentIds;
+            window.dispatchEvent(new CustomEvent('omni-documents-saved', { detail: changedDocs.map(item => item.id) }));
 
             if (Date.now() - saveStartTime > 120) {
                 await new Promise(resolve => setTimeout(resolve, 0));
@@ -4624,6 +4657,7 @@ if ('serviceWorker' in navigator) {
     // Debounced save function to reduce save frequency during rapid edits
     function debouncedSaveDocuments(delay = 500) {
         isSaved = false; // Mark as unsaved when edits occur
+        if (window.OmniDriveSavingStatus?.(false) && latestSavingIcon !== 'sync') updateSavingStatus(_t('saving'), 'sync');
         if (saveTimeout) {
             clearTimeout(saveTimeout);
         }
@@ -4967,7 +5001,7 @@ if ('serviceWorker' in navigator) {
         // Offer recovery options if any document failed to decrypt or was corrupted.
         if (omniRecoveryDocIds.size) setTimeout(showOmniDataRecoveryModal, 300);
     }
-    initializeApp().catch(function(e) {
+    window.OmniDriveDocumentsReady = initializeApp().catch(function(e) {
         console.error('Failed to initialize app:', e);
         storageUnavailable = storageUnavailable || !db;
         if (typeof showToast === 'function') {
@@ -5937,6 +5971,7 @@ if ('serviceWorker' in navigator) {
             if (existingEditor) {
                 markEditorActive(existingEditor);
                 applyDocumentLockState(doc, existingEditor);
+                hydrateSharedEditorImages(existingColumn, doc, true);
                 const title = document.getElementById('editableTitle');
                 if (title) title.textContent = doc.title;
                 return;
@@ -6262,20 +6297,71 @@ if ('serviceWorker' in navigator) {
             document.execCommand('insertText', false, text);
         });
 
+        // A second Enter on a blank line exits a two-column block without
+        // changing the preceding columns or their content.
+        if (!window.__omniTwoColumnsEnterReady) {
+            window.__omniTwoColumnsEnterReady = true;
+            document.addEventListener('keydown', function(event) {
+                if (event.key !== 'Enter' || event.shiftKey || event.ctrlKey || event.metaKey ||
+                    event.altKey || event.isComposing || event.defaultPrevented) return;
+                const selection = window.getSelection();
+                if (!selection || !selection.rangeCount || !selection.isCollapsed) return;
+                const range = selection.getRangeAt(0);
+                const anchor = range.startContainer.nodeType === Node.ELEMENT_NODE
+                    ? range.startContainer : range.startContainer.parentElement;
+                const cell = anchor?.closest?.('.omni-two-column-cell');
+                const columns = cell?.closest('.omni-two-columns');
+                const editor = columns?.closest('.editor-surface');
+                if (!editor || !editor.contains(range.startContainer)) return;
+
+                const line = anchor.closest('p, div, h1, h2, h3, h4, h5, h6');
+                if (!line || line === cell || !cell.contains(line) ||
+                    (line.textContent || '').trim() ||
+                    line.querySelector('img, video, audio, iframe, table, hr')) return;
+                // A collapsed caret on the blank line is enough: browsers may
+                // represent its <br> at either offset 0 or offset 1.
+                if (!line.contains(range.startContainer) && range.startContainer !== line) return;
+                // The first Enter creates a blank paragraph after a populated line.
+                // Only a following Enter on that empty paragraph exits the grid.
+                // An untouched placeholder or empty first paragraph stays in the column.
+                const previous = line.previousElementSibling;
+                if (!previous || !previous.textContent.trim()) return;
+
+                event.preventDefault();
+                const paragraph = document.createElement('p');
+                paragraph.appendChild(document.createElement('br'));
+                columns.after(paragraph);
+                focusEditorSurface(editor);
+                const nextRange = document.createRange();
+                nextRange.setStart(paragraph, 0);
+                nextRange.collapse(true);
+                selection.removeAllRanges();
+                selection.addRange(nextRange);
+                saveEditorSurfaceContent(editor);
+            }, true);
+        }
+
         document.getElementById('insertColumnsBtn').addEventListener('mousedown', function(e) {
             e.preventDefault();
             const editorArea = getActiveEditorSurface();
             if (!editorArea) return;
             const columns = document.createElement('div');
-            columns.style.display = 'grid';
-            columns.style.gridTemplateColumns = 'repeat(2, minmax(0, 1fr))';
-            columns.style.gap = '16px';
-            columns.style.margin = '14px 0';
+            columns.className = 'omni-two-columns';
             columns.innerHTML = `
-                <div style="padding:14px;border-radius:16px;background:rgba(255,255,255,0.05);min-height:80px;">Column one</div>
-                <div style="padding:14px;border-radius:16px;background:rgba(255,255,255,0.05);min-height:80px;">Column two</div>
+                <div class="omni-two-column-cell"><p>Column one</p></div>
+                <div class="omni-two-column-cell"><p>Column two</p></div>
             `;
             placeNodeAtSelectionOrEnd(editorArea, columns);
+            const firstParagraph = columns.querySelector('.omni-two-column-cell p');
+            if (firstParagraph) {
+                focusEditorSurface(editorArea);
+                const selection = window.getSelection();
+                const range = document.createRange();
+                range.selectNodeContents(firstParagraph);
+                range.collapse(false);
+                selection.removeAllRanges();
+                selection.addRange(range);
+            }
             saveEditorSurfaceContent(editorArea);
         });
 
@@ -7725,6 +7811,8 @@ Q4: 22</textarea>
                 ['imgAlignLeftBtn', 'format_align_left', 'img_align_left'],
                 ['imgAlignCenterBtn', 'format_align_center', 'img_align_center'],
                 ['imgAlignRightBtn', 'format_align_right', 'img_align_right'],
+                ['imgCopyBtn', 'content_copy', 'img_copy'],
+                ['imgDownloadBtn', 'download', 'img_download'],
                 ['imgDeleteBtn', 'delete', 'img_delete']
             ];
             for (const [id, icon, key] of actions) {
@@ -7738,6 +7826,8 @@ Q4: 22</textarea>
                 toolbar.append(button);
             }
             toolbar.addEventListener('mousedown', ev => ev.stopPropagation());
+            toolbar.querySelector('#imgCopyBtn').onclick = () => copyEditorImage(img);
+            toolbar.querySelector('#imgDownloadBtn').onclick = () => downloadEditorImage(img);
             const cropButton = toolbar.querySelector('#imgCropBtn');
             if (isUrlInsertedImage) {
                 cropButton.disabled = true;
@@ -7819,16 +7909,8 @@ Q4: 22</textarea>
                     applyButton.disabled = true;
                     let cleanImageUrl = '';
                     try {
-                        let sourceBlob = null;
-                        const storedImageAttribute = img.getAttribute('data-omniwrite-image-id');
-                        const storedImageId = storedImageAttribute === null ? NaN : Number(storedImageAttribute);
-                        if (Number.isFinite(storedImageId)) {
-                            sourceBlob = await new Promise((resolve, reject) => {
-                                const request = db.transaction(IMAGE_STORE, 'readonly').objectStore(IMAGE_STORE).get(storedImageId);
-                                request.onsuccess = () => request.result?.file ? resolve(request.result.file) : reject(new Error('Stored image was not found'));
-                                request.onerror = () => reject(request.error || new Error('Stored image could not be loaded'));
-                            });
-                        } else {
+                        let sourceBlob = await readEditorImageFile(img);
+                        if (!sourceBlob) {
                             const sourceUrl = img.currentSrc || img.src;
                             const parsedUrl = new URL(sourceUrl, window.location.href);
                             const response = await fetch(parsedUrl.href, {
@@ -7867,6 +7949,9 @@ Q4: 22</textarea>
                         img.src = croppedUrl;
                         img.dataset.omniBlobUrl = croppedUrl;
                         img.setAttribute('data-omniwrite-image-id', croppedImageId);
+                        img.dataset.omniwriteImageDevice = editorImageDevice();
+                        delete img.dataset.omniwriteSharedImage;
+                        delete img.dataset.omniwritePendingImage;
                         closeCropModal();
                         saveEditorSurfaceContent(img.closest(ACTIVE_EDITOR_SELECTOR));
                     } catch (error) {
@@ -8032,6 +8117,7 @@ Q4: 22</textarea>
             img.alt = alt;
             if (imageId != null) {
                 img.dataset.omniwriteImageId = imageId;
+                img.dataset.omniwriteImageDevice = editorImageDevice();
                 img.dataset.omniBlobUrl = url;
             } else {
                 img.dataset.omniwriteImageSource = 'url';
@@ -9058,16 +9144,7 @@ Q4: 22</textarea>
         }
 
         function triggerEncodedDownload(content, mimeType, filename) {
-            const blob = createEncodedTextBlob(content, mimeType);
-            const a = document.createElement('a');
-            a.href = URL.createObjectURL(blob);
-            a.download = filename;
-            document.body.appendChild(a);
-            a.click();
-            setTimeout(() => {
-                URL.revokeObjectURL(a.href);
-                a.remove();
-            }, 100);
+            triggerBlobDownload(createEncodedTextBlob(content, mimeType), filename);
         }
         
         downloadModal.querySelector('#downloadMwrite').onclick = async function() {
@@ -9353,6 +9430,31 @@ Q4: 22</textarea>
     }
 
     let omniPrintArea = null;
+    const omniPrintMediaSelector = 'video, audio, omni-video-player, omni-audio-player, munetios-youtube-player, [data-omniwrite-video-id], [data-omniwrite-audio-id], iframe[src*="youtube"], iframe[src*="youtu.be"], iframe[src*="vimeo"], iframe[src*="spotify"]';
+
+    function confirmOmniPrintMedia() {
+        return new Promise(resolve => {
+            const modal = document.createElement('div');
+            modal.className = 'modal';
+            modal.innerHTML = `<div class="modal-content liquid-glass" role="dialog" aria-modal="true" aria-labelledby="omniPrintWarningTitle" style="max-width:460px;">
+                <h2 id="omniPrintWarningTitle">Unsupported media</h2>
+                <p>This document contains videos or music. Videos and music aren't supported when printing and will be omitted. The original document won't be changed.</p>
+                <div style="display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap;">
+                    <button type="button" class="secondary-btn" data-cancel>${escapeHtml(_t('cancel'))}</button>
+                    <button type="button" data-continue>Continue printing</button>
+                </div>
+            </div>`;
+            const finish = value => { modal.remove(); resolve(value); };
+            modal.querySelector('[data-cancel]').onclick = () => finish(false);
+            modal.querySelector('[data-continue]').onclick = () => finish(true);
+            modal.addEventListener('keydown', event => {
+                if (event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); finish(false); }
+            });
+            modal.addEventListener('mousedown', event => { if (event.target === modal) finish(false); });
+            document.body.appendChild(modal);
+            modal.querySelector('[data-cancel]').focus();
+        });
+    }
 
     async function printOmniDocument(doc) {
         if (!requireKnownDocument(doc) || omniPrintArea) return;
@@ -9375,8 +9477,18 @@ Q4: 22</textarea>
 
         omniPrintArea = area;
         try {
+            const livePages = [...document.querySelectorAll('.editor-surface[data-doc-id]')].filter(page => page.dataset.docId === String(doc.id));
+            const saved = document.createElement('template');
+            saved.innerHTML = doc.content || '';
+            const hasMedia = livePages.length
+                ? livePages.some(page => page.querySelector(omniPrintMediaSelector))
+                : !!saved.content.querySelector(omniPrintMediaSelector);
+            if (hasMedia && !await confirmOmniPrintMedia()) { cleanUp(); return; }
+            if (isEffectivelyLocked(doc)) { cleanUp(); return; }
             area.append(buildFormattedDocumentPreview(doc));
+            area.querySelectorAll(omniPrintMediaSelector).forEach(node => node.remove());
             area.querySelectorAll('.omniwrite-page').forEach(page => {
+                page.classList.add('editor-surface');
                 page.style.removeProperty('background-color');
                 page.style.removeProperty('color');
                 page.dir = 'auto';
@@ -9700,31 +9812,16 @@ try {
             const docId = this.getAttribute('data-doc-id');
             const doc = documents.find(d => d.id === docId);
             if (doc) {
-                doc.content = this.innerHTML;
+                const saved = doc.collab ? this.cloneNode(true) : this;
+                if (doc.collab) cleanEditorImageMarkup(saved, doc);
+                doc.content = saved.innerHTML;
                 doc.timestamp = Date.now();
                 debouncedSaveDocuments(300);
             }
         };
 
         // Resolve images, videos, and audio in right editor
-        // Resolve images
-        rightEditor.querySelectorAll('img[data-omniwrite-image-id]').forEach(img => {
-            const imageId = Number(img.getAttribute('data-omniwrite-image-id'));
-            if (!isNaN(imageId)) {
-                const tx = db.transaction('images', 'readonly');
-                const store = tx.objectStore('images');
-                const req = store.get(imageId);
-                req.onsuccess = function() {
-                    if (req.result && req.result.file) {
-                        const url = URL.createObjectURL(req.result.file);
-                        img.src = url;
-                        img.addEventListener('load', () => {
-                            setTimeout(() => URL.revokeObjectURL(url), 60000);
-                        });
-                    }
-                };
-            }
-        });
+        resolveStoredDocumentImages(rightEditor, false);
 
         // Resolve videos
         rightEditor.querySelectorAll('video[data-omniwrite-video-id]').forEach(video => {
@@ -11362,8 +11459,9 @@ try {
                 const pw2 = modal.querySelector('#lockPassphraseConfirmInput').value;
                 if (!pw) { showToast(_t('lock_passphrase_required'), { type: 'error' }); return; }
                 if (pw !== pw2) { showToast(_t('lock_passphrase_mismatch'), { type: 'error' }); return; }
-                doc.locked = true;
                 doc.lockPassphraseHash = await hashPassphrase(pw);
+                doc.locked = true;
+                doc.updatedAt = Date.now();
                 doc.lockPreventViewing = !!modal.querySelector('#lockPreventViewingCheck').checked;
                 _tempUnlockedDocs.delete(doc.id);
                 await persist();
@@ -11425,6 +11523,7 @@ try {
                     showToast(_t('lock_wrong_passphrase'), { type: 'error' }); return;
                 }
                 doc.locked = false;
+                doc.updatedAt = Date.now();
                 delete doc.lockPassphraseHash;
                 delete doc.lockPreventViewing;
                 _tempUnlockedDocs.delete(doc.id);
@@ -13386,49 +13485,34 @@ try {
             return importedPdfTextToHtml(text);
         }
 
+        // Munetios Drive bridge (drive-bridge.js): the open document in the native .mwrite format.
+        window.OmniExportCurrentDocument = async () => { const { doc } = getCurrentDocAndEditor(); return doc ? exportNativeDocument(doc) : null; };
+        window.OmniDriveDocumentTitle = (id, accountId) => {
+            const doc = documents.find(entry => entry.id === id);
+            const owner = window.MunetiosAccount.cloudOwner('omniwrite');
+            if (!doc || doc.trashed || doc.trashedAt || doc.locked || doc.omniRecovery || omniRecoveryDocIds.has(id) ||
+                hiddenCloudDocuments.has(id) || (owner && owner !== accountId) || (doc.localSyncOwner && doc.localSyncOwner !== accountId) ||
+                (doc.collab && (doc.collab.role !== 'owner' || doc.collab.inaccessible ||
+                    (doc.collab.viewerAccountId !== undefined && doc.collab.viewerAccountId !== accountId)))) return null;
+            const workspace = workspaces.find(item => item.id === (doc.workspaceId || PERSONAL_WORKSPACE_ID));
+            return workspace?.locked ? null : doc.title || documentTitleDefault();
+        };
+        window.OmniExportDriveDocument = id => {
+            const doc = documents.find(entry => entry.id === id && !entry.trashed && !entry.trashedAt && !entry.locked);
+            return doc ? exportNativeDocument(doc) : null;
+        };
+        window.OmniOpenDriveDocument = id => openDocument(id);
         async function exportNativeDocument(doc) {
-            const media = new Map();
-            const storeNames = { img: [IMAGE_STORE, 'image'], audio: [AUDIO_STORE, 'audio'], video: [VIDEO_STORE, 'video'] };
-            async function portableHtml(html) {
-                const template = document.createElement('template');
-                template.innerHTML = html || '';
-                for (const node of template.content.querySelectorAll('img, audio, video')) {
-                    const [store, kind] = storeNames[node.localName];
-                    const attribute = 'data-omniwrite-' + kind + '-id';
-                    const id = node.getAttribute(attribute);
-                    if (id === null) continue;
-                    const key = store + ':' + id;
-                    if (!media.has(key)) {
-                        media.set(key, await new Promise((resolve, reject) => {
-                            const request = db.transaction(store, 'readonly').objectStore(store).get(Number(id));
-                            request.onerror = () => reject(request.error);
-                            request.onsuccess = () => {
-                                const blob = request.result?.file;
-                                if (!(blob instanceof Blob)) { resolve(null); return; }
-                                const reader = new FileReader();
-                                reader.onerror = () => reject(reader.error);
-                                reader.onload = () => resolve(reader.result);
-                                reader.readAsDataURL(blob);
-                            };
-                        }));
-                    }
-                    if (media.get(key)) node.setAttribute('src', media.get(key));
-                    node.removeAttribute(attribute);
-                }
-                return template.innerHTML;
-            }
-            const fields = {
+            const stores = { image: IMAGE_STORE, audio: AUDIO_STORE, video: VIDEO_STORE };
+            return window.OmniNativeFiles.portableDocument({
+                ...doc,
                 title: doc.title || documentTitleDefault(),
-                content: await portableHtml(serializeDocumentPages(doc.id) || doc.content),
-                fontFamilyVersion: doc.fontFamilyVersion,
-                headerHtml: await portableHtml(doc.headerHtml),
-                footerHtml: await portableHtml(doc.footerHtml),
-                headersFootersEnabled: doc.headersFootersEnabled,
-                watermarkText: doc.watermarkText,
-                language: doc.language,
-                zoomPercent: doc.zoomPercent
-            };
-            return window.OmniNativeFiles.documentData(fields);
+                content: serializeDocumentPages(doc.id) || doc.content,
+            }, (kind, id) => id === null ? null : new Promise((resolve, reject) => {
+                const request = db.transaction(stores[kind], 'readonly').objectStore(stores[kind]).get(Number(id));
+                request.onerror = () => reject(request.error);
+                request.onsuccess = () => resolve(request.result?.file);
+            }));
         }
 
         // --- Import File Functionality ---
@@ -13440,9 +13524,13 @@ try {
             let input = document.createElement('input');
             input.type = 'file';
             input.accept = '.mwrite,.msheet,.txt,.md,.docx,.pdf,.xlsx,.csv,.tsv,application/vnd.munetios.mwrite+json,application/vnd.munetios.msheet+json,text/plain,text/markdown,text/csv,text/tab-separated-values,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/pdf';
-            input.onchange = async function(e) {
-                const file = input.files[0];
+            input.onchange = () => window.OmniImportFile(input.files[0]);
+            input.click();
+        });
+        // Imports one file, from the file picker above or from Munetios Drive (drive-bridge.js).
+        window.OmniImportFile = async function(file) {
                 if (!file) return;
+                if (!isCurrentWorkspaceWritable('failed_save_documents')) return;
                 // Spreadsheet files open as spreadsheets.
                 if (/\.(msheet|xlsx|csv|tsv)$/i.test(file.name) && window.OmniSheets) {
                     await window.OmniSheets.ready;
@@ -13469,6 +13557,7 @@ try {
                         openDocument(newDoc.id);
                         scheduleDocumentSave();
                         omniSyncedToast(_t('file_imported'));
+                        return newDoc;
                     } catch (e) {
                         console.error('Failed to create doc from import:', e);
                         showToast(_t('failed_import_file'), { type: 'error' });
@@ -13478,7 +13567,7 @@ try {
                     try {
                         const files = window.OmniNativeFiles;
                         const { content, title: nativeTitle, ...metadata } = files.documentData(await files.read(file, 'mwrite'));
-                        await createAndOpenDoc(content, nativeTitle || title, metadata);
+                        return await createAndOpenDoc(content, nativeTitle || title, metadata);
                     } catch (error) {
                         console.error('Failed to import OmniWrite document:', error);
                         showToast(_t('failed_import_file'), { type: 'error' });
@@ -13546,8 +13635,6 @@ try {
                     showToast(_t('unsupported_file_type'), { type: 'error' });
                 }
             };
-            input.click();
-        });
     let sidebarVisible = true;
     const sidebarContainer = document.querySelector('.sidebar__container');
     const mainContainer = document.querySelector('.main-container');
@@ -13764,6 +13851,119 @@ try {
         switchPage('selectArea');
         hideSidebarIfMobile();
     });
+    function readEditorImageFile(img) {
+        const shared = img.dataset.omniwriteSharedImage;
+        if (shared) {
+            const doc = getDocumentByEditor(img.closest(ACTIVE_EDITOR_SELECTOR));
+            if (!doc?.collab || !window.OmniCollab) return Promise.reject(new Error('Shared image is unavailable'));
+            const request = sharedEditorImageRequest(img, doc.collab, shared);
+            return window.OmniCollab.readSharedImage(request.meta, shared).then(blob => {
+                if (!img.naturalWidth && isCurrentSharedEditorImage(img, doc, request)) {
+                    displaySharedEditorImage(img, request, blob);
+                }
+                const extension = new URL(shared).pathname.split('.').pop();
+                const hint = img.alt.trim();
+                const name = hint.toLowerCase().endsWith('.' + extension) ? hint : 'image.' + extension;
+                return new File([blob], name, { type: blob.type });
+            });
+        }
+        const attribute = img.getAttribute('data-omniwrite-image-id');
+        const editor = img.closest(ACTIVE_EDITOR_SELECTOR);
+        const doc = editor && getDocumentByEditor(editor);
+        if (attribute !== null && doc?.collab && !localEditorImageKey(img, doc)) {
+            return Promise.reject(new Error('Shared image is unavailable'));
+        }
+        const id = attribute === null ? NaN : Number(attribute);
+        if (!Number.isFinite(id)) return Promise.resolve(null);
+        return new Promise((resolve, reject) => {
+            const request = db.transaction(IMAGE_STORE, 'readonly').objectStore(IMAGE_STORE).get(id);
+            request.onsuccess = () => {
+                const file = request.result?.file ?? null;
+                resolve(doc?.collab && !img.dataset.omniwriteImageDevice && file?.name !== img.alt ? null : file);
+            };
+            request.onerror = () => reject(request.error);
+        });
+    }
+
+    function getEditorImageSource(img) {
+        const source = img.currentSrc || img.getAttribute('src');
+        if (!source) throw new Error('Image source is missing');
+        return new URL(source, document.baseURI);
+    }
+
+    function isExternalEditorImage(source) {
+        return /^https?:$/.test(source.protocol) && source.origin !== location.origin;
+    }
+
+    async function renderEditorImagePng(img) {
+        const source = getEditorImageSource(img);
+        let image = img;
+        if (isExternalEditorImage(source)) {
+            image = new Image();
+            image.crossOrigin = 'anonymous';
+            image.referrerPolicy = 'no-referrer';
+            image.src = source.href;
+        }
+        await image.decode();
+        const canvas = document.createElement('canvas');
+        canvas.width = image.naturalWidth;
+        canvas.height = image.naturalHeight;
+        canvas.getContext('2d').drawImage(image, 0, 0);
+        return new Promise((resolve, reject) => {
+            canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('Failed to encode image')), 'image/png');
+        });
+    }
+
+    async function copyEditorImage(img) {
+        try {
+            if (!navigator.clipboard?.write || typeof ClipboardItem !== 'function') {
+                throw new Error('Image clipboard is unavailable');
+            }
+            // Supply the promised PNG during the click so the browser retains user activation.
+            const png = renderEditorImagePng(img);
+            await Promise.all([png, navigator.clipboard.write([new ClipboardItem({ 'image/png': png })])]);
+            showToast(_t('img_copied'));
+        } catch {
+            showToast(_t('img_copy_failed'), { type: 'error' });
+        }
+    }
+
+    function triggerUrlDownload(url, filename) {
+        const anchor = document.createElement('a');
+        anchor.href = url;
+        anchor.download = filename;
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+    }
+
+    function triggerBlobDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        try {
+            triggerUrlDownload(url, filename);
+        } finally {
+            setTimeout(() => URL.revokeObjectURL(url), 100);
+        }
+    }
+
+    async function downloadEditorImage(img) {
+        try {
+            const file = await readEditorImageFile(img);
+            if (file) {
+                triggerBlobDownload(file, file.name || 'image');
+                return;
+            }
+            const source = getEditorImageSource(img);
+            if (isExternalEditorImage(source)) {
+                triggerBlobDownload(await renderEditorImagePng(img), 'image.png');
+            } else {
+                triggerUrlDownload(source.href, '');
+            }
+        } catch {
+            showToast(_t('img_download_failed'), { type: 'error' });
+        }
+    }
+
     // --- Images, Video, and Audio IndexedDB Stores ---
     const IMAGE_STORE = 'images';
     const TRASH_STORE = 'trashImages';
@@ -13906,10 +14106,115 @@ try {
         return true;
     }
 
+    let activeImageDevice;
+    function editorImageDevice() {
+        if (activeImageDevice) return activeImageDevice;
+        try {
+            activeImageDevice = localStorage.getItem('omniwrite-image-device');
+            if (!activeImageDevice) {
+                activeImageDevice = crypto.randomUUID();
+                localStorage.setItem('omniwrite-image-device', activeImageDevice);
+            }
+        } catch {
+            activeImageDevice ||= crypto.randomUUID();
+        }
+        return activeImageDevice;
+    }
+
+    function localEditorImageKey(img, doc) {
+        const id = img.dataset.omniwriteImageId;
+        const device = img.dataset.omniwriteImageDevice;
+        if (id && (!doc.collab || device === editorImageDevice()
+            || (!device && doc.collab.role === 'owner' && doc.collab.viewerAccountId === undefined))) {
+            return `file:${device || 'legacy'}:${id}`;
+        }
+        const source = img.getAttribute('src');
+        return source?.startsWith('data:image/') ? source : null;
+    }
+
+    const sharedEditorImageSelector = 'img[data-omniwrite-shared-image]';
+    const editorMediaSelector = sharedEditorImageSelector + ', img[data-omniwrite-image-id], img[src^="data:image/"]';
+    const sharedImageRequests = new WeakMap();
+
+    function sharedEditorImageRequest(img, meta, source) {
+        const current = sharedImageRequests.get(img);
+        if (current?.source === source && current.meta === meta) return current;
+        clearTimeout(current?.timer);
+        const request = { source, meta, status: 'idle' };
+        sharedImageRequests.set(img, request);
+        return request;
+    }
+
+    function isCurrentSharedEditorImage(img, doc, request) {
+        return img.isConnected && sharedImageRequests.get(img) === request
+            && img.dataset.omniwriteSharedImage === request.source && doc.collab === request.meta
+            && !request.meta.inaccessible && !isEffectivelyLocked(doc);
+    }
+
+    function clearSharedEditorImage(img) {
+        clearTimeout(sharedImageRequests.get(img)?.timer);
+        sharedImageRequests.delete(img);
+        if (img.dataset.omniBlobUrl) URL.revokeObjectURL(img.dataset.omniBlobUrl);
+        delete img.dataset.omniBlobUrl;
+        img.removeAttribute('src');
+        img.removeAttribute('srcset');
+    }
+
+    function displaySharedEditorImage(img, request, file) {
+        clearTimeout(request.timer);
+        const previous = img.dataset.omniBlobUrl;
+        img.removeAttribute('srcset');
+        img.src = img.dataset.omniBlobUrl = URL.createObjectURL(file);
+        if (previous) URL.revokeObjectURL(previous);
+        request.status = 'loaded';
+    }
+
+    async function loadSharedEditorImage(img, doc, request, retry) {
+        if (!isCurrentSharedEditorImage(img, doc, request) || request.status === 'loaded') return;
+        request.status = 'loading';
+        try {
+            const file = await window.OmniCollab.readSharedImage(request.meta, request.source);
+            if (isCurrentSharedEditorImage(img, doc, request) && request.status !== 'loaded') {
+                displaySharedEditorImage(img, request, file);
+            }
+        } catch (error) {
+            if (!isCurrentSharedEditorImage(img, doc, request) || request.status === 'loaded') return;
+            if (retry && (!error.status || error.status === 404 || error.status >= 500)) {
+                request.timer = setTimeout(() => loadSharedEditorImage(img, doc, request, false), 900);
+            } else {
+                request.status = 'failed';
+            }
+        }
+    }
+
+    function hydrateSharedEditorImages(root, doc, retryFailed = false) {
+        if (!doc?.collab?.key || doc.collab.inaccessible || !window.OmniCollab?.readSharedImage) return;
+        for (const img of root.querySelectorAll(sharedEditorImageSelector)) {
+            const request = sharedEditorImageRequest(img, doc.collab, img.dataset.omniwriteSharedImage);
+            if (request.status === 'idle' || (retryFailed && request.status === 'failed')) {
+                loadSharedEditorImage(img, doc, request, true);
+            }
+        }
+    }
+
+    function cleanEditorImageMarkup(root, doc) {
+        for (const img of root.querySelectorAll(editorMediaSelector)) {
+            const source = img.getAttribute('src') || '';
+            if (img.dataset.omniwriteSharedImage || source.startsWith('blob:')) img.removeAttribute('src');
+            delete img.dataset.omniBlobUrl;
+            img.classList.remove('omni-selected', 'omni-image-selected');
+            if (img.getAttribute('class') === '') img.removeAttribute('class');
+            if (doc && img.dataset.omniwriteImageId && !localEditorImageKey(img, doc)) img.removeAttribute('src');
+        }
+    }
+
     async function resolveStoredDocumentImages(root, persistDoc = true) {
         if (!root || !root.querySelectorAll) return;
+        const editor = root.closest(ACTIVE_EDITOR_SELECTOR) || root.querySelector(ACTIVE_EDITOR_SELECTOR);
+        const doc = editor && getDocumentByEditor(editor);
+        hydrateSharedEditorImages(root, doc);
         let migrated = false;
-        const dataImages = Array.from(root.querySelectorAll('img[src^="data:image/"]'));
+        const dataImages = doc?.collab ? [] : Array.from(root.querySelectorAll('img[src^="data:image/"]'));
         for (const img of dataImages) {
             try {
                 migrated = await migrateDataUrlImageElement(img) || migrated;
@@ -13919,8 +14224,13 @@ try {
         }
         const storedImages = Array.from(root.querySelectorAll('img[data-omniwrite-image-id]'));
         for (const img of storedImages) {
-            setLazyImageAttributes(img);
+            if (!doc?.collab) setLazyImageAttributes(img);
+            if (doc?.collab && !localEditorImageKey(img, doc)) {
+                img.removeAttribute('src');
+                continue;
+            }
             const existingUrl = img.dataset.omniBlobUrl;
+            if (existingUrl && img.getAttribute('src') === existingUrl) continue;
             if (existingUrl) URL.revokeObjectURL(existingUrl);
             const imageId = Number(img.getAttribute('data-omniwrite-image-id'));
             if (!Number.isFinite(imageId)) continue;
@@ -13928,23 +14238,20 @@ try {
                 const tx = db.transaction(IMAGE_STORE, 'readonly');
                 const store = tx.objectStore(IMAGE_STORE);
                 const req = store.get(imageId);
+                req.onerror = event => event.preventDefault();
                 req.onsuccess = function() {
-                    if (req.result && req.result.file) {
+                    if (req.result?.file && (!doc?.collab || img.dataset.omniwriteImageDevice
+                        || req.result.name === img.alt)) {
                         const blobUrl = URL.createObjectURL(req.result.file);
                         img.src = blobUrl;
                         img.dataset.omniBlobUrl = blobUrl;
-                    } else {
-                        img.alt = '[Image not found]';
                     }
                 };
-                req.onerror = function() {
-                    img.alt = '[Image not found]';
-                };
-            } catch (e) {
-                img.alt = '[Image not found]';
+            } catch {
+                // The image may be restored later. Keep its original alternative text.
             }
         }
-        root.querySelectorAll('img').forEach(setLazyImageAttributes);
+        if (!doc?.collab) root.querySelectorAll('img').forEach(setLazyImageAttributes);
         if (migrated && persistDoc) {
             const editor = root.closest && root.closest(ACTIVE_EDITOR_SELECTOR) ? root.closest(ACTIVE_EDITOR_SELECTOR) : root.querySelector(ACTIVE_EDITOR_SELECTOR);
             if (editor && typeof saveEditorSurfaceContent === 'function') saveEditorSurfaceContent(editor);
@@ -14808,29 +15115,39 @@ try {
         const settingsItem = document.querySelector('.settings-item');
         let settingsModal = null;
 
-        // Move applyTheme and applyTranslations to global scope
+        // System uses the exact same styles as the explicit Light and Dark options.
+        const omniSystemThemeQuery = window.matchMedia('(prefers-color-scheme: light)');
         function applyTheme(theme) {
-            document.body.dataset.omniTheme = theme;
-            document.body.classList.remove('omni-light-mode');
-            if (theme === 'system') {
-                document.body.style.background = '';
-                document.body.style.color = '';
-            } else if (theme === 'light') {
-                document.body.classList.add('omni-light-mode');
+            const preference = ['system', 'light', 'dark', 'custom'].includes(theme) ? theme : 'system';
+            const resolved = preference === 'system'
+                ? (omniSystemThemeQuery.matches ? 'light' : 'dark')
+                : preference;
+            document.body.dataset.omniTheme = preference;
+            document.body.dataset.omniResolvedTheme = resolved;
+            document.body.classList.toggle('omni-light-mode', resolved === 'light');
+            document.documentElement.setAttribute('data-mu-theme', resolved === 'light' ? 'light' : 'dark');
+            if (resolved === 'light') {
                 document.body.style.background = '#fff';
                 document.body.style.color = '#222';
-                document.querySelectorAll('button').forEach(btn => {
-                    if (!btn.closest('.omni-workspace-page, .omni-workspace-modal')) btn.style.color = '#222';
-                });
-            } else if (theme === 'dark') {
+            } else if (resolved === 'dark') {
                 document.body.style.background = '#110736';
                 document.body.style.color = '#fff';
-            } else if (theme === 'custom') {
-                // Only set colors, do NOT open modal on load
+            } else {
+                // Keep the user's custom colors when Custom is selected.
                 document.body.style.background = localStorage.getItem('omniwrite-custom-bg') || '#2c2c54';
                 document.body.style.color = localStorage.getItem('omniwrite-custom-text') || '#ffe066';
             }
+            // Clean up inline button colors left by the previous Light implementation.
+            document.querySelectorAll('button').forEach(btn => {
+                if (!btn.closest('.omni-workspace-page, .omni-workspace-modal') &&
+                    (btn.style.color === 'rgb(34, 34, 34)' || btn.style.color === '#222')) {
+                    btn.style.removeProperty('color');
+                }
+            });
         }
+        omniSystemThemeQuery.addEventListener('change', () => {
+            if (document.body.dataset.omniTheme === 'system') applyTheme('system');
+        });
         function showBusinessModeModal() {
             const settings = getBusinessSettings();
             const modal = document.createElement('div');
@@ -16364,8 +16681,15 @@ try {
             if (!column || !docId) return '';
             const pages = Array.from(column.querySelectorAll('.document-page-editor[data-doc-id="' + docId + '"]'));
             if (!pages.length) return '';
+            const doc = getDocumentByEditor(pages[0]);
             return pages.map(function(page, index) {
-                return '<section class="omniwrite-page" data-page-index="' + (index + 1) + '">' + page.innerHTML + '</section>';
+                let html = page.innerHTML;
+                if (doc?.collab && page.querySelector(editorMediaSelector)) {
+                    const saved = page.cloneNode(true);
+                    cleanEditorImageMarkup(saved, doc);
+                    html = saved.innerHTML;
+                }
+                return '<section class="omniwrite-page" data-page-index="' + (index + 1) + '">' + html + '</section>';
             }).join('');
         }
         function parseDocumentPages(content) {
@@ -17275,13 +17599,46 @@ try {
             try { localStorage.setItem('omniwrite-detected-fonts', JSON.stringify(fonts)); }
             catch(e) { console.warn('Failed to save detected fonts:', e); }
         }
+        const OMNI_PINNED_FONTS_KEY = 'omniwrite-pinned-fonts';
+        function getPinnedFonts() {
+            try {
+                const value = JSON.parse(localStorage.getItem(OMNI_PINNED_FONTS_KEY) || '[]');
+                return Array.isArray(value) ? [...new Set(value.filter(font => typeof font === 'string' && font.length <= 300))] : [];
+            } catch (error) { return []; }
+        }
+        function togglePinnedFont(fontValue) {
+            const current = getPinnedFonts();
+            const next = current.includes(fontValue) ? current.filter(font => font !== fontValue) : [...current, fontValue];
+            try { localStorage.setItem(OMNI_PINNED_FONTS_KEY, JSON.stringify(next)); }
+            catch (error) { console.warn('Failed to save pinned fonts:', error); return; }
+            document.querySelectorAll('#fontFamilyPicker, #defaultFontPicker, #sheetsFontPicker').forEach(picker => {
+                if (!picker.classList.contains('omni-font-picker-panel')) return;
+                const query = picker.querySelector('[id$="fontFamilySearchInput"]')?.value || '';
+                const scrollTop = picker.querySelector('.omni-font-scroll')?.scrollTop || 0;
+                renderFontFamilyPicker(picker);
+                const search = picker.querySelector('[id$="fontFamilySearchInput"]');
+                if (search) { search.value = query; filterFontFamilyPicker(picker, query); }
+                const scroll = picker.querySelector('.omni-font-scroll');
+                if (scroll) scroll.scrollTop = scrollTop;
+            });
+        }
+        // Pinning must never change the document's selected font.
+        document.addEventListener('mousedown', event => {
+            const button = event.target.closest?.('.omni-font-pin[data-pin-font]');
+            if (!button) return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            togglePinnedFont(button.getAttribute('data-pin-font'));
+        }, true);
         function createFontPickerItem(fontValue, label, source) {
             const meta = window.OmniFontSettings ? window.OmniFontSettings.metaFor(fontValue) : null;
             const tunable = true;
+            const pinned = getPinnedFonts().includes(fontValue);
             return '<div class="dropdown-item omni-font-option" role="option" data-font="' + escapeAttr(fontValue) + '" data-font-source="' + escapeAttr(source || 'core') + '">'
                 + '<span class="omni-font-sample" aria-hidden="true" style="font-family:' + escapeAttr(fontValue) + ';">Aa</span>'
                 + '<div class="menu-text" style="font-family:' + escapeAttr(fontValue) + ';">' + escapeHtml(String(label).trim()) + '</div>'
                 + (meta && meta.axes.length ? '<span class="omni-font-badge">' + escapeHtml(_t('font_variable_badge')) + '</span>' : '')
+                + '<button type="button" class="omni-font-pin' + (pinned ? ' is-pinned' : '') + '" data-pin-font="' + escapeAttr(fontValue) + '" aria-pressed="' + pinned + '" title="' + escapeAttr(pinned ? 'Unpin font' : 'Pin font') + '" aria-label="' + escapeAttr((pinned ? 'Unpin ' : 'Pin ') + String(label).trim()) + '"><icon aria-hidden="true">' + (pinned ? 'keep' : 'keep_off') + '</icon></button>'
                 + (tunable ? '<button type="button" class="omni-font-tune" data-tune-font="' + escapeAttr(fontValue) + '" aria-label="' + escapeAttr(_t('font_tune') + ': ' + String(label).trim()) + '"><icon aria-hidden="true">tune</icon></button>' : '')
                 + '</div>';
         }
@@ -17298,12 +17655,22 @@ try {
             const coreHtml = OMNI_CORE_FONT_OPTIONS.map(font => createFontPickerItem(font.value, font.name, 'core')).join('');
             const customHtml = customFonts.map(font => createFontPickerItem("'" + font.name.replace(/'/g, "\\'") + "', sans-serif", font.name, font.uploaded ? 'uploaded' : 'custom')).join('');
             const detectedHtml = detectedFonts.map(name => createFontPickerItem("'" + String(name).replace(/'/g, "\\'") + "', sans-serif", name, 'installed')).join('');
+            const allFontOptions = [
+                ...OMNI_CORE_FONT_OPTIONS.map(font => ({ value: font.value, label: font.name, source: 'core' })),
+                ...customFonts.map(font => ({ value: "'" + font.name.replace(/'/g, "\\'") + "', sans-serif", label: font.name, source: font.uploaded ? 'uploaded' : 'custom' })),
+                ...detectedFonts.map(name => ({ value: "'" + String(name).replace(/'/g, "\\'") + "', sans-serif", label: String(name), source: 'installed' }))
+            ];
+            const pinnedHtml = getPinnedFonts().map(value => {
+                const option = allFontOptions.find(font => font.value === value);
+                return option ? createFontPickerItem(option.value, option.label, option.source) : '';
+            }).join('');
             picker.innerHTML = ''
                 + '<div class="omni-font-picker">'
                 + '<div class="omni-font-col">'
                 + '<label class="omni-font-search"><icon aria-hidden="true">search</icon>'
                 + '<input id="fontFamilySearchInput" type="search" autocomplete="off" spellcheck="false" placeholder="' + escapeAttr(_t('search_fonts')) + '" aria-label="' + escapeAttr(_t('search_fonts')) + '"></label>'
                 + '<div class="omni-font-scroll" role="listbox" aria-label="' + escapeAttr(_t('Font Family') || 'Font family') + '">'
+                + (pinnedHtml ? '<div class="omni-font-section-title">Pinned fonts</div><div class="font-picker-list omni-pinned-font-list">' + pinnedHtml + '</div>' : '')
                 + '<div class="omni-font-section-title">' + escapeHtml(_t('font_section_core')) + '</div>'
                 + '<div class="font-picker-list" id="coreFontsInPicker">' + coreHtml + '</div>'
                 + (customHtml ? '<div class="omni-font-section-title">' + escapeHtml(_t('font_section_custom')) + '</div>' : '')
@@ -17328,7 +17695,7 @@ try {
             const term = String(query || '').trim().toLowerCase();
             let visible = 0;
             picker.querySelectorAll('.omni-font-option').forEach(item => {
-                const label = item.textContent.trim().toLowerCase();
+                const label = (item.querySelector('.menu-text')?.textContent || '').trim().toLowerCase();
                 const show = !term || label.includes(term);
                 item.style.display = show ? '' : 'none';
                 if (show) visible++;
@@ -17949,6 +18316,7 @@ try {
                     <div class="settings-sidebar-nav liquid-glass">
                         <div class="settings-sidebar-item active" data-target="appearanceSettingsCard"><icon>palette</icon><div class="settings-sidebar-copy"><strong>${_t('settings_nav_appearance')}</strong><span>${_t('settings_nav_appearance_desc')}</span></div></div>
                         <div class="settings-sidebar-item" data-target="editorSettingsCard"><icon>edit_square</icon><div class="settings-sidebar-copy"><strong>${_t('settings_nav_editor')}</strong><span>${_t('settings_nav_editor_desc')}</span></div></div>
+                        ${window.OmniAI ? window.OmniAI.settingsNavHtml() : ''}
                         <div class="settings-sidebar-item" data-target="backupSettingsCard"><icon>inventory</icon><div class="settings-sidebar-copy"><strong>${_t('settings_nav_backup')}</strong><span>${_t('settings_nav_backup_desc')}</span></div></div>
                         <div class="settings-sidebar-item" data-target="dangerSettingsCard"><icon>warning</icon><div class="settings-sidebar-copy"><strong>${_t('settings_nav_danger')}</strong><span>${_t('settings_nav_danger_desc')}</span></div></div>
                         <button type="button" class="settings-sidebar-item mu-btn mu-btn-ghost" data-settings-help><icon aria-hidden="true">help</icon><span>${_t('help')}</span></button>
@@ -18088,6 +18456,7 @@ try {
                             </div>
                         </div>
                     </div>
+                    ${window.OmniAI ? window.OmniAI.settingsCardHtml() : ''}
                     <div class="settings-card" id="backupSettingsCard">
                         <h3><icon class="omni-settings-section-icon" aria-hidden="true">inventory</icon><span>${_t('backup_restore')}</span></h3>
                         <p>${_t('backup_settings_desc')}</p>
@@ -18110,6 +18479,7 @@ try {
             </div>
             `;
             document.body.appendChild(settingsModal);
+            try { window.OmniAI?.bindSettings(currentSettingsModal); } catch (e) { console.warn('Munetios AI settings unavailable:', e); }
             restoreDocumentViewState(documentViewState);
             const activateSettingsModalInstance = () => { settingsModal = currentSettingsModal; };
             currentSettingsModal.addEventListener('pointerdown', activateSettingsModalInstance, true);
@@ -18675,7 +19045,7 @@ try {
             };
             defaultFontDropdown.addEventListener('mousedown', event => {
                 const item = event.target.closest('.omni-font-option[data-font]');
-                if (!item || event.target.closest('.omni-font-tune')) return;
+                if (!item || event.target.closest('.omni-font-tune, .omni-font-pin')) return;
                 event.preventDefault();
                 const font = item.getAttribute('data-font');
                 defaultFontDropdown._applyDefaultFont({ font, kind: 'family' });
@@ -21155,6 +21525,10 @@ try {
                     };
                     items.push({ icon: 'crop', label: _t('img_crop'), action: imageAction('imgCropBtn') });
                     items.push({ icon: 'delete', label: _t('img_delete'), danger: true, action: imageAction('imgDeleteBtn') });
+                }
+                if (image) {
+                    items.push({ icon: 'content_copy', label: _t('img_copy'), action: () => copyEditorImage(image) });
+                    items.push({ icon: 'download', label: _t('img_download'), action: () => downloadEditorImage(image) });
                     items.push({ sep: true });
                 }
                 if (editable) {
@@ -22651,13 +23025,52 @@ try {
                 remaining -= node.textContent.length;
             }
         }
+        const imageTemplate = content => {
+            const template = document.createElement('template');
+            template.innerHTML = content;
+            return template;
+        };
+        function setSharedImage(img, url, keepSource) {
+            img.dataset.omniwriteSharedImage = url;
+            delete img.dataset.omniwriteLegacyImage;
+            delete img.dataset.omniwritePendingImage;
+            delete img.dataset.omniwriteImageId;
+            delete img.dataset.omniwriteImageDevice;
+            delete img.dataset.omniwriteImageSource;
+            if (!keepSource) {
+                delete img.dataset.omniBlobUrl;
+                img.removeAttribute('src');
+            }
+        }
+        function rewriteImageNodes(root, doc, urls, keepSource, pending) {
+            for (const img of root.querySelectorAll(editorMediaSelector)) {
+                const key = localEditorImageKey(img, doc);
+                const url = urls?.get(key);
+                const reference = pending?.get(key);
+                if (url) setSharedImage(img, url, keepSource);
+                else if (reference) img.dataset.omniwritePendingImage = reference;
+            }
+        }
+        function setLocalImage(img, id) {
+            clearSharedEditorImage(img);
+            delete img.dataset.omniwriteSharedImage;
+            img.dataset.omniwriteImageId = id;
+            img.dataset.omniwriteImageDevice = editorImageDevice();
+        }
         // Replaces only the top-level blocks that changed, so typing elsewhere is not interrupted.
         function patchEditor(editor, html) {
             const template = document.createElement('template');
             template.innerHTML = html;
             const next = Array.from(template.content.childNodes);
             const current = Array.from(editor.childNodes);
-            const key = node => (node.nodeType === 1 ? node.outerHTML : node.nodeType === 3 ? '#' + node.textContent : '');
+            const key = node => {
+                if (node.nodeType !== 1) return node.nodeType === 3 ? '#' + node.textContent : '';
+                if (!(node.matches(editorMediaSelector) || node.querySelector(editorMediaSelector))) return node.outerHTML;
+                const wrapper = document.createElement('div');
+                wrapper.append(node.cloneNode(true));
+                cleanEditorImageMarkup(wrapper);
+                return wrapper.innerHTML;
+            };
             let head = 0;
             while (head < current.length && head < next.length && key(current[head]) === key(next[head])) head++;
             let tail = 0;
@@ -22669,7 +23082,11 @@ try {
             const caretInside = !!(selection && selection.rangeCount && removed.some(node => node.contains(selection.getRangeAt(0).startContainer)));
             const offset = caretInside ? caretOffset(editor) : null;
             const reference = current[current.length - tail] || null;
-            removed.forEach(node => node.remove());
+            removed.forEach(node => {
+                if (node.matches?.(sharedEditorImageSelector)) clearSharedEditorImage(node);
+                node.querySelectorAll?.(sharedEditorImageSelector).forEach(clearSharedEditorImage);
+                node.remove();
+            });
             inserted.forEach(node => editor.insertBefore(node, reference));
             if (caretInside) restoreCaret(editor, offset);
         }
@@ -22681,12 +23098,150 @@ try {
             },
             all: () => documents,
             isLocked: locked,
-            snapshot: doc => ({ title: String(doc.title || ''), content: String(doc.content || ''), fontFamilyVersion: doc.fontFamilyVersion }),
+            snapshot: doc => {
+                const raw = String(doc.content || '');
+                const template = imageTemplate(raw);
+                cleanEditorImageMarkup(template.content, doc);
+                return { title: String(doc.title || ''), content: template.innerHTML, fontFamilyVersion: doc.fontFamilyVersion };
+            },
+            localSharedImages(content, doc) {
+                const images = new Map();
+                for (const img of imageTemplate(content).content.querySelectorAll(editorMediaSelector)) {
+                    const id = localEditorImageKey(img, doc);
+                    if (id) images.set(id, img);
+                }
+                return images;
+            },
+            sharedImageDraft(content, removeData = true, pendingOnly = false) {
+                const template = imageTemplate(content);
+                for (const img of template.content.querySelectorAll(editorMediaSelector)) {
+                    const pending = img.dataset.omniwritePendingImage;
+                    if (pendingOnly && !pending) continue;
+                    if (img.dataset.omniwriteSharedImage) {
+                        img.removeAttribute('srcset');
+                        img.removeAttribute('src');
+                    }
+                    if (img.dataset.omniwriteImageId) {
+                        if (!pending) img.dataset.omniwriteLegacyImage = img.dataset.omniwriteImageId;
+                        delete img.dataset.omniwriteImageId;
+                        delete img.dataset.omniwriteImageDevice;
+                        img.removeAttribute('src');
+                    }
+                    if (pending || (removeData && img.getAttribute('src')?.startsWith('data:image/'))) img.removeAttribute('src');
+                    delete img.dataset.omniBlobUrl;
+                }
+                return template.innerHTML;
+            },
+            readLocalSharedImage(img) {
+                const source = img.getAttribute('src');
+                if (source?.startsWith('data:image/')) return Promise.resolve(dataUrlToBlob(source));
+                return readEditorImageFile(img).then(file =>
+                    img.dataset.omniwriteImageDevice || file?.name === img.alt ? file : null
+                );
+            },
+            rewriteSharedImages(content, doc, urls, pending) {
+                const template = imageTemplate(content);
+                rewriteImageNodes(template.content, doc, urls, false, pending);
+                return template.innerHTML;
+            },
+            keepPendingSharedImages(doc, pending) {
+                const content = this.rewriteSharedImages(doc.content, doc, null, pending);
+                if (content === doc.content) return;
+                doc.content = content;
+                if (isOpen(doc)) {
+                    pageEditors(doc).forEach(editor => rewriteImageNodes(editor, doc, null, true, pending));
+                    column()._omniDocumentContent = doc.content;
+                }
+                scheduleDocumentSave(400);
+            },
+            commitSharedImages(doc, urls) {
+                doc.content = this.rewriteSharedImages(doc.content, doc, urls);
+                if (isOpen(doc)) {
+                    pageEditors(doc).forEach(editor => rewriteImageNodes(editor, doc, urls, true));
+                    column()._omniDocumentContent = doc.content;
+                }
+                scheduleDocumentSave(400);
+            },
+            async keepSharedImages(doc) {
+                const files = new Map();
+                const urls = new Set([...imageTemplate(doc.content).content.querySelectorAll(sharedEditorImageSelector)]
+                    .map(img => img.dataset.omniwriteSharedImage));
+                let missedImage = false;
+                for (const url of urls) {
+                    try {
+                        const blob = await window.OmniCollab.readSharedImage(doc.collab, url);
+                        const extension = new URL(url).pathname.split('.').pop();
+                        const file = new File([blob], `image.${extension}`, { type: blob.type });
+                        files.set(url, await addImageToDB(file));
+                    } catch {
+                        missedImage = true;
+                    }
+                }
+                if (missedImage) showToast(_t('failed_load_images_short'), { type: 'error' });
+                return () => {
+                    const replace = root => root.querySelectorAll(sharedEditorImageSelector).forEach(img => {
+                        const id = files.get(img.dataset.omniwriteSharedImage);
+                        if (id !== undefined) setLocalImage(img, id);
+                        else clearSharedEditorImage(img);
+                    });
+                    const template = imageTemplate(doc.content);
+                    replace(template.content);
+                    doc.content = template.innerHTML;
+                    if (isOpen(doc)) {
+                        for (const editor of pageEditors(doc)) {
+                            replace(editor);
+                            resolveStoredDocumentImages(editor, false);
+                        }
+                        column()._omniDocumentContent = doc.content;
+                    }
+                };
+            },
+            refreshSharedImages(doc) {
+                if (isOpen(doc)) hydrateSharedEditorImages(column(), doc, true);
+            },
+            clearSharedImages(doc) {
+                if (!isOpen(doc)) return;
+                pageEditors(doc).forEach(editor => editor.querySelectorAll(sharedEditorImageSelector).forEach(clearSharedEditorImage));
+            },
             migrateSnapshot(snap) {
-                if (snap?.fontFamilyVersion || typeof snap?.content !== 'string') return snap;
-                return { ...snap, content: migrateLegacyFontHtml(snap.content), fontFamilyVersion: 1 };
+                if (typeof snap?.content !== 'string') return snap;
+                const content = snap.fontFamilyVersion ? snap.content : migrateLegacyFontHtml(snap.content);
+                const safe = window.OmniCollabHost.sharedImageDraft(content, false);
+                return { ...snap, content: safe, fontFamilyVersion: snap.fontFamilyVersion || 1 };
             },
             apply(doc, snap) {
+                if (snap.content.includes('data-omniwrite-pending-image')) {
+                    const pending = new Map([...this.localSharedImages(doc.content, doc).values()]
+                        .filter(img => img.dataset.omniwritePendingImage)
+                        .map(img => [img.dataset.omniwritePendingImage, img]));
+                    if (pending.size) {
+                        const template = imageTemplate(snap.content);
+                        for (const img of template.content.querySelectorAll('img[data-omniwrite-pending-image]')) {
+                            const local = pending.get(img.dataset.omniwritePendingImage);
+                            if (!local) continue;
+                            for (const name of ['src', 'data-omniwrite-image-id', 'data-omniwrite-image-device']) {
+                                const value = local.getAttribute(name);
+                                if (value !== null) img.setAttribute(name, value);
+                            }
+                        }
+                        snap = { ...snap, content: template.innerHTML };
+                    }
+                }
+                if (doc.collab?.role === 'owner' && doc.collab.viewerAccountId === undefined
+                    && snap.content.includes('data-omniwrite-legacy-image')) {
+                    const original = new Map([...this.localSharedImages(doc.content, doc).values()]
+                        .filter(img => img.dataset.omniwriteImageId)
+                        .map(img => [img.dataset.omniwriteImageId + ':' + img.alt, img]));
+                    const template = imageTemplate(snap.content);
+                    for (const img of template.content.querySelectorAll('img[data-omniwrite-legacy-image]')) {
+                        const previous = original.get(img.dataset.omniwriteLegacyImage + ':' + img.alt);
+                        if (!previous) continue;
+                        img.dataset.omniwriteImageId = previous.dataset.omniwriteImageId;
+                        if (previous.dataset.omniwriteImageDevice) img.dataset.omniwriteImageDevice = previous.dataset.omniwriteImageDevice;
+                        delete img.dataset.omniwriteLegacyImage;
+                    }
+                    snap = { ...snap, content: template.innerHTML };
+                }
                 doc.fontFamilyVersion = snap.fontFamilyVersion || doc.fontFamilyVersion;
                 const titleChanged = doc.title !== snap.title;
                 doc.title = String(snap.title || documentTitleDefault());
@@ -22694,7 +23249,10 @@ try {
                     const pages = parseDocumentPages(snap.content);
                     const editors = pageEditors(doc);
                     if (editors.length && editors.length === pages.length) {
-                        editors.forEach((editor, index) => patchEditor(editor, pages[index]));
+                        editors.forEach((editor, index) => {
+                            patchEditor(editor, pages[index]);
+                            resolveStoredDocumentImages(editor, false);
+                        });
                     } else {
                         const host = column();
                         const offset = host ? caretOffset(host) : null;
@@ -22703,6 +23261,7 @@ try {
                         if (first) {
                             markEditorActive(first);
                             applyDocumentLockState(doc, first);
+                            resolveStoredDocumentImages(host, false);
                         }
                         if (host) restoreCaret(host, offset);
                     }
@@ -22792,5 +23351,13 @@ try {
     <script src="spellcheck.js"></script>
     <script src="dictionary.js"></script>
     <script src="collab.js"></script>
+    <script src="/shared/drive-editor-links.js"></script>
+    <script src="drive-bridge.js"></script>
+    <script src="/shared/app-links.js"></script>
+    <script src="/shared/munetios-locales.js"></script>
+    <script src="omni-ai-i18n.js"></script>
+    <script src="/shared/munetios-ai-assist.js"></script>
+    <script src="omni-ai.js"></script>
+    <script src="classroom-turn-in.js"></script>
 </body>
 </html>

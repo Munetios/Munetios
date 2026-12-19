@@ -103,7 +103,7 @@
         // Month/day/year (US style, as typed in this app's default input).
         m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(t);
         if (m && validDate(+m[3], +m[1], +m[2])) return { value: dateToSerial(+m[3], +m[1], +m[2]), fmt: { t: 'date' } };
-        // Times: 9:30, 14:05:10, 9:30 NM / AN (also AM / PM).
+        // Times: 9:30, 14:05:10, 9:30 AM / PM (legacy NM / AN also accepted).
         m = /^(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(NM|AN|AM|PM)?$/i.exec(t);
         if (m) {
             let h = +m[1];
@@ -1038,8 +1038,6 @@
 
     /* ------------------------------------------------------------ formatting */
     const CURRENCY_CODES = { '$': 'USD', '€': 'EUR', '£': 'GBP', '¥': 'JPY', '₹': 'INR', '₩': 'KRW' };
-    // Times always use NM / AN instead of AM / PM.
-    const meridiem = text => text.replace(/\bAM\b/g, 'NM').replace(/\bPM\b/g, 'AN').replace(/\ba\.?\s?m\.?(?=\s|$)/gi, 'NM').replace(/\bp\.?\s?m\.?(?=\s|$)/gi, 'AN');
     const nfCache = new Map();
     function nf(locale, options) {
         const key = locale + JSON.stringify(options);
@@ -1076,8 +1074,8 @@
             case 'scientific': return value.toExponential(d ?? 2).replace('e+', 'E+').replace('e-', 'E-');
             case 'date': return dtf(locale, { year: 'numeric', month: 'numeric', day: 'numeric' }).format(serialToDate(value));
             case 'longdate': return dtf(locale, { year: 'numeric', month: 'long', day: 'numeric' }).format(serialToDate(value));
-            case 'time': return meridiem(dtf(locale, { hour: 'numeric', minute: '2-digit' }).format(serialToDate(value % 1 < 0 ? value % 1 + 1 : value)));
-            case 'datetime': return meridiem(dtf(locale, { year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(serialToDate(value)));
+            case 'time': return dtf(locale, { hour: 'numeric', minute: '2-digit' }).format(serialToDate(value % 1 < 0 ? value % 1 + 1 : value));
+            case 'datetime': return dtf(locale, { year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' }).format(serialToDate(value));
             case 'duration': {
                 const total = Math.round(Math.abs(value) * 86400);
                 const h = Math.floor(total / 3600), m = Math.floor(total % 3600 / 60), s = total % 60;
@@ -1117,7 +1115,7 @@
                     case 'h': return String(ampm ? (H % 12 || 12) : H);
                     case 'ss': return String(S).padStart(2, '0');
                     case 's': return String(S);
-                    default: return H < 12 ? 'NM' : 'AN';
+                    default: return H < 12 ? 'AM' : 'PM';
                 }
             });
         }
@@ -1262,7 +1260,7 @@
         ERR, SheetError, isErr, colName, colIndex, cellKey, refName, parseA1, parseRangeA1, rangeName, quoteSheet,
         dateToSerial, serialToDate, todaySerial, nowSerial, parseLiteral, tokenize, parseFormula,
         createEvaluator, formatValue, formatGeneral, shiftFormula, adjustFormula, renameSheetInFormula, formulaReferences,
-        compareValues, FUNCTION_NAMES, meridiem
+        compareValues, FUNCTION_NAMES
     };
     root.SheetsEngine = api;
     if (typeof module !== 'undefined' && module.exports) module.exports = api;

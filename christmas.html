@@ -1615,7 +1615,7 @@
             <icon id="clockIcon"> dark_mode </icon>
 
             <div>
-              <div class="hud-value" id="worldClock">6:00 NM</div>
+              <div class="hud-value" id="worldClock">6:00 AM</div>
 
               <div class="hud-label" data-i18n="currentTime">Current time</div>
             </div>
@@ -1625,12 +1625,12 @@
         <div class="daylight-info liquid-surface">
           <div class="daylight-item">
             <icon>light_mode</icon>
-            <span id="hudSunrise"> 9:41 NM </span>
+            <span id="hudSunrise"> 9:41 AM </span>
           </div>
 
           <div class="daylight-item">
             <icon>dark_mode</icon>
-            <span id="hudSunset"> 8:19 AN </span>
+            <span id="hudSunset"> 8:19 PM </span>
           </div>
         </div>
 
@@ -1966,7 +1966,7 @@
                     class="setting-description"
                     data-i18n="timeSymbolsDescription"
                   >
-                    Choose NM/AN or AM/PM.
+                    Use standard AM/PM by default; legacy NM/AN remains optional.
                   </span>
                 </div>
 
@@ -1977,7 +1977,7 @@
                   type="button"
                 >
                   <span class="dropdown-label" id="timeDropdownLabel">
-                    NM / AN
+                    AM / PM
                   </span>
 
                   <icon>expand_more</icon>
@@ -2056,7 +2056,7 @@
                     inputmode="text"
                     autocomplete="off"
                     spellcheck="false"
-                    value="9:41 NM"
+                    value="9:41 AM"
                     aria-label="Sunrise time"
                   />
 
@@ -2102,7 +2102,7 @@
                     inputmode="text"
                     autocomplete="off"
                     spellcheck="false"
-                    value="8:19 AN"
+                    value="8:19 PM"
                     aria-label="Sunset time"
                   />
 
@@ -2202,7 +2202,7 @@
                   </span>
 
                   <span class="preview-value" id="sunrisePreview">
-                    9:41 NM
+                    9:41 AM
                   </span>
                 </div>
               </div>
@@ -2216,7 +2216,7 @@
                   </span>
 
                   <span class="preview-value" id="sunsetPreview">
-                    8:19 AN
+                    8:19 PM
                   </span>
                 </div>
               </div>
@@ -2478,12 +2478,12 @@
         const STORAGE_SCORE = "munetgame-christmas-high-score";
 
         /*
-            9:41 NM
+            9:41 AM
           */
         const DEFAULT_SUNRISE = 9 * 60 + 41;
 
         /*
-            8:19 AN = 20:19
+            8:19 PM = 20:19
           */
         const DEFAULT_SUNSET = 20 * 60 + 19;
 
@@ -2586,7 +2586,7 @@
 
             timeSymbols: "Time symbols",
 
-            timeSymbolsDescription: "Choose NM/AN or AM/PM.",
+            timeSymbolsDescription: "Use standard AM/PM by default; legacy NM/AN remains optional.",
 
             soundMusic: "Music & Sound",
 
@@ -3863,7 +3863,7 @@
         const defaultSettings = {
           language: "en",
 
-          timeSymbols: "NM_AN",
+          timeSymbols: "AM_PM",
 
           sound: true,
 
@@ -4377,8 +4377,8 @@
             Custom time text inputs
 
             Supported:
-            9:41 NM
-            8:19 AN
+            9:41 AM
+            8:19 PM
             7:27 AM
             5:28 PM
 
@@ -4436,10 +4436,10 @@
 
           let suffix;
 
-          if (settings.timeSymbols === "AM_PM") {
-            suffix = morning ? "AM" : "PM";
-          } else {
+          if (settings.timeSymbols === "NM_AN") {
             suffix = morning ? "NM" : "AN";
+          } else {
+            suffix = morning ? "AM" : "PM";
           }
 
           return `${hour12}:` + `${String(minute).padStart(2, "0")} ` + suffix;

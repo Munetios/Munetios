@@ -1,4 +1,5 @@
 {
+  "encrypted_at_rest": "Xifrat en repòs",
   "insert_from_munetios_photos": "Insereix des de Munetios Photos",
   "photos_insert_load_failed": "No s'han pogut carregar les fotos. Torna-ho a provar",
   "read_aloud": "Llegeix en veu alta",
@@ -761,6 +762,11 @@
   "img_crop": "Retalla",
   "img_crop_hint": "Arrossegueu el quadre de selecció i feu clic a Aplica.",
   "img_crop_apply": "Aplica el retall",
+  "img_copy": "Copia la imatge",
+  "img_download": "Baixa la imatge",
+  "img_copied": "Imatge copiada",
+  "img_copy_failed": "No s’ha pogut copiar la imatge",
+  "img_download_failed": "No s’ha pogut baixar la imatge",
   "img_delete": "Suprimeix",
   "img_align_left": "Alinea a l'esquerra",
   "img_align_center": "Centre",

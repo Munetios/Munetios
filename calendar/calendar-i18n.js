@@ -1109,3 +1109,23 @@ window.MunetiosCalendarStrings.co = {
   "backgroundRemindersHelp": "Cunnettitevi è permettite e nutificazioni per riceve rammenti quandu u Calendariu hè chjosu. Apriti u Calendariu di tantu in tantu per rinfriscà i rammenti ricurrenti.",
   "backgroundRemindersFailed": "Ùn hè micca statu pussibule d’attivà i rammenti in fondu. Verificate chì site cunnettati è pruvate torna."
 };
+
+// Munetios Classroom sync (calendar.munetios.com/calendar/#classroomSync=1). Regional variants inherit from these.
+(function () {
+  const S = window.MunetiosCalendarStrings;
+  const add = {
+    en: { classroomSynced: "Munetios Classroom: {n} events updated", classroomSyncFailed: "Couldn't sync Munetios Classroom. Try again", classroomSignIn: "Sign in to sync Munetios Classroom", classroomNothing: "Munetios Classroom has no due dates or class meetings" },
+    es: { classroomSynced: "Munetios Classroom: {n} eventos actualizados", classroomSyncFailed: "No se pudo sincronizar Munetios Classroom. Inténtalo de nuevo", classroomSignIn: "Inicia sesión para sincronizar Munetios Classroom", classroomNothing: "Munetios Classroom no tiene fechas de entrega ni reuniones de clase" },
+    fr: { classroomSynced: "Munetios Classroom : {n} événements mis à jour", classroomSyncFailed: "Impossible de synchroniser Munetios Classroom. Réessayez", classroomSignIn: "Connectez-vous pour synchroniser Munetios Classroom", classroomNothing: "Munetios Classroom n'a aucune date limite ni réunion de classe" },
+    de: { classroomSynced: "Munetios Classroom: {n} Termine aktualisiert", classroomSyncFailed: "Munetios Classroom konnte nicht synchronisiert werden. Versuche es noch einmal", classroomSignIn: "Melde dich an, um Munetios Classroom zu synchronisieren", classroomNothing: "Munetios Classroom hat keine Abgabetermine oder Unterrichtstermine" },
+    it: { classroomSynced: "Munetios Classroom: {n} eventi aggiornati", classroomSyncFailed: "Impossibile sincronizzare Munetios Classroom. Riprova", classroomSignIn: "Accedi per sincronizzare Munetios Classroom", classroomNothing: "Munetios Classroom non ha scadenze né lezioni" },
+    pt: { classroomSynced: "Munetios Classroom: {n} eventos atualizados", classroomSyncFailed: "Não foi possível sincronizar o Munetios Classroom. Tente novamente", classroomSignIn: "Faça login para sincronizar o Munetios Classroom", classroomNothing: "O Munetios Classroom não tem prazos nem aulas" },
+    "pt-PT": { classroomSignIn: "Inicie sessão para sincronizar o Munetios Classroom" },
+    zh: { classroomSynced: "Munetios Classroom：已更新 {n} 个活动", classroomSyncFailed: "无法同步 Munetios Classroom。请重试", classroomSignIn: "登录以同步 Munetios Classroom", classroomNothing: "Munetios Classroom 没有截止日期或课程安排" },
+    ko: { classroomSynced: "Munetios Classroom: 일정 {n}개 업데이트됨", classroomSyncFailed: "Munetios Classroom을 동기화하지 못했습니다. 다시 시도하세요", classroomSignIn: "Munetios Classroom을 동기화하려면 로그인하세요", classroomNothing: "Munetios Classroom에 마감일이나 수업 일정이 없습니다" },
+    ar: { classroomSynced: "Munetios Classroom: تم تحديث {n} من الأحداث", classroomSyncFailed: "تعذّرت مزامنة Munetios Classroom. حاول مرة أخرى", classroomSignIn: "سجّل الدخول لمزامنة Munetios Classroom", classroomNothing: "لا توجد مواعيد تسليم أو حصص في Munetios Classroom" },
+    hi: { classroomSynced: "Munetios Classroom: {n} इवेंट अपडेट किए गए", classroomSyncFailed: "Munetios Classroom सिंक नहीं हो सका। फिर से कोशिश करें", classroomSignIn: "Munetios Classroom सिंक करने के लिए साइन इन करें", classroomNothing: "Munetios Classroom में कोई नियत तारीख या कक्षा नहीं है" },
+    co: { classroomSynced: "Munetios Classroom: {n} avvenimenti aghjurnati", classroomSyncFailed: "Ùn hè micca statu pussibule di sincrunizà Munetios Classroom. Pruvate torna", classroomSignIn: "Cunnettitevi per sincrunizà Munetios Classroom", classroomNothing: "Munetios Classroom ùn hà nè date di rimessa nè lezzioni" },
+  };
+  for (const [code, strings] of Object.entries(add)) if (S[code]) Object.assign(S[code], strings);
+})();

@@ -13,7 +13,7 @@
     updated: "2026-11-27",
     shots: [
       { src: "calendar-desktop.jpg", phone: "calendar-phone.jpg", caption: "Month view with holidays, the mini calendar, and quick add." },
-      { src: "calendar-week-desktop.jpg", caption: "Week view with NM and AN hour labels." },
+      { src: "calendar-week-desktop.jpg", caption: "Week view with AM and PM hour labels." },
     ],
     facts: {
       developer: "Munetios",
@@ -44,7 +44,7 @@ ${fig("calendar-week-desktop.jpg", "Week view with the current day highlighted."
         id: "events", title: "Creating events", icon: "event",
         html: `
 <ul>
-<li><strong>Quick add:</strong> type naturally, such as “Lunch tomorrow at 1 AN”. Calendar understands today, tonight, tomorrow, and times.</li>
+<li><strong>Quick add:</strong> type naturally, such as “Lunch tomorrow at 1 PM”. Calendar understands today, tonight, tomorrow, and times.</li>
 <li><strong>Event types:</strong> Event, Focus time, and Out of office.</li>
 <li><strong>Details:</strong> title, start and end with their own time zone, repeat (daily, weekdays, weekly, monthly, yearly, or custom with an end date or count), location, video call link, guests, labels, reminders, description, and calendar color. Calendar warns you when an event overlaps another.</li>
 <li><strong>Birthdays:</strong> add a name and date, even without the year, with morning reminders and notes for gift ideas. Your own birthday from Account settings appears too.</li>
@@ -76,7 +76,7 @@ ${fig("calendar-week-desktop.jpg", "Week view with the current day highlighted."
         html: `
 ${table(["Section", "Options"], [
   ["General", "Language, default view, default event length, holidays country"],
-  ["Formatting", "Time zone (from Munetios servers), secondary time zone, date and time format, morning and afternoon symbols (NM and AN by default), start of the week"],
+  ["Formatting", "Time zone (from Munetios servers), secondary time zone, date and time format, morning and afternoon symbols (AM and PM by default), start of the week"],
   ["View options", "Week numbers, hide weekends, density, working hours and days"],
   ["Notifications", "Desktop notifications, default reminder, background reminders"],
   ["Data and sync", "Sync with Munetios Account, export all events, import, back up, restore, print, delete all data"],

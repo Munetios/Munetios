@@ -6,11 +6,11 @@ import { once } from 'node:events';
 import { test } from 'node:test';
 import express from 'express';
 import cloud from '../../cloud/router.js';
-import { copyLegacyCloudChunks, createCloudStore, removeExpiredCloudObjects } from './cloud-store.mjs';
+import { createCloudStore, moveLegacyCloudChunks, moveLegacyCloudSpaces, removeExpiredCloudObjects } from './cloud-store.mjs';
 
 test('D1 backs resumable encrypted media with atomic writes and account isolation', async () => {
     const database = new DatabaseSync(':memory:');
-    for (const file of ['0001_accounts.sql', '0006_profile_picture_privacy.sql', '0008_cloud_media.sql', '0009_cloud_objects.sql']) {
+    for (const file of ['0001_accounts.sql', '0006_profile_picture_privacy.sql', '0008_cloud_media.sql', '0009_cloud_objects.sql', '0010_omniwrite_objects.sql', '0020_cloud_storage_objects.sql']) {
         database.exec(readFileSync(new URL(file, import.meta.url), 'utf8'));
     }
     database.exec(`INSERT INTO munetios_accounts (email, password_hash)
@@ -18,11 +18,12 @@ test('D1 backs resumable encrypted media with atomic writes and account isolatio
     const db = {
         prepare(text) {
             const statement = database.prepare(text);
-            return { bind: (...values) => ({
+            const bind = (...values) => ({
                 first: async () => statement.get(...values) ?? null,
                 all: async () => ({ results: statement.all(...values) }),
                 run: async () => ({ meta: statement.run(...values) }),
-            }) };
+            });
+            return { ...bind(), bind };
         },
         async batch(statements) {
             database.exec('BEGIN');
@@ -92,11 +93,11 @@ test('D1 backs resumable encrypted media with atomic writes and account isolatio
         };
         const r2 = createCloudStore(db, null, bucket);
         assert.deepEqual(await r2.chunks.get(id, 0), firstChunk);
-        await copyLegacyCloudChunks(db, bucket);
-        await copyLegacyCloudChunks(db, bucket);
+        await moveLegacyCloudChunks(db, bucket);
+        await moveLegacyCloudChunks(db, bucket);
         assert.equal(objects.size, 2);
         assert.deepEqual(await r2.chunks.get(id, 0), firstChunk);
-        assert.deepEqual(await store.chunks.get(id, 0), firstChunk);
+        assert.equal(database.prepare('SELECT COUNT(*) AS count FROM munetios_cloud_blob_parts').get().count, 0);
         assert.deepEqual(await (await request('/storage')).json(), { quota: size, used: size, items: 1, sharedCapacity: true });
         assert.equal((await request('/uploads', {
             method: 'POST', account: '2', json: { size: 5, chunkSize, chunkCount: 1 },
@@ -122,6 +123,22 @@ test('D1 backs resumable encrypted media with atomic writes and account isolatio
         database.exec('DELETE FROM munetios_accounts WHERE id = 2');
         await removeExpiredCloudObjects(db, bucket);
         assert.equal(objects.size, 0);
+
+        const legacySpace = { id: 'legacy-space', ownerId: '1', kind: 'album', iv: 'iv1', ciphertext: 'ABCD', key: 'wrapped-key' };
+        await store.createSpace(legacySpace);
+        assert.deepEqual(await r2.getContentSnapshot(legacySpace.id), { version: 1, iv: 'iv1', ciphertext: 'ABCD' });
+        await moveLegacyCloudSpaces(db, bucket);
+        await moveLegacyCloudSpaces(db, bucket);
+        await assert.rejects(store.updateContent(legacySpace.id, 1, 'legacy-iv', 'IJKL'), /already uses object storage/);
+        assert.deepEqual(await r2.getContentSnapshot(legacySpace.id), { version: 1, iv: 'iv1', ciphertext: 'ABCD' });
+        assert.equal(objects.size, 1);
+
+        const space = { ...legacySpace, id: 'new-space', kind: 'calendar' };
+        await r2.createSpace(space);
+        assert.equal(await r2.updateContent(space.id, 1, 'iv2', 'EFGH'), 2);
+        assert.equal(await r2.updateContent(space.id, 1, 'stale-iv', 'IJKL'), null);
+        assert.deepEqual(await r2.getContentSnapshot(space.id), { version: 2, iv: 'iv2', ciphertext: 'EFGH' });
+        assert.equal(database.prepare('SELECT COUNT(*) AS count FROM munetios_cloud_parts').get().count, 0);
     } finally {
         server.close();
         database.close();

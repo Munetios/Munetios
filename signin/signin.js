@@ -41,6 +41,10 @@
     const forgotEmailResult = document.getElementById('forgotEmailResult');
     const google = document.getElementById('googleSignIn');
     const googleDivider = document.getElementById('googleSignInDivider');
+    const adminSignupLinks = document.querySelectorAll('[data-admin-signup]');
+    for (const link of adminSignupLinks) {
+        link.href = window.MunetiosAppLinks?.url('admin', 'new?type=' + link.dataset.adminSignup) ?? link.href;
+    }
     let googleEnabled = false;
     const params = new URLSearchParams(location.search);
     const googleFactor = params.get('google') === 'factor';
@@ -98,6 +102,8 @@
         root.style.colorScheme = light ? 'light' : 'dark';
     }
     function renderLanguage() {
+        // Shown on both sign in and sign up (Create account); hidden only mid-verification or during a password reset.
+        for (const link of adminSignupLinks) link.hidden = googleFactor || Boolean(resetStep);
         google.hidden = googleFactor || !googleEnabled || Boolean(resetStep) || creating;
         if (googleDivider) googleDivider.hidden = google.hidden;
         document.querySelector("#authCodeField label").textContent = Account.t("factorOrRecovery");
@@ -561,8 +567,7 @@
         logo.src = '/omniwrite/favicon-32x32.png';
         logo.hidden = false;
         document.querySelector('link[rel="icon"]').href = logo.src;
-        document.getElementById('signinSearchBadge').hidden = true;
-        document.getElementById('signinProducts').setAttribute('aria-label', 'OmniWrite');
+
     }
     renderLanguage();
     language.dispatchEvent(new Event('change'));
@@ -594,6 +599,8 @@
     if (params.get('google') === 'failed') message('googleSignInFailed');
     if (params.get('google') === 'signup-rate') message('signupRateLimited');
     if (googleSignupCaptcha && !resetStep) setMode(true);
+    // Overview pages link to /signin?mode=signup for "Create an account".
+    else if (params.get('mode') === 'signup' && !resetStep) setMode(true);
     if (googleFactor) {
         updateVerificationFields();
         for (const element of [document.getElementById('modeGroup'), forgot, forgotEmail]) element.hidden = true;

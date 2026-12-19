@@ -153,20 +153,130 @@
     // A class can strengthen a workspace restriction.
     const levels = [policy.global, klass].filter(scope => scope?.safeModes.youtube).map(scope => scope.youtubeRestriction);
     const youtubeRestriction = levels.includes("Strict") ? "Strict" : levels[0] || null;
+    const safety = policy.global.siteSafety;
     return {
-      safeModes: SAFE_MODES.filter(mode => policy.global.safeModes[mode] || (klass && klass.safeModes[mode])),
+      safeModes: SAFE_MODES.filter(mode => policy.global.safeModes[mode] || (klass && klass.safeModes[mode]) || (mode === "google" && safety.safeSearch.google)),
+      safeSearch: SAFE_SEARCH_ENGINES.filter(engine => safety.safeSearch[engine] || (engine === "google" && (policy.global.safeModes.google || klass?.safeModes.google))),
+      blockJavascriptUrls: safety.blockJavascriptUrls,
+      blockTranslateProxies: safety.blockTranslateProxies,
+      httpsOnly: safety.httpsOnly,
       youtubeRestriction,
       blockedYouTubeVideos: [...new Set(inherited.concat(klass?.blockedYouTubeVideos || []))],
     };
   }
 
-  function forcedSafeUrl(input, modes) {
+  /* ------------------------------------------------------- site safety */
+  // Workspace-wide protections set by Admins. SafeSearch is strict on every listed search
+  // engine and JavaScript URLs are blocked unless a website is allowed to use them.
+  const SAFE_SEARCH_ENGINES = Object.freeze(["google", "bing", "duckduckgo", "yahoo", "brave"]);
+  const SAFE_SEARCH = Object.freeze({
+    google: { filter: GOOGLE_SEARCH_FILTER, key: "safe", value: "active" },
+    bing: { filter: "^https?://(?:www\\.|cn\\.)?bing\\.com(?::[0-9]+)?/(?:search|images/search|videos/search|images|videos)?(?:[?#]|$)", key: "adlt", value: "strict" },
+    duckduckgo: { filter: "^https?://(?:html\\.|lite\\.)?duckduckgo\\.com(?::[0-9]+)?/(?:html/?|lite/?)?(?:[?#]|$)", key: "kp", value: "1" },
+    yahoo: { filter: "^https?://(?:[a-z]{2}\\.)?search\\.yahoo\\.com(?::[0-9]+)?/(?:search|yhs/search)(?:[/;?#]|$)", key: "vm", value: "r" },
+    brave: { filter: "^https?://search\\.brave\\.com(?::[0-9]+)?/(?:search|images|videos|news)(?:[?#]|$)", key: "safesearch", value: "strict" },
+  });
+
+  function siteSafetySettings(value) {
+    const source = value && typeof value === "object" ? value : {};
+    const engines = source.safeSearch && typeof source.safeSearch === "object" ? source.safeSearch : {};
+    const sites = Array.isArray(source.javascriptAllowedSites) ? source.javascriptAllowedSites : [];
+    return {
+      blockJavascriptUrls: source.blockJavascriptUrls !== false,
+      javascriptAllowedSites: [...new Set(sites.filter(site => typeof site === "string" && normalizePattern(site)).map(site => site.trim()))],
+      safeSearch: Object.fromEntries(SAFE_SEARCH_ENGINES.map(engine => [engine, engines[engine] !== false])),
+      blockTranslateProxies: source.blockTranslateProxies === true,
+      httpsOnly: source.httpsOnly === true,
+    };
+  }
+
+  // JavaScript URLs (javascript:...) run only on websites an Admin allowed.
+  function javascriptUrlAllowed(rawPolicy, pageUrls) {
+    const safety = normalizePolicy(rawPolicy).global.siteSafety;
+    if (!safety.blockJavascriptUrls) return true;
+    const urls = (Array.isArray(pageUrls) ? pageUrls : [pageUrls]).map(item => (item instanceof URL ? item : parseUrl(item))).filter(isWebUrl);
+    return urls.some(url => safety.javascriptAllowedSites.some(site => matchPattern(site, url)));
+  }
+
+  function isJavascriptUrl(input) {
+    // Browsers drop leading spaces and controls, and tabs and new lines anywhere, before reading the scheme.
+    return /^javascript:/i.test(String(input || "").replace(/^[\u0000-\u0020]+/, "").replace(/[\t\n\r]/g, ""));
+  }
+
+  // Website translation proxies show any website through a translation domain.
+  function isTranslateProxy(parsed) {
+    const host = parsed.hostname.toLowerCase().replace(/\.$/, "");
+    if (host.endsWith(".translate.goog") || host === "translate.googleusercontent.com") return true;
+    return /^translate\.google\.(?:com|[a-z]{2}|(?:com|co)\.[a-z]{2})$/.test(host) && /^\/(?:translate|website)\b/.test(parsed.pathname) && parsed.searchParams.has("u");
+  }
+
+  /* ---------------------------------------------------------- schedules */
+  // A rule can apply only at set times: { days: [0-6, Sunday is 0], start: "HH:MM", end: "HH:MM" },
+  // in the device's local time. An end before the start runs past midnight into the next day.
+  const SCHEDULE_TIME = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+  const scheduleMinutes = text => Number(text.slice(0, 2)) * 60 + Number(text.slice(3));
+
+  function normalizeSchedule(value) {
+    if (!value || typeof value !== "object") return null;
+    const days = [...new Set((Array.isArray(value.days) ? value.days : []).map(Number).filter(day => Number.isInteger(day) && day >= 0 && day <= 6))].sort((a, b) => a - b);
+    const start = SCHEDULE_TIME.test(value.start) ? value.start : "";
+    const end = SCHEDULE_TIME.test(value.end) ? value.end : "";
+    if (!days.length || !start || !end || start === end) return null;
+    return { days, start, end };
+  }
+
+  function scheduleActive(value, now) {
+    const schedule = normalizeSchedule(value);
+    if (!schedule) return false;
+    const date = new Date(Number(now) || Date.now());
+    const day = date.getDay();
+    const minutes = date.getHours() * 60 + date.getMinutes();
+    const start = scheduleMinutes(schedule.start);
+    const end = scheduleMinutes(schedule.end);
+    if (start < end) return schedule.days.includes(day) && minutes >= start && minutes < end;
+    return (schedule.days.includes(day) && minutes >= start) || (schedule.days.includes((day + 6) % 7) && minutes < end);
+  }
+
+  // A rule without a schedule always applies. A broken schedule never loosens the filter:
+  // its blocks keep applying and its allows stop.
+  function isRuleActive(rule, now) {
+    if (!rule || !rule.schedule) return true;
+    if (!normalizeSchedule(rule.schedule)) return !["allow", "always-allow"].includes(rule.action);
+    return scheduleActive(rule.schedule, now);
+  }
+
+  // The next time (ms) any of these rules starts or stops applying, or 0.
+  function nextScheduleChange(rules, now) {
+    const from = Number(now) || Date.now();
+    let next = 0;
+    for (const rule of Array.isArray(rules) ? rules : []) {
+      const schedule = rule && rule.enabled !== false ? normalizeSchedule(rule.schedule) : null;
+      if (!schedule) continue;
+      const base = new Date(from);
+      for (let offset = -1; offset <= 8; offset++) {
+        const day = new Date(base.getFullYear(), base.getMonth(), base.getDate() + offset);
+        if (!schedule.days.includes(day.getDay())) continue;
+        const start = scheduleMinutes(schedule.start);
+        const end = scheduleMinutes(schedule.end);
+        const at = minutes => new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, minutes).getTime();
+        for (const time of [at(start), at(end <= start ? end + 1440 : end)]) {
+          if (time > from && (!next || time < next)) next = time;
+        }
+      }
+    }
+    return next;
+  }
+
+  function forcedSafeUrl(input, modes, engines) {
     const url = parseUrl(input);
     if (!isWebUrl(url)) return "";
     const params = [];
-    if (modes.includes("google") && new RegExp(GOOGLE_SEARCH_FILTER, "i").test(url.href)) {
-      params.push(["safe", "active"]);
-    }
+    const searchEngines = new Set(Array.isArray(engines) ? engines : []);
+    if (modes.includes("google")) searchEngines.add("google");
+    searchEngines.forEach(engine => {
+      const rule = SAFE_SEARCH[engine];
+      if (rule && new RegExp(rule.filter, "i").test(url.href)) params.push([rule.key, rule.value]);
+    });
     if (modes.includes("munetios") && hostMatches(url.hostname, "munetios.com")) {
       params.push(["schoolMode", "true"]);
     }
@@ -194,7 +304,8 @@
         partial: list(v.partial),
       };
     };
-    const rules = value => (Array.isArray(value) ? value.filter(rule => rule && typeof rule.value === "string") : []);
+    const rules = value => (Array.isArray(value) ? value.filter(rule => rule && typeof rule.value === "string" &&
+      (rule.action !== "always-allow" || rule.type === "domain" || rule.type === "url")) : []);
     const styles = value => (Array.isArray(value) ? value.filter(style => style && typeof style.css === "string") : []);
     const videoList = value => [...new Set(list(value).map(youtubeVideoId).filter(Boolean))];
     const siteControls = scope => ({
@@ -207,13 +318,16 @@
       updatedAt: Number(source.updatedAt) || 0,
       global: {
         ...siteControls(global),
+        blockAdsAndTrackers: global.blockAdsAndTrackers !== false,
+        siteSafety: siteSafetySettings(global.siteSafety),
         allowlistOnly: !!global.allowlistOnly,
         rules: rules(global.rules),
         blockedText: list(global.blockedText),
-        blockedCategories: categoryList(global.blockedCategories),
+        blockedCategories: [...new Set([...FORCED_CATEGORIES, ...categoryList(global.blockedCategories)])],
         categoryOverrides: categoryOverrides(global.categoryOverrides),
         userCss: { ...userCss(global.userCss, "allowed"), importUrls: [...new Set(list(global.userCss?.importUrls).map(normalizeImportUrl).filter(Boolean))] },
         styles: styles(global.styles),
+        blockPage: blockPageSettings(global.blockPage),
       },
       classes: (Array.isArray(source.classes) ? source.classes : []).filter(item => item && item.id).map(item => ({
         ...siteControls(item),
@@ -226,13 +340,82 @@
         blockedCategories: categoryList(item.blockedCategories),
         globalExceptions: {
           rules: list(item.globalExceptions && item.globalExceptions.rules),
-          categories: categoryList(item.globalExceptions && item.globalExceptions.categories),
+          categories: categoryList(item.globalExceptions?.categories).filter(category => !FORCED_CATEGORIES.includes(category)),
           text: list(item.globalExceptions && item.globalExceptions.text),
         },
         userCss: userCss(item.userCss, "inherit"),
         styles: styles(item.styles),
+        scenes: scenes(item.scenes),
+        activeScene: timed(item.activeScene, "sceneId"),
+        session: session(item.session),
       })),
     };
+  }
+
+  // Admin-customized block page: a title and message for students, and whether Bypass shows.
+  // Request access always shows.
+  function blockPageSettings(value) {
+    const source = value && typeof value === "object" ? value : {};
+    const clean = (text, max) => String(typeof text === "string" ? text : "").replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, "").trim().slice(0, max);
+    return {
+      title: clean(source.title, 120),
+      message: clean(source.message, 600),
+      showBypass: source.showBypass !== false,
+    };
+  }
+
+  // Teacher Scenes: Free time (an allow list, optional end) or Lesson (Allow only / Block).
+  function scenes(value) {
+    if (!Array.isArray(value)) return [];
+    return value.filter(item => item && typeof item.id === "string" && item.id).map(item => {
+      const type = item.type === "lesson" ? "lesson" : "free";
+      return {
+        id: item.id,
+        name: String(item.name || "").trim(),
+        type,
+        mode: type === "lesson" && item.mode === "block" ? "block" : type === "lesson" ? "allow" : "",
+        sites: Array.isArray(item.sites) ? [...new Set(item.sites.filter(site => typeof site === "string" && normalizePattern(site)))] : [],
+      };
+    });
+  }
+
+  function timed(value, idKey) {
+    if (!value || typeof value !== "object" || typeof value[idKey] !== "string" || !value[idKey]) return null;
+    return { [idKey]: value[idKey], startedAt: Number(value.startedAt) || 0, endsAt: Number(value.endsAt) || 0, startedBy: String(value.startedBy || "") };
+  }
+
+  // A Teacher's screen viewing session for one class, with websites allowed only while it runs.
+  function session(value) {
+    const base = timed(value, "id");
+    if (!base) return null;
+    return { ...base, allows: Array.isArray(value.allows) ? [...new Set(value.allows.filter(site => typeof site === "string" && normalizePattern(site)))] : [] };
+  }
+
+  const isRunning = (item, now) => !!item && (!item.endsAt || item.endsAt > (Number(now) || Date.now()));
+
+  function activeSession(klass, now) {
+    return klass && isRunning(klass.session, now) ? klass.session : null;
+  }
+
+  function activeScene(klass, now) {
+    if (!klass || !isRunning(klass.activeScene, now)) return null;
+    const scene = (klass.scenes || []).find(item => item.id === klass.activeScene.sceneId);
+    return scene ? { ...scene, startedAt: klass.activeScene.startedAt, endsAt: klass.activeScene.endsAt } : null;
+  }
+
+  // Scene and session decisions for one class, used by evaluateAccess and the text filter.
+  function classTimedDecision(klass, parsed, now) {
+    const running = activeSession(klass, now);
+    const sessionAllow = running && running.allows.find(site => matchPattern(site, parsed));
+    if (sessionAllow) return { blocked: false, reason: "session-allow", scope: klass.id, rule: { value: sessionAllow, until: running.endsAt || 0 } };
+    const scene = activeScene(klass, now);
+    if (!scene) return null;
+    const listed = scene.sites.find(site => matchPattern(site, parsed)) || "";
+    const rule = { id: "scene-" + scene.id, value: listed || scene.name, scene: scene.name, sceneMode: scene.mode, until: scene.endsAt || 0 };
+    if (scene.type === "lesson" && scene.mode === "block") return listed ? { blocked: true, reason: "scene-block", scope: klass.id, rule } : null;
+    if (listed) return { blocked: false, reason: "scene-allow", scope: klass.id, rule };
+    if (scene.type === "lesson") return { blocked: true, reason: "scene-block", scope: klass.id, rule };
+    return null;
   }
 
   function findClass(policy, classId) {
@@ -253,8 +436,8 @@
     };
   }
 
-  function firstRuleMatch(rules, action, parsed) {
-    return rules.find(rule => rule.enabled !== false && rule.action === action && matchPattern(rule.value, parsed, rule.type)) || null;
+  function firstRuleMatch(rules, action, parsed, now) {
+    return rules.find(rule => rule.enabled !== false && rule.action === action && isRuleActive(rule, now) && matchPattern(rule.value, parsed, rule.type)) || null;
   }
 
   /* --------------------------------------------------------- categories */
@@ -264,6 +447,7 @@
   const CATEGORIES = Object.freeze(["education", "reference", "search", "productivity", "news", "social", "chat", "video", "music",
     "games", "gambling", "adult", "shopping", "ai", "sports", "government", "health", "proxy", "unrated"]);
   const CATEGORY_SET = new Set(CATEGORIES);
+  const FORCED_CATEGORIES = Object.freeze(["gambling", "adult"]);
   const BUILTIN_CATEGORIES = (() => {
     const lists = {
       education: "khanacademy.org coursera.org edx.org duolingo.com quizlet.com brainpop.com ixl.com desmos.com code.org scratch.mit.edu classroom.google.com instructure.com schoology.com kahoot.com kahoot.it nearpod.com edpuzzle.com newsela.com commonlit.org readworks.org prodigygame.com mathway.com wolframalpha.com pbslearningmedia.org ck12.org gimkit.com blooket.com seesaw.me flip.com padlet.com typing.com typingclub.com brilliant.org mathsisfun.com coolmath.com",
@@ -299,6 +483,18 @@
     return map;
   })();
 
+  const FORCED_CATEGORY_DOMAINS = new Map([...BUILTIN_CATEGORIES].filter(([, category]) => FORCED_CATEGORIES.includes(category)));
+
+  function forcedCategory(host, overrides) {
+    for (let domain = host; domain;) {
+      const category = FORCED_CATEGORY_DOMAINS.get(domain) || overrides[domain];
+      if (FORCED_CATEGORIES.includes(category)) return { category, source: FORCED_CATEGORY_DOMAINS.has(domain) ? "builtin" : "custom", domain };
+      const dot = domain.indexOf(".");
+      domain = dot === -1 ? "" : domain.slice(dot + 1);
+    }
+    return null;
+  }
+
   function categoryList(value) {
     return Array.isArray(value) ? Array.from(new Set(value.filter(item => CATEGORY_SET.has(item)))) : [];
   }
@@ -308,7 +504,9 @@
     if (value && typeof value === "object") {
       Object.entries(value).forEach(([domain, category]) => {
         const pattern = normalizePattern(domain, "domain");
-        if (pattern && CATEGORY_SET.has(category)) out[pattern.value] = category;
+        if (!pattern || !CATEGORY_SET.has(category)) return;
+        const builtin = forcedCategory(pattern.value, {});
+        if (!builtin) out[pattern.value] = category;
       });
     }
     return out;
@@ -321,6 +519,8 @@
     if (!host) return { category: "unrated", source: "unrated", domain: "" };
     const overrides = rawPolicy && rawPolicy.global && rawPolicy.global.categoryOverrides && !Array.isArray(rawPolicy.global.categoryOverrides)
       ? categoryOverrides(rawPolicy.global.categoryOverrides) : {};
+    const forced = forcedCategory(host, overrides);
+    if (forced) return forced;
     if (/^[\d.]+$|^\[|^localhost$/.test(host)) {
       return overrides[host] ? { category: overrides[host], source: "custom", domain: host } : { category: "unrated", source: "unrated", domain: host };
     }
@@ -340,7 +540,7 @@
     const overrides = categoryOverrides(rawPolicy && rawPolicy.global && rawPolicy.global.categoryOverrides);
     const list = [];
     BUILTIN_CATEGORIES.forEach((value, domain) => {
-      if (value === category && !(Object.prototype.hasOwnProperty.call(overrides, domain) && overrides[domain] !== category)) list.push(domain);
+      if (value === category && (FORCED_CATEGORIES.includes(category) || !Object.hasOwn(overrides, domain) || overrides[domain] === category)) list.push(domain);
     });
     Object.entries(overrides).forEach(([domain, value]) => { if (value === category && !list.includes(domain)) list.push(domain); });
     return list;
@@ -395,8 +595,9 @@
     return text;
   }
 
-  function allowRuleFor(policy, klass, parsed) {
-    return (klass ? firstRuleMatch(klass.rules, "allow", parsed) : null) || firstRuleMatch(effectiveGlobal(policy, klass).rules, "allow", parsed);
+  function alwaysAllowRuleFor(policy, klass, parsed, now) {
+    return (klass ? firstRuleMatch(klass.rules, "always-allow", parsed, now) : null) ||
+      firstRuleMatch(effectiveGlobal(policy, klass).rules, "always-allow", parsed, now);
   }
 
   function textPhrases(policy, klass) {
@@ -408,7 +609,8 @@
       .find(item => item && (!item.until || item.until > now) && matchPattern(item.pattern, parsed)) || null;
   }
 
-  // Blocked text for one page. Websites on an allow rule (or a bypass) are exempt.
+  // Blocked text for one page. Only Always allow rules, temporary bypasses and
+  // websites a Teacher allowed for a running session or Scene are exempt.
   function textFilterFor(url, rawPolicy, ctx) {
     const context = ctx || {};
     const policy = normalizePolicy(rawPolicy);
@@ -416,12 +618,15 @@
     if (!isWebUrl(parsed) || isBlockPage(parsed, context.blockPageUrl)) return { phrases: [], exempt: true };
     if (activeTempAllow(parsed, context, Number(context.now) || Date.now())) return { phrases: [], exempt: true };
     const klass = findClass(policy, context.classId);
-    if (allowRuleFor(policy, klass, parsed)) return { phrases: [], exempt: true };
+    if (alwaysAllowRuleFor(policy, klass, parsed, Number(context.now) || Date.now())) return { phrases: [], exempt: true };
+    const timed = classTimedDecision(klass, parsed, Number(context.now) || Date.now());
+    if (timed && !timed.blocked) return { phrases: [], exempt: true };
     return { phrases: textPhrases(policy, klass), exempt: false };
   }
 
-  // Precedence: bypass > temporary device block > class block > class allow > global block > global allow
-  // > blocked text > blocked categories > allowlist-only > open.
+  // Precedence: forced privacy categories > hard blocks > Always allow > temporary bypass
+  // > temporary blocks > session allow > active scene > explicit class/global blocks
+  // > blocked URL text > ordinary Allow > blocked categories > allowlist-only > open.
   function evaluateAccess(url, rawPolicy, ctx) {
     const context = ctx || {};
     const policy = normalizePolicy(rawPolicy);
@@ -430,28 +635,49 @@
     if (!isWebUrl(parsed)) return { blocked: false, reason: "internal", scope: null, rule: null };
     if (isBlockPage(parsed, context.blockPageUrl)) return { blocked: false, reason: "webfilter-page", scope: null, rule: null };
     const now = Number(context.now) || Date.now();
-    // An Admin's bypass password opens a site on this device for a while, above every rule.
+    const forced = forcedCategory(parsed.hostname.toLowerCase().replace(/\.$/, ""), policy.global.categoryOverrides);
+    if (forced) return { blocked: true, reason: "category-block", scope: "global", rule: { value: forced.category }, bypassable: false };
+    const klass = findClass(policy, context.classId);
+    const global = effectiveGlobal(policy, klass);
+    const classHardBlock = klass && firstRuleMatch(klass.rules, "hard-block", parsed, now);
+    if (classHardBlock) return { blocked: true, reason: "class-block", scope: klass.id, rule: classHardBlock, bypassable: false };
+    const globalHardBlock = firstRuleMatch(global.rules, "hard-block", parsed, now);
+    if (globalHardBlock) return { blocked: true, reason: "global-block", scope: "global", rule: globalHardBlock, bypassable: false };
+    // Site safety: translation proxies would open blocked websites through another domain.
+    if (policy.global.siteSafety.blockTranslateProxies && isTranslateProxy(parsed)) {
+      return { blocked: true, reason: "global-block", scope: "global", rule: { id: "site-safety:translate-proxy", value: parsed.hostname, safety: "translate-proxy" }, bypassable: false };
+    }
+
+    // Explicit Always allow is a domain/URL exception to ordinary site blocks and URL words.
+    // It cannot override hard blocks or mandatory privacy categories.
+    const classAlwaysAllow = klass ? firstRuleMatch(klass.rules, "always-allow", parsed, now) : null;
+    if (classAlwaysAllow) return { blocked: false, reason: "always-allow-rule", scope: klass.id, rule: classAlwaysAllow };
+    const globalAlwaysAllow = firstRuleMatch(global.rules, "always-allow", parsed, now);
+    if (globalAlwaysAllow) return { blocked: false, reason: "always-allow-rule", scope: "global", rule: globalAlwaysAllow };
+
     const bypass = activeTempAllow(parsed, context, now);
     if (bypass) return { blocked: false, reason: "bypass", scope: "device", rule: { value: bypass.pattern, until: bypass.until || 0 } };
     const temporary = (Array.isArray(context.tempBlocks) ? context.tempBlocks : [])
       .find(block => block && (!block.until || block.until > now) && matchPattern(block.pattern, parsed));
     if (temporary) return { blocked: true, reason: "temporary", scope: "device", rule: { id: temporary.id, value: temporary.pattern, until: temporary.until || 0 } };
-    const klass = findClass(policy, context.classId);
-    const global = effectiveGlobal(policy, klass);
-    // A class's own rules come first, so a Teacher's Allow or Block applies to their class only.
-    const classBlock = klass ? firstRuleMatch(klass.rules, "block", parsed) : null;
+    // A running session's allows, then the class's active Scene.
+    const timed = classTimedDecision(klass, parsed, now);
+    if (timed) return timed;
+    // An ordinary Allow never disables an explicit Global/Class block or blocked URL word.
+    const classBlock = klass ? firstRuleMatch(klass.rules, "block", parsed, now) : null;
     if (classBlock) return { blocked: true, reason: "class-block", scope: klass.id, rule: classBlock };
-    const classAllow = klass ? firstRuleMatch(klass.rules, "allow", parsed) : null;
-    if (classAllow) return { blocked: false, reason: "allow-rule", scope: klass.id, rule: classAllow };
-    const globalBlock = firstRuleMatch(global.rules, "block", parsed);
+    const globalBlock = firstRuleMatch(global.rules, "block", parsed, now);
     if (globalBlock) return { blocked: true, reason: "global-block", scope: "global", rule: globalBlock };
-    const globalAllow = firstRuleMatch(global.rules, "allow", parsed);
-    if (globalAllow) return { blocked: false, reason: "allow-rule", scope: "global", rule: globalAllow };
     const phrase = findBlockedText(urlText(parsed), textPhrases(policy, klass));
     if (phrase) {
-      const scope = global.blockedText.some(item => normalizePhrase(item) === phrase) ? "global" : klass.id;
+      const scope = global.blockedText.some(item => normalizePhrase(item) === phrase) ? "global" : klass?.id || "global";
       return { blocked: true, reason: "blocked-text", scope, rule: { value: phrase } };
     }
+
+    const classAllow = klass ? firstRuleMatch(klass.rules, "allow", parsed, now) : null;
+    if (classAllow) return { blocked: false, reason: "allow-rule", scope: klass.id, rule: classAllow };
+    const globalAllow = firstRuleMatch(global.rules, "allow", parsed, now);
+    if (globalAllow) return { blocked: false, reason: "allow-rule", scope: "global", rule: globalAllow };
     const globalCategories = global.blockedCategories;
     const classCategories = klass ? klass.blockedCategories : [];
     if (globalCategories.length || classCategories.length) {
@@ -1129,7 +1355,7 @@
       ? usesGoogleSansFlex(css)
       : /munetios\s+ui\s+v4\s+font/i.test(String(css || "")));
   }
-  function fontFaceCss(fontUrl, family = "Google Sans Flex") {
+  function fontFaceCss(fontUrl, family = "Munetios UI v4 Font") {
     const stretch = family === "Munetios UI v4 Font" ? "23% 149%" : "25% 151%";
     return "@font-face {\n  font-family: '" + family + "';\n  src: url('" + fontUrl + "') format('truetype');\n  font-weight: 1 1000;\n  font-stretch: " + stretch + ";\n  font-style: normal;\n  font-display: swap;\n}\n";
   }
@@ -1269,11 +1495,22 @@
     youtubeVideoId,
     effectiveSiteControls,
     forcedSafeUrl,
+    SAFE_SEARCH_ENGINES,
+    SAFE_SEARCH,
+    siteSafetySettings,
+    javascriptUrlAllowed,
+    isJavascriptUrl,
+    isTranslateProxy,
+    normalizeSchedule,
+    scheduleActive,
+    isRuleActive,
+    nextScheduleChange,
     normalizePolicy,
     evaluateAccess,
     resolveUserCssMode,
     textFilterFor,
     CATEGORIES,
+    FORCED_CATEGORIES,
     BUILTIN_CATEGORY_COUNT: BUILTIN_CATEGORIES.size,
     categorize,
     categoryDomains,
@@ -1283,6 +1520,8 @@
     phraseRegExp,
     findBlockedText,
     stripBlockedText,
+    activeScene,
+    activeSession,
     normalizePhrase,
     stylesForUrl,
     parseStylesheet,

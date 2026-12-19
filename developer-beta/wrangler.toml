@@ -9,6 +9,10 @@ pattern = "beta.munetios.com"
 custom_domain = true
 
 [[routes]]
+pattern = "drive.munetios.com"
+custom_domain = true
+
+[[routes]]
 pattern = "accounts.munetios.com/*"
 zone_name = "munetios.com"
 
@@ -52,6 +56,18 @@ custom_domain = true
 pattern = "wiki.munetios.com"
 custom_domain = true
 
+[[routes]]
+pattern = "classroom.munetios.com"
+custom_domain = true
+
+[[routes]]
+pattern = "help.munetios.com"
+custom_domain = true
+
+[[routes]]
+pattern = "admin.munetios.com"
+custom_domain = true
+
 [observability]
 enabled = false
 
@@ -62,6 +78,11 @@ service = "munetios-developer-beta-db"
 [[services]]
 binding = "MAIL_API"
 service = "munetios-mail"
+
+[[services]]
+binding = "AI_ASSIST"
+service = "munetios-ai"
+entrypoint = "Assist"
 
 [[durable_objects.bindings]]
 name = "WEATHER_RATE_LIMITER"
@@ -83,4 +104,4 @@ new_sqlite_classes = ["MapsTraffic"]
 directory = "./assets"
 binding = "ASSETS"
 html_handling = "auto-trailing-slash"
-run_worker_first = ["/", "/index.html", "/api", "/api/*", "/account", "/account/", "/account/index.html", "/mail", "/mail/", "/mail/index.html", "/weather", "/weather/", "/weather/index.html", "/webfilter", "/webfilter/", "/webfilter/index.html"]
+run_worker_first = ["/", "/index.html", "/api", "/api/*", "/account", "/account/", "/account/index.html", "/drive/", "/drive/share", "/drive/s/*", "/cdn/*", "/emailto", "/emailto/", "/mail", "/mail/", "/mail/index.html", "/weather", "/weather/", "/weather/index.html", "/webfilter", "/webfilter/", "/webfilter/index.html"]

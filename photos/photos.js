@@ -22,6 +22,10 @@
   };
   const DAY_MS = 86400000;
   const LARGE_BYTES = 10 * 1024 * 1024;
+  const RECAP_YEAR = 2026;
+  const RECAP_SECTION = "2026-recap";
+  const recapExpiresAt = () => new Date(2027, 0, 20).getTime();
+  const recapAvailable = () => Date.now() < recapExpiresAt();
 
   /* ================================================================ settings and language */
   // Each workspace keeps its own library and settings (Personal keeps the original names).
@@ -37,7 +41,9 @@
     try { store.set(SETTINGS_KEY, JSON.stringify(next)); settings = next; if (settings.accountSync) A?.sync?.schedule?.(800); return true; }
     catch { if (!quiet) UI.toast(t("errorSettings"), { type: "error" }); return false; }
   }
-  const language = () => Cloud.resolveLanguage(settings.language === "system" ? navigator.language : settings.language);
+  const resolveLanguagePreference = (value) => Cloud.resolveLanguage(value === "system" ? navigator.language : value);
+  const activeLocale = resolveLanguagePreference(settings.language);
+  const language = () => activeLocale;
   // Intl has no Corsican data, so Corsican dates and numbers use the conventions of Corsica (fr-FR).
   const uiLocale = () => (language() === "co" ? "fr-FR" : language());
   let catalog = {};
@@ -90,7 +96,7 @@
     try { return new Intl.NumberFormat(uiLocale(), { style: "unit", unit: units[i], unitDisplay: i ? "short" : "long", maximumFractionDigits: i ? 1 : 0 }).format(v); } catch { return `${v.toFixed(1)} ${["B", "KB", "MB", "GB", "TB"][i]}`; }
   }
   const fmtDate = (value, options) => { try { return new Intl.DateTimeFormat(uiLocale(), options).format(new Date(value)); } catch { return String(value); } };
-  const meridiem = (text) => text.replace(/\bAM\b/g, "NM").replace(/\bPM\b/g, "AN");
+  const meridiem = (text) => text;
   const fmtDateTime = (value) => meridiem(fmtDate(value, { dateStyle: "medium", timeStyle: "short" }));
   const duration = (s) => { s = Math.round(s || 0); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
   function relative(ms) {
@@ -343,6 +349,14 @@
   /* ================================================================ import */
   const isMedia = (file) => /^(image|video)\//.test(file.type);
   async function importFiles(fileList, { albumId = null, locked = false, quiet = false } = {}) {
+    // Organization policy (managed accounts): uploads can be turned off, and each file can have a size limit.
+    const policy = window.MunetiosOrgPolicies;
+    if (policy?.blocked("photos", "uploads")) return [];
+    const maxBytes = policy?.managed ? Number(policy.value("photos", "maxUploadMb", 0)) * 1024 * 1024 : 0;
+    const fitting = maxBytes ? [...fileList].filter(file => file.size <= maxBytes) : [...fileList];
+    if (fitting.length < fileList.length) policy.notify("tooLarge");
+    if (!fitting.length) return [];
+    fileList = fitting;
     const files = [...fileList].filter(isMedia);
     if (files.length < fileList.length && !quiet) notify(t("errorUnsupported"), "error");
     if (!files.length) return [];
@@ -666,6 +680,7 @@
   const SECTION_TITLES = { library: "photos", memories: "memories", favorites: "favorites", videos: "videos", screenshots: "screenshots", albums: "albums", archive: "archive", locked: "lockedFolder", trash: "recentlyDeleted", duplicates: "duplicates", storage: "storage", recap: "yearInReview" };
   function sectionTitle() {
     if (query) return t("searchResults");
+    if (section === RECAP_SECTION) return t("recap2026");
     if (section.startsWith("album:")) return albums.get(albumKey(section.slice(6)))?.name || t("albums");
     if (section.startsWith("shared:")) return shared.get(section.slice(7))?.album.name || t("sharedAlbums");
     return t(SECTION_TITLES[section] || "photos");
@@ -685,6 +700,7 @@
     if (section === "duplicates") return renderDuplicates();
     if (section === "storage") return renderStorage();
     if (section === "recap") return renderRecap();
+    if (section === RECAP_SECTION && !query) return renderRecap(RECAP_YEAR, true);
     if (section.startsWith("shared:")) return renderShared(section.slice(7));
     if (section === "locked" && !unlocked) return renderLockedGate();
     renderLibrary();
@@ -867,6 +883,7 @@
     } catch { notify(t("errorCreateAlbum"), "error"); return null; }
   }
   async function newAlbumFlow(photoIds = []) {
+    if (window.MunetiosOrgPolicies?.blocked("photos", "albums")) return null;
     const name = await promptDialog({ icon: "photo_album", title: t("newAlbum"), label: t("albumName"), confirm: t("create") });
     if (!name) return null;
     const album = await createAlbum(name, photoIds);
@@ -1540,22 +1557,34 @@
     }
     fillMissingThumbs();
   }
-  function renderRecap() {
-    const year = new Date().getFullYear();
-    const list = [...photos.values()].filter((p) => visibleIn(p, "library") && new Date(takenAt(p)).getFullYear() === year);
+  function recapItems(year) {
+    return [...photos.values()].filter((p) => visibleIn(p, "library") && new Date(takenAt(p)).getFullYear() === year);
+  }
+  function recapOrder(list) {
+    return [...list].sort((a, b) => Number(Boolean(b.favorite)) - Number(Boolean(a.favorite)) || takenAt(a) - takenAt(b) || a.id - b.id);
+  }
+  function renderRecap(year = new Date().getFullYear(), seasonal = false) {
+    const list = recapItems(year);
+    if (seasonal && !list.length) {
+      main.innerHTML = `<div class="mu-empty ph-empty"><span class="mu-icon-circle"><span class="mu-icon" aria-hidden="true">celebration</span></span><span>${esc(t("recap2026Empty"))}</span></div>`;
+      return;
+    }
     const months = Array.from({ length: 12 }, (_, m) => list.filter((p) => new Date(takenAt(p)).getMonth() === m).length);
     const max = Math.max(1, ...months);
     const top = months.indexOf(Math.max(...months));
     const favs = list.filter((p) => p.favorite);
-    const highlight = (favs.length ? favs : list).slice(0, 24);
-    main.innerHTML = `<div class="ph-content mu-scroll ph-recap"><section class="ph-recap-hero" style="${highlight[0]?.thumb ? `background-image:url('${esc(highlight[0].thumb)}')` : ""}"><div class="ph-recap-hero-text"><h2 class="mu-h-display">${esc(t("yourYear", { year: String(year) }))}</h2><p>${esc(t("recapSummary", { photos: num(list.filter((p) => !p.isVideo).length), videos: num(list.filter((p) => p.isVideo).length) }))}</p>${highlight.length ? `<button type="button" class="mu-btn mu-btn-primary" data-slideshow-ids="${highlight.map((p) => p.id).join(",")}"><span class="mu-icon" aria-hidden="true">play_arrow</span>${esc(t("playHighlights"))}</button>` : ""}</div></section>
+    const highlight = seasonal ? recapOrder(list) : (favs.length ? favs : list).slice(0, 24);
+    const slideshowButton = seasonal ? 'data-action="recap-slideshow"' : `data-slideshow-ids="${highlight.map((p) => p.id).join(",")}"`;
+    main.innerHTML = `<div class="ph-content mu-scroll ph-recap"><section class="ph-recap-hero" style="${highlight[0]?.thumb ? `background-image:url('${esc(highlight[0].thumb)}')` : ""}"><div class="ph-recap-hero-text"><h2 class="mu-h-display">${esc(seasonal ? t("recap2026") : t("yourYear", { year: String(year) }))}</h2><p>${esc(t("recapSummary", { photos: num(list.filter((p) => !p.isVideo).length), videos: num(list.filter((p) => p.isVideo).length) }))}</p>${highlight.length ? `<button type="button" class="mu-btn mu-btn-primary" ${slideshowButton}><span class="mu-icon" aria-hidden="true">play_arrow</span>${esc(t(seasonal ? "slideshow" : "playHighlights"))}</button>` : ""}</div></section>
       <div class="ph-stats"><div class="mu-stat"><span class="mu-icon-circle"><span class="mu-icon" aria-hidden="true">photo_camera</span></span><div><div class="mu-stat-value">${esc(num(list.length))}</div><div class="mu-stat-label">${esc(t("itemsThisYear"))}</div></div></div><div class="mu-stat"><span class="mu-icon-circle"><span class="mu-icon" aria-hidden="true">favorite</span></span><div><div class="mu-stat-value">${esc(num(favs.length))}</div><div class="mu-stat-label">${esc(t("favorites"))}</div></div></div><div class="mu-stat"><span class="mu-icon-circle"><span class="mu-icon" aria-hidden="true">local_fire_department</span></span><div><div class="mu-stat-value">${list.length ? esc(fmtDate(new Date(year, top, 15), { month: "long" })) : "—"}</div><div class="mu-stat-label">${esc(t("busiestMonth"))}</div></div></div></div>
       <section class="ph-page-section"><h2 class="mu-h-title">${esc(t("photosByMonth"))}</h2><ul class="mu-comparison-bars">${months.map((n, m) => `<li><span>${esc(fmtDate(new Date(year, m, 15), { month: "short" }))}</span><span class="mu-progress mu-meter" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(n / max * 100)}" aria-label="${esc(fmtDate(new Date(year, m, 15), { month: "long" }))}"><span style="--mu-meter-value:${Math.round(n / max * 100)}%"></span></span><span class="mu-muted">${esc(num(n))}</span></li>`).join("")}</ul></section>
       ${highlight.length ? `<section class="ph-page-section"><h2 class="mu-h-title">${esc(t("highlights"))}</h2><div class="ph-grid">${highlight.map(tile).join("")}</div></section>` : ""}</div>`;
+    if (seasonal) fillMissingThumbs();
   }
 
   /* ---------------------------------------------------------- export, ZIP */
   function openExport(list) {
+    if (window.MunetiosOrgPolicies?.blocked("photos", "downloads")) return;
     const allPhotos = list.every((p) => !p.isVideo);
     const d = dialog({ icon: "download", title: t("download"), size: "md",
       body: allPhotos ? `<div class="ph-form">
@@ -1585,6 +1614,7 @@
     });
   }
   async function exportZip(list) {
+    if (window.MunetiosOrgPolicies?.blocked("photos", "downloads")) return;
     if (!list.length) return;
     if (!window.JSZip) { notify(t("errorExportZip"), "error"); return; }
     const toast = UI.toast(t("preparingZip", { n: num(list.length) }), { duration: 120000 });
@@ -1606,6 +1636,7 @@
     toast.remove();
   }
   async function importZip(file) {
+    if (window.MunetiosOrgPolicies?.blocked("photos", "importArchives")) return;
     if (!window.JSZip) { notify(t("errorImportZip"), "error"); return; }
     try {
       const zip = await JSZip.loadAsync(file);
@@ -1630,6 +1661,7 @@
 
   /* ================================================================ editor (photo-editor.js) */
   async function openEditor(r) {
+    if (window.MunetiosOrgPolicies?.blocked("photos", "editing")) return;
     let blob;
     try { blob = await getBlob(r); } catch { notify(t("errorOpenPhoto"), "error"); return; }
     if (!window.MunetiosPhotoEditor) { notify(t("errorOpenPhoto"), "error"); return; }
@@ -1722,9 +1754,9 @@
     });
   }
   let slideshow = null;
-  async function startSlideshow(ids, start = 0) {
-    const list = ids.filter((id) => photos.get(id) && !photos.get(id).isVideo);
-    if (!list.length) return;
+  async function startSlideshow(ids, start = 0, { isRecap = false } = {}) {
+    const list = ids.filter((id) => photos.has(id) && (isRecap || !photos.get(id).isVideo));
+    if (!list.length || slideshow) return;
     const el = document.createElement("div");
     el.className = `ph-slideshow is-${settings.slideshowTransition}`;
     el.setAttribute("role", "dialog");
@@ -1732,28 +1764,52 @@
     el.innerHTML = `<div class="ph-slide-stage"></div><div class="ph-slide-bar mu-glass mu-glass-solid"><button type="button" class="mu-icon-btn" data-s="prev" aria-label="${esc(t("previous"))}"><span class="mu-icon" aria-hidden="true">skip_previous</span></button><button type="button" class="mu-icon-btn mu-icon-btn-primary" data-s="toggle" aria-label="${esc(t("pause"))}"><span class="mu-icon" aria-hidden="true">pause</span></button><button type="button" class="mu-icon-btn" data-s="next" aria-label="${esc(t("next"))}"><span class="mu-icon" aria-hidden="true">skip_next</span></button><button type="button" class="mu-icon-btn" data-s="shuffle" aria-pressed="false" aria-label="${esc(t("shuffle"))}"><span class="mu-icon" aria-hidden="true">shuffle</span></button><span class="mu-divider-v" aria-hidden="true"></span><button type="button" class="mu-icon-btn" data-s="close" aria-label="${esc(t("close"))}"><span class="mu-icon" aria-hidden="true">close</span></button></div>`;
     document.body.appendChild(el);
     el.requestFullscreen?.().catch(() => {});
-    slideshow = { el, list, index: start, playing: true, timer: null, urls: [] };
+    const session = slideshow = { el, list, index: start, playing: true, timer: null, urls: [], isRecap };
     const stage = el.querySelector(".ph-slide-stage");
+    let loadId = 0;
     const showSlide = async (i) => {
-      if (!slideshow) return;
-      slideshow.index = (i + list.length) % list.length;
+      if (slideshow !== session) return;
+      clearTimeout(session.timer);
+      const request = ++loadId;
+      session.index = (i + list.length) % list.length;
+      const record = photos.get(list[session.index]);
       try {
-        const url = URL.createObjectURL(await getBlob(photos.get(list[slideshow.index])));
-        slideshow.urls.push(url);
-        const img = document.createElement("img");
-        img.className = "ph-slide";
-        img.alt = photos.get(list[slideshow.index]).notes || "";
-        img.src = url;
-        stage.appendChild(img);
-        requestAnimationFrame(() => img.classList.add("is-in"));
+        const blob = await getBlob(record);
+        if (slideshow !== session || request !== loadId) return;
+        const url = URL.createObjectURL(blob);
+        session.urls.push(url);
+        const media = document.createElement(record.isVideo ? "video" : "img");
+        media.className = "ph-slide";
+        media.src = url;
+        stage.querySelector("video:last-child")?.pause();
+        if (record.isVideo) {
+          media.setAttribute("data-mu-plain-video", "");
+          media.muted = true;
+          media.playsInline = true;
+          media.loop = true;
+          media.setAttribute("aria-label", record.notes || record.name);
+        } else {
+          media.alt = record.notes || "";
+        }
+        stage.appendChild(media);
+        if (record.isVideo && session.playing) media.play().catch(() => {});
+        requestAnimationFrame(() => media.classList.add("is-in"));
         const old = [...stage.children].slice(0, -1);
         setTimeout(() => old.forEach((o) => o.remove()), 900);
-        while (slideshow.urls.length > 3) URL.revokeObjectURL(slideshow.urls.shift());
+        while (session.urls.length > 3) URL.revokeObjectURL(session.urls.shift());
       } catch {}
-      schedule();
+      if (slideshow === session && request === loadId) schedule();
     };
-    const schedule = () => { clearTimeout(slideshow.timer); if (slideshow.playing) slideshow.timer = setTimeout(() => showSlide(slideshow.index + 1), settings.slideshowInterval * 1000); };
-    const stop = () => { clearTimeout(slideshow.timer); slideshow.urls.forEach((u) => URL.revokeObjectURL(u)); el.remove(); if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); slideshow = null; };
+    const schedule = () => { clearTimeout(session.timer); if (session.playing) session.timer = setTimeout(() => showSlide(session.index + 1), settings.slideshowInterval * 1000); };
+    const stop = session.stop = () => {
+      if (slideshow !== session) return;
+      slideshow = null;
+      clearTimeout(session.timer);
+      stage.querySelector("video:last-child")?.pause();
+      session.urls.forEach((url) => URL.revokeObjectURL(url));
+      if (document.fullscreenElement === el) document.exitFullscreen().catch(() => {});
+      el.remove();
+    };
     el.addEventListener("click", (e) => {
       const b = e.target.closest("[data-s]");
       if (!b) return;
@@ -1761,12 +1817,19 @@
       if (a === "close") stop();
       else if (a === "prev") showSlide(slideshow.index - 1);
       else if (a === "next") showSlide(slideshow.index + 1);
-      else if (a === "toggle") { slideshow.playing = !slideshow.playing; b.querySelector(".mu-icon").textContent = slideshow.playing ? "pause" : "play_arrow"; b.setAttribute("aria-label", t(slideshow.playing ? "pause" : "play")); schedule(); }
+      else if (a === "toggle") {
+        session.playing = !session.playing;
+        b.querySelector(".mu-icon").textContent = session.playing ? "pause" : "play_arrow";
+        b.setAttribute("aria-label", t(session.playing ? "pause" : "play"));
+        const video = stage.querySelector("video:last-child");
+        if (video && session.playing) video.play().catch(() => {});
+        else video?.pause();
+        schedule();
+      }
       else if (a === "shuffle") { const on = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", String(on)); if (on) list.sort(() => Math.random() - 0.5); }
     });
     el.tabIndex = -1;
     el.addEventListener("keydown", (e) => { if (e.key === "Escape") stop(); if (e.key === "ArrowRight") showSlide(slideshow.index + 1); if (e.key === "ArrowLeft") showSlide(slideshow.index - 1); if (e.key === " ") { e.preventDefault(); el.querySelector('[data-s="toggle"]').click(); } });
-    document.addEventListener("fullscreenchange", function onFs() { if (!document.fullscreenElement && slideshow?.el === el) { document.removeEventListener("fullscreenchange", onFs); } });
     el.focus();
     showSlide(start);
   }
@@ -1912,15 +1975,18 @@
   }
 
   /* ================================================================ settings */
+  function languageText() {
+    const name = Cloud.languageName(resolveLanguagePreference(settings.language), uiLocale());
+    return settings.language === "system" ? `${t("systemDefault")} (${name})` : name;
+  }
   function openSettings() {
     const row = (title, sub, control) => `<div class="mu-row"><div class="mu-row-info"><span class="mu-row-title">${esc(title)}</span>${sub ? `<span class="mu-row-subtitle">${esc(sub)}</span>` : ""}</div><div class="ph-setting-control">${control}</div></div>`;
     const sw = (name, label) => `<label class="mu-switch"><input type="checkbox" data-setting="${name}" ${settings[name] ? "checked" : ""} aria-label="${esc(label)}"><span class="mu-switch-track"></span></label>`;
     const sel = (name, options, label) => `<select class="mu-select" data-setting="${name}" aria-label="${esc(label)}">${options.map(([v, l]) => `<option value="${esc(v)}"${String(settings[name]) === String(v) ? " selected" : ""}>${esc(l)}</option>`).join("")}</select>`;
-    const languageText = settings.language === "system" ? `${t("systemDefault")} (${Cloud.languageName(language(), uiLocale())})` : Cloud.languageName(language(), uiLocale());
     const d = dialog({ icon: "settings", title: t("settings"), size: "lg", className: "ph-settings",
       body: `<div class="mu-tabs" role="tablist"><button type="button" role="tab" data-mu-tab="general" aria-selected="true">${esc(t("general"))}</button><button type="button" role="tab" data-mu-tab="library" aria-selected="false">${esc(t("library"))}</button><button type="button" role="tab" data-mu-tab="cloud" aria-selected="false">${esc(t("backupAndSync"))}</button><button type="button" role="tab" data-mu-tab="privacy" aria-selected="false">${esc(t("privacy"))}</button></div>
         <div data-mu-panel="general" class="mu-group">
-          ${row(t("language"), t("languageHelp"), `<button type="button" class="mu-btn" id="langBtn"><span class="mu-icon" aria-hidden="true">translate</span><span>${esc(languageText)}</span></button>`)}
+          ${row(t("language"), t("languageHelp"), `<button type="button" class="mu-btn" id="langBtn"><span class="mu-icon" aria-hidden="true">translate</span><span>${esc(languageText())}</span></button>`)}
           ${row(t("theme"), "", `<div class="mu-segmented" role="group" aria-label="${esc(t("theme"))}" id="themeSeg">${["system", "light", "dark"].map((v) => `<button type="button" data-theme-pref="${v}" aria-pressed="${UI.theme.get() === v}">${esc(t({ system: "themeSystem", light: "themeLight", dark: "themeDark" }[v]))}</button>`).join("")}</div>`)}
           ${row(t("reduceTransparency"), t("reduceTransparencyHelp"), sw("reduceTransparency", t("reduceTransparency")))}
           ${row(t("slideshowSpeed"), "", sel("slideshowInterval", [2, 4, 6, 10].map((s) => [String(s), t("seconds", { n: num(s) })]), t("slideshowSpeed")))}
@@ -1958,7 +2024,11 @@
       render();
     });
     d.q("#themeSeg").addEventListener("click", (e) => { const b = e.target.closest("[data-theme-pref]"); if (!b) return; UI.theme.set(b.dataset.themePref); d.qa("#themeSeg button").forEach((x) => x.setAttribute("aria-pressed", String(x === b))); });
-    d.q("#langBtn").addEventListener("click", () => Cloud.pickLanguage({ value: settings.language, uiLocale: uiLocale(), t, onPick: async (value) => { if (saveSettings({ language: value })) { buildCatalog(); await loadPlayerStrings(); translateUI(); render(); d.close(); openSettings(); } } }));
+    d.q("#langBtn").addEventListener("click", () => Cloud.pickLanguage({ value: settings.language, uiLocale: uiLocale(), t, onPick: (value) => {
+      if (value === settings.language || !saveSettings({ language: value })) return;
+      d.q("#langBtn span:last-child").textContent = languageText();
+      if (resolveLanguagePreference(value) !== activeLocale) notify(A.t("languageReloadRequired"));
+    } }));
     d.q("#setImportZip").addEventListener("click", () => $("zipInput").click());
     d.q("#setExportZip").addEventListener("click", () => exportZip([...photos.values()].filter((p) => !p.trashed && !p.locked)));
     d.q("#setBackupAll").addEventListener("click", backupEverything);
@@ -2015,7 +2085,25 @@
     if (route?.media && !viewer) applyLocation();
   }
 
+  function syncRecapAvailability() {
+    const available = recapAvailable();
+    $("recap2026Nav").hidden = !available;
+    if (available) return;
+    if (slideshow?.isRecap) slideshow.stop();
+    if (section !== RECAP_SECTION && Routes.parse(location.pathname)?.section !== RECAP_SECTION) return;
+    closeViewer(false);
+    history.replaceState(null, "", Routes.sectionPath("library"));
+    go("library", false);
+  }
+
+  function scheduleRecapExpiry() {
+    syncRecapAvailability();
+    const remaining = recapExpiresAt() - Date.now();
+    if (remaining > 0) setTimeout(scheduleRecapExpiry, Math.min(remaining, DAY_MS));
+  }
+
   function applyLocation() {
+    syncRecapAvailability();
     const route = Routes.parse(location.pathname);
     closeViewer(false);
     if (!route?.media) {
@@ -2033,11 +2121,13 @@
     const fallback = record.readOnly ? `shared:${record.spaceId}`
       : record.locked ? "locked" : record.trashed ? "trash" : record.archived ? "archive" : record.isVideo ? "videos" : "library";
     const previous = history.state?.photosReturnSection;
-    go(previous && !record.readOnly && !record.locked && visibleIn(record, previous) ? previous : fallback, false);
+    const returnSection = previous === RECAP_SECTION && !recapAvailable() ? fallback : previous;
+    go(returnSection && !record.readOnly && !record.locked && visibleIn(record, returnSection) ? returnSection : fallback, false);
     if (!record.locked || unlocked) openViewer(record.id, currentIds(), false);
   }
 
   function go(next, updateURL = true) {
+    if (next === RECAP_SECTION && !recapAvailable()) { syncRecapAvailability(); return; }
     if (updateURL) {
       const path = Routes.sectionPath(next);
       const route = Routes.parse(location.pathname);
@@ -2148,6 +2238,10 @@
       const action = e.target.closest("[data-action]")?.dataset.action;
       const album = section.startsWith("album:") ? albums.get(albumKey(section.slice(6))) : null;
       if (action === "upload" || action === "album-add") $("fileInput").click();
+      else if (action === "recap-slideshow") {
+        if (recapAvailable()) startSlideshow(recapOrder(recapItems(RECAP_YEAR)).map((p) => p.id), 0, { isRecap: true });
+        else syncRecapAvailability();
+      }
       else if (action === "new-album") newAlbumFlow();
       else if (action === "album-share" && album) shareAlbum(album);
       else if (action === "album-slideshow") startSlideshow(currentIds());
@@ -2382,6 +2476,9 @@
     render();
     applyLocation();
     window.addEventListener("popstate", applyLocation);
+    window.addEventListener("pageshow", syncRecapAvailability);
+    document.addEventListener("visibilitychange", syncRecapAvailability);
+    scheduleRecapExpiry();
     purgeOldTrash();
     registerSync();
     cloudConnected = false;

@@ -1,4 +1,5 @@
 {
+  "encrypted_at_rest": "সংরক্ষণের সময় এনক্রিপ্ট করা",
   "insert_from_munetios_photos": "Munetios Photos থেকে যোগ করুন",
   "photos_insert_load_failed": "ছবি লোড করা যায়নি। আবার চেষ্টা করুন",
   "read_aloud": "জোরে পড়ুন",
@@ -761,6 +762,11 @@
   "img_crop": "ক্রপ",
   "img_crop_hint": "নির্বাচন বক্সটি টেনে আনুন, তারপর প্রয়োগ করুন-এ ক্লিক করুন।",
   "img_crop_apply": "ক্রপ প্রয়োগ করুন",
+  "img_copy": "ছবি কপি করুন",
+  "img_download": "ছবি ডাউনলোড করুন",
+  "img_copied": "ছবি কপি হয়েছে",
+  "img_copy_failed": "ছবি কপি করা যায়নি",
+  "img_download_failed": "ছবি ডাউনলোড করা যায়নি",
   "img_delete": "মুছুন",
   "img_align_left": "বাঁয়ে সারিবদ্ধ করুন",
   "img_align_center": "মাঝখানে",

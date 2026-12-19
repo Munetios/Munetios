@@ -1,7 +1,7 @@
 (() => {
   "use strict";
 
-  const sections = "library|memories|favorites|videos|screenshots|albums|archive|locked|trash|duplicates|storage|recap";
+  const sections = "library|memories|favorites|videos|screenshots|albums|archive|locked|trash|duplicates|storage|recap|2026-recap";
   const id = "[A-Za-z0-9_~-]+";
   const pathPattern = new RegExp(`^/photos(?:/(${sections})|/(album|shared|photo)/(${id}))?/?$`);
 

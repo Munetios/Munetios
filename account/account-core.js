@@ -45,8 +45,8 @@
     if (vars) text = text.replace(/\{(\w+)\}/g, (m, name) => (vars[name] ?? m));
     return text;
   }
-  // Times use NM / AN instead of AM / PM.
-  const meridiem = text => text.replace(/\bAM\b/g, "NM").replace(/\bPM\b/g, "AN");
+  // Times use standard AM / PM.
+  const meridiem = text => text;
   const formatDate = value => { try { return new Intl.DateTimeFormat(locale(), accountDateOptions(false)).format(new Date(value)); } catch { return String(value); } };
   const formatTime = value => { try { return meridiem(new Intl.DateTimeFormat(locale(), accountDateOptions(true)).format(new Date(value))); } catch { return String(value); } };
 
@@ -168,7 +168,17 @@
     const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: enc.encode(`${accountId}|${key}`) }, dataKey, enc.encode(JSON.stringify(payload)));
     return { iv: hex(iv), ciphertext: b64(ciphertext) };
   }
+  const omniFileKey = /^(?:omniwrite:doc:([A-Za-z0-9:._-]{1,170})|omniwrite-sheets:book:([A-Za-z0-9._-]{1,150}))$/;
+  function omniAtRest(key, data) {
+    const match = omniFileKey.exec(key);
+    return Boolean(match && data && data.id === (match[1] || match[2]) &&
+      !data.locked && !data.lock && !data.lockPassphraseHash && !data.lockPreventViewing);
+  }
   async function decryptItem(dataKey, accountId, item) {
+    if (item.atRest === true) {
+      if (!omniAtRest(item.key, item.data)) throw new Error("invalidSyncItem");
+      return { d: item.data, u: item.updatedAt };
+    }
     const plain = await crypto.subtle.decrypt({ name: "AES-GCM", iv: unhex(item.iv), additionalData: enc.encode(`${accountId}|${item.key}`) }, dataKey, unb64(item.ciphertext));
     return JSON.parse(dec.decode(plain));
   }
@@ -692,11 +702,14 @@
     if (!state.syncEnabled) throw Object.assign(new Error("syncDisabled"), { code: "syncDisabled" });
     const hashData = data => provider.hash ? provider.hash(data) : digest(data);
     const replace = !provider.preserveLocal && Boolean(owners[provider.id]) && owners[provider.id] !== account.id;
-    const getItems = cursor => api(`/sync/items?prefix=${encodeURIComponent(provider.prefix)}&since=${cursor}${provider.paginated ? "&paged=1" : ""}`);
-    let since = replace ? "0" : (syncState.cursor[provider.prefix] || "0");
+    const omni = provider.id === "omniwrite" || provider.id === "omniwrite-sheets";
+    syncState.omniScanned = syncState.omniScanned || {};
+    const scanEncryption = omni && !syncState.omniScanned[provider.prefix];
+    const getItems = cursor => api(`/sync/items?prefix=${encodeURIComponent(provider.prefix)}&since=${cursor}${provider.paginated ? "&paged=1" : ""}${omni ? "&format=omni-v1" : ""}`);
+    let since = replace || scanEncryption ? "0" : (syncState.cursor[provider.prefix] || "0");
     // Nothing changed on the server since the last sync: skip the pull and only push local changes.
     syncState.pulled = syncState.pulled || {};
-    const skipPull = unchanged && !replace && syncState.pulled[provider.prefix] === true;
+    const skipPull = unchanged && !replace && !scanEncryption && syncState.pulled[provider.prefix] === true;
     let remote = skipPull ? { seq: syncState.seq || "0", items: [] } : await getItems(since);
     if (!skipPull && BigInt(remote.seq) < BigInt(syncState.seq || "0")) {
       // The account's synced data was deleted: upload everything again.
@@ -718,6 +731,7 @@
       }
       remote = { ...remote, items: complete };
     }
+    const atRestSupported = omni && remote.omniAtRest === true;
     if (state.revocation) throw signedOutError();
     if (!state.syncEnabled) throw Object.assign(new Error("syncDisabled"), { code: "syncDisabled" });
     const decoded = [];
@@ -726,7 +740,8 @@
       if (BigInt(item.version) > cursor) cursor = BigInt(item.version);
       if (item.deleted) { decoded.push({ key: item.key, version: item.version, deleted: true }); continue; }
       const payload = await decryptItem(dataKey, account.id, item);
-      decoded.push({ key: item.key, version: item.version, data: payload.d, updatedAt: payload.u || 0 });
+      decoded.push({ key: item.key, version: item.version, data: payload.d, updatedAt: payload.u || 0,
+        ...(omni && omniFileKey.test(item.key) ? { atRest: item.atRest === true } : {}) });
     }
     checkProvider(provider);
     const localNow = new Map((await provider.snapshot()).map(item => [item.key, item]));
@@ -741,7 +756,8 @@
       }
     }
     // Sync state per item: version, content hash, and (for mergeable groups) the synced copy as the merge base.
-    const remember = (item, data) => ({ v: item.version, ...(provider.mergeable && data ? { d: data } : {}) });
+    const remember = (item, data) => ({ v: item.version, ...(item.atRest === undefined ? {} : { atRest: item.atRest }),
+      ...(provider.mergeable && data ? { d: data } : {}) });
     checkProvider(provider);
     if (replace) {
       if (await provider.apply(decoded.filter(item => !item.deleted), { replace: true })) applied.add(provider.id);
@@ -751,7 +767,10 @@
       const toApply = [];
       for (const item of decoded) {
         const previous = syncState.items[item.key];
-        if (previous && previous.v === item.version) continue; // already have this version
+        if (previous && previous.v === item.version) {
+          if (item.atRest !== undefined) previous.atRest = item.atRest;
+          continue; // already have this version
+        }
         const local = localNow.get(item.key);
         if (provider.mergeable && !item.deleted) {
           // Key/value groups merge instead of one side replacing the other; a changed result is pushed below.
@@ -771,7 +790,7 @@
           toApply.push(item);
           syncState.items[item.key] = { v: item.version, h: item.deleted ? null : await hashData(item.data) };
         } else {
-          syncState.items[item.key] = { v: item.version, h: "conflict" }; // keep the newer local change and push it
+          syncState.items[item.key] = { ...remember(item), h: "conflict" }; // keep the newer local change and push it
         }
       }
       checkProvider(provider);
@@ -794,8 +813,11 @@
       }
       const hash = await hashData(item.data);
       if (provider.canPush && !provider.canPush(item.data, syncState.items)) { deferred = true; continue; }
-      if (previous?.h === hash) await provider.onSynced?.(item.key, account.id, item.data);
-      else pushes.push({ key: item.key, baseVersion: previous?.v || "0", data: item.data, updatedAt: item.updatedAt || Date.now(), hash });
+      const atRest = atRestSupported && omniAtRest(item.key, item.data);
+      const migrate = atRest && previous?.atRest === false;
+      if (previous?.h === hash && !migrate) await provider.onSynced?.(item.key, account.id, item.data);
+      else pushes.push({ key: item.key, baseVersion: previous?.v || "0", data: item.data,
+        updatedAt: migrate && previous.h === hash ? item.updatedAt || 0 : item.updatedAt || Date.now(), hash, atRest });
     }
     // Items synced before but missing here are deletions, unless nearly everything this provider synced
     // vanished at once (its database was deleted, or the app hasn't loaded its data yet). That is lost
@@ -838,7 +860,9 @@
         const sent = chunk.find(item => item.key === result.key);
         if (result.status === "ok") {
           pushedVersions.push(result.version);
-          syncState.items[result.key] = { v: result.version, h: sent.hash, ...(provider.mergeable && sent.data ? { d: sent.data } : {}) };
+          syncState.items[result.key] = { v: result.version, h: sent.hash,
+            ...(omni && !sent.deleted && omniFileKey.test(sent.key) ? { atRest: sent.atRest } : {}),
+            ...(provider.mergeable && sent.data ? { d: sent.data } : {}) };
           if (!sent.deleted) {
             provider.onPushed?.(result.key, account.id);
             await provider.onSynced?.(result.key, account.id, sent.data);
@@ -850,20 +874,26 @@
     };
     let items = [], chunk = [], bytes = 12;
     for (const item of pushes) {
-      const encrypted = item.deleted
-        ? { key: item.key, baseVersion: item.baseVersion, deleted: true }
-        : { key: item.key, baseVersion: item.baseVersion, ...(await encryptItem(dataKey, account.id, item.key, { d: provider.loadItem ? await provider.loadItem(item.data) : item.data, u: item.updatedAt })) };
-      const size = item.deleted ? JSON.stringify(encrypted).length + 1
-        : JSON.stringify({ ...encrypted, ciphertext: "" }).length + encrypted.ciphertext.length + 1;
+      const version = { key: item.key, baseVersion: item.baseVersion };
+      let wireItem;
+      if (item.deleted) wireItem = { ...version, deleted: true };
+      else if (item.atRest) wireItem = { ...version, atRest: true, data: item.data, updatedAt: item.updatedAt };
+      else {
+        const data = provider.loadItem ? await provider.loadItem(item.data) : item.data;
+        wireItem = { ...version, ...(await encryptItem(dataKey, account.id, item.key, { d: data, u: item.updatedAt })) };
+      }
+      const size = wireItem.ciphertext ? JSON.stringify({ ...wireItem, ciphertext: "" }).length + wireItem.ciphertext.length + 1
+        : enc.encode(JSON.stringify(wireItem)).length + 1;
       if (items.length && (items.length >= batchSize || bytes + size > SYNC_BATCH_BYTES)) {
         await upload(items, chunk);
         items = []; chunk = []; bytes = 12;
       }
-      items.push(encrypted);
+      items.push(wireItem);
       chunk.push(item);
       bytes += size;
     }
     if (items.length) await upload(items, chunk);
+    if (atRestSupported && scanEncryption) syncState.omniScanned[provider.prefix] = true;
     // If our writes were the only ones (versions follow the last seen sequence with no gaps),
     // the device is still up to date, so the next sync can skip pulling again.
     if (pushedVersions.length) {
@@ -1009,7 +1039,7 @@
     const counts = {};
     let cursor = "0", page;
     do {
-      page = await api(`/sync/items?prefix=omniwrite:doc:&since=${cursor}&paged=1`);
+      page = await api(`/sync/items?prefix=omniwrite:doc:&since=${cursor}&paged=1&format=omni-v1`);
       for (const item of page.items) {
         cursor = item.version;
         if (item.deleted) continue;
@@ -1019,41 +1049,62 @@
     return counts;
   }
 
-  async function readPhotosLibrary({ signal } = {}) {
+  async function readLibraryItems(prefix, { signal, allowUnreadable = false } = {}) {
     signal?.throwIfAborted();
     if (!state.ready || state.offline) await refresh({ scheduleSync: false });
     const accountId = state.account?.id;
     const checkAccount = () => {
       signal?.throwIfAborted();
-      if (!accountId || state.account?.id !== accountId || state.revocation || state.offline || !state.syncEnabled) throw new Error("photosUnavailable");
+      if (!accountId || state.account?.id !== accountId || state.revocation || state.offline || !state.syncEnabled) throw new Error("libraryUnavailable");
     };
     checkAccount();
     const dataKey = await keys.get(accountId);
-    if (!dataKey) throw new Error("photosLocked");
-    const prefix = "munetios-photos:item:";
-    const photos = [];
+    if (!dataKey) throw new Error("libraryLocked");
+    const items = [];
     let cursor = "0";
     for (;;) {
       checkAccount();
-      const page = await api(`/sync/items?prefix=${encodeURIComponent(prefix)}&since=${cursor}&paged=1`, undefined, { signal });
+      const page = await api(`/sync/items?prefix=${encodeURIComponent(prefix)}&since=${cursor}&paged=1&format=omni-v1`, undefined, { signal });
       checkAccount();
-      if (!Array.isArray(page?.items)) throw new Error("photosUnavailable");
+      if (!Array.isArray(page?.items)) throw new Error("libraryUnavailable");
       for (const item of page.items) {
         checkAccount();
         if (item.deleted || !item.key.startsWith(prefix)) continue;
-        const { d: photo } = await decryptItem(dataKey, accountId, item);
-        if (photo?.cloud?.blobId && !photo.trashed && !photo.locked) {
-          const { cloud, name, type, thumb, takenAt, date, cloudId, isVideo, archived, color } = photo;
-          photos.push({ cloud, name, type, thumb, takenAt, date, cloudId: cloudId || item.key.slice(prefix.length), isVideo, archived, color });
+        try {
+          const { d: data, u: updatedAt } = await decryptItem(dataKey, accountId, item);
+          items.push({ key: item.key, data, updatedAt });
+        } catch (error) {
+          if (!allowUnreadable) throw error;
         }
       }
       if (!page.hasMore || !page.items.length) break;
       const next = String(page.items.at(-1).version);
-      if (!/^\d+$/.test(next) || BigInt(next) <= BigInt(cursor)) throw new Error("photosUnavailable");
+      if (!/^\d+$/.test(next) || BigInt(next) <= BigInt(cursor)) throw new Error("libraryUnavailable");
       cursor = next;
     }
     checkAccount();
+    return { accountId, items };
+  }
+
+  async function readPhotosLibrary({ signal } = {}) {
+    const prefix = window.MunetiosWorkspaceScope?.syncPrefix("munetios-photos:item:") || "munetios-photos:item:";
+    const { accountId, items } = await readLibraryItems(prefix, { signal });
+    const photos = items.filter(({ data }) => data?.cloud?.blobId && !data.trashed && !data.locked).map(({ key, data }) => {
+      const { cloud, name, type, thumb, takenAt, date, cloudId, isVideo, archived, color, size, updatedAt } = data;
+      return { cloud, name, type, thumb, takenAt, date, cloudId: cloudId || key.slice(prefix.length), isVideo, archived, color, size, updatedAt };
+    });
     return { accountId, photos };
+  }
+
+  function readOmniWriteLibrary(kind, { signal } = {}) {
+    const prefix = { documents: "omniwrite:doc:", spreadsheets: "omniwrite-sheets:book:" }[kind];
+    if (!prefix || typeof prefix !== "string") throw new Error("libraryUnavailable");
+    return readLibraryItems(prefix, { signal, allowUnreadable: true });
+  }
+
+  function readOmniWriteMedia(kind, id, { signal } = {}) {
+    if (!["image", "audio", "video"].includes(kind) || !/^[a-f0-9]{32}$/.test(id)) throw new Error("libraryUnavailable");
+    return readLibraryItems(`omniwrite-media:${kind}:${id}:`, { signal });
   }
 
   /* ---------------------------------------------------------- auto sync */
@@ -1081,6 +1132,11 @@
     settings: { definitions: accountSettingDefinitions, get: getAccountSetting, set: setAccountSetting }, displayEmail,
     t, locale, formatDate, formatTime, setLocaleSource(fn) { localeSource = fn; emit(); },
     state, on(listener) { listeners.add(listener); return () => listeners.delete(listener); },
+    // Munetios for Business and Education: a managed account's one-time setup page derives the sign-in secret and a
+    // new wrapped data key in the browser, the same way sign-up does. The password itself never leaves the device.
+    async prepareCredentials(email, password) {
+      return { password: await authSecret(password, email), keys: (await createKeys(password)).material };
+    },
     refresh, signIn, signUp, requestEmailCode: email => api("/email-code", { email }), unlock, signOut, switchAccount, changePassword, deleteAccount, updateProfile, updateProfilePicture, updateProfilePicturePrivacy,
     cloudOwner(provider) { return store.json("munetios-sync-owner", {})[provider]; },
     cloudItems(prefix, provider) {
@@ -1111,6 +1167,7 @@
     sync: { storage, setEnabled: setSyncEnabled, register, now: sync, schedule, deferAutomatic(delay) { automaticSyncDeferredUntil = Date.now() + delay; }, exportLocal, reset: resetSynced, remoteWorkspaceCounts, report: reportChange },
     invalidateSession,
     photos: { readLibrary: readPhotosLibrary },
+    omniwrite: { readLibrary: readOmniWriteLibrary, readMedia: readOmniWriteMedia },
     workspaces
   };
   if (config.autoRefresh !== false) {

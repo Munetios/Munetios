@@ -177,6 +177,169 @@ test('OmniWrite downloads and reopens editable .mwrite documents with local medi
     await editor.locator('strong').waitFor();
     assert.equal(await editor.getAttribute('contenteditable'), 'true');
 });
+test('OmniWrite retrieves protected images when the Drive CDN cannot access the document session', async t => {
+    const ctx = await context(t);
+    const write = 'https://write.munetios.com';
+    const id = 'PrivateDocumentABC1234';
+    const asset = 'PrivateImageABC1234567.png';
+    const cdn = 'https://drive.munetios.com/cdn/' + id + '-' + asset;
+    const mediaPath = '/api/collab/documents/' + id + '/media/' + asset;
+    const key = Buffer.alloc(32, 37);
+    const nonce = Buffer.alloc(12, 21);
+    const original = Buffer.from('Test image bytes');
+    const cipher = createCipheriv('aes-256-gcm', key, nonce).setAAD(Buffer.from('munetios-collab:image:' + id + ':png'));
+    const ciphertext = Buffer.concat([nonce, cipher.update(original), cipher.final(), cipher.getAuthTag()]);
+    let permitRead = true;
+    let cdnRequests = 0;
+    let authenticatedReads = 0;
+    await ctx.route(write + '/**', async route => {
+        const url = new URL(route.request().url());
+        if (url.pathname === mediaPath) {
+            assert.match(route.request().headers().authorization, /^Bearer [A-Za-z0-9_-]{43}$/);
+            assert.match(route.request().headers().cookie || '', /test_account=collaborator/);
+            authenticatedReads++;
+            return route.fulfill(permitRead ? { contentType: 'application/octet-stream', body: ciphertext } : { status: 404 });
+        }
+        if (url.pathname.startsWith('/api/auth/')) return route.fulfill({ json: { account: null, accounts: [] } });
+        const response = await route.fetch({ url: origin + url.pathname + url.search });
+        return route.fulfill({ response });
+    });
+    await ctx.route(cdn, route => {
+        cdnRequests++;
+        return route.fulfill({
+            status: 404,
+            headers: { 'Access-Control-Allow-Origin': write, 'Access-Control-Allow-Headers': 'Authorization' },
+        });
+    });
+    await ctx.addCookies([{ name: 'test_account', value: 'collaborator', url: write }]);
+    const page = await ctx.newPage();
+    await page.goto(write + '/omniwrite/');
+    await page.waitForFunction(() => window.OmniCollab?.readSharedImage);
+    const read = linkAccess => page.evaluate(async ({ id, key, cdn, linkAccess }) => {
+        try {
+            const image = await window.OmniCollab.readSharedImage({ id, key, linkAccess }, cdn);
+            return { text: await image.text(), type: image.type };
+        } catch (error) {
+            return { status: error.status };
+        }
+    }, { id, key: key.toString('base64url'), cdn, linkAccess });
+    assert.deepEqual(await read('off'), { text: original.toString(), type: 'image/png' });
+    assert.equal(cdnRequests, 0);
+    assert.deepEqual(await read('view'), { text: original.toString(), type: 'image/png' });
+    assert.equal(cdnRequests, 1);
+    permitRead = false;
+    assert.deepEqual(await read('off'), { status: 404 });
+    assert.equal(authenticatedReads, 3);
+});
+
+test('OmniWrite restores a shared image preview after a 404, including through Download image', async t => {
+    const ctx = await context(t);
+    const id = 'PrivateDocumentABC1234', asset = 'PrivateImageABC1234567.png';
+    const url = 'https://drive.munetios.com/cdn/' + id + '-' + asset;
+    const key = Buffer.alloc(32, 17);
+    const photo = await require('sharp')({ create: { width: 24, height: 12, channels: 3, background: '#6742bc' } }).png().toBuffer();
+    const encrypt = (kind, bytes, nonce) => {
+        const cipher = createCipheriv('aes-256-gcm', key, nonce).setAAD(Buffer.from('munetios-collab:' + kind));
+        return Buffer.concat([cipher.update(bytes), cipher.final(), cipher.getAuthTag()]);
+    };
+    const iv = Buffer.alloc(12, 15), mediaIv = Buffer.alloc(12, 16);
+    const value = { title: 'Shared image retry', content: '<p>Caption <img alt="retry.png" data-omniwrite-shared-image="' + url + '"></p>', fontFamilyVersion: 1 };
+    const sealed = encrypt('document', Buffer.from(JSON.stringify({ v: 1, value })), iv);
+    const image = Buffer.concat([mediaIv, encrypt('image:' + id + ':png', photo, mediaIv)]);
+    let failedReads = 1;
+    let previewUnavailable = false;
+    let reads = 0;
+    await ctx.route('**/api/collab/**', route => {
+        const path = new URL(route.request().url()).pathname;
+        if (path.endsWith('/media/' + asset)) {
+            reads++;
+            if (previewUnavailable || failedReads > 0) {
+                if (failedReads > 0) failedReads--;
+                return route.fulfill({ status: 404, json: { error: 'notFound' } });
+            }
+            return route.fulfill({ contentType: 'application/octet-stream', body: image });
+        }
+        if (path.endsWith('/documents/' + id)) {
+            return route.fulfill({ json: { kind: 'document', role: 'view', linkAccess: 'view',
+                version: 1, iv: iv.toString('base64'), ciphertext: sealed.toString('base64') } });
+        }
+        return route.fulfill({ json: {} });
+    });
+    const page = await ctx.newPage();
+    await page.goto(origin + '/omniwrite/');
+    await page.waitForFunction(() => window.OmniCollab?.openLink);
+    await page.evaluate(({ id, key }) => window.OmniCollab.openLink(id, key), { id, key: key.toString('base64url') });
+    const selector = '.document-page-editor img[data-omniwrite-shared-image]';
+    const preview = page.locator(selector);
+    await page.waitForFunction(selector => document.querySelector(selector)?.naturalWidth === 24, selector);
+    assert.equal(reads, 2);
+    assert.equal(await preview.getAttribute('alt'), 'retry.png');
+
+    previewUnavailable = true;
+    const retryResponse = page.waitForResponse(response =>
+        response.url().endsWith('/media/' + asset) && response.status() === 404 && reads >= 4);
+    await page.reload();
+    await retryResponse;
+    assert.equal(await preview.getAttribute('src'), null);
+    await preview.evaluate(img => img.click());
+    previewUnavailable = false;
+    const [download] = await Promise.all([
+        page.waitForEvent('download'),
+        page.getByRole('button', { name: 'Download image', exact: true }).click(),
+    ]);
+    assert.deepEqual(await readFile(await download.path()), photo);
+    await page.waitForFunction(selector => document.querySelector(selector)?.naturalWidth === 24, selector);
+    assert.ok(reads >= 5);
+});
+
+test('OmniWrite merges image failures and updates without duplicating edited lines', async t => {
+    const ctx = await context(t);
+    const page = await ctx.newPage();
+    await page.goto(origin + '/omniwrite/');
+    await page.waitForFunction(() => window.OmniCollab?.merge);
+    const merges = await page.evaluate(() => {
+        const oldImage = '<img src="https://example.test/old.png" alt="A > B">';
+        const pending = '<img data-omniwrite-pending-image="waiting" alt="A > B">';
+        const updated = '<img data-omniwrite-shared-image="https://drive.munetios.com/cdn/example.png" alt="A > B">';
+        const make = (line, image, extra = '') => '<section class="omniwrite-page" data-page-index="1">'
+            + '<p>Repeated line</p><p>' + line + image + '</p>' + extra + '<p>Repeated line</p></section>';
+        const snapshot = content => ({ title: 'Test', content, fontFamilyVersion: 1 });
+        const base = make('Photo caption', oldImage);
+        const local = make('Edited photo caption', oldImage, '<p>Added paragraph</p>');
+        const result = (ancestor, mine, theirs) => {
+            const merged = window.OmniCollab.merge('document', ancestor && snapshot(ancestor), snapshot(mine), snapshot(theirs));
+            const dom = new DOMParser().parseFromString(merged.content, 'text/html');
+            return {
+                lines: [...dom.querySelectorAll('p')].map(p => p.textContent),
+                images: [...dom.querySelectorAll('img')].map(img => ({
+                    pending: img.dataset.omniwritePendingImage || null,
+                    shared: img.dataset.omniwriteSharedImage || null,
+                    alt: img.alt,
+                })),
+            };
+        };
+        const modes = [pending, updated].map(image => {
+            const remote = make('Photo caption', image);
+            return [result(base, local, remote), result(base, remote, local)];
+        });
+        return {
+            modes,
+            reconnect: result(null, make('Photo caption', oldImage, '<p>Added paragraph</p>'), make('Photo caption', updated)),
+        };
+    });
+    const lines = ['Repeated line', 'Edited photo caption', 'Added paragraph', 'Repeated line'];
+    const pending = { pending: 'waiting', shared: null, alt: 'A > B' };
+    const updated = { pending: null, shared: 'https://drive.munetios.com/cdn/example.png', alt: 'A > B' };
+    assert.deepEqual(merges.modes, [
+        [{ lines, images: [pending] }, { lines, images: [pending] }],
+        [{ lines, images: [updated] }, { lines, images: [updated] }],
+    ]);
+    assert.deepEqual(merges.reconnect, {
+        lines: ['Repeated line', 'Photo caption', 'Added paragraph', 'Repeated line'],
+        images: [updated],
+    });
+});
+
 test('Sheets downloads and reopens .msheet workbooks with formulas and formatting', async t => {
     const page = await newBook(await context(t));
     const file = nativeFile('msheet', {

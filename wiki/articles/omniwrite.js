@@ -21,7 +21,7 @@
       type: "Document editor and spreadsheets",
       path: "/omniwrite/",
       platforms: "Web, installable app (PWA)",
-      encryption: "End-to-end encrypted local documents",
+      encryption: "Encrypted at rest, with end-to-end encryption for locked files",
       sync: "Munetios Account, per workspace",
       offline: "Yes",
       sharing: "Editor, Suggester, Viewer",
@@ -32,7 +32,7 @@
       {
         id: "overview", title: "Overview", icon: "edit_document",
         html: `
-<p><strong>Munetios OmniWrite</strong> is a writing tool for documents and spreadsheets in one workspace. Documents can contain charts, code blocks, tables, callouts, videos, music, and page layouts. Spreadsheets live alongside them as ${link("sheets", "Munetios Sheets")}. Files are end-to-end encrypted on your device, can be locked, and sync through your Munetios Account. When you're ready, ${link("collaboration", "share")} a file and edit it together in real time.</p>
+<p><strong>Munetios OmniWrite</strong> is a writing tool for documents and spreadsheets in one workspace. Documents can contain charts, code blocks, tables, callouts, videos, music, and page layouts. Spreadsheets live alongside them as ${link("sheets", "Munetios Sheets")}. Ordinary files sync through your Munetios Account and are encrypted at rest. When you're ready, ${link("collaboration", "share")} a file and edit it together in real time.</p>
 ${pair("omniwrite-desktop.jpg", "omniwrite-phone.jpg", "The OmniWrite home screen greets you and shows your files.")}`,
       },
       {
@@ -79,9 +79,9 @@ ${fig("omniwrite-editor-desktop.jpg", "Writing in OmniWrite. The toolbar groups 
       {
         id: "privacy", title: "Encryption, locking, and versions", icon: "lock",
         html: `
-<p>The top bar shows a lock with <em>End to end encrypted</em> for every file. You can:</p>
+<p>The top bar shows the file's save status. Open Saving Status to see its encryption. Existing unlocked files migrate in place when a device that has the original sync key successfully syncs.</p>
 <ul>
-<li><strong>Lock</strong> a document or spreadsheet. While a file is locked, only its owner can open it to unlock it, and it can't be shared.</li>
+<li><strong>Lock</strong> a document or spreadsheet to sync its content with end-to-end encryption. Any copies previously saved to Drive are separate files with their own encryption settings.</li>
 <li>Open <strong>Version History</strong> to go back to an earlier version.</li>
 <li><strong>Sync</strong> a local document to your account, or keep it local only.</li>
 <li><strong>Pin</strong> a file, see <strong>Document info</strong>, and <strong>Download</strong> it.</li>
@@ -99,7 +99,7 @@ ${note("Recovery flows", "If a document can't be opened, OmniWrite offers recove
           ["Documents and spreadsheets in one app", true],
           ["Charts that update live from data", true],
           ["Code blocks, callouts, watermarks, table of contents", true],
-          ["End-to-end encrypted local documents", true],
+          ["Encrypted storage and end-to-end encryption for locked files", true],
           ["Lock individual files", true],
           ["Real-time collaboration with suggestions and comments", true],
           ["Voice typing and handwriting", true],

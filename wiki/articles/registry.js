@@ -49,7 +49,7 @@
     ["SPF, DKIM, and DMARC", "Email authentication checks that show whether a message really comes from the domain it claims. Munetios Mail shows the result for each message and flags failures.", ["mail"]],
     ["Privacy proxy", "Munetios Mail loads remote images through a Munetios proxy, so the sender never sees your IP address. Search uses a similar server-side favicon proxy.", ["mail", "search"]],
     ["Liquid glass", "The Munetios visual style: translucent glass surfaces with at most 2px backdrop blur and glass transparency between 0.01 and 0.50.", ["munetios-ui"]],
-    ["NM and AN", "Munetios time symbols: NM is used before noon (instead of AM) and AN after noon (instead of PM).", ["calendar", "munetios-ui"]],
+    ["AM and PM", "Standard 12-hour time symbols: AM is used before noon and PM after noon.", ["calendar", "munetios-ui"]],
     ["MI-GAN", "An open-source image inpainting model (MIT license) that powers the Munetios Photos AI eraser. It runs entirely on your device.", ["photos"]],
     ["GPX", "A standard file format for routes and tracks. Munetios Maps exports routes and markers as GPX.", ["maps"]],
     ["Plus Code", "A short code for a location, such as 87G7PX7V+4H. Munetios Maps accepts Plus Codes in Go to coordinates.", ["maps"]],

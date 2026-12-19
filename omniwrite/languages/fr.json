@@ -1,4 +1,5 @@
 {
+  "encrypted_at_rest": "Chiffré au repos",
   "insert_from_munetios_photos": "Insérer depuis Munetios Photos",
   "photos_insert_load_failed": "Impossible de charger les photos. Réessayez",
   "read_aloud": "Lire à voix haute",
@@ -762,6 +763,11 @@
   "img_crop": "Rogner",
   "img_crop_hint": "Faites glisser le cadre de sélection, puis cliquez sur Appliquer.",
   "img_crop_apply": "Appliquer le rognage",
+  "img_copy": "Copier l’image",
+  "img_download": "Télécharger l’image",
+  "img_copied": "Image copiée",
+  "img_copy_failed": "Impossible de copier l’image",
+  "img_download_failed": "Impossible de télécharger l’image",
   "img_delete": "Supprimer",
   "img_align_left": "Aligner à gauche",
   "img_align_center": "Centrer",
