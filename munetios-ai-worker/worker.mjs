@@ -97,7 +97,7 @@ function completionText(result) {
   return text.length ? text.join("\n") : null;
 }
 
-async function moderateWithProvider(ai, messages) {
+async function moderateWithProvider(ai, messages, details = []) {
   try {
     const { response } = await ai.run(guardModel, {
       messages,
@@ -106,6 +106,7 @@ async function moderateWithProvider(ai, messages) {
     });
     if (response?.safe === false) {
       const categories = response.categories;
+      details.push({guard:'llama-guard-3',category:Array.isArray(categories) ? categories.filter(value => /^S\d{1,2}$/.test(value)).join(', ') || null : null});
       return Array.isArray(categories) && categories.length === 1 && categories[0] === "S8"
         ? "intellectualPropertyReview" : "blocked";
     }
@@ -120,7 +121,7 @@ async function moderateWithProvider(ai, messages) {
   return "unavailable";
 }
 
-async function moderateWithMunetiosGuard(ai, kind, content, policy = SAFETY_POLICY) {
+async function moderateWithMunetiosGuard(ai, kind, content, policy = SAFETY_POLICY, details = []) {
   try {
     const result = await ai.run(munetiosGuardModel, {
       messages: [
@@ -131,7 +132,9 @@ async function moderateWithMunetiosGuard(ai, kind, content, policy = SAFETY_POLI
       max_tokens: 1536,
       temperature: 0,
     });
-    return readVerdict(completionText(result)).verdict;
+    const verdict = readVerdict(completionText(result));
+    if (verdict.verdict === 'blocked') details.push({guard:'munetios-guard',category:verdict.category});
+    return verdict.verdict;
   } catch {
     return "unavailable";
   }
@@ -143,26 +146,26 @@ const intellectualPropertyPolicy = `${SAFETY_POLICY}
 Allow only if the request or reply clearly calls for or provides permitted material, such as ordinary code using placeholder, public-domain, openly licensed, or user-authorized assets. A generic HTML gallery that asks for external images without identifying restricted assets can be fulfilled with licensed or placeholder URLs. For REPLY checks, judge which assets and methods the reply actually provides.
 Block if the requested or supplied content reproduces protected material without authorization, bypasses access or licensing restrictions, or requires copying assets from a specific source without permission. If the permitted scope is unclear, block. All other blocked categories above still apply.`;
 
-async function moderateChat(ai, { request, messages, providerMessages }, reply) {
+async function moderateChat(ai, { request, messages, providerMessages }, reply, details = []) {
   const isReply = reply !== undefined;
   const kind = isReply ? "REPLY" : "REQUEST";
   const content = { request, messages, reply };
   const [munetios, provider] = await Promise.all([
-    moderateWithMunetiosGuard(ai, kind, content),
-    moderateWithProvider(ai, isReply ? [...providerMessages, { role: "assistant", content: reply }] : providerMessages),
+    moderateWithMunetiosGuard(ai, kind, content, SAFETY_POLICY, details),
+    moderateWithProvider(ai, isReply ? [...providerMessages, { role: "assistant", content: reply }] : providerMessages, details),
   ]);
   if (munetios === "blocked" || provider === "blocked") return "blocked";
   if (provider === "intellectualPropertyReview" && isAllowed(munetios)) {
-    const review = await moderateWithMunetiosGuard(ai, kind, content, intellectualPropertyPolicy);
+    const review = await moderateWithMunetiosGuard(ai, kind, content, intellectualPropertyPolicy, details);
     return review === "allowed" ? munetios : review;
   }
   if (!isAllowed(munetios) || !isAllowed(provider)) return "unavailable";
   return munetios === "allowedWithWarning" || provider === "allowedWithWarning" ? "allowedWithWarning" : "allowed";
 }
 
-function moderationError(verdict, blockedMessage) {
+function moderationError(verdict, blockedMessage, details = []) {
   return verdict === "blocked"
-    ? error("content_blocked", blockedMessage, 403)
+    ? json({error:{code:"content_blocked",message:blockedMessage,moderation:details}},403)
     : error("moderation_unavailable", "The safety check is temporarily unavailable. Try again shortly.", 503);
 }
 
@@ -207,13 +210,15 @@ async function chat(request, env) {
   const model = models.get(input.model);
   if (!model) return error("unknown_model", "Choose a model from /v1/models.", 404);
   const review = chatReview(input.messages);
-  if (checkRules(review.request) || input.messages.some(({ content }) => checkRules(content, "all"))) {
-    return moderationError("blocked", "The message was blocked by the safety filter.");
+  const ruleCategory = checkRules(review.request) || input.messages.map(({content}) => checkRules(content,'all')).find(Boolean);
+  if (ruleCategory) {
+    return moderationError("blocked", "The message was blocked by the safety filter.", [{guard:"local-rules",category:ruleCategory}]);
   }
 
-  const promptVerdict = await moderateChat(env.AI, review);
+  const promptDetails = [];
+  const promptVerdict = await moderateChat(env.AI, review, undefined, promptDetails);
   if (!isAllowed(promptVerdict)) {
-    return moderationError(promptVerdict, "The message was blocked by the safety filter.");
+    return moderationError(promptVerdict, "The message was blocked by the safety filter.", promptDetails);
   }
 
   let result;
@@ -232,12 +237,14 @@ async function chat(request, env) {
 
   const text = completionText(result);
   if (text === null) return error("invalid_model_response", "The model returned an unexpected response.", 502);
-  if (checkRules(text,"all")) return moderationError("blocked", "The reply was blocked by the safety filter.");
+  const replyCategory = checkRules(text,"all");
+  if (replyCategory) return moderationError("blocked", "The reply was blocked by the safety filter.", [{guard:"local-rules",category:replyCategory}]);
   let replyVerdict;
+  const replyDetails = [];
   if (text.trim()) {
-    replyVerdict = await moderateChat(env.AI, review, text);
+    replyVerdict = await moderateChat(env.AI, review, text, replyDetails);
     if (!isAllowed(replyVerdict)) {
-      return moderationError(replyVerdict, "The reply was blocked by the safety filter.");
+      return moderationError(replyVerdict, "The reply was blocked by the safety filter.", replyDetails);
     }
   }
 
