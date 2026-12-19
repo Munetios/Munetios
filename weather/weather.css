@@ -377,3 +377,11 @@ body.gw-app { margin: 0; background: var(--mu-bg); min-height: 100vh; }
   .gw-month-bar .is-night { background: CanvasText; }
   .gw-line, .gw-sun-curve { stroke: CanvasText; }
 }
+
+#moonReading, #moonDates, #moonBars { display: flex; align-items: center; gap: 12px; }
+#moonReading svg { flex: none; }
+#moonDates { justify-content: space-between; flex-wrap: wrap; }
+#moonBars { height: 144px; margin: 16px 0 4px; align-items: end; gap: clamp(2px, .5vw, 6px); cursor: pointer; }
+#moonBars span { flex: 1; min-height: 3px; border-radius: 24px; background: var(--mu-accent); opacity: .45; }
+#moonBars .is-selected, #moonBars span:hover { opacity: 1; }
+#moonBars .is-selected { outline: 2px solid currentColor; }

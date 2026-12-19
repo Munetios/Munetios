@@ -2,10 +2,10 @@ importScripts("/shared/offline-shell.js");
 
 const root = new URL(self.registration.scope).pathname;
 self.installMunetiosOfflineShell({
-  cacheName: "munetios-weather-v3",
+  cacheName: "munetios-weather-v4",
   obsolete: (name) => name.startsWith("munetios-weather-v"),
   required: [
-    "./", "/weather/weather.css", "/weather/weather.js?v=20261206-fallback-daylight-v3", "/weather/weather-i18n.js",
+    "./", "/weather/weather.css?v=20261219-moon", "/weather/weather.js?v=20261219-moon", "/weather/weather-i18n.js?v=20261219-moon",
     "/weather/weather-sun.js", "/weather/weather-sky.js", "/weather/weather-map.js",
     "/shared/offline-register.js", "/shared/test-error.js", "/shared/munetios-locales.js",
     "/munetios-ui/munetios-ui-v4.css", "/munetios-ui/munetios-ui-v4.js", "/weather/weather-icon.png",

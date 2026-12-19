@@ -1163,6 +1163,49 @@
     const label = (ms, shift) => (ms ? solarTimeStr(ms, loc) + (shift > 0 ? " (+1)" : shift < 0 ? " (−1)" : "") : t("doesNotOccur"));
     return { rise, set, riseText: label(rise, riseShift), setText: label(set, setShift) };
   }
+  function renderMoonChart(loc, lp) {
+    const slider = $("#moonDay");
+    const bars = $("#moonBars");
+    const zone = zoneOf(loc);
+    const fallback = isFallback(loc);
+    const key = JSON.stringify([loc.id, loc.lat, loc.lon, zone, fallback, lp.year, lp.month, lp.day, lang()]);
+    if (bars.dataset.key === key) return;
+    bars.dataset.key = key;
+
+    // Sample local noon on each calendar date, including across DST changes.
+    const days = Array.from({ length: 31 }, (_, i) => {
+      const noon = Date.UTC(lp.year, lp.month, lp.day + i, 12);
+      const guess = noon - Sun.offsetMinutes(noon, zone, loc.lon) * 60000;
+      const ms = noon - Sun.offsetMinutes(guess, zone, loc.lon) * 60000;
+      const moon = fallback ? { phase: 0.5, illumination: 1 } : Sun.moon(ms);
+      const date = dateStr(ms, loc, { month: "short", day: "numeric" });
+      const label = [date, t(Sun.moonPhaseKey(moon.phase)), pct(moon.illumination * 100)].join(" · ");
+      return { ...moon, date, label };
+    });
+    bars.innerHTML = days.map(day =>
+      `<span style="height:${day.illumination * 100}%" title="${esc(day.label)}"></span>`
+    ).join("");
+    $("#moonDates").innerHTML = [0, 15, 30].map(i => `<span>${esc(days[i].date)}</span>`).join("");
+    slider.value = "0";
+    function selectDay() {
+      const i = slider.valueAsNumber;
+      const day = days[i];
+      bars.querySelector(".is-selected")?.classList.remove("is-selected");
+      bars.children[i].classList.add("is-selected");
+      slider.style.setProperty("--mu-fill", (i / 30 * 100) + "%");
+      slider.setAttribute("aria-valuetext", day.label);
+      $("#moonReading").innerHTML = Sun.moonSVG(day.phase, 48, loc.lat < 0) + `<span>${esc(day.label)}</span>`;
+    }
+    slider.oninput = selectDay;
+    bars.onclick = event => {
+      const rect = bars.getBoundingClientRect();
+      const fraction = (event.clientX - rect.left) / rect.width;
+      slider.value = String(Math.floor((getComputedStyle(bars).direction === "rtl" ? 1 - fraction : fraction) * days.length));
+      selectDay();
+    };
+    selectDay();
+  }
+
   function renderSun() {
     const loc = activeLocation();
     const card = $("#sunCard");
@@ -1181,6 +1224,7 @@
     renderSunDial(loc, info, showNow ? nowMs : null, lp);
     renderSunChart(loc, info, showNow ? nowMs : null, lp);
     renderSunEvents(loc, info, lp);
+    renderMoonChart(loc, lp);
     renderMonths(loc, lp.year);
   }
   function bandColor(alt) {

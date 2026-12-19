@@ -13,15 +13,15 @@
   <link rel="apple-touch-icon" href="/weather/weather-apple-touch-icon.png" sizes="180x180">
   <link rel="stylesheet" href="https://api.munetios.com/beautiful-css/beautiful.css">
   <link rel="stylesheet" href="/munetios-ui/munetios-ui-v4.css">
-  <link rel="stylesheet" href="/weather/weather.css">
+  <link rel="stylesheet" href="/weather/weather.css?v=20261219-moon">
   <script src="/shared/offline-register.js" data-worker="./sw.js" defer></script>
   <script src="/munetios-ui/munetios-ui-v4.js" defer></script>
   <script src="/shared/munetios-locales.js" defer></script>
-  <script src="/weather/weather-i18n.js" defer></script>
+  <script src="/weather/weather-i18n.js?v=20261219-moon" defer></script>
   <script src="/weather/weather-sun.js" defer></script>
   <script src="/weather/weather-sky.js" defer></script>
   <script src="/weather/weather-map.js" defer></script>
-  <script src="/weather/weather.js?v=20261206-fallback-daylight-v3" defer></script>
+  <script src="/weather/weather.js?v=20261219-moon" defer></script>
 </head>
 <body class="mu-root gw-app">
   <a class="mu-skip-link" href="#main" data-t="skipToForecast">Skip to forecast</a>
@@ -171,6 +171,13 @@
         <div class="gw-sun-dial" id="sunDial"></div>
         <div class="gw-sun-chart" id="sunChart"></div>
         <ul class="gw-sun-events" id="sunEvents"></ul>
+        <section aria-labelledby="moonTitle">
+          <h3 class="mu-h-title" id="moonTitle" data-t="moonLight">Moon illumination</h3>
+          <div id="moonReading"></div>
+          <div id="moonBars" aria-hidden="true"></div>
+          <input class="mu-range" id="moonDay" type="range" min="0" max="30" value="0" aria-labelledby="moonTitle">
+          <div id="moonDates"></div>
+        </section>
         <div class="gw-card-head gw-months-head">
           <h3 class="mu-h-title" data-t="throughTheYear">Through the year</h3>
           <div class="gw-month-day"><select class="mu-select" id="monthDay" data-t-label="dayOfMonth"></select></div>
