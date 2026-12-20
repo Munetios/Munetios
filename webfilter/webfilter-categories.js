@@ -414,6 +414,7 @@
     "netflix.com", "nicovideo.jp", "noovo.ca", "nowtv.com", "npo.nl", "npostart.nl", "odysee.com", "panopto.com", "paramountplus.com",
     "peacocktv.com", "philo.com", "plex.tv", "pluto.tv", "primevideo.com", "raiplay.it", "reelgood.com", "roku.com", "rtlplus.com",
     "rumble.com", "showtime.com", "sling.com", "sonyliv.com", "stan.com.au", "starz.com", "streamable.com", "stremio.com", "sunnxt.com",
+    "supervidplayer.net",
     "svtplay.se", "tango.me", "telemundo.com", "tenor.com", "tf1.fr", "therokuchannel.roku.com", "tou.tv", "trovo.live", "tubitv.com",
     "tv.apple.com", "tv.nrk.no", "tv4play.se", "tver.jp", "twitch.tv", "univision.com", "viaplay.com", "videoland.com", "viki.com",
     "vimeo.com", "vix.com", "vk.video", "vudu.com", "wistia.com", "youku.com", "youtu.be", "youtube-nocookie.com", "youtube.com",
