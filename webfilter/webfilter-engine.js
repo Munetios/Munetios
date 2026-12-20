@@ -127,6 +127,7 @@
     return !!parsed && (parsed.protocol === "http:" || parsed.protocol === "https:");
   }
 
+  const SUPERVIDPLAYER_DOMAINS = Object.freeze(["video.munetios.com", "supervidplayer.net"]);
   const SAFE_MODES = Object.freeze(["google", "youtube", "munetios"]);
   const GOOGLE_SEARCH_FILTER = "^https?://(?:www\\.)?google\\.(?:com|cat|[a-z]{2}|(?:com|co)\\.[a-z]{2})(?::[0-9]+)?/(?:search|webhp|images|imghp|m/search|custom|safesearch|preferences)?(?:[?#]|$)";
   const YOUTUBE_RESTRICT_DOMAINS = Object.freeze(["youtube.com", "youtube-nocookie.com", "youtube.googleapis.com", "youtubei.googleapis.com"]);
@@ -277,7 +278,8 @@
       const rule = SAFE_SEARCH[engine];
       if (rule && new RegExp(rule.filter, "i").test(url.href)) params.push([rule.key, rule.value]);
     });
-    if (modes.includes("munetios") && hostMatches(url.hostname, "munetios.com")) {
+    if (modes.includes("munetios") && hostMatches(url.hostname, "munetios.com") &&
+        !SUPERVIDPLAYER_DOMAINS.some(domain => hostMatches(url.hostname, domain))) {
       params.push(["schoolMode", "true"]);
     }
     if (!params.some(([key, value]) => url.searchParams.getAll(key).length !== 1 || url.searchParams.get(key) !== value)) return "";
@@ -1488,6 +1490,7 @@
     hostMatches,
     normalizePattern,
     matchPattern,
+    SUPERVIDPLAYER_DOMAINS,
     SAFE_MODES,
     GOOGLE_SEARCH_FILTER,
     YOUTUBE_RESTRICT_DOMAINS,

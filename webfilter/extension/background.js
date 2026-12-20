@@ -386,7 +386,15 @@ function compileSiteModeRules(ctx, firstId) {
     });
   }
   if (safeModes.includes("munetios")) {
-    forceParam("schoolMode", "true", { requestDomains: ["munetios.com"] }, ["main_frame", "sub_frame"]);
+    // The player replaces its history entries. Never redirect those routes to add schoolMode.
+    forceParam("schoolMode", "true", {
+      requestDomains: ["munetios.com"], excludedRequestDomains: Engine.SUPERVIDPLAYER_DOMAINS,
+    }, ["main_frame", "sub_frame"]);
+    // The backend checks lowercase safevideo first, including for signed-out viewers.
+    forceParam("safevideo", "strict", {
+      requestDomains: Engine.SUPERVIDPLAYER_DOMAINS,
+      regexFilter: "^https?://[^/]+/api/supervidplayer([/?]|$)",
+    }, ["xmlhttprequest", "media", "main_frame", "sub_frame"]);
   }
   if (youtubeRestriction) {
     for (const frameCondition of [{ resourceTypes: ["main_frame"] }, { excludedResourceTypes: ["main_frame", "stylesheet", "font", "image"] }]) {
