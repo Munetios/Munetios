@@ -66,7 +66,8 @@ export async function deliverInbound(env, envelope, execCtx, options = {}) {
         const settings = await mailboxSettings(env, mailbox.id);
         const from = normalizeEmail(parsed.from?.address || sender);
         const { results: lists } = await env.MAIL_DB.prepare("SELECT list, pattern FROM sender_lists WHERE mailbox_id = ? AND list IN ('block', 'allow')").bind(mailbox.id).all();
-        const blocked = lists.some(item => item.list === "block" && senderMatches(item.pattern, from));
+        const domainSpam = !importing && from.endsWith("@habanz.com");
+        const blocked = domainSpam || lists.some(item => item.list === "block" && senderMatches(item.pattern, from));
         const contact = await env.MAIL_DB.prepare("SELECT 1 FROM contacts WHERE mailbox_id = ? AND email = ?").bind(mailbox.id, from).first();
         const allowed = !blocked && (lists.some(item => item.list === "allow" && senderMatches(item.pattern, from)) || Boolean(contact));
         const spam = importing ? { score: 0, reasons: [], spam: false } : scoreSpam(parsed, sender, { allowed, blocked, sensitivity: settings.spamSensitivity });
@@ -111,6 +112,7 @@ export async function deliverInbound(env, envelope, execCtx, options = {}) {
                 case "forward": forwardTo = normalizeEmail(action.value); break;
             }
         }
+        if (domainSpam) folder = "spam";
         if (folder.startsWith("f_")) {
             const exists = await env.MAIL_DB.prepare("SELECT 1 FROM folders WHERE id = ? AND mailbox_id = ?").bind(folder, mailbox.id).first();
             if (!exists) folder = spam.spam ? "spam" : "inbox";
