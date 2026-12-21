@@ -66,7 +66,7 @@ export async function deliverInbound(env, envelope, execCtx, options = {}) {
         const settings = await mailboxSettings(env, mailbox.id);
         const from = normalizeEmail(parsed.from?.address || sender);
         const { results: lists } = await env.MAIL_DB.prepare("SELECT list, pattern FROM sender_lists WHERE mailbox_id = ? AND list IN ('block', 'allow')").bind(mailbox.id).all();
-        const domainSpam = !importing && from.endsWith("@habanz.com");
+        const domainSpam = !importing && senderMatches("@habanz.com", from);
         const blocked = domainSpam || lists.some(item => item.list === "block" && senderMatches(item.pattern, from));
         const contact = await env.MAIL_DB.prepare("SELECT 1 FROM contacts WHERE mailbox_id = ? AND email = ?").bind(mailbox.id, from).first();
         const allowed = !blocked && (lists.some(item => item.list === "allow" && senderMatches(item.pattern, from)) || Boolean(contact));
