@@ -386,9 +386,8 @@ function compileSiteModeRules(ctx, firstId) {
     });
   }
   if (safeModes.includes("munetios")) {
-    // The player replaces its history entries. Never redirect those routes to add schoolMode.
     forceParam("schoolMode", "true", {
-      requestDomains: ["munetios.com"], excludedRequestDomains: Engine.SUPERVIDPLAYER_DOMAINS,
+      regexFilter: "^https?://(www|beta)[.]munetios[.]com(:[0-9]+)?/",
     }, ["main_frame", "sub_frame"]);
     // The backend checks lowercase safevideo first, including for signed-out viewers.
     forceParam("safevideo", "strict", {

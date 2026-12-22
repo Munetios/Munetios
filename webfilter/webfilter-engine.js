@@ -278,8 +278,7 @@
       const rule = SAFE_SEARCH[engine];
       if (rule && new RegExp(rule.filter, "i").test(url.href)) params.push([rule.key, rule.value]);
     });
-    if (modes.includes("munetios") && hostMatches(url.hostname, "munetios.com") &&
-        !SUPERVIDPLAYER_DOMAINS.some(domain => hostMatches(url.hostname, domain))) {
+    if (modes.includes("munetios") && ["www.munetios.com", "beta.munetios.com"].includes(url.hostname)) {
       params.push(["schoolMode", "true"]);
     }
     if (!params.some(([key, value]) => url.searchParams.getAll(key).length !== 1 || url.searchParams.get(key) !== value)) return "";

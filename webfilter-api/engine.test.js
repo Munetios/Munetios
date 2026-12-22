@@ -115,8 +115,14 @@ test('forced search and school mode replace conflicting values without changing 
   const search = E.forcedSafeUrl('https://www.google.co.uk/search?q=math&safe=off&safe=blur#result', modes);
   assert.equal(search, 'https://www.google.co.uk/search?q=math&safe=active#result');
   assert.equal(E.forcedSafeUrl(search, modes), '');
-  assert.equal(E.forcedSafeUrl('https://app.munetios.com/notes?schoolMode=false&lesson=5#current', modes),
-    'https://app.munetios.com/notes?schoolMode=true&lesson=5#current');
+  for (const host of ['www.munetios.com', 'beta.munetios.com']) {
+    const url = `https://${host}/search?schoolMode=false&lesson=5#current`;
+    assert.equal(E.forcedSafeUrl(url, modes), url.replace('false', 'true'));
+    assert.equal(E.forcedSafeUrl(url, []), '');
+  }
+  for (const host of ['munetios.com', 'app.munetios.com', 'mail.munetios.com', 'other.www.munetios.com', 'other.beta.munetios.com']) {
+    assert.equal(E.forcedSafeUrl(`https://${host}/notes?schoolMode=false`, modes), '');
+  }
   assert.equal(E.forcedSafeUrl('https://accounts.google.com/preferences', modes), '');
   assert.equal(E.forcedSafeUrl('https://munetios.com.example/notes', modes), '');
 });
