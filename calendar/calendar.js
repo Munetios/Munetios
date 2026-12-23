@@ -67,7 +67,8 @@
       for (const key of new Set([...Object.keys(C), ...Object.keys(STR)])) own[key] = Object.assign({}, C[key] || {}, STR[key] || {});
       composedCatalogs = window.MunetiosLocales.compose(own, {}, { es: "ES", pt: "BR" });
     }
-    catalog = composedCatalogs[language()] || composedCatalogs["en-US"];
+    const code = composedCatalogs[language()] ? language() : "en-US";
+    catalog = { ...composedCatalogs[code], askMunetiosAi: window.MunetiosAskAIStrings[code].ask };
   }
   function t(key, vars) {
     let text = catalog[key] ?? key;
@@ -1633,7 +1634,7 @@
     } catch { notify(t("errorRestore"), "error"); }
   }
 
-  /* ================================================================ quick add (natural language) */
+  /* ================================================================ adding events: reading dates and times without AI */
   function parseQuickAdd(text) {
     let rest = ` ${text} `;
     let date = current, time = null, duration = defaultDuration(), allDay = false;
@@ -1671,6 +1672,63 @@
     const startTime = time || "09:00";
     const endMin = toMin(startTime) + duration;
     return { title, start: date, end: endMin >= 1440 ? addDays(date, 1) : date, startTime, endTime: fromMin(endMin % 1440), allDay };
+  }
+
+  /* ================================================================ Ask Munetios AI (shared/munetios-ask-ai.js) */
+  let ask = null;
+  function eventFromAi(item) {
+    return newEvent({
+      type: { focus: "focus", outOfOffice: "ooo" }[item.kind] || "event", title: item.title, start: item.date,
+      ...timesFromAi(item), allDay: item.allDay, tz: item.timeZone || displayTz(), location: item.location, description: item.notes,
+      ...(item.reminderMinutes.length ? { reminders: item.reminderMinutes } : {}),
+      recurrence: { freq: item.repeat.every, interval: item.repeat.interval, byDay: item.repeat.days, until: item.repeat.until, count: item.repeat.count },
+    });
+  }
+  // An event without an end gets the usual length, which can run past midnight.
+  function timesFromAi(item) {
+    if (item.allDay) return { end: item.endDate };
+    if (item.endTime) return { startTime: item.startTime, endTime: item.endTime, end: item.endDate };
+    const end = toMin(item.startTime) + defaultDuration();
+    return { startTime: item.startTime, endTime: fromMin(end % 1440), end: item.endDate > item.date ? item.endDate : addDays(item.date, Math.floor(end / 1440)) };
+  }
+  async function saveNewEvent(ev) {
+    if (!defaultCalendar()) throw new Error("noCalendar");
+    await commitItem(ev);
+    current = ev.start;
+    render();
+    scheduleNotifications();
+  }
+  function mountAskAi() {
+    ask = window.MunetiosAskAI.mount({
+      app: "calendar",
+      locale: language,
+      selectedDate: () => current,
+      add: async (item) => {
+        const ev = eventFromAi(item);
+        await saveNewEvent(ev);
+        return {
+          open: () => openEventEditor(items.get(ev.id) || ev, { isNew: false }),
+          undo: async () => { if (items.has(ev.id)) await purgeItem(items.get(ev.id)); render(); scheduleNotifications(); },
+        };
+      },
+      formatDay: (iso) => formatDate(iso),
+      formatTime: (value) => formatTime(value),
+      repeatLabel: (repeat) => t("repeat" + repeat[0].toUpperCase() + repeat.slice(1)),
+      withoutAi: async (text) => {
+        const parsed = parseQuickAdd(text);
+        if (!parsed.title) { notify(t("errorTitle"), "error"); return false; }
+        const ev = newEvent(parsed);
+        try { await saveNewEvent(ev); } catch { notify(t("errorCreateEvent"), "error"); return false; }
+        notify(t("quickAdded", { title: ev.title, when: ev.allDay ? formatDate(ev.start) : `${formatDate(ev.start)} ${formatTime(ev.startTime)}` }), "success");
+        return true;
+      },
+    });
+    $("askAi").replaceWith(ask.element);
+  }
+  // An event made with Ask Munetios AI in Tasks opens in the editor; nothing is saved until the person saves it.
+  function openAskHandoff() {
+    const item = window.MunetiosAskAI.takeHandoff("event");
+    if (item) openEventEditor(eventFromAi(item), { isNew: true });
   }
 
   /* ================================================================ settings dialog */
@@ -1860,7 +1918,7 @@
       try { await saveCalendars(); d.close(); render(); notify(t(isFav ? "favoriteRemoved" : "favoriteAdded"), "success"); } catch { notify(t("errorGeneric"), "error"); }
     });
   }
-  const SHORTCUTS = [["T", "today"], ["N", "newEvent"], ["B", "newBirthday"], ["Q", "quickAdd"], ["D", "viewDay"], ["X", "view4day"], ["W", "viewWeek"], ["M", "viewMonth"], ["Y", "viewYear"], ["A", "viewAgenda"], ["L", "viewTimeline"], ["J / →", "next"], ["K / ←", "previous"], ["G", "goToDate"], ["/", "search"], ["S", "settings"], ["I", "insights"], ["Ctrl + K", "commandPalette"], ["?", "keyboardShortcuts"]];
+  const SHORTCUTS = [["T", "today"], ["N", "newEvent"], ["B", "newBirthday"], ["Q", "askMunetiosAi"], ["D", "viewDay"], ["X", "view4day"], ["W", "viewWeek"], ["M", "viewMonth"], ["Y", "viewYear"], ["A", "viewAgenda"], ["L", "viewTimeline"], ["J / →", "next"], ["K / ←", "previous"], ["G", "goToDate"], ["/", "search"], ["S", "settings"], ["I", "insights"], ["Ctrl + K", "commandPalette"], ["?", "keyboardShortcuts"]];
   function openShortcuts() {
     dialog({ icon: "keyboard", title: t("keyboardShortcuts"), size: "md", body: `<div class="mu-shortcuts">${SHORTCUTS.map(([keys, label]) => `<div class="mu-shortcut"><span>${esc(t(label))}</span><span>${keys.split(" ").map((k) => (["/", "+"].includes(k) && keys.length > 1 ? esc(k) : `<span class="mu-kbd">${esc(k)}</span>`)).join(" ")}</span></div>`).join("")}</div>` });
   }
@@ -1975,17 +2033,7 @@
     syncToggle();
     let searchTimer;
     $("searchInput").addEventListener("input", (e) => { clearTimeout(searchTimer); searchTimer = setTimeout(() => { searchQuery = e.target.value.trim(); render(); }, 160); });
-    $("quickAddForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const input = $("quickAddInput");
-      const text = input.value.trim();
-      if (!text) return;
-      const parsed = parseQuickAdd(text);
-      if (!parsed.title) { notify(t("errorTitle"), "error"); return; }
-      const ev = newEvent(parsed);
-      try { await commitItem(ev); input.value = ""; current = ev.start; render(); notify(t("quickAdded", { title: ev.title, when: ev.allDay ? formatDate(ev.start) : `${formatDate(ev.start)} ${formatTime(ev.startTime)}` }), "success"); scheduleNotifications(); }
-      catch { notify(t("errorCreateEvent"), "error"); }
-    });
+    mountAskAi();
     $("icsInput").addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) importIcs(f); });
     $("backupInput").addEventListener("change", (e) => { const f = e.target.files[0]; e.target.value = ""; if (f) restore(f); });
     $("addClockBtn").addEventListener("click", () => pickTimeZone({ value: "", title: t("addClock"), onPick: (zone) => { if (zone && !settings.worldClocks.includes(zone) && saveSettings({ worldClocks: [...settings.worldClocks, zone] })) renderClocks(); } }));
@@ -2092,7 +2140,7 @@
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (e.target.closest("input, textarea, select, [contenteditable], .mu-modal, .mu-menu, .mu-date-picker, .mu-time-picker, .mu-color-picker")) return;
       if (document.querySelector(".mu-modal:not([hidden])")) return;
-      const map = { t: goToday, n: () => create("event"), b: () => create("birthday"), q: () => $("quickAddInput").focus(), d: () => setView("day"), x: () => setView("4day"), w: () => setView("week"), m: () => setView("month"), y: () => setView("year"), a: () => setView("agenda"), l: () => setView("timeline"), j: () => step(1), k: () => step(-1), arrowright: () => step(document.dir === "rtl" ? -1 : 1), arrowleft: () => step(document.dir === "rtl" ? 1 : -1), g: goToDate, "/": () => $("searchInput").focus(), s: openSettings, i: openInsights, "?": openShortcuts };
+      const map = { t: goToday, n: () => create("event"), b: () => create("birthday"), q: () => ask?.input.focus(), d: () => setView("day"), x: () => setView("4day"), w: () => setView("week"), m: () => setView("month"), y: () => setView("year"), a: () => setView("agenda"), l: () => setView("timeline"), j: () => step(1), k: () => step(-1), arrowright: () => step(document.dir === "rtl" ? -1 : 1), arrowleft: () => step(document.dir === "rtl" ? 1 : -1), g: goToDate, "/": () => $("searchInput").focus(), s: openSettings, i: openInsights, "?": openShortcuts };
       const fn = map[e.key.toLowerCase()];
       if (fn) { e.preventDefault(); fn(); }
     });
@@ -2153,6 +2201,7 @@
     if (signedIn() && !A.state.offline) { loadedShared = true; loadSharedCalendars(); }
     if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
     openMeetHandoff();
+    openAskHandoff();
     syncClassroom();
   }
 

@@ -14,6 +14,7 @@
     "test:sheets": "node --test omniwrite/sheets/storage.browser.test.cjs",
     "test:engine": "node --test omniwrite/engine/engine.test.cjs",
     "test:engine:browser": "node --test omniwrite/engine/engine.browser.test.cjs omniwrite/engine/host.browser.test.cjs",
+    "test:ask-ai:browser": "node --test shared/munetios-ask-ai.browser.test.cjs",
     "test:drive": "node --test drive-server/router.test.js",
     "test:drive:browser": "node --test drive-server/browser.test.cjs",
     "i18n:validate": "node scripts/validate-locales.cjs && node scripts/validate-drive-locales.cjs && node scripts/validate-catalog-locales.cjs && node scripts/validate-help.cjs",

@@ -134,9 +134,9 @@ for (const [key, value] of Object.entries(webfilter('pt-BR'))) assert.ok(!/\b[Pp
 {
   const actx = { console, navigator: { language: "en-US", languages: ["en-US"] }, localStorage: { getItem: () => null, setItem() {} } }; actx.window = actx; vm.createContext(actx);
   vm.runInContext(read("shared/munetios-locales.js"), actx);
-  for (const file of ["mail/strings.js", "tasks/tasks-features-i18n.js", "tasks/tasks-account-i18n.js", "supanotes/supanotes-features-i18n.js", "meals/meals-features-i18n.js", "munetios-ui/youtube-i18n.js"]) vm.runInContext(read(file), actx);
+  for (const file of ["mail/strings.js", "tasks/tasks-features-i18n.js", "tasks/tasks-account-i18n.js", "shared/munetios-ask-ai-i18n.js", "supanotes/supanotes-features-i18n.js", "meals/meals-features-i18n.js", "munetios-ui/youtube-i18n.js"]) vm.runInContext(read(file), actx);
   const codes = actx.MunetiosLocales.CODES;
-  for (const [label, cat] of [["Mail", actx.MunetiosMailTranslations], ["Tasks features", actx.TasksFeatureStrings], ["SupaNotes features", actx.SupaNotesFeatureStrings], ["Meals features", actx.MealsFeatureStrings]]) {
+  for (const [label, cat] of [["Mail", actx.MunetiosMailTranslations], ["Tasks features", actx.TasksFeatureStrings], ["Ask Munetios AI", actx.MunetiosAskAIStrings], ["SupaNotes features", actx.SupaNotesFeatureStrings], ["Meals features", actx.MealsFeatureStrings]]) {
     assert.deepEqual(Object.keys(cat).sort(), [...codes].sort(), `${label}: locales`);
     const realWords = (text) => (String(text).replace(/{w+}/g, "").match(/[A-Za-z]{3,}/g) || []).length;
     for (const code of codes) {

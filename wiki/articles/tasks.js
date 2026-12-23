@@ -8,7 +8,7 @@
     short: "Tasks",
     logo: "images/logos/tasks.png",
     category: "productivity",
-    tagline: "Fast, private tasks with categories, Board and Calendar views, a focus timer, templates, and natural quick add.",
+    tagline: "Fast, private tasks with categories, Board and Calendar views, a focus timer, templates, and Ask Munetios AI.",
     url: "/tasks/",
     updated: "2026-11-27",
     shots: [
@@ -47,17 +47,14 @@ ${pair("tasks-desktop.jpg", "tasks-phone.jpg", "Munetios Tasks.")}`,
 ${fig("tasks-board-desktop.jpg", "The Board view.")}`,
       },
       {
-        id: "quick-add", title: "Quick add", icon: "bolt",
+        id: "quick-add", title: "Ask Munetios AI", icon: "auto_awesome",
         html: `
-<p>Type naturally, for example <code>Call Sam tomorrow 3 AN !high #work</code>.</p>
-${table(["Type", "Means"], [
-  ["today, tomorrow, a weekday, 2026-12-01", "Due date"],
-  ["3 AN or 15:00", "Time"],
+<p>Describe one or more tasks in your own words, for example “Remind me to call Sam tomorrow at noon”. GPT-OSS adds them with the date, time, priority, tags, category, repeat, estimate, and checklist you mention, and each one has Edit and Undo. It can also make calendar events, which open in Munetios Calendar. Existing tasks are never sent. If Munetios AI isn't available, <strong>Add without AI</strong> reads the text in Tasks itself.</p>
+${table(["You can also type", "Means"], [
   ["!low, !medium, !high, !urgent", "Priority"],
   ["#tag", "Tag"],
   ["@category", "Category"],
   ["~30m", "Time estimate"],
-  ["every day, every week, every month", "Repeat"],
 ])}`,
       },
       {

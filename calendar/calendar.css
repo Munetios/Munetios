@@ -29,7 +29,6 @@ body.cal-app { margin: 0; background: var(--mu-bg); min-height: 100vh; }
 
 .cal-create { display: flex; gap: 8px; align-items: center; }
 .cal-create-main { flex: 1 1 auto; min-height: var(--mu-control-lg); }
-.cal-quick-add .mu-search { width: 100%; }
 .cal-mini { width: 100%; }
 .cal-mini .mu-calendar-title { min-height: 40px; padding: 0 12px; }
 .cal-mini .mu-calendar-day.has-events::after { content: ""; position: absolute; inset-inline-start: 50%; bottom: 3px; width: 5px; height: 5px; border-radius: 50%; background: var(--mu-accent); transform: translateX(-50%); }

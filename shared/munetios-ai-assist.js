@@ -1,4 +1,4 @@
-// Munetios AI Assist client for Munetios Mail and Munetios OmniWrite.
+// Munetios AI Assist client for Munetios Mail, OmniWrite, Tasks, and Calendar.
 // Streams replies from /api/ai/assist (GPT-OSS with safety filters: the munetios-ai Worker on Cloudflare Workers AI, or
 // the Node ai-server against a self-hosted model) as server-sent events.
 // Streamed text is a preview: callers should only let people insert the text passed to the resolved promise, which the

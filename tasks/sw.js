@@ -2,7 +2,7 @@ importScripts("/shared/offline-shell.js");
 
 const root = new URL(self.registration.scope).pathname;
 self.installMunetiosOfflineShell({
-  cacheName: "munetios-tasks-v10",
+  cacheName: "munetios-tasks-v11",
   obsolete: (name) => name.startsWith("munetios-tasks-"),
   required: [
     "./", "tasks-sync.js", "tasks-account-i18n.js", "tasks.css", "tasks-features.css",
@@ -10,6 +10,7 @@ self.installMunetiosOfflineShell({
     "/munetios-ui/munetios-ui-v4.css", "/munetios-ui/munetios-ui-v4.js",
     "/account/workspace-scope.js", "/account/account-menu.css", "/account/account-i18n.js",
     "/account/account-core.js", "/account/account-menu.js", "/shared/test-error.js", "/shared/munetios-locales.js",
+    "/shared/app-links.js", "/shared/munetios-ai-assist.js", "/shared/munetios-ask-ai-i18n.js", "/shared/munetios-ask-ai.js", "/shared/munetios-ask-ai.css",
   ],
   optional: [
     "manifest.webmanifest", "favicon.ico", "favicon-16x16.png", "favicon-32x32.png",

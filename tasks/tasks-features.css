@@ -9,28 +9,16 @@
 }
 .tasks-help { margin: 0; line-height: 1.55; }
 
-/* Quick add */
-.tasks-quick-add { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; }
-.tasks-quick-add-field {
-  flex: 1 1 auto;
+/* Ask Munetios AI: styles are in /shared/munetios-ask-ai.css. */
+.tasks-ask-ai { margin-bottom: 18px; }
+.tasks-ask-ai .ask-ai-field {
   min-height: var(--mu-control-lg);
   background: var(--mu-glass);
   box-shadow: var(--mu-shadow);
   backdrop-filter: var(--mu-blur);
   -webkit-backdrop-filter: var(--mu-blur);
 }
-.tasks-quick-add-field input {
-  flex: 1 1 auto;
-  min-width: 0;
-  border: 0;
-  background: transparent;
-  outline: none;
-  color: var(--mu-text);
-  font-size: var(--mu-fs-body);
-}
-.tasks-quick-add-field .mu-icon { color: var(--mu-accent); }
-.tasks-quick-add .mu-btn { min-height: var(--mu-control-lg); }
-#tasksPage .tasks-help { margin-bottom: 18px; }
+.tasks-ask-ai .ask-ai-form .mu-btn { min-height: var(--mu-control-lg); }
 
 /* Create + edit extra fields */
 .tasks-extras-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
@@ -318,8 +306,6 @@ body:has(.tasks-bulk-bar:not([hidden])) .tasks-undo { bottom: 104px; }
   .tasks-cal-chip { padding: 0 6px; }
 }
 @media (max-width: 640px) {
-  .tasks-quick-add { flex-wrap: wrap; }
-  .tasks-quick-add .mu-btn { width: 100%; }
   .tasks-cal-grid { gap: 3px; }
   .tasks-cal-day { min-height: 64px; padding: 4px; border-radius: var(--mu-radius-sm); }
   .tasks-cal-chip { min-height: 10px; height: 10px; padding: 0; font-size: 0; }

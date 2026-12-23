@@ -87,7 +87,7 @@ ${table(["Language", "Regional notes"], [
       {
         id: "time", title: "Time format", icon: "schedule",
         html: `
-<p>Munetios apps use standard <strong>AM</strong> before noon and <strong>PM</strong> after noon. For example, Calendar's quick add understands “Lunch tomorrow at 1 PM”, and Tasks understands “Call Sam tomorrow 3 PM”. Apps that support a 24-hour clock also let you switch to it.</p>
+<p>Munetios apps use standard <strong>AM</strong> before noon and <strong>PM</strong> after noon. For example, Calendar understands “Lunch tomorrow at 1 PM”, and Tasks understands “Call Sam tomorrow 3 PM”. Apps that support a 24-hour clock also let you switch to it.</p>
 ${fig("calendar-week-desktop.jpg", "Calendar's week view labels hours with AM and PM.")}`,
       },
       {

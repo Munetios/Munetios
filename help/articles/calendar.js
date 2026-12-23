@@ -16,11 +16,19 @@ Calendar works without an account. Sign in to sync your events, birthdays, and s
 4. Save.
 Calendar warns you when an event overlaps another. Event types are Event, Focus time, and Out of office.`,
     r: ["calendar-quick-add", "calendar-reminders"] },
-  { s: "calendar-quick-add", t: "Use quick add", k: "quick add natural language tomorrow",
-    d: "Type an event the way you'd say it.",
-    b: `## Quick add
-Type naturally, such as "Lunch tomorrow at 1 PM". Calendar understands today, tonight, tomorrow, and times.`,
-    r: ["calendar-create-event"] },
+  { s: "calendar-quick-add", t: "Ask Munetios AI to add an event", k: "ask munetios ai quick add natural language event task gpt-oss tomorrow",
+    d: "Describe an event in your own words, and Munetios AI adds it.",
+    b: `## Ask Munetios AI
+1. In the sidebar, describe what you need, such as "Lunch with Ana Friday at 1 for 90 minutes at Cafe Rio".
+2. Press Enter or choose Ask Munetios AI. The event is added right away.
+3. Choose Edit to change it or Undo to remove it.
+You can ask for several things at once, for events that repeat, last several days, or are in another time zone, and for reminders, focus time, and time out of office.
+## Tasks
+When you ask for a task, choose Add in Tasks. Munetios Tasks opens with the task ready, and you add it there.
+## Privacy
+Your text, the date and time, the day you have open, your time zone, and your language go to GPT-OSS on Cloudflare. Your existing events are never sent, and nothing is kept. Safety filters check each request and reply. AI can make mistakes, so check the details.
+If Munetios AI isn't available, choose Add without AI. Calendar then reads simple dates and times itself.`,
+    r: ["calendar-create-event", "tasks-quick-add"] },
   { s: "calendar-birthdays", t: "Add birthdays", k: "birthday reminders gift ideas",
     d: "Track birthdays, even without the year.",
     b: `## Birthdays

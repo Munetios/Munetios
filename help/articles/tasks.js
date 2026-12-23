@@ -7,18 +7,24 @@ Tasks work offline in guest mode. Signing in syncs tasks, categories, and task a
 ## Smart lists
 Tasks, Today, Upcoming, Overdue, Completed, Favorites, Categories, In Progress, Archived, and Trash.`,
     r: ["tasks-quick-add", "tasks-views"] },
-  { s: "tasks-quick-add", t: "Add tasks with quick add", p: true, k: "quick add natural language priority tag category repeat",
-    d: "Type a task with its date, priority, tags, and more.",
-    b: `## Quick add
-Type naturally, for example \`Call Sam tomorrow 3 AN !high #work\`.
-- Due date: today, tomorrow, a weekday, or 2026-12-01
-- Time: 3 AN or 15:00
+  { s: "tasks-quick-add", t: "Ask Munetios AI to add tasks", p: true, k: "ask munetios ai quick add natural language priority tag category repeat event gpt-oss",
+    d: "Describe tasks in your own words, and Munetios AI adds them.",
+    b: `## Ask Munetios AI
+1. At the top of Tasks, describe what you need, such as "Remind me to call Sam tomorrow at noon, high priority".
+2. Press Enter or choose Create. The task is added right away.
+3. Choose Edit to change it or Undo to remove it.
+You can ask for several tasks at once. Munetios AI can set the date, time, priority, tags, category, repeat, time estimate, notes, and a checklist.
+## Shortcuts you can type
 - Priority: !low, !medium, !high, !urgent
 - Tag: #tag
 - Category: @category
 - Time estimate: ~30m
-- Repeat: every day, every week, every month`,
-    r: ["tasks-details"] },
+## Calendar events
+When you ask for an event, choose Add in Calendar. Munetios Calendar opens with the event ready, and you save it there.
+## Privacy
+Your text, the date and time, your time zone, and your language go to GPT-OSS on Cloudflare. Your existing tasks are never sent, and nothing is kept. Safety filters check each request and reply. AI can make mistakes, so check the details.
+If Munetios AI isn't available, choose Add without AI. Tasks then reads the date, time, and shortcuts itself.`,
+    r: ["tasks-details", "calendar-quick-add"] },
   { s: "tasks-details", t: "Edit task details", k: "details priority repeat checklist description links",
     d: "Priority, repeat, tags, checklist items, and more.",
     b: `## Details
@@ -54,7 +60,7 @@ Set a daily goal for how many tasks to finish, and build a streak of days you re
   { s: "tasks-categories", t: "Organize with categories and tags", k: "categories tags organize",
     d: "Group tasks by category and tag.",
     b: `## Categories and tags
-Add tasks to categories, or type @category in quick add. Add #tags to filter tasks later.`,
+Add tasks to categories, or type @category when you ask Munetios AI. Add #tags to filter tasks later.`,
     r: ["tasks-sort-filter"] },
   { s: "tasks-sort-filter", t: "Sort, filter, and select many tasks", k: "sort filter bulk select undo",
     d: "Find tasks fast and change many at once.",

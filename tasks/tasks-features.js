@@ -324,7 +324,7 @@
     toast(t("nextScheduled", { date: fmtDate(due, { weekday: "short", month: "short", day: "numeric" }) }), "info");
   }
 
-  /* ------------------------------------------------------------ quick add (natural language) */
+  /* ------------------------------------------------------------ adding tasks: reading dates, times, #tags, and !priorities without AI */
   const WEEKDAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
   function parseQuickAdd(input) {
     let text = " " + input + " ";
@@ -376,18 +376,24 @@
     out.title = text.replace(/\s+/g, " ").trim();
     return out;
   }
-  async function quickAdd(value) {
-    const parsed = parseQuickAdd(value);
-    if (!parsed.title) { toast(t("quickAddEmpty"), "error"); return false; }
-    const dueDate = parsed.date ? combineDueDateTime(isoDate(parsed.date) + "T00:00", parsed.time) : null;
+  async function createTask({ title, description = "", categoryId = null, date = "", time = "", priority = 0, tags = [], recurrence = "", estimateMin = 0, options = [] }) {
+    const id = "task-" + crypto.randomUUID();
     await window.addTask({
-      id: "task-" + crypto.randomUUID(), title: parsed.title, description: "", image: null,
-      categoryId: parsed.categoryId, dueDate, dueTime: parsed.time, reminderNotifiedAt: null, options: [],
+      id, title, description, image: null, categoryId,
+      dueDate: date ? combineDueDateTime(date + "T00:00", time) : null, dueTime: time, reminderNotifiedAt: null,
+      options: options.map((text) => ({ text, checked: false })),
       completed: false, archived: false, deleted: false, createdAt: new Date().toISOString(),
-      priority: parsed.priority, tags: parsed.tags, recurrence: parsed.recurrence, estimateMin: parsed.estimateMin,
+      priority, tags, recurrence, estimateMin,
     });
     renderCurrentPage();
     updateNotificationBadge();
+    return id;
+  }
+  // Ask Munetios AI offers this when the AI can't be reached.
+  async function addWithoutAi(value) {
+    const { date, ...parsed } = parseQuickAdd(value);
+    if (!parsed.title) { toast(t("quickAddEmpty"), "error"); return false; }
+    await createTask({ ...parsed, date: date ? isoDate(date) : "" });
     toast(t("taskAdded"));
     return true;
   }
@@ -444,16 +450,49 @@
     });
   }
 
-  function mountQuickAdd() {
+  /* ------------------------------------------------------------ Ask Munetios AI (shared/munetios-ask-ai.js) */
+  let ask = null;
+  const dayFromIso = (iso) => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d); };
+  const priorityOf = (name) => ({ low: 1, medium: 2, high: 3, urgent: 4 })[name] || 0;
+  function mountAskAi() {
     const page = $("#tasksPage");
-    if (!page || $("#tfQuickAdd")) return;
-    const input = h("input", { id: "tfQuickAdd", type: "text", autocomplete: "off", "data-tf-placeholder": "quickAddPlaceholder", placeholder: t("quickAddPlaceholder"), "aria-describedby": "tfQuickAddHelp" });
-    const form = h("form", { class: "tasks-quick-add", onsubmit: async (e) => { e.preventDefault(); if (await quickAdd(input.value)) input.value = ""; } }, [
-      h("label", { class: "mu-search tasks-quick-add-field" }, [icon("bolt"), h("span", { class: "tasks-visually-hidden", "data-tf": "quickAdd", text: t("quickAdd") }), input]),
-      h("button", { type: "submit", class: "mu-btn mu-btn-primary" }, [icon("add"), h("span", { "data-tf": "add", text: t("add") })]),
-    ]);
-    const help = h("p", { id: "tfQuickAddHelp", class: "tasks-help mu-muted", "data-tf": "quickAddHelp", text: t("quickAddHelp") });
-    page.querySelector("h1").after(form, help);
+    if (!page || ask) return;
+    ask = window.MunetiosAskAI.mount({
+      app: "tasks",
+      locale: lang,
+      add: async (item) => {
+        const category = item.category && allCategories.find((c) => c.name.toLowerCase() === item.category.toLowerCase());
+        const id = await createTask({
+          title: item.title, description: item.notes, categoryId: category ? category.id : null, date: item.date, time: item.time,
+          priority: priorityOf(item.priority), tags: [...new Set(item.tags.map(normalizeTag).filter(Boolean))],
+          recurrence: item.repeat === "none" ? "" : item.repeat, estimateMin: item.estimateMinutes, options: item.checklist,
+        });
+        return {
+          open: () => openEdit(id),
+          undo: async () => {
+            suppressUndo++;
+            try { await window.deleteTask(id); } finally { suppressUndo--; }
+            renderCurrentPage();
+            updateNotificationBadge();
+          },
+        };
+      },
+      formatDay: (iso) => fmtDate(dayFromIso(iso), { weekday: "short", month: "short", day: "numeric" }),
+      formatTime: (value) => { const [hour, minute] = value.split(":").map(Number); return fmtTime(new Date(2026, 0, 1, hour, minute)); },
+      repeatLabel: (repeat) => t(repeatKey(repeat)),
+      details: (item) => [
+        item.priority === "none" ? "" : t(PRIORITIES.find((p) => p.value === priorityOf(item.priority)).key),
+        ...item.tags.map((tag) => "#" + normalizeTag(tag)),
+        item.checklist.length ? t("checklistItems", { count: item.checklist.length }) : "",
+      ],
+      withoutAi: addWithoutAi,
+    });
+    ask.element.classList.add("tasks-ask-ai");
+    page.querySelector("h1").after(ask.element);
+  }
+  function focusAsk(delay) {
+    location.hash = "#/tasks";
+    setTimeout(() => ask?.input.focus(), delay);
   }
 
   /* ------------------------------------------------------------ edit modal extras */
@@ -1134,7 +1173,7 @@
   function addOnDay(date) {
     location.hash = "#/tasks";
     setTimeout(() => {
-      const input = $("#tfQuickAdd");
+      const input = ask?.input;
       if (!input) return;
       input.value = isoDate(date) + " ";
       input.focus();
@@ -1386,7 +1425,7 @@
       onPick: (value) => {
         if (value.startsWith("page:")) location.hash = "#/" + value.slice(5);
         else if (value.startsWith("task:")) openEdit(value.slice(5));
-        else if (value === "action:new") { location.hash = "#/tasks"; setTimeout(() => $("#tfQuickAdd")?.focus(), 80); }
+        else if (value === "action:new") focusAsk(80);
         else if (value === "action:select") toggleSelectMode(true);
         else if (value === "action:focus") { const first = sortTasks(allTasks.filter(isActive))[0]; if (first) openFocus(first.id); else toast(t("noActiveTasks"), "info"); }
         else if (value === "action:ics") exportIcs();
@@ -1511,6 +1550,7 @@
     $$("[data-tf]").forEach((node) => { const v = t(node.dataset.tf); if (node.textContent !== v) node.textContent = v; });
     $$("[data-tf-placeholder]").forEach((node) => node.setAttribute("placeholder", t(node.dataset.tfPlaceholder)));
     $$("[data-tf-label]").forEach((node) => { node.setAttribute("aria-label", t(node.dataset.tfLabel)); if (node.hasAttribute("title")) node.title = t(node.dataset.tfLabel); });
+    ask?.relabel();
     document.documentElement.lang = window.currentLang || "en";
     document.documentElement.dir = ["ar", "he"].includes(window.currentLang) ? "rtl" : "ltr";
   }
@@ -1573,7 +1613,7 @@
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); openPalette(); return; }
     if (typing) return;
     if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === "z") { e.preventDefault(); undo(); return; }
-    if (e.key === "q" && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); location.hash = "#/tasks"; setTimeout(() => $("#tfQuickAdd")?.focus(), 60); }
+    if (e.key === "q" && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); focusAsk(60); }
     if (e.key === "Escape" && selectMode && !$(".mu-modal:not([hidden])")) toggleSelectMode(false);
   });
 
@@ -1640,7 +1680,9 @@
   window.TasksFeatures = { t, openPalette, undo, exportIcs, exportCsv, exportMarkdown, parseQuickAdd };
   document.addEventListener("DOMContentLoaded", () => {
     loadSettings();
-    mountQuickAdd();
+    mountAskAi();
+    // A task made with Ask Munetios AI in Calendar arrives in this page's address; taken before the pages read it.
+    const handedOver = window.MunetiosAskAI.takeHandoff("task");
     mountCreateExtras();
     mountEditExtras();
     mountMoreItems();
@@ -1661,6 +1703,7 @@
       syncSettingsForm();
       if (start) start();
       else window.renderCurrentPage();
+      if (handedOver) { location.hash = "#/tasks"; ask.propose(handedOver); }
     };
     document.addEventListener("munetios-sync-applied", () => { loadSettings(); syncSettingsForm(); });
     let shareFrame = 0;

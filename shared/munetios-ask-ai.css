@@ -1,0 +1,30 @@
+/* Ask Munetios AI in Munetios Tasks and Munetios Calendar, built from Munetios UI v4 parts. */
+.ask-ai { display: grid; gap: 10px; min-width: 0; }
+.ask-ai [hidden] { display: none !important; }
+.ask-ai-form { display: flex; gap: 10px; align-items: center; min-width: 0; }
+.ask-ai-field { flex: 1 1 auto; min-width: 0; }
+.ask-ai-field > .mu-icon { color: var(--mu-accent); }
+.ask-ai-form .mu-btn { flex: none; }
+/* Tasks colors every link and button text itself, which made these unreadable on the accent color. */
+.ask-ai .mu-btn.mu-btn-primary { color: #ffffff; }
+.ask-ai-help, .ask-ai-status, .ask-ai-actions p { margin: 0; line-height: 1.55; overflow-wrap: anywhere; }
+.ask-ai-card { display: grid; gap: 14px; min-width: 0; padding: 16px; border-radius: var(--mu-radius-lg); }
+.ask-ai-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ask-ai-status { min-width: 0; }
+.ask-ai-card[data-state="error"] .ask-ai-status { color: var(--mu-danger); }
+.ask-ai-items { display: grid; gap: 14px; }
+.ask-ai-items:empty, .ask-ai-actions:empty { display: none; }
+.ask-ai-item { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; min-width: 0; }
+.ask-ai-item-text { display: grid; gap: 4px; flex: 1 1 180px; min-width: 0; line-height: 1.45; overflow-wrap: anywhere; }
+.ask-ai-item-text .mu-row-title { white-space: normal; }
+.ask-ai-item-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.ask-ai-item-actions a { text-decoration: none; }
+.ask-ai-skeleton { display: grid; gap: 10px; }
+.ask-ai-skeleton span:last-child { width: 60%; }
+
+/* Calendar's sidebar is narrow: the button and each item's buttons go below. */
+.ask-ai[data-app="calendar"] .ask-ai-form { display: grid; grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 640px) {
+  .ask-ai-form { display: grid; grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { .ask-ai-skeleton .mu-skeleton { animation: none; } }
