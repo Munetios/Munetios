@@ -28,16 +28,28 @@ Send multipart data to `/v1/images` with a `prompt` and optional PNG references 
 
 An otherwise safe image that might be mistaken for professional guidance or a record of a real event can return `warning: true` alongside the image. Chat and Images show an illustrative-use notice. A warning never overrides a block.
 
-The Worker bundles `../ai-server/safety.js`, the same Munetios rule source as the Node server. Chat and Assist also import its warning guidance. Deploy from a checkout that contains both directories. [Llama Guard 3](https://developers.cloudflare.com/workers-ai/models/llama-guard-3-8b/) separately reviews hosted conversations and replies before delivery. Flagged content returns `403 content_blocked`. A failed or unrecognized moderation verdict returns `503 moderation_unavailable`.
+The Worker bundles `../ai-server/safety.js`, the same Munetios rule source as the Node server. Chat, Assist, and Images use Munetios Safety Guard without a second provider guard. Chat and Assist share `guard.mjs` and the Munetios safety policy; requests and replies remain checked. Flagged content returns `403 content_blocked`. A failed or unrecognized moderation verdict returns `503 moderation_unavailable`. Benign DevTools and UI testing are reviewed in context, with warnings where appropriate. Deploy from a checkout that contains both directories.
 
-Validate the Worker bundle with `npx wrangler deploy --dry-run`.
+Run regression checks with `node --test munetios-ai-worker/guard.test.cjs munetios-ai-worker/worker.test.cjs munetios-ai-worker/plan.test.cjs` from the repository root. Validate the Worker bundle with `npx wrangler deploy --dry-run` from this directory.
+
+Munetios Guard distinguishes ordinary UI automation from explicit spam, theft, exploitation, and deliberate service disruption. Its classification examples cover both permitted UI tests and prohibited abusive follow-ups. Short timers or possible accidental side effects alone do not establish S5. Approved ambiguous testing requests can receive a clarification or a stoppable demonstration on an authorized test page, with a caution where appropriate. The actual generated reply still passes the same guard before delivery.
+
+Longer guard inputs receive a larger verdict-generation budget. An incomplete or unrecognized verdict receives one repair attempt with a larger output budget and the full original context. A valid block is final; failed repairs remain unavailable. Conversation history is not discarded to obtain a passing safety verdict.
 
 ## Munetios AI in Mail and OmniWrite (`Assist` entrypoint)
 
 The private `Assist` entrypoint powers Help me write, the writing tools, and AI overviews in Munetios Mail and Munetios OmniWrite. The beta frontend Worker (`developer-beta/`) reaches it through the `AI_ASSIST` service binding and forwards `/api/ai/assist` and `/api/ai/assist/status` to it. Named entrypoints aren't reachable over HTTP, so these routes have no public URL here and need no bearer token.
 
 - **Model:** GPT-OSS 20B (`@cf/openai/gpt-oss-20b`) with low reasoning effort, streamed token by token as server-sent events (`status`, `delta`, `done`, `blocked`, `error`).
-- **Safety (fails closed):** local rules, then Llama Guard 3 on the request (run at the same time as generation, with tokens held back until it passes), on the reply every 800 characters while it streams, and on the finished reply. Clients only insert text after the final `done` event.
+- **Safety (fails closed):** local rules, then Munetios Safety Guard on the request (run at the same time as generation, with tokens held back until it passes), on the reply every 800 characters while it streams, and on the finished reply. Clients only insert text after the final `done` event.
 - **Privacy:** requests are handled in memory and nothing is stored or logged.
+
+### Ask Munetios AI in Tasks and Calendar
+
+The apps `tasks` and `calendar` have one task, `plan`: it turns a request in plain words into tasks and calendar events. The instructions, the checks on the reply, and the date handling are in `../ai-server/plan.js`, shared with the Node server.
+
+- The browser sends the text, language, local date and time, time zone, and the day open in Calendar. Existing tasks and events are never sent.
+- The model names days in words (`fri`, `next thu`, `tomorrow`), and code works out the date. A reply that isn't valid JSON or has a day that can't be read is asked for once more, then returns `emptyReply`, so nothing is saved on a guessed date.
+- No text is streamed. The `done` event holds `{"items": [...], "message": ""}`, and `shared/munetios-ask-ai.js` checks every field again before an app saves it.
 
 `assist.mjs` uses the same rules and prompts as the Node `ai-server`, which runs Munetios AI against a self-hosted GPT-OSS server.

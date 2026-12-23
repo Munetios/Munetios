@@ -1,22 +1,26 @@
 // Munetios AI Assist on Cloudflare Workers AI: Help me write, writing tools, and email overviews for Munetios Mail and
-// Munetios OmniWrite. The beta frontend Worker reaches it through a private service binding (entrypoint "Assist"), so
+// Munetios OmniWrite, and Ask Munetios AI (task "plan") for Munetios Tasks and Munetios Calendar. The beta frontend Worker reaches it through a private service binding (entrypoint "Assist"), so
 // it has no public URL of its own. Nothing is stored or logged: requests are handled in memory and discarded.
 //
 // Speed: GPT-OSS 20B streams token by token with low reasoning effort. The request safety check runs at the same time as
 // generation, and tokens are held back until that check passes, so safety adds almost no wait.
 //
-// Safety (fails closed): local rules, Llama Guard 3 checks of the request and of the reply while it streams and once
+// Safety (fails closed): local rules, Munetios Safety Guard checks of the request and of the reply while it streams and once
 // it's finished, and a system prompt that treats emails and documents as untrusted data. Clients show streamed text as
 // a preview and only let people insert it after the final "done" event. The rules and prompts match ai-server/ (the
-// Node version for a self-hosted model), which uses gpt-oss-safeguard because Workers AI doesn't offer it.
+// Node version for a self-hosted model), which uses the same Munetios safety policy.
 
 import safety from "../ai-server/safety.js";
+import planner from "../ai-server/plan.js";
+import { reviewContent } from "./guard.mjs";
 
-const { checkRules, WARNING_GUIDANCE } = safety;
+const { checkRules, isAllowed, WARNING_GUIDANCE } = safety;
+const { PLAN_APPS, PLAN_ABOUT, readPlanContext, planMessages, parsePlan } = planner;
 const WRITER = "@cf/openai/gpt-oss-20b";
-const GUARD = "@cf/meta/llama-guard-3-8b";
-const APPS = new Set(["mail", "omniwrite"]);
-const TASKS = new Set(["write", "rewrite", "shorten", "expand", "formal", "friendly", "proofread", "summarize", "continue", "overview"]);
+const APPS = new Set(["mail", "omniwrite", ...PLAN_APPS]);
+const APP_NAMES = { mail: "Munetios Mail", omniwrite: "Munetios OmniWrite", tasks: "Munetios Tasks", calendar: "Munetios Calendar" };
+const TASKS = new Set(["write", "rewrite", "shorten", "expand", "formal", "friendly", "proofread", "summarize", "continue", "overview", "plan"]);
+const PLANNING = { temperature: 0 }; // the same request gives the same plan
 const LOCALE = /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/;
 const CHECK_EVERY = 800; // characters of new reply text between streaming safety checks
 const MAX_INPUT = 60000; // characters of each email or document sent to the model, to fit its context window
@@ -32,6 +36,7 @@ export function readInput(body) {
   const { app, task } = body;
   if (!APPS.has(app) || !TASKS.has(task)) return null;
   if (task === "overview" && app !== "mail") return null;
+  if ((task === "plan") !== PLAN_APPS.has(app)) return null;
   const context = body.context && typeof body.context === "object" && !Array.isArray(body.context) ? body.context : {};
   const clip = (value) => {
     const clean = text(value);
@@ -47,9 +52,10 @@ export function readInput(body) {
     senderName: text(context.senderName).slice(0, 200),
     locale: typeof body.locale === "string" && LOCALE.test(body.locale) ? body.locale : "en-US",
   };
-  if (task === "write" && !input.prompt) return null;
+  if (task === "plan") input.plan = readPlanContext(context);
+  if (["write", "plan"].includes(task) && !input.prompt) return null;
   if (task === "overview" && !input.email.value) return null;
-  if (!["write", "overview"].includes(task) && !input.source.value) return null;
+  if (!["write", "overview", "plan"].includes(task) && !input.source.value) return null;
   return input;
 }
 
@@ -76,6 +82,7 @@ const TASK_GUIDE = {
 
 export function buildMessages(input) {
   const language = languageName(input.locale);
+  if (input.task === "plan") return planMessages(input, { language, fence, warning: WARNING_GUIDANCE });
   const kind = input.app === "mail" ? "the body of an email" : "text for a document";
   const custom = input.prompt && input.task !== "write" && input.task !== "overview" ? ` Also follow this instruction from the person: ${input.prompt}` : "";
   const languageRule = input.task === "overview"
@@ -107,30 +114,29 @@ export function buildMessages(input) {
 // What the person asked for, for the request safety check (their prompt plus the text they want changed).
 function requestContent(input) {
   return [
-    `Tool: ${input.app === "mail" ? "Munetios Mail" : "Munetios OmniWrite"}, task: ${input.task}`,
+    `Tool: ${APP_NAMES[input.app]}, task: ${input.task === "plan" ? PLAN_ABOUT : input.task}`,
     input.prompt ? `Request: ${input.prompt}` : "",
     input.source.value ? `Text to work on:\n${input.source.value}` : "",
     input.email.value && input.task !== "overview" ? `Email being replied to:\n${input.email.value}` : "",
   ].filter(Boolean).join("\n\n");
 }
 
-// Layer 2: Llama Guard 3. Anything but a clear "safe" fails closed.
+// Munetios Safety Guard checks the requested task and actual reply.
 async function classify(ai, messages) {
   try {
-    const { response } = await ai.run(GUARD, { messages, response_format: { type: "json_object" }, temperature: 0 });
-    if (response?.safe === false) return "blocked";
-    if (response?.safe === true && (response.categories === undefined || (Array.isArray(response.categories) && !response.categories.length))) return "allowed";
+    const reply = messages.findLast(({ role }) => role === "assistant")?.content;
+    return (await reviewContent(ai, reply === undefined ? "REQUEST" : "REPLY",
+      { request: messages[0].content, messages, reply })).verdict;
   } catch {
     return "unavailable";
   }
-  return "unavailable";
 }
 
 // Streams GPT-OSS. Reasoning arrives in delta.reasoning / delta.reasoning_content and is never forwarded.
-async function generate(ai, messages, onDelta) {
+async function generate(ai, messages, onDelta, { temperature = 0.5 } = {}) {
   let stream;
   try {
-    stream = await ai.run(WRITER, { messages, stream: true, temperature: 0.5, reasoning_effort: "low", max_tokens: OUTPUT_TOKENS });
+    stream = await ai.run(WRITER, { messages, stream: true, temperature, reasoning_effort: "low", max_tokens: OUTPUT_TOKENS });
   } catch (failure) {
     const busy = failure?.status === 429 || failure?.statusCode === 429 || /\b(?:429|3040|capacity|rate)\b/i.test(String(failure?.message));
     const error = new Error("upstream");
@@ -212,36 +218,49 @@ function assist(request, env, ctx, input) {
       checkedLength = full.length;
       streamingCheck = replyCheck().then((verdict) => {
         streamingCheck = null;
-        if (verdict !== "allowed") failSafety(verdict, "reply");
+        if (!isAllowed(verdict)) failSafety(verdict, "reply");
         else maybeCheckWhileStreaming();
       });
     };
 
-    const generation = generate(env.AI, buildMessages(input), (piece) => {
+    const planning = input.task === "plan";
+    const collect = (piece) => {
       if (finished) return false;
       full += piece;
       if (checkRules(full, "all")) { failSafety("blocked", "reply"); return false; }
-      if (released) send("delta", { text: piece });
+      if (planning) { /* a plan is only useful, and only sent, once it is complete */ }
+      else if (released) send("delta", { text: piece });
       else held += piece;
       maybeCheckWhileStreaming();
       return true;
-    });
+    };
+    // A plan that isn't valid JSON is asked for once more.
+    const generation = (async () => {
+      const messages = buildMessages(input);
+      await generate(env.AI, messages, collect, planning ? PLANNING : undefined);
+      if (!planning || finished || parsePlan(full, input.plan)) return;
+      full = "";
+      checkedLength = 0;
+      await generate(env.AI, [...messages, { role: "user", content: "Reply again with only the JSON object described above, with every day written as described and a date for anything that repeats." }], collect, PLANNING);
+    })();
     generation.catch(() => {}); // handled below; keeps an early rejection from going unhandled
 
     try {
       const verdict = await requestCheck;
       if (finished) return;
-      if (verdict !== "allowed") return failSafety(verdict, "request");
+      if (!isAllowed(verdict)) return failSafety(verdict, "request");
       released = true;
       if (held) { send("delta", { text: held }); held = ""; }
       await generation;
       if (finished) return;
       if (!full.trim()) return finish("error", { error: "emptyReply" });
+      const plan = planning ? parsePlan(full, input.plan) : null;
+      if (planning && !plan) return finish("error", { error: "emptyReply" });
       send("status", { stage: "checking" });
       const [final] = await Promise.all([replyCheck(), streamingCheck]);
       if (finished) return;
-      if (final !== "allowed") return failSafety(final, "reply");
-      finish("done", { text: full.trim() });
+      if (!isAllowed(final)) return failSafety(final, "reply");
+      finish("done", { text: plan ? JSON.stringify(plan) : full.trim() });
     } catch (error) {
       finish("error", { error: error?.code === "aiBusy" ? "aiBusy" : "aiUnavailable" });
     }
@@ -258,7 +277,7 @@ export async function handleAssist(request, env, ctx) {
   const path = pathname.replace(/\/+$/, "");
   if (path === "/api/ai/assist/status") {
     if (request.method !== "GET") return json({ error: "methodNotAllowed" }, 405);
-    return json({ available: Boolean(env.AI?.run), configured: Boolean(env.AI?.run), model: "GPT-OSS", host: "Cloudflare Workers AI", selfHosted: false, safety: "llama-guard-3" });
+    return json({ available: Boolean(env.AI?.run), configured: Boolean(env.AI?.run), model: "GPT-OSS", host: "Cloudflare Workers AI", selfHosted: false, safety: "munetios-guard" });
   }
   if (path !== "/api/ai/assist") return json({ error: "notFound" }, 404);
   if (request.method !== "POST") return json({ error: "methodNotAllowed" }, 405);

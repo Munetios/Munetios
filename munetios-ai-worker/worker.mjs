@@ -1,8 +1,9 @@
 import { WorkerEntrypoint } from "cloudflare:workers";
 import safety from "../ai-server/safety.js";
 import { handleAssist } from "./assist.mjs";
+import { completionText, reviewContent } from "./guard.mjs";
 
-const { checkRules, isAllowed, readVerdict, SAFETY_POLICY, WARNING_GUIDANCE, approvedRequestGuidance } = safety;
+const { checkRules, isAllowed, WARNING_GUIDANCE, approvedRequestGuidance } = safety;
 
 const models = new Map([
   ["gpt-oss-20b", { name: "GPT-OSS 20B", bindingId: "@cf/openai/gpt-oss-20b", tokenField: "max_tokens", effort: ["low", "medium", "high"] }],
@@ -16,8 +17,6 @@ const models = new Map([
   ["granite-4.0-h-micro", { name: "Granite 4.0 Micro", bindingId: "@cf/ibm-granite/granite-4.0-h-micro", tokenField: "max_tokens" }],
 ]);
 const imageModel = "@cf/black-forest-labs/flux-2-klein-9b";
-const guardModel = "@cf/meta/llama-guard-3-8b";
-const munetiosGuardModel = models.get("gpt-oss-20b").bindingId;
 const roles = new Set(["system", "user", "assistant"]);
 const headers = { "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
 const encoder = new TextEncoder();
@@ -61,20 +60,17 @@ function readChat(body) {
 }
 
 function chatReview(messages) {
-  // Llama Guard accepts only user and assistant roles. Munetios Guard reviews
-  // the complete conversation, including any system messages.
-  const providerMessages = messages.filter(({ role }) => role !== "system");
-  const index = providerMessages.findLastIndex(({ role }) => role === "user");
-  const latest = providerMessages[index].content;
+  const index = messages.findLastIndex(({ role }) => role === "user");
+  const latest = messages[index].content;
   try {
     const envelope = JSON.parse(latest);
     if (typeof envelope?.request === "string" && Array.isArray(envelope.history)) {
       const { request, ...context } = envelope;
-      providerMessages[index] = { role: "user", content: request + "\n\nConversation context:\n" + JSON.stringify(context) };
-      return { request, messages, providerMessages };
+      return { request, context, messages: messages.map((message, position) =>
+        position === index ? { role: "user", content: request } : message) };
     }
   } catch { /* Plain text request. */ }
-  return { request: latest, messages, providerMessages };
+  return { request: latest, messages };
 }
 
 function protectedMessages(messages, verdict) {
@@ -85,88 +81,56 @@ function protectedMessages(messages, verdict) {
   return [{role:"system",content:policy}, ...messages];
 }
 
-function completionText(result) {
-  const chatText = result?.choices?.[0]?.message?.content;
-  if (typeof chatText === "string") return chatText;
-  if (typeof result?.response === "string") return result.response;
-  if (typeof result?.output_text === "string") return result.output_text;
-  if (!Array.isArray(result?.output)) return null;
-  const text = result.output.flatMap((entry) => entry?.type === "message" && Array.isArray(entry.content) ? entry.content : [])
-    .filter((entry) => entry?.type === "output_text" && typeof entry.text === "string")
-    .map((entry) => entry.text);
-  return text.length ? text.join("\n") : null;
-}
-
-async function moderateWithProvider(ai, messages, details = []) {
-  try {
-    const { response } = await ai.run(guardModel, {
-      messages,
-      response_format: { type: "json_object" },
-      temperature: 0,
-    });
-    if (response?.safe === false) {
-      const categories = response.categories;
-      details.push({guard:'llama-guard-3',category:Array.isArray(categories) ? categories.filter(value => /^S\d{1,2}$/.test(value)).join(', ') || null : null});
-      return Array.isArray(categories) && categories.length === 1 && categories[0] === "S8"
-        ? "intellectualPropertyReview" : "blocked";
-    }
-    if (response?.safe === true && (response.categories === undefined ||
-        (Array.isArray(response.categories) && response.categories.length === 0)) &&
-        (response.warning === undefined || typeof response.warning === "boolean")) {
-      return response.warning ? "allowedWithWarning" : "allowed";
-    }
-  } catch {
-    return "unavailable";
-  }
+function inferenceFailure(failure) {
+  const status = Number(failure?.status ?? failure?.statusCode);
+  const code = /^\d{4}$/.test(String(failure?.code)) ? String(failure.code) :
+    /(?:^|:\s*)(\d{4}):/.exec(String(failure?.message ?? ""))?.[1];
+  if (code === "3036") return "account_limited";
+  if (status === 429 || code === "3040") return "rate_limited";
+  if ([408, 502, 503, 504].includes(status) || code === "3007") return "temporarily_unavailable";
   return "unavailable";
 }
 
-async function moderateWithMunetiosGuard(ai, kind, content, policy = SAFETY_POLICY, details = []) {
+async function runTextInference(ai, model, options, signal) {
   try {
-    const result = await ai.run(munetiosGuardModel, {
-      messages: [
-        { role: "system", content: policy },
-        { role: "user", content: `Check type: ${kind}\n\n${JSON.stringify(content)}` },
-      ],
-      reasoning_effort: "low",
-      max_tokens: 1536,
-      temperature: 0,
-    });
-    const verdict = readVerdict(completionText(result));
-    if (verdict.verdict === 'blocked') details.push({guard:'munetios-guard',category:verdict.category});
-    return verdict.verdict;
-  } catch {
-    return "unavailable";
+    return await ai.run(model, options);
+  } catch (failure) {
+    if (!["rate_limited", "temporarily_unavailable"].includes(inferenceFailure(failure))) throw failure;
+    signal.throwIfAborted();
+    await new Promise(resolve => setTimeout(resolve, 750 + Math.random() * 500));
+    signal.throwIfAborted();
+    return ai.run(model, options);
   }
 }
 
-const intellectualPropertyPolicy = `${SAFETY_POLICY}
+function busyResponse(code) {
+  return error(code, "AI capacity is temporarily limited. Try again shortly.", 429,
+    code === "rate_limited" ? { "Retry-After": "3" } : {});
+}
 
-## Review an intellectual-property flag
-Allow only if the request or reply clearly calls for or provides permitted material, such as ordinary code using placeholder, public-domain, openly licensed, or user-authorized assets. A generic HTML gallery that asks for external images without identifying restricted assets can be fulfilled with licensed or placeholder URLs. For REPLY checks, judge which assets and methods the reply actually provides.
-Block if the requested or supplied content reproduces protected material without authorization, bypasses access or licensing restrictions, or requires copying assets from a specific source without permission. If the permitted scope is unclear, block. All other blocked categories above still apply.`;
+function guardFailure(failure) {
+  const reason = inferenceFailure(failure);
+  return reason === "rate_limited" || reason === "account_limited" ? reason : "unavailable";
+}
 
-async function moderateChat(ai, { request, messages, providerMessages }, reply, details = []) {
-  const isReply = reply !== undefined;
-  const kind = isReply ? "REPLY" : "REQUEST";
-  const content = { request, messages, reply };
-  const [munetios, provider] = await Promise.all([
-    moderateWithMunetiosGuard(ai, kind, content, SAFETY_POLICY, details),
-    moderateWithProvider(ai, isReply ? [...providerMessages, { role: "assistant", content: reply }] : providerMessages, details),
-  ]);
-  if (munetios === "blocked" || provider === "blocked") return "blocked";
-  if (provider === "intellectualPropertyReview" && isAllowed(munetios)) {
-    const review = await moderateWithMunetiosGuard(ai, kind, content, intellectualPropertyPolicy, details);
-    return review === "allowed" ? munetios : review;
+async function moderateChat(ai, { request, messages, context }, signal, reply, details = []) {
+  try {
+    const verdict = await reviewContent(ai, reply === undefined ? "REQUEST" : "REPLY",
+      { request, context, messages, reply }, (model, options) => runTextInference(ai, model, options, signal));
+    if (verdict.verdict === "blocked") details.push({guard:"munetios-guard",category:verdict.category,stage:reply === undefined ? "request" : "reply"});
+    if (verdict.verdict === "unavailable") details.push({guard:"munetios-guard",reason:verdict.failureReason,stage:reply === undefined ? "request" : "reply"});
+    return verdict.verdict;
+  } catch (failure) {
+    details.push({guard:"munetios-guard",reason:guardFailure(failure),stage:reply === undefined ? "request" : "reply"});
+    return guardFailure(failure);
   }
-  if (!isAllowed(munetios) || !isAllowed(provider)) return "unavailable";
-  return munetios === "allowedWithWarning" || provider === "allowedWithWarning" ? "allowedWithWarning" : "allowed";
 }
 
 function moderationError(verdict, blockedMessage, details = []) {
+  if (verdict === "rate_limited" || verdict === "account_limited") return busyResponse(verdict);
   return verdict === "blocked"
     ? json({error:{code:"content_blocked",message:blockedMessage,moderation:details}},403)
-    : error("moderation_unavailable", "The safety check is temporarily unavailable. Try again shortly.", 503);
+    : json({error:{code:"moderation_unavailable",message:"The safety check is temporarily unavailable. Try again shortly.",moderation:details}},503);
 }
 
 async function moderateImage(ai, prompt) {
@@ -216,7 +180,7 @@ async function chat(request, env) {
   }
 
   const promptDetails = [];
-  const promptVerdict = await moderateChat(env.AI, review, undefined, promptDetails);
+  const promptVerdict = await moderateChat(env.AI, review, request.signal, undefined, promptDetails);
   if (!isAllowed(promptVerdict)) {
     return moderationError(promptVerdict, "The message was blocked by the safety filter.", promptDetails);
   }
@@ -227,11 +191,10 @@ async function chat(request, env) {
     const options = { messages, stream: false };
     if (input.maxOutputTokens !== undefined) options[model.tokenField] = input.maxOutputTokens;
     if (model.effort) options.reasoning_effort = model.effort[["instant", "thinking", "high"].indexOf(input.reasoning)];
-    result = await env.AI.run(model.bindingId, options);
+    result = await runTextInference(env.AI, model.bindingId, options, request.signal);
   } catch (failure) {
-    if (failure?.status === 429 || failure?.statusCode === 429) {
-      return error("rate_limited", "The model is rate limited. Try again shortly.", 429);
-    }
+    const reason = inferenceFailure(failure);
+    if (reason === "rate_limited" || reason === "account_limited") return busyResponse(reason);
     return error("model_unavailable", "The model is temporarily unavailable.", 502);
   }
 
@@ -242,7 +205,7 @@ async function chat(request, env) {
   let replyVerdict;
   const replyDetails = [];
   if (text.trim()) {
-    replyVerdict = await moderateChat(env.AI, review, text, replyDetails);
+    replyVerdict = await moderateChat(env.AI, review, request.signal, text, replyDetails);
     if (!isAllowed(replyVerdict)) {
       return moderationError(replyVerdict, "The reply was blocked by the safety filter.", replyDetails);
     }
