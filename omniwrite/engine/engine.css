@@ -1,0 +1,46 @@
+/* OmniWrite Editor Engine. Only what the engine itself draws; the editor's look stays in the OmniWrite stylesheets. */
+::highlight(omni-find) { background-color: rgba(255, 196, 0, .5); }
+::highlight(omni-find-active) { background-color: rgba(255, 105, 180, .75); color: #160022; }
+.omni-cell-selected { box-shadow: inset 0 0 0 9999px rgba(126, 92, 255, .22); }
+[data-omni-decoration] { user-select: none; -webkit-user-select: none; }
+
+/* Side-by-side text columns, in the layout without pages. */
+.omni-columns { column-count: var(--omni-columns, 1); column-gap: 32px; }
+@media (max-width: 700px) { .omni-columns { column-count: 1; } }
+
+/* Pages. The sheets sit behind one continuous column of text; see layout.js. */
+.omni-paginated-shell { overflow-x: clip; max-width: none !important; }
+:is(#omni-page, .omni-paginated).omni-paginated.omni-paginated.omni-paginated {
+    box-sizing: border-box !important; position: relative !important; isolation: isolate; zoom: var(--omni-page-scale, 1);
+    width: var(--omni-page-width) !important; min-width: 0 !important; max-width: none !important; height: auto !important; max-height: none !important; min-height: var(--omni-page-total, 0) !important; margin-inline: auto !important; overflow: visible !important;
+    padding: var(--omni-page-margin-top) var(--omni-page-margin-right) var(--omni-page-margin-bottom) var(--omni-page-margin-left) !important;
+    border: 0 !important; background: none !important; box-shadow: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; column-count: auto;
+}
+#editorContent .omni-paginated.document-page-editor.omni-paginated { font-size: 18px !important; }
+.omni-page-strips { height: 0; margin: 0; padding: 0; pointer-events: none; }
+.omni-page-strips > div { pointer-events: none; }
+.omni-page-layer { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+
+.omni-embed-frame:has(> supervidplayer-embed) { border-radius: 20px; }
+
+/* mu-root is meant for a whole page; inside a dialog it only supplies the theme. */
+.omni-svp-insert.mu-root { min-height: 0; background: none; }
+.omni-svp-insert { display: grid; gap: 12px; margin-top: 16px; }
+.omni-svp-insert > button { justify-self: end; }
+.omni-svp-error { margin: 0; color: var(--mu-danger); }
+.omni-svp-error:empty { display: none; }
+
+@media print {
+    .omni-page-strips, .omni-page-layer, tbody[data-omni-decoration], tr[data-omni-decoration] { display: none; }
+    .omni-cell-selected { box-shadow: none; }
+}
+
+/* Controls beside tables and columns. They float over the page; see block-tools.js. */
+.omni-block-tools > * { position: fixed; z-index: 900; }
+.omni-block-tools > [hidden] { display: none; }
+.omni-block-tools > .mu-icon-btn { width: 44px; height: 44px; border: 1px solid var(--mu-border); background: linear-gradient(var(--mu-tile-glass), var(--mu-tile-glass)), var(--mu-glass); color: var(--mu-text); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); box-shadow: 0 4px 14px rgba(20, 8, 48, .18); }
+.omni-block-move { cursor: grab; touch-action: none; }
+.omni-moving-block, .omni-moving-block * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
+.omni-drop-line { height: 4px; border-radius: 2px; background: var(--omni-accent, #8f5cff); pointer-events: none; }
+.omni-drag-shape { border: 2px dashed var(--omni-accent, #8f5cff); border-radius: 12px; background: rgba(143, 92, 255, .14); pointer-events: none; }
+@media print { .omni-block-tools { display: none !important; } }

@@ -355,5 +355,8 @@
   "overview_page": "Descrição geral do Office",
   "overview_heading": "Escreva, organize e colabore.",
   "overview_intro": "Crie documentos e folhas de cálculo num único espaço de trabalho.",
-  "overview_open": "Abrir o OmniWrite"
+  "overview_open": "Abrir o OmniWrite",
+  "insert_from_supervidplayer_desc": "O leitor é carregado imediatamente no documento.",
+  "paste_supervidplayer_url": "Ligação do SuperVidPlayer ou ID do vídeo",
+  "invalid_supervidplayer_url": "Introduza uma ligação do SuperVidPlayer ou um ID de vídeo válido."
 }

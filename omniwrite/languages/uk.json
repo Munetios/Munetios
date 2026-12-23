@@ -1,4 +1,9 @@
 {
+  "column_number": "Колонка {number}",
+  "column_count": "Кількість колонок",
+  "border_color": "Колір межі",
+  "column_color": "Колір колонки",
+  "move_table": "Перемістити таблицю",
   "encrypted_at_rest": "Зашифровано під час зберігання",
   "insert_from_munetios_photos": "Вставити з Munetios Photos",
   "photos_insert_load_failed": "Не вдалося завантажити фотографії. Спробуйте ще раз",
@@ -926,7 +931,7 @@
   "highlight": "Виділити",
   "uppercase": "Великі літери",
   "lowercase": "Малі літери",
-  "insert_columns": "Вставити дві колонки",
+  "insert_columns": "Вставити колонку",
   "vk_mode_qwerty": "QWERTY",
   "vk_mode_symbols": "Символи",
   "vk_mode_math": "Математика",
@@ -1540,5 +1545,9 @@
   "overview_page": "Огляд Office",
   "overview_heading": "Пишіть, упорядковуйте й працюйте разом.",
   "overview_intro": "Створюйте документи й електронні таблиці в одному робочому просторі.",
-  "overview_open": "Відкрити Office"
+  "overview_open": "Відкрити Office",
+  "insert_from_supervidplayer_desc": "Плеєр одразу завантажується в документі.",
+  "paste_supervidplayer_url": "Посилання SuperVidPlayer або ID відео",
+  "invalid_supervidplayer_url": "Введіть дійсне посилання SuperVidPlayer або ID відео.",
+  "insert_from_supervidplayer": "Вставити з SuperVidPlayer"
 }

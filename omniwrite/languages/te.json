@@ -1,4 +1,9 @@
 {
+  "column_number": "నిలువు వరుస {number}",
+  "column_count": "నిలువు వరుసల సంఖ్య",
+  "border_color": "అంచు రంగు",
+  "column_color": "నిలువు వరుస రంగు",
+  "move_table": "పట్టికను తరలించు",
   "encrypted_at_rest": "నిల్వలో గుప్తీకరించబడింది",
   "insert_from_munetios_photos": "Munetios Photos నుండి చొప్పించండి",
   "photos_insert_load_failed": "ఫోటోలను లోడ్ చేయలేకపోయాము. మళ్లీ ప్రయత్నించండి",
@@ -926,7 +931,7 @@
   "highlight": "హైలైట్ చేయి",
   "uppercase": "పెద్ద అక్షరాలు",
   "lowercase": "చిన్న అక్షరాలు",
-  "insert_columns": "రెండు నిలువు వరుసలను చొప్పించు",
+  "insert_columns": "నిలువు వరుసను చొప్పించు",
   "vk_mode_qwerty": "QWERTY",
   "vk_mode_symbols": "చిహ్నాలు",
   "vk_mode_math": "గణితం",
@@ -1545,5 +1550,9 @@
   "overview_page": "Office పరిచయం",
   "overview_heading": "రాయండి, క్రమబద్ధీకరించండి, కలిసి పనిచేయండి.",
   "overview_intro": "ఒకే కార్యస్థలంలో పత్రాలు, స్ప్రెడ్‌షీట్లు సృష్టించండి.",
-  "overview_open": "Office తెరవండి"
+  "overview_open": "Office తెరవండి",
+  "insert_from_supervidplayer_desc": "ప్లేయర్ పత్రంలో వెంటనే లోడ్ అవుతుంది.",
+  "paste_supervidplayer_url": "SuperVidPlayer లింక్ లేదా వీడియో ఐడీ",
+  "invalid_supervidplayer_url": "సరైన SuperVidPlayer లింక్ లేదా వీడియో ఐడీని నమోదు చేయండి.",
+  "insert_from_supervidplayer": "SuperVidPlayer నుండి చొప్పించు"
 }

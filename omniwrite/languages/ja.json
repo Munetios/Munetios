@@ -1,4 +1,9 @@
 {
+  "column_number": "段 {number}",
+  "column_count": "段の数",
+  "border_color": "枠線の色",
+  "column_color": "列の色",
+  "move_table": "表を移動",
   "encrypted_at_rest": "保存時に暗号化済み",
   "insert_from_munetios_photos": "Munetios Photos から挿入",
   "photos_insert_load_failed": "写真を読み込めませんでした。もう一度お試しください",
@@ -926,7 +931,7 @@
   "highlight": "ハイライト",
   "uppercase": "大文字",
   "lowercase": "小文字",
-  "insert_columns": "2段3組を挿入",
+  "insert_columns": "段を挿入",
   "vk_mode_qwerty": "QWERTY",
   "vk_mode_symbols": "記号",
   "vk_mode_math": "数学",
@@ -1541,5 +1546,9 @@
   "overview_page": "Office の概要",
   "overview_heading": "書く、整理する、共同で作業する。",
   "overview_intro": "文書とスプレッドシートをひとつのワークスペースで作成できます。",
-  "overview_open": "Office を開く"
+  "overview_open": "Office を開く",
+  "insert_from_supervidplayer_desc": "プレーヤーはドキュメント内ですぐに読み込まれます。",
+  "paste_supervidplayer_url": "SuperVidPlayer のリンクまたは動画 ID",
+  "invalid_supervidplayer_url": "有効な SuperVidPlayer のリンクまたは動画 ID を入力してください。",
+  "insert_from_supervidplayer": "SuperVidPlayerから挿入"
 }

@@ -1,4 +1,9 @@
 {
+  "column_number": "ستون {number}",
+  "column_count": "تعداد ستون‌ها",
+  "border_color": "رنگ حاشیه",
+  "column_color": "رنگ ستون",
+  "move_table": "جابه‌جایی جدول",
   "encrypted_at_rest": "رمزگذاری‌شده هنگام ذخیره‌سازی",
   "insert_from_munetios_photos": "درج از Munetios Photos",
   "photos_insert_load_failed": "عکس‌ها بارگیری نشدند. دوباره تلاش کنید",
@@ -926,7 +931,7 @@
   "highlight": "برجسته‌سازی",
   "uppercase": "حروف بزرگ",
   "lowercase": "حروف کوچک",
-  "insert_columns": "درج دو ستون",
+  "insert_columns": "درج ستون",
   "vk_mode_qwerty": "QWERTY",
   "vk_mode_symbols": "نمادها",
   "vk_mode_math": "ریاضی",
@@ -1545,5 +1550,9 @@
   "overview_page": "معرفی Office",
   "overview_heading": "بنویسید، سامان‌دهی کنید و همکاری کنید.",
   "overview_intro": "سندها و صفحه‌گسترده‌ها را در یک فضای کاری بسازید.",
-  "overview_open": "باز کردن Office"
+  "overview_open": "باز کردن Office",
+  "insert_from_supervidplayer_desc": "پخش‌کننده بلافاصله در سند بارگیری می‌شود.",
+  "paste_supervidplayer_url": "پیوند SuperVidPlayer یا شناسهٔ ویدیو",
+  "invalid_supervidplayer_url": "پیوند معتبر SuperVidPlayer یا شناسهٔ ویدیو را وارد کنید.",
+  "insert_from_supervidplayer": "درج از SuperVidPlayer"
 }

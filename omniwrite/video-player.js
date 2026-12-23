@@ -67,7 +67,7 @@
         return (h ? h + ':' + String(m).padStart(2, '0') : String(m)) + ':' + String(s).padStart(2, '0');
     }
     const pipMode = 'picture-in-picture';
-    const embedSelector = 'munetios-youtube-player, iframe[src*="youtube.com"], iframe[src*="youtube-nocookie.com"], iframe[src*="youtu.be"], .youtube-nocookie-placeholder';
+    const embedSelector = 'munetios-youtube-player, supervidplayer-embed, iframe[src*="youtube.com"], iframe[src*="youtube-nocookie.com"], iframe[src*="youtu.be"], .youtube-nocookie-placeholder';
     const editorSelector = '.editor-surface, .document-page-editor, .split-editor, #editorArea';
 
     class Player {

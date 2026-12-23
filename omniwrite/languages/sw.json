@@ -1,4 +1,9 @@
 {
+  "column_number": "Safu wima {number}",
+  "column_count": "Idadi ya safu wima",
+  "border_color": "Rangi ya mpaka",
+  "column_color": "Rangi ya safu wima",
+  "move_table": "Hamisha jedwali",
   "encrypted_at_rest": "Imesimbwa wakati wa kuhifadhiwa",
   "insert_from_munetios_photos": "Ingiza kutoka Munetios Photos",
   "photos_insert_load_failed": "Picha hazikuweza kupakiwa. Jaribu tena",
@@ -926,7 +931,7 @@
   "highlight": "Angazia",
   "uppercase": "Herufi Kubwa",
   "lowercase": "Herufi Ndogo",
-  "insert_columns": "Weka Safu Wima Mbili",
+  "insert_columns": "Weka Safu Wima",
   "vk_mode_qwerty": "QWERTY",
   "vk_mode_symbols": "Alama",
   "vk_mode_math": "Hesabu",
@@ -1545,5 +1550,9 @@
   "overview_page": "Muhtasari wa Office",
   "overview_heading": "Andika, panga na shirikiana.",
   "overview_intro": "Unda hati na lahajedwali katika eneo moja la kazi.",
-  "overview_open": "Fungua Office"
+  "overview_open": "Fungua Office",
+  "insert_from_supervidplayer_desc": "Kichezaji hupakia mara moja ndani ya hati.",
+  "paste_supervidplayer_url": "Kiungo cha SuperVidPlayer au kitambulisho cha video",
+  "invalid_supervidplayer_url": "Weka kiungo sahihi cha SuperVidPlayer au kitambulisho cha video.",
+  "insert_from_supervidplayer": "Weka kutoka SuperVidPlayer"
 }

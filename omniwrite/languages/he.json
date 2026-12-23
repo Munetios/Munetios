@@ -1,4 +1,9 @@
 {
+  "column_number": "עמודה {number}",
+  "column_count": "מספר העמודות",
+  "border_color": "צבע הגבול",
+  "column_color": "צבע העמודה",
+  "move_table": "העברת הטבלה",
   "encrypted_at_rest": "מוצפן באחסון",
   "insert_from_munetios_photos": "הוספה מתוך Munetios Photos",
   "photos_insert_load_failed": "לא ניתן היה לטעון את התמונות. נסו שוב",
@@ -926,7 +931,7 @@
   "highlight": "הדגשה",
   "uppercase": "אותיות רישיות",
   "lowercase": "אותיות קטנות",
-  "insert_columns": "הוספת שתי עמודות",
+  "insert_columns": "הוספת עמודה",
   "vk_mode_qwerty": "QWERTY",
   "vk_mode_symbols": "סמלים",
   "vk_mode_math": "מתמטיקה",
@@ -1545,5 +1550,9 @@
   "overview_page": "סקירה כללית של Office",
   "overview_heading": "לכתוב, לארגן ולעבוד יחד.",
   "overview_intro": "צרו מסמכים וגיליונות אלקטרוניים בסביבת עבודה אחת.",
-  "overview_open": "פתיחת Office"
+  "overview_open": "פתיחת Office",
+  "insert_from_supervidplayer_desc": "הנגן נטען מיד במסמך.",
+  "paste_supervidplayer_url": "קישור SuperVidPlayer או מזהה סרטון",
+  "invalid_supervidplayer_url": "יש להזין קישור SuperVidPlayer או מזהה סרטון תקינים.",
+  "insert_from_supervidplayer": "הוספה מ-SuperVidPlayer"
 }

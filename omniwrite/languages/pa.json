@@ -1,4 +1,9 @@
 {
+  "column_number": "ਕਾਲਮ {number}",
+  "column_count": "ਕਾਲਮਾਂ ਦੀ ਗਿਣਤੀ",
+  "border_color": "ਬਾਰਡਰ ਦਾ ਰੰਗ",
+  "column_color": "ਕਾਲਮ ਦਾ ਰੰਗ",
+  "move_table": "ਸਾਰਣੀ ਹਿਲਾਓ",
   "encrypted_at_rest": "ਸਟੋਰੇਜ ਦੌਰਾਨ ਇਨਕ੍ਰਿਪਟ ਕੀਤਾ ਗਿਆ",
   "insert_from_munetios_photos": "Munetios Photos ਤੋਂ ਸ਼ਾਮਲ ਕਰੋ",
   "photos_insert_load_failed": "ਫ਼ੋਟੋਆਂ ਲੋਡ ਨਹੀਂ ਹੋ ਸਕੀਆਂ। ਦੁਬਾਰਾ ਕੋਸ਼ਿਸ਼ ਕਰੋ",
@@ -926,7 +931,7 @@
   "highlight": "ਹਾਈਲਾਈਟ ਕਰੋ",
   "uppercase": "ਵੱਡੇ ਅੱਖਰ",
   "lowercase": "ਛੋਟੇ ਅੱਖਰ",
-  "insert_columns": "ਦੋ ਕਾਲਮ ਪਾਓ",
+  "insert_columns": "ਕਾਲਮ ਪਾਓ",
   "vk_mode_qwerty": "QWERTY",
   "vk_mode_symbols": "ਚਿੰਨ੍ਹ",
   "vk_mode_math": "ਗਣਿਤ",
@@ -1545,5 +1550,9 @@
   "overview_page": "Office ਦੀ ਜਾਣ-ਪਛਾਣ",
   "overview_heading": "ਲਿਖੋ, ਤਰਤੀਬ ਦਿਓ ਅਤੇ ਮਿਲ ਕੇ ਕੰਮ ਕਰੋ।",
   "overview_intro": "ਇੱਕੋ ਕਾਰਜ-ਥਾਂ ਵਿੱਚ ਦਸਤਾਵੇਜ਼ ਅਤੇ ਸਪ੍ਰੈਡਸ਼ੀਟਾਂ ਬਣਾਓ।",
-  "overview_open": "Office ਖੋਲ੍ਹੋ"
+  "overview_open": "Office ਖੋਲ੍ਹੋ",
+  "insert_from_supervidplayer_desc": "ਪਲੇਅਰ ਦਸਤਾਵੇਜ਼ ਵਿੱਚ ਤੁਰੰਤ ਲੋਡ ਹੁੰਦਾ ਹੈ।",
+  "paste_supervidplayer_url": "SuperVidPlayer ਲਿੰਕ ਜਾਂ ਵੀਡੀਓ ਆਈਡੀ",
+  "invalid_supervidplayer_url": "ਸਹੀ SuperVidPlayer ਲਿੰਕ ਜਾਂ ਵੀਡੀਓ ਆਈਡੀ ਦਰਜ ਕਰੋ।",
+  "insert_from_supervidplayer": "SuperVidPlayer ਤੋਂ ਪਾਓ"
 }

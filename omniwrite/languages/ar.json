@@ -1,4 +1,9 @@
 {
+  "column_number": "العمود {number}",
+  "column_count": "عدد الأعمدة",
+  "border_color": "لون الحدود",
+  "column_color": "لون العمود",
+  "move_table": "نقل الجدول",
   "encrypted_at_rest": "مشفّر أثناء التخزين",
   "insert_from_munetios_photos": "إدراج من Munetios Photos",
   "photos_insert_load_failed": "تعذّر تحميل الصور. حاول مرة أخرى",
@@ -925,7 +930,7 @@
   "highlight": "تمييز",
   "uppercase": "أحرف كبيرة",
   "lowercase": "أحرف صغيرة",
-  "insert_columns": "إدراج عمودين",
+  "insert_columns": "إدراج عمود",
   "vk_mode_qwerty": "QWERTY",
   "vk_mode_symbols": "رموز",
   "vk_mode_math": "رياضيات",
@@ -1541,5 +1546,9 @@
   "overview_page": "نظرة عامة على Office",
   "overview_heading": "اكتب ونظّم وتعاون.",
   "overview_intro": "أنشئ المستندات وجداول البيانات في مساحة عمل واحدة.",
-  "overview_open": "فتح Office"
+  "overview_open": "فتح Office",
+  "insert_from_supervidplayer_desc": "يُحمَّل المشغّل في المستند فورًا.",
+  "paste_supervidplayer_url": "رابط SuperVidPlayer أو معرّف الفيديو",
+  "invalid_supervidplayer_url": "أدخل رابط SuperVidPlayer أو معرّف فيديو صالحًا.",
+  "insert_from_supervidplayer": "إدراج من SuperVidPlayer"
 }

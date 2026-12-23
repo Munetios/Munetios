@@ -1,4 +1,9 @@
 {
+  "column_number": "열 {number}",
+  "column_count": "열 개수",
+  "border_color": "테두리 색상",
+  "column_color": "열 색상",
+  "move_table": "표 이동",
   "encrypted_at_rest": "저장 시 암호화됨",
   "insert_from_munetios_photos": "Munetios Photos에서 삽입",
   "photos_insert_load_failed": "사진을 불러올 수 없습니다. 다시 시도하세요",
@@ -926,7 +931,7 @@
   "highlight": "강조 표시",
   "uppercase": "대문자",
   "lowercase": "소문자",
-  "insert_columns": "두 열 삽입",
+  "insert_columns": "열 삽입",
   "vk_mode_qwerty": "QWERTY",
   "vk_mode_symbols": "기호",
   "vk_mode_math": "수학",
@@ -1541,5 +1546,9 @@
   "overview_page": "Office 개요",
   "overview_heading": "쓰고, 정리하고, 함께 작업하세요.",
   "overview_intro": "하나의 작업공간에서 문서와 스프레드시트를 만드세요.",
-  "overview_open": "Office 열기"
+  "overview_open": "Office 열기",
+  "insert_from_supervidplayer_desc": "플레이어가 문서에서 바로 로드됩니다.",
+  "paste_supervidplayer_url": "SuperVidPlayer 링크 또는 동영상 ID",
+  "invalid_supervidplayer_url": "올바른 SuperVidPlayer 링크 또는 동영상 ID를 입력하세요.",
+  "insert_from_supervidplayer": "SuperVidPlayer에서 삽입"
 }

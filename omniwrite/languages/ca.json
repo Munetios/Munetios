@@ -1,4 +1,9 @@
 {
+  "column_number": "Columna {number}",
+  "column_count": "Nombre de columnes",
+  "border_color": "Color de la vora",
+  "column_color": "Color de la columna",
+  "move_table": "Mou la taula",
   "encrypted_at_rest": "Xifrat en repòs",
   "insert_from_munetios_photos": "Insereix des de Munetios Photos",
   "photos_insert_load_failed": "No s'han pogut carregar les fotos. Torna-ho a provar",
@@ -925,7 +930,7 @@
   "highlight": "Ressalta",
   "uppercase": "Majúscules",
   "lowercase": "Minúscules",
-  "insert_columns": "Insereix dues columnes",
+  "insert_columns": "Insereix una columna",
   "vk_mode_qwerty": "QWERTY",
   "vk_mode_symbols": "Símbols",
   "vk_mode_math": "Matemàtiques",
@@ -1545,5 +1550,9 @@
   "overview_page": "Visió general d’Office",
   "overview_heading": "Escriu, organitza i col·labora.",
   "overview_intro": "Crea documents i fulls de càlcul en un sol espai de treball.",
-  "overview_open": "Obre Office"
+  "overview_open": "Obre Office",
+  "insert_from_supervidplayer_desc": "El reproductor es carrega de seguida al document.",
+  "paste_supervidplayer_url": "Enllaç de SuperVidPlayer o ID del vídeo",
+  "invalid_supervidplayer_url": "Introdueix un enllaç de SuperVidPlayer o un ID de vídeo vàlid.",
+  "insert_from_supervidplayer": "Insereix des de SuperVidPlayer"
 }

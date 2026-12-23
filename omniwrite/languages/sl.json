@@ -1,4 +1,9 @@
 {
+  "column_number": "Stolpec {number}",
+  "column_count": "Število stolpcev",
+  "border_color": "Barva obrobe",
+  "column_color": "Barva stolpca",
+  "move_table": "Premakni tabelo",
   "encrypted_at_rest": "Šifrirano med shranjevanjem",
   "insert_from_munetios_photos": "Vstavi iz aplikacije Munetios Photos",
   "photos_insert_load_failed": "Fotografij ni bilo mogoče naložiti. Poskusite znova",
@@ -926,7 +931,7 @@
   "highlight": "Označi",
   "uppercase": "Velike črke",
   "lowercase": "Male črke",
-  "insert_columns": "Vstavi dva stolpca",
+  "insert_columns": "Vstavi stolpec",
   "vk_mode_qwerty": "QWERTY",
   "vk_mode_symbols": "Simboli",
   "vk_mode_math": "Matematika",
@@ -1545,5 +1550,9 @@
   "overview_page": "Pregled aplikacije Office",
   "overview_heading": "Pišite, urejajte in sodelujte.",
   "overview_intro": "Ustvarjajte dokumente in preglednice v enem delovnem prostoru.",
-  "overview_open": "Odpri Office"
+  "overview_open": "Odpri Office",
+  "insert_from_supervidplayer_desc": "Predvajalnik se v dokumentu naloži takoj.",
+  "paste_supervidplayer_url": "Povezava SuperVidPlayer ali ID videoposnetka",
+  "invalid_supervidplayer_url": "Vnesite veljavno povezavo SuperVidPlayer ali ID videoposnetka.",
+  "insert_from_supervidplayer": "Vstavi iz SuperVidPlayerja"
 }

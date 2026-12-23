@@ -795,7 +795,7 @@
             border: 1px solid rgba(255,255,255,0.12);
             background: rgba(8, 6, 18, 0.42);
         }
-        .omni-embed-frame:has(> munetios-youtube-player) {
+        .omni-embed-frame:has(> :is(munetios-youtube-player, supervidplayer-embed)) {
             aspect-ratio: auto;
             height: auto !important;
         }
@@ -3692,9 +3692,13 @@
                     border-radius: 2px;
                     cursor: default;
                 }
-                body.omni-light-mode #editorArea hr {
-                    border-top-color: rgba(0, 0, 0, 0.25);
+                body.omni-light-mode :is(#editorArea, .document-page-editor, .split-editor) hr {
+                    border: 0;
+                    border-top: 2px solid rgba(17, 7, 54, 0.50);
                 }
+                /* Dark theme keeps white paper unless another color is chosen, so lines follow the paper. */
+                body :is(#editorArea, .document-page-editor, .split-editor)[data-bg-tone="light"] hr { border: 0; border-top: 2px solid rgba(17, 7, 54, 0.50); }
+                body:not(.omni-light-mode) :is(#editorArea, .document-page-editor, .split-editor)[data-bg-tone="dark"] hr { border: 0; border-top: 2px solid rgba(255, 255, 255, 0.50); }
 
                 /* Links in editor */
                 #editorArea a {
@@ -3705,8 +3709,13 @@
                 #editorArea a:hover {
                     color: #a8d0ff;
                 }
-                body.omni-light-mode #editorArea a { color: #1a73e8; }
-                body.omni-light-mode #editorArea a:hover { color: #1558b0; }
+                body.omni-light-mode :is(#editorArea, .document-page-editor, .split-editor) a { color: #1a73e8; }
+                body.omni-light-mode :is(#editorArea, .document-page-editor, .split-editor) a:hover { color: #1558b0; }
+                /* Links and their underlines follow the paper too. */
+                body :is(#editorArea, .document-page-editor, .split-editor)[data-bg-tone="light"] a { color: #1a73e8; }
+                body :is(#editorArea, .document-page-editor, .split-editor)[data-bg-tone="light"] a:hover { color: #1558b0; }
+                body:not(.omni-light-mode) :is(#editorArea, .document-page-editor, .split-editor)[data-bg-tone="dark"] a { color: #82b4ff; }
+                body:not(.omni-light-mode) :is(#editorArea, .document-page-editor, .split-editor)[data-bg-tone="dark"] a:hover { color: #a8d0ff; }
 
                 /* Line spacing dropdown */
                 #lineSpacingDropdown .dropdown-item {

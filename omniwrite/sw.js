@@ -2,7 +2,7 @@ importScripts("/shared/offline-shell.js");
 
 const scope = new URL(self.registration.scope);
 const root = scope.pathname;
-const cacheName = "omniwrite-cache-v130";
+const cacheName = "omniwrite-cache-v132";
 
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
@@ -24,6 +24,9 @@ self.installMunetiosOfflineShell({
   required: [
     "./", "chart.js", "local-signin.js", "language-catalogs.js", "lazy-dom.js", "font-settings.js", "omniwrite-v4.js",
     "omniwrite.css", "mobile-layout.css", "omniwrite-late.css", "omniwrite-v4.css",
+    "engine/engine.css", "engine/schema.js", "engine/model.js", "engine/editing.js", "engine/formatting-marks.js", "engine/tables.js",
+    "engine/pagination.js", "engine/parser.js", "engine/view.js", "engine/commands.js", "engine/input.js", "engine/layout.js",
+    "engine/engine.js", "engine/formats.js", "engine/docx-import.js", "engine/bridge.js", "engine/block-tools.js", "/munetios-ui/supervidplayer-embed.js",
     "video-player.js", "mobile-layout.js", "media-sync.js", "account-link.js",
     "omni-ui.js", "omni-select.js", "formatting.js", "panel-resize.js", "icon-picker.js",
     "command-palette.js", "native-files.js", "omni-ai-i18n.js", "omni-ai.js", "/shared/munetios-ai-assist.js", "/shared/munetios-locales.js", "spellcheck.js", "dictionary.js", "collab.js", "drive-bridge.js", "/shared/drive-editor-links.js",

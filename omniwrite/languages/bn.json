@@ -1,4 +1,9 @@
 {
+  "column_number": "কলাম {number}",
+  "column_count": "কলামের সংখ্যা",
+  "border_color": "বর্ডারের রং",
+  "column_color": "কলামের রং",
+  "move_table": "টেবিল সরান",
   "encrypted_at_rest": "সংরক্ষণের সময় এনক্রিপ্ট করা",
   "insert_from_munetios_photos": "Munetios Photos থেকে যোগ করুন",
   "photos_insert_load_failed": "ছবি লোড করা যায়নি। আবার চেষ্টা করুন",
@@ -925,7 +930,7 @@
   "highlight": "হাইলাইট",
   "uppercase": "বড় হাতের অক্ষর",
   "lowercase": "ছোট হাতের অক্ষর",
-  "insert_columns": "দুটি কলাম যোগ করুন",
+  "insert_columns": "কলাম যোগ করুন",
   "vk_mode_qwerty": "QWERTY",
   "vk_mode_symbols": "প্রতীক",
   "vk_mode_math": "গণিত",
@@ -1545,5 +1550,9 @@
   "overview_page": "Office পরিচিতি",
   "overview_heading": "লিখুন, সাজান ও একসঙ্গে কাজ করুন।",
   "overview_intro": "একটি কর্মক্ষেত্রেই নথি ও স্প্রেডশিট তৈরি করুন।",
-  "overview_open": "Office খুলুন"
+  "overview_open": "Office খুলুন",
+  "insert_from_supervidplayer_desc": "প্লেয়ারটি নথিতে সঙ্গে সঙ্গে লোড হয়।",
+  "paste_supervidplayer_url": "SuperVidPlayer লিঙ্ক বা ভিডিও আইডি",
+  "invalid_supervidplayer_url": "একটি সঠিক SuperVidPlayer লিঙ্ক বা ভিডিও আইডি লিখুন।",
+  "insert_from_supervidplayer": "SuperVidPlayer থেকে যোগ করুন"
 }

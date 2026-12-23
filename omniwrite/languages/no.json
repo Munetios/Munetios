@@ -1,4 +1,9 @@
 {
+  "column_number": "Kolonne {number}",
+  "column_count": "Antall kolonner",
+  "border_color": "Kantlinjefarge",
+  "column_color": "Kolonnefarge",
+  "move_table": "Flytt tabellen",
   "encrypted_at_rest": "Kryptert under lagring",
   "insert_from_munetios_photos": "Sett inn fra Munetios Photos",
   "photos_insert_load_failed": "Kunne ikke laste inn bildene. Prøv på nytt",
@@ -926,7 +931,7 @@
   "highlight": "Uthev",
   "uppercase": "Store bokstaver",
   "lowercase": "Små bokstaver",
-  "insert_columns": "Sett inn to kolonner",
+  "insert_columns": "Sett inn kolonne",
   "vk_mode_qwerty": "QWERTY",
   "vk_mode_symbols": "Symboler",
   "vk_mode_math": "Matematikk",
@@ -1545,5 +1550,9 @@
   "overview_page": "Oversikt over Office",
   "overview_heading": "Skriv, organiser og samarbeid.",
   "overview_intro": "Opprett dokumenter og regneark i ett arbeidsområde.",
-  "overview_open": "Åpne Office"
+  "overview_open": "Åpne Office",
+  "insert_from_supervidplayer_desc": "Spilleren lastes inn med en gang i dokumentet.",
+  "paste_supervidplayer_url": "SuperVidPlayer-lenke eller video-ID",
+  "invalid_supervidplayer_url": "Skriv inn en gyldig SuperVidPlayer-lenke eller video-ID.",
+  "insert_from_supervidplayer": "Sett inn fra SuperVidPlayer"
 }

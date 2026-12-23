@@ -1,4 +1,9 @@
 {
+  "column_number": "Sütun {number}",
+  "column_count": "Sütun sayısı",
+  "border_color": "Kenarlık rengi",
+  "column_color": "Sütun rengi",
+  "move_table": "Tabloyu taşı",
   "encrypted_at_rest": "Depolama sırasında şifrelenir",
   "insert_from_munetios_photos": "Munetios Photos’tan ekle",
   "photos_insert_load_failed": "Fotoğraflar yüklenemedi. Tekrar deneyin",
@@ -926,7 +931,7 @@
   "highlight": "Vurgula",
   "uppercase": "Büyük Harf",
   "lowercase": "Küçük Harf",
-  "insert_columns": "İki Sütun Ekle",
+  "insert_columns": "Sütun Ekle",
   "vk_mode_qwerty": "QWERTY",
   "vk_mode_symbols": "Simgeler",
   "vk_mode_math": "Matematik",
@@ -1545,5 +1550,9 @@
   "overview_page": "Office’e genel bakış",
   "overview_heading": "Yazın, düzenleyin ve birlikte çalışın.",
   "overview_intro": "Belgeleri ve e-tabloları tek bir çalışma alanında oluşturun.",
-  "overview_open": "Office’i aç"
+  "overview_open": "Office’i aç",
+  "insert_from_supervidplayer_desc": "Oynatıcı belgede hemen yüklenir.",
+  "paste_supervidplayer_url": "SuperVidPlayer bağlantısı veya video kimliği",
+  "invalid_supervidplayer_url": "Geçerli bir SuperVidPlayer bağlantısı veya video kimliği girin.",
+  "insert_from_supervidplayer": "SuperVidPlayer'dan Ekle"
 }

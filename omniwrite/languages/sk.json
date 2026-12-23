@@ -1,4 +1,9 @@
 {
+  "column_number": "Stĺpec {number}",
+  "column_count": "Počet stĺpcov",
+  "border_color": "Farba orámovania",
+  "column_color": "Farba stĺpca",
+  "move_table": "Presunúť tabuľku",
   "encrypted_at_rest": "Zašifrované pri uložení",
   "insert_from_munetios_photos": "Vložiť z Munetios Photos",
   "photos_insert_load_failed": "Fotografie sa nepodarilo načítať. Skúste to znova",
@@ -926,7 +931,7 @@
   "highlight": "Zvýrazniť",
   "uppercase": "Veľké písmená",
   "lowercase": "Malé písmená",
-  "insert_columns": "Vložiť dva stĺpce",
+  "insert_columns": "Vložiť stĺpec",
   "vk_mode_qwerty": "QWERTY",
   "vk_mode_symbols": "Symboly",
   "vk_mode_math": "Matematika",
@@ -1545,5 +1550,9 @@
   "overview_page": "Prehľad Office",
   "overview_heading": "Píšte, organizujte a spolupracujte.",
   "overview_intro": "Vytvárajte dokumenty a tabuľky v jednom pracovnom priestore.",
-  "overview_open": "Otvoriť Office"
+  "overview_open": "Otvoriť Office",
+  "insert_from_supervidplayer_desc": "Prehrávač sa v dokumente načíta hneď.",
+  "paste_supervidplayer_url": "Odkaz na SuperVidPlayer alebo ID videa",
+  "invalid_supervidplayer_url": "Zadajte platný odkaz na SuperVidPlayer alebo ID videa.",
+  "insert_from_supervidplayer": "Vložiť z SuperVidPlayer"
 }

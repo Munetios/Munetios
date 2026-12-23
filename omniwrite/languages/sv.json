@@ -1,4 +1,9 @@
 {
+  "column_number": "Kolumn {number}",
+  "column_count": "Antal kolumner",
+  "border_color": "Kantlinjefärg",
+  "column_color": "Kolumnfärg",
+  "move_table": "Flytta tabellen",
   "encrypted_at_rest": "Krypterat vid lagring",
   "insert_from_munetios_photos": "Infoga från Munetios Photos",
   "photos_insert_load_failed": "Det gick inte att läsa in bilderna. Försök igen",
@@ -926,7 +931,7 @@
   "highlight": "Markera",
   "uppercase": "Versaler",
   "lowercase": "Gemener",
-  "insert_columns": "Infoga två kolumner",
+  "insert_columns": "Infoga kolumn",
   "vk_mode_qwerty": "QWERTY",
   "vk_mode_symbols": "Symboler",
   "vk_mode_math": "Matematik",
@@ -1545,5 +1550,9 @@
   "overview_page": "Översikt över Office",
   "overview_heading": "Skriv, organisera och samarbeta.",
   "overview_intro": "Skapa dokument och kalkylblad i en enda arbetsyta.",
-  "overview_open": "Öppna Office"
+  "overview_open": "Öppna Office",
+  "insert_from_supervidplayer_desc": "Spelaren läses in direkt i dokumentet.",
+  "paste_supervidplayer_url": "SuperVidPlayer-länk eller video-id",
+  "invalid_supervidplayer_url": "Ange en giltig SuperVidPlayer-länk eller ett video-id.",
+  "insert_from_supervidplayer": "Infoga från SuperVidPlayer"
 }

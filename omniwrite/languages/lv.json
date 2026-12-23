@@ -1,4 +1,9 @@
 {
+  "column_number": "{number}. kolonna",
+  "column_count": "Kolonnu skaits",
+  "border_color": "Apmales krāsa",
+  "column_color": "Kolonnas krāsa",
+  "move_table": "Pārvietot tabulu",
   "encrypted_at_rest": "Šifrēts glabāšanas laikā",
   "insert_from_munetios_photos": "Ievietot no Munetios Photos",
   "photos_insert_load_failed": "Neizdevās ielādēt fotoattēlus. Mēģiniet vēlreiz",
@@ -926,7 +931,7 @@
   "highlight": "Izcelt",
   "uppercase": "Lielie burti",
   "lowercase": "Mazie burti",
-  "insert_columns": "Ievietot divas kolonnas",
+  "insert_columns": "Ievietot kolonnu",
   "vk_mode_qwerty": "QWERTY",
   "vk_mode_symbols": "Simboli",
   "vk_mode_math": "Matemātika",
@@ -1545,5 +1550,9 @@
   "overview_page": "Office pārskats",
   "overview_heading": "Rakstiet, kārtojiet un sadarbojieties.",
   "overview_intro": "Veidojiet dokumentus un izklājlapas vienā darbvietā.",
-  "overview_open": "Atvērt Office"
+  "overview_open": "Atvērt Office",
+  "insert_from_supervidplayer_desc": "Atskaņotājs dokumentā tiek ielādēts uzreiz.",
+  "paste_supervidplayer_url": "SuperVidPlayer saite vai video ID",
+  "invalid_supervidplayer_url": "Ievadiet derīgu SuperVidPlayer saiti vai video ID.",
+  "insert_from_supervidplayer": "Ievietot no SuperVidPlayer"
 }

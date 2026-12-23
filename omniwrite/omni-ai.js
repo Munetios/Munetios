@@ -65,7 +65,7 @@
     function documentText() {
         const pages = [...document.querySelectorAll("#editorContent .document-page-editor")];
         const nodes = pages.length ? pages : [document.getElementById("editorArea")].filter(Boolean);
-        return nodes.map(node => node.innerText || "").join("\n\n").replace(/\n{3,}/g, "\n\n").trim();
+        return nodes.map(node => window.OmniEngineHost?.text(node) ?? (node.innerText || "")).join("\n\n").replace(/\n{3,}/g, "\n\n").trim();
     }
     function documentTitle() {
         return (document.getElementById("documentTitle")?.textContent || "").trim();

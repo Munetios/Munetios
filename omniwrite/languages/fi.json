@@ -1,4 +1,9 @@
 {
+  "column_number": "Sarake {number}",
+  "column_count": "Sarakkeiden määrä",
+  "border_color": "Reunaviivan väri",
+  "column_color": "Sarakkeen väri",
+  "move_table": "Siirrä taulukkoa",
   "encrypted_at_rest": "Salattu tallennettuna",
   "insert_from_munetios_photos": "Lisää Munetios Photosista",
   "photos_insert_load_failed": "Kuvia ei voitu ladata. Yritä uudelleen",
@@ -926,7 +931,7 @@
   "highlight": "Korosta",
   "uppercase": "Isot kirjaimet",
   "lowercase": "Pienet kirjaimet",
-  "insert_columns": "Lisää kaksi saraketta",
+  "insert_columns": "Lisää sarake",
   "vk_mode_qwerty": "QWERTY",
   "vk_mode_symbols": "Symbolit",
   "vk_mode_math": "Matematiikka",
@@ -1545,5 +1550,9 @@
   "overview_page": "Officen yleiskatsaus",
   "overview_heading": "Kirjoita, järjestä ja tee yhteistyötä.",
   "overview_intro": "Luo asiakirjoja ja laskentataulukoita yhdessä työtilassa.",
-  "overview_open": "Avaa Office"
+  "overview_open": "Avaa Office",
+  "insert_from_supervidplayer_desc": "Soitin latautuu asiakirjaan heti.",
+  "paste_supervidplayer_url": "SuperVidPlayer-linkki tai videon tunnus",
+  "invalid_supervidplayer_url": "Anna kelvollinen SuperVidPlayer-linkki tai videon tunnus.",
+  "insert_from_supervidplayer": "Lisää SuperVidPlayersta"
 }

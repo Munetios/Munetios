@@ -1,4 +1,9 @@
 {
+  "column_number": "Колона {number}",
+  "column_count": "Брой колони",
+  "border_color": "Цвят на рамката",
+  "column_color": "Цвят на колоната",
+  "move_table": "Преместване на таблицата",
   "encrypted_at_rest": "Шифровано при съхранение",
   "insert_from_munetios_photos": "Вмъкване от Munetios Photos",
   "photos_insert_load_failed": "Снимките не можаха да се заредят. Опитайте отново",
@@ -925,7 +930,7 @@
   "highlight": "Открояване",
   "uppercase": "Главни букви",
   "lowercase": "Малки букви",
-  "insert_columns": "Вмъкване на две колони",
+  "insert_columns": "Вмъкване на колона",
   "vk_mode_qwerty": "QWERTY",
   "vk_mode_symbols": "Символи",
   "vk_mode_math": "Математика",
@@ -1545,5 +1550,9 @@
   "overview_page": "Преглед на Office",
   "overview_heading": "Пишете, организирайте и работете заедно.",
   "overview_intro": "Създавайте документи и електронни таблици в едно работно пространство.",
-  "overview_open": "Отворете Office"
+  "overview_open": "Отворете Office",
+  "insert_from_supervidplayer_desc": "Плейърът се зарежда веднага в документа.",
+  "paste_supervidplayer_url": "Връзка към SuperVidPlayer или ID на видео",
+  "invalid_supervidplayer_url": "Въведете валидна връзка към SuperVidPlayer или ID на видео.",
+  "insert_from_supervidplayer": "Вмъкване от SuperVidPlayer"
 }

@@ -1,4 +1,9 @@
 {
+  "column_number": "Cột {number}",
+  "column_count": "Số cột",
+  "border_color": "Màu đường viền",
+  "column_color": "Màu cột",
+  "move_table": "Di chuyển bảng",
   "encrypted_at_rest": "Được mã hóa khi lưu trữ",
   "insert_from_munetios_photos": "Chèn từ Munetios Photos",
   "photos_insert_load_failed": "Không thể tải ảnh. Hãy thử lại",
@@ -926,7 +931,7 @@
   "highlight": "Đánh dấu",
   "uppercase": "Chữ hoa",
   "lowercase": "Chữ thường",
-  "insert_columns": "Chèn hai cột",
+  "insert_columns": "Chèn cột",
   "vk_mode_qwerty": "QWERTY",
   "vk_mode_symbols": "Ký hiệu",
   "vk_mode_math": "Toán học",
@@ -1545,5 +1550,9 @@
   "overview_page": "Tổng quan về Office",
   "overview_heading": "Viết, sắp xếp và cộng tác.",
   "overview_intro": "Tạo tài liệu và bảng tính trong cùng một không gian làm việc.",
-  "overview_open": "Mở Office"
+  "overview_open": "Mở Office",
+  "insert_from_supervidplayer_desc": "Trình phát tải ngay trong tài liệu.",
+  "paste_supervidplayer_url": "Liên kết SuperVidPlayer hoặc ID video",
+  "invalid_supervidplayer_url": "Nhập liên kết SuperVidPlayer hoặc ID video hợp lệ.",
+  "insert_from_supervidplayer": "Chèn từ SuperVidPlayer"
 }

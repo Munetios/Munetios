@@ -1,4 +1,9 @@
 {
+  "column_number": "Coloana {number}",
+  "column_count": "Numărul de coloane",
+  "border_color": "Culoarea chenarului",
+  "column_color": "Culoarea coloanei",
+  "move_table": "Mută tabelul",
   "encrypted_at_rest": "Criptat în repaus",
   "insert_from_munetios_photos": "Inserează din Munetios Photos",
   "photos_insert_load_failed": "Fotografiile nu au putut fi încărcate. Încearcă din nou",
@@ -926,7 +931,7 @@
   "highlight": "Evidențiază",
   "uppercase": "Majuscule",
   "lowercase": "Minuscule",
-  "insert_columns": "Inserează două coloane",
+  "insert_columns": "Inserează coloană",
   "vk_mode_qwerty": "QWERTY",
   "vk_mode_symbols": "Simboluri",
   "vk_mode_math": "Matematică",
@@ -1545,5 +1550,9 @@
   "overview_page": "Prezentare generală Office",
   "overview_heading": "Scrie, organizează și colaborează.",
   "overview_intro": "Creează documente și foi de calcul într-un singur spațiu de lucru.",
-  "overview_open": "Deschide Office"
+  "overview_open": "Deschide Office",
+  "insert_from_supervidplayer_desc": "Playerul se încarcă imediat în document.",
+  "paste_supervidplayer_url": "Link SuperVidPlayer sau ID video",
+  "invalid_supervidplayer_url": "Introdu un link SuperVidPlayer sau un ID video valid.",
+  "insert_from_supervidplayer": "Inserează din SuperVidPlayer"
 }

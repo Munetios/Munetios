@@ -1,4 +1,9 @@
 {
+  "column_number": "Spalte {number}",
+  "column_count": "Anzahl der Spalten",
+  "border_color": "Rahmenfarbe",
+  "column_color": "Spaltenfarbe",
+  "move_table": "Tabelle verschieben",
   "encrypted_at_rest": "Bei der Speicherung verschlüsselt",
   "insert_from_munetios_photos": "Aus Munetios Photos einfügen",
   "photos_insert_load_failed": "Fotos konnten nicht geladen werden. Versuche es erneut",
@@ -925,7 +930,7 @@
   "highlight": "Hervorheben",
   "uppercase": "Großbuchstaben",
   "lowercase": "Kleinbuchstaben",
-  "insert_columns": "Zwei Spalten einfügen",
+  "insert_columns": "Spalte einfügen",
   "vk_mode_qwerty": "QWERTY",
   "vk_mode_symbols": "Sonderzeichen",
   "vk_mode_math": "Mathematik",
@@ -1541,5 +1546,9 @@
   "overview_page": "Office im Überblick",
   "overview_heading": "Schreiben, organisieren und zusammenarbeiten.",
   "overview_intro": "Erstelle Dokumente und Tabellen in einem Arbeitsbereich.",
-  "overview_open": "Office öffnen"
+  "overview_open": "Office öffnen",
+  "insert_from_supervidplayer_desc": "Der Player wird sofort im Dokument geladen.",
+  "paste_supervidplayer_url": "SuperVidPlayer-Link oder Video-ID",
+  "invalid_supervidplayer_url": "Geben Sie einen gültigen SuperVidPlayer-Link oder eine Video-ID ein.",
+  "insert_from_supervidplayer": "Von SuperVidPlayer einfügen"
 }

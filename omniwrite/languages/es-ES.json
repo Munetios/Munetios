@@ -81,5 +81,8 @@
   "dictionary_custom_words": "Palabras personalizadas",
   "dictionary_autocorrect": "Autocorrección",
   "dictionary_word": "Palabra",
-  "dictionary_invalid_word": "Introduce una sola palabra con letras y apóstrofos."
+  "dictionary_invalid_word": "Introduce una sola palabra con letras y apóstrofos.",
+  "insert_from_supervidplayer_desc": "El reproductor se carga de inmediato en el documento.",
+  "paste_supervidplayer_url": "Enlace de SuperVidPlayer o ID del vídeo",
+  "invalid_supervidplayer_url": "Introduce un enlace de SuperVidPlayer o un ID de vídeo válido."
 }

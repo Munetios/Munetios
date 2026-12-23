@@ -1,4 +1,9 @@
 {
+  "column_number": "第 {number} 栏",
+  "column_count": "栏数",
+  "border_color": "边框颜色",
+  "column_color": "列颜色",
+  "move_table": "移动表格",
   "encrypted_at_rest": "静态加密",
   "insert_from_munetios_photos": "从 Munetios Photos 插入",
   "photos_insert_load_failed": "无法加载照片。请重试",
@@ -926,7 +931,7 @@
   "highlight": "高亮",
   "uppercase": "大写",
   "lowercase": "小写",
-  "insert_columns": "插入两列",
+  "insert_columns": "插入分栏",
   "vk_mode_qwerty": "QWERTY",
   "vk_mode_symbols": "符号",
   "vk_mode_math": "数学",
@@ -1541,5 +1546,9 @@
   "overview_page": "Office 概览",
   "overview_heading": "撰写、整理与协作。",
   "overview_intro": "在同一个工作区中创建文档和电子表格。",
-  "overview_open": "打开 Office"
+  "overview_open": "打开 Office",
+  "insert_from_supervidplayer_desc": "播放器会立即在文档中加载。",
+  "paste_supervidplayer_url": "SuperVidPlayer 链接或视频 ID",
+  "invalid_supervidplayer_url": "请输入有效的 SuperVidPlayer 链接或视频 ID。",
+  "insert_from_supervidplayer": "从SuperVidPlayer插入"
 }

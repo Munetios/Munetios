@@ -1,4 +1,9 @@
 {
+  "column_number": "स्तंभ {number}",
+  "column_count": "स्तंभांची संख्या",
+  "border_color": "सीमेचा रंग",
+  "column_color": "स्तंभाचा रंग",
+  "move_table": "सारणी हलवा",
   "encrypted_at_rest": "संचयनादरम्यान कूटबद्ध",
   "insert_from_munetios_photos": "Munetios Photos मधून घाला",
   "photos_insert_load_failed": "फोटो लोड करता आले नाहीत. पुन्हा प्रयत्न करा",
@@ -926,7 +931,7 @@
   "highlight": "हायलाइट करा",
   "uppercase": "मोठी अक्षरे",
   "lowercase": "लहान अक्षरे",
-  "insert_columns": "दोन स्तंभ घाला",
+  "insert_columns": "स्तंभ घाला",
   "vk_mode_qwerty": "QWERTY",
   "vk_mode_symbols": "चिन्हे",
   "vk_mode_math": "गणित",
@@ -1545,5 +1550,9 @@
   "overview_page": "Office ची ओळख",
   "overview_heading": "लिहा, मांडणी करा आणि एकत्र काम करा.",
   "overview_intro": "एकाच कार्यक्षेत्रात दस्तऐवज आणि स्प्रेडशीट तयार करा.",
-  "overview_open": "Office उघडा"
+  "overview_open": "Office उघडा",
+  "insert_from_supervidplayer_desc": "प्लेअर दस्तऐवजात लगेच लोड होतो.",
+  "paste_supervidplayer_url": "SuperVidPlayer लिंक किंवा व्हिडिओ आयडी",
+  "invalid_supervidplayer_url": "वैध SuperVidPlayer लिंक किंवा व्हिडिओ आयडी टाका.",
+  "insert_from_supervidplayer": "SuperVidPlayer वरून घाला"
 }

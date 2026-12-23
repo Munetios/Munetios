@@ -37,6 +37,30 @@
     try { const value = typeof window._t === "function" ? window._t(key) : ""; return value && value !== key ? value : ""; } catch { return ""; }
   };
 
+  /* ---------------------------------------------------------- v4 dialogs written as v4 markup */
+  const escape = value => String(value ?? "").replace(/[&<>"']/g, char => `&#${char.charCodeAt(0)};`);
+  // The inside of a .modal: Munetios UI v4 header, body, and action row. `title` is plain text; `body` and `actions` are HTML.
+  window.omniDialogHtml = ({ icon, title, closeId, size = "", className = "", danger = false, body, actions = "" }) => `
+    <section class="modal-content mu-dialog omni-editor-dialog ${size} ${className}" role="dialog" aria-labelledby="${closeId}Title">
+      <div class="mu-dialog-header">
+        <div class="mu-dialog-heading"><span class="mu-icon-circle${danger ? " mu-icon-circle-danger" : ""}" aria-hidden="true"><span class="mu-icon">${icon}</span></span><h2 id="${closeId}Title">${escape(title)}</h2></div>
+        <button type="button" class="mu-icon-btn mu-icon-btn-soft" id="${closeId}" aria-label="${escape(translate("close") || "Close")}"><span class="mu-icon" aria-hidden="true">close</span></button>
+      </div>
+      ${body}
+      ${actions ? `<div class="mu-dialog-actions">${actions}</div>` : ""}
+    </section>`;
+  // A labeled number with minus and plus buttons.
+  window.omniStepperHtml = (id, label, value, { showLabel = true, focus = false, min = 1, max = "" } = {}) => {
+    const name = escape(String(label).replace(/\s*[:：]\s*$/, ""));
+    const step = (change, icon) => `<button type="button" class="mu-icon-btn" data-mu-step="${change}" aria-label="${name} ${change > 0 ? "+" : "−"}1"><span class="mu-icon" aria-hidden="true">${icon}</span></button>`;
+    return `<div class="mu-field">${showLabel ? `<label class="mu-field-label" for="${id}">${name}</label>` : ""}
+      <div class="mu-stepper">${step(-1, "remove")}<input type="number" id="${id}" min="${min}"${max ? ` max="${max}"` : ""} value="${escape(value)}" inputmode="numeric"${focus ? " autofocus" : ""}${showLabel ? "" : ` aria-label="${name}"`}>${step(1, "add")}</div></div>`;
+  };
+
+  // Icons for older dialogs that never had one, found by what their close button or title is called.
+  const ICONS = [[/delete|trash/i, "delete"], [/unlock/i, "lock_open"], [/lock/i, "lock"], [/share/i, "share"], [/width/i, "width"], [/folder/i, "folder"],
+    [/help/i, "help"], [/workspace/i, "workspaces"], [/font/i, "font_download"], [/colou?r|accent/i, "palette"], [/print/i, "print"], [/business/i, "business_center"], [/custom/i, "tune"]];
+
   function enhanceClose(close) {
     if (close.dataset.v4) return;
     close.dataset.v4 = "1";
@@ -187,15 +211,17 @@
     if (modal.matches(".omni-version-history-modal")) { enhanceVersionHistory(modal); return; }
     if (modal.matches(SKIP)) return;
     const content = modal.querySelector(":scope > .modal-content");
-    if (!content || content.dataset.v4) return;
+    if (!content || content.dataset.v4 || content.matches(".omni-editor-dialog")) return;
     content.dataset.v4 = "1";
     content.classList.add("omni-v4-dialog");
-    const close = content.querySelector(":scope > .modal-content-close");
-    const heading = content.querySelector(":scope > h2, :scope > h1");
+    const close = content.querySelector(":scope > .modal-content-close, :scope > .modal-header > .modal-content-close");
+    const heading = content.querySelector(":scope > h2, :scope > h1, :scope > .modal-header > h2");
     if (heading) {
       const header = document.createElement("div");
       header.className = "omni-v4-header";
-      const icon = heading.querySelector(":scope > icon:first-child");
+      let icon = heading.querySelector(":scope > icon:first-child");
+      const known = !icon && ICONS.find(([pattern]) => pattern.test((close?.id || "") + " " + (modal.id || "")));
+      if (known) { icon = document.createElement("icon"); icon.textContent = known[1]; }
       if (icon) {
         const circle = document.createElement("span");
         circle.className = "mu-icon-circle omni-v4-icon";
@@ -203,9 +229,11 @@
         circle.append(icon);
         header.append(circle);
       }
-      heading.before(header);
+      const row = heading.parentElement.matches(".modal-header") ? heading.parentElement : null;
+      (row || heading).before(header);
       header.append(heading);
       if (close) header.append(close); // same element, so its click handler keeps working
+      if (row && !row.children.length) row.remove();
     }
     if (close) enhanceClose(close);
     content.querySelectorAll(":scope label > b:first-child, :scope label > strong:first-child").forEach(label => label.classList.add("omni-v4-label"));

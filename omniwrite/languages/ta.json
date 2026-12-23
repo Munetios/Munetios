@@ -1,4 +1,9 @@
 {
+  "column_number": "நெடுவரிசை {number}",
+  "column_count": "நெடுவரிசைகளின் எண்ணிக்கை",
+  "border_color": "எல்லை நிறம்",
+  "column_color": "நெடுவரிசை நிறம்",
+  "move_table": "அட்டவணையை நகர்த்து",
   "encrypted_at_rest": "சேமிப்பில் குறியாக்கம் செய்யப்பட்டது",
   "insert_from_munetios_photos": "Munetios Photos இலிருந்து செருகு",
   "photos_insert_load_failed": "படங்களை ஏற்ற முடியவில்லை. மீண்டும் முயலவும்",
@@ -926,7 +931,7 @@
   "highlight": "முன்னிலைப்படுத்து",
   "uppercase": "பேரெழுத்து",
   "lowercase": "சிற்றெழுத்து",
-  "insert_columns": "இரண்டு நெடுவரிசைகளைச் செருகு",
+  "insert_columns": "நெடுவரிசையைச் செருகு",
   "vk_mode_qwerty": "QWERTY",
   "vk_mode_symbols": "குறியீடுகள்",
   "vk_mode_math": "கணிதம்",
@@ -1545,5 +1550,9 @@
   "overview_page": "Office அறிமுகம்",
   "overview_heading": "எழுதுங்கள், ஒழுங்கமைக்குங்கள், இணைந்து பணியாற்றுங்கள்.",
   "overview_intro": "ஒரே பணியிடத்தில் ஆவணங்களையும் விரிதாள்களையும் உருவாக்குங்கள்.",
-  "overview_open": "Office-ஐத் திற"
+  "overview_open": "Office-ஐத் திற",
+  "insert_from_supervidplayer_desc": "பிளேயர் ஆவணத்தில் உடனடியாக ஏற்றப்படும்.",
+  "paste_supervidplayer_url": "SuperVidPlayer இணைப்பு அல்லது வீடியோ ஐடி",
+  "invalid_supervidplayer_url": "சரியான SuperVidPlayer இணைப்பை அல்லது வீடியோ ஐடியை உள்ளிடவும்.",
+  "insert_from_supervidplayer": "SuperVidPlayer இலிருந்து செருகு"
 }

@@ -1,4 +1,9 @@
 {
+  "column_number": "Kolom {number}",
+  "column_count": "Aantal kolommen",
+  "border_color": "Randkleur",
+  "column_color": "Kolomkleur",
+  "move_table": "Tabel verplaatsen",
   "encrypted_at_rest": "Versleuteld bij opslag",
   "insert_from_munetios_photos": "Invoegen vanuit Munetios Photos",
   "photos_insert_load_failed": "Foto’s konden niet worden geladen. Probeer het opnieuw",
@@ -926,7 +931,7 @@
   "highlight": "Markeren",
   "uppercase": "Hoofdletters",
   "lowercase": "Kleine letters",
-  "insert_columns": "Twee kolommen invoegen",
+  "insert_columns": "Kolom invoegen",
   "vk_mode_qwerty": "QWERTY",
   "vk_mode_symbols": "Symbolen",
   "vk_mode_math": "Wiskunde",
@@ -1545,5 +1550,9 @@
   "overview_page": "Office-overzicht",
   "overview_heading": "Schrijf, orden en werk samen.",
   "overview_intro": "Maak documenten en spreadsheets in één werkruimte.",
-  "overview_open": "Office openen"
+  "overview_open": "Office openen",
+  "insert_from_supervidplayer_desc": "De speler wordt meteen in het document geladen.",
+  "paste_supervidplayer_url": "SuperVidPlayer-link of video-ID",
+  "invalid_supervidplayer_url": "Voer een geldige SuperVidPlayer-link of video-ID in.",
+  "insert_from_supervidplayer": "Invoegen vanaf SuperVidPlayer"
 }

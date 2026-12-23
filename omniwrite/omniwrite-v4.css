@@ -55,7 +55,7 @@
 }
 
 /* ---------------------------------------------------------- Dialog surface */
-.modal > .modal-content.omni-v4-dialog {
+.modal > .modal-content:is(.omni-v4-dialog, .omni-editor-dialog) {
     padding: 24px !important;
     border-radius: var(--mu-radius-lg) !important;
     border: 1px solid var(--mu-border) !important;
@@ -64,6 +64,57 @@
     backdrop-filter: var(--mu-blur) !important;
     -webkit-backdrop-filter: var(--mu-blur) !important;
     color: var(--mu-text) !important;
+}
+
+/* ---------------------------------------------------------- Editor dialogs: Munetios UI v4 parts as they are */
+.modal > .modal-content.omni-editor-dialog { display: flex; flex-direction: column; gap: 18px; width: min(520px, 100%); max-width: none !important; max-height: calc(100dvh - 48px); }
+.modal > .modal-content.omni-editor-dialog.mu-dialog-md { width: min(700px, 100%); }
+.modal > .modal-content.omni-editor-dialog.mu-dialog-lg { width: min(900px, 100%); }
+.modal .modal-content.omni-editor-dialog h2 { margin: 0; font-size: 24px !important; color: var(--mu-text) !important; overflow-wrap: anywhere; }
+.modal .modal-content.omni-editor-dialog p { margin: 0; }
+.modal .modal-content.omni-editor-dialog .mu-icon { font-size: 24px !important; }
+.modal .modal-content.omni-editor-dialog .mu-icon-circle { flex-shrink: 0; }
+.modal .modal-content.omni-editor-dialog .mu-dialog-heading > .mu-icon-circle:not(.mu-icon-circle-danger) { background: var(--mu-current-bg); color: var(--mu-current-text); }
+.modal .modal-content.omni-editor-dialog .mu-input { background: var(--mu-field) !important; border-color: var(--mu-border) !important; color: var(--mu-text) !important; }
+.modal .modal-content.omni-editor-dialog button { box-shadow: none !important; }
+.modal .modal-content.omni-editor-dialog .mu-tile[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--mu-accent) !important; }
+.modal .modal-content.omni-editor-dialog :is(.mu-btn-primary, .mu-btn-danger) { border-color: transparent; color: #ffffff !important; }
+.modal .modal-content.omni-editor-dialog .mu-btn-primary { background: var(--mu-accent) !important; box-shadow: 0 8px 22px color-mix(in srgb, var(--mu-accent) 32%, transparent) !important; }
+.modal .modal-content.omni-editor-dialog .mu-btn-danger { background: var(--mu-danger) !important; }
+.modal .modal-content.omni-editor-dialog .mu-btn-danger-outline { border-color: color-mix(in srgb, var(--mu-danger) 50%, transparent) !important; color: var(--mu-danger) !important; }
+.modal .modal-content.omni-editor-dialog button :is(.mu-icon, .mu-btn-label) { color: inherit; }
+.mu-stepper { width: fit-content; }
+:is(.modal, .mu-modal, .omni-menu-field) .mu-stepper > input[type="number"] { width: 6ch !important; min-width: 0; min-height: 0; height: 40px; padding: 0 !important; border: 0 !important; background: transparent !important; text-align: center; }
+.omni-lock-check { align-items: flex-start; }
+/* The light theme paints every input; a ticked check keeps its accent. */
+body .mu-check input:checked { border-color: var(--mu-accent) !important; background: var(--mu-accent) !important; }
+body .mu-radio input:checked { border-color: var(--mu-accent) !important; }
+.omni-menu-field.mu-field > .mu-field-label { font-size: 18px; font-weight: 400; opacity: 1; }
+.omni-editor-dialog .mu-stepper input { width: 6ch; }
+.omni-table-size { display: flex; flex-wrap: wrap; gap: 18px 28px; }
+.omni-column-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.omni-editor-dialog .omni-column-choice { min-height: 96px; padding: 12px; }
+.omni-column-preview { display: flex !important; gap: 4px; width: 84px; height: 36px; }
+.omni-column-preview > i { display: block; flex: 1 1 0; min-width: 0; border-radius: 6px; border: 1px solid var(--mu-current-border); background: var(--mu-current-bg); }
+.omni-insert-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 10px; }
+.omni-insert-list .mu-option-tile { justify-content: flex-start; height: auto; white-space: normal; border-radius: var(--mu-radius-lg) !important; }
+.omni-insert-text { display: grid; min-width: 0; text-align: start; line-height: 1.3; overflow-wrap: anywhere; }
+.omni-dropdown-options { display: grid; gap: 10px; }
+.omni-dropdown-option { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.omni-chart-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 340px); gap: 18px; }
+.omni-chart-fields { display: grid; align-content: start; gap: 16px; }
+.omni-chart-preview { position: relative; padding: 16px; border-radius: 20px; border: 1px solid var(--mu-border); background: var(--mu-field); }
+.omni-dialog-select { justify-self: start; min-width: min(260px, 100%); }
+#compareResult { max-height: 40dvh; overflow: auto; }
+#compareResult:empty { display: none; }
+.omni-font-preview { padding: 12px 18px; border-radius: 20px; background: var(--mu-field); }
+.omni-font-preview:empty { display: none; }
+@media (max-width: 700px) {
+    .omni-chart-layout { grid-template-columns: minmax(0, 1fr); }
+    .omni-dropdown-option { grid-template-columns: minmax(0, 1fr) auto; }
+    .omni-dropdown-option > :not(.mu-input, .mu-icon-btn) { grid-column: 1 / -1; }
+    .omni-dropdown-option > .mu-icon-btn { grid-column: 2; grid-row: 1; }
+    .omni-editor-dialog .mu-dialog-actions > .mu-btn { flex: 1 1 auto; }
 }
 
 /* ---------------------------------------------------------- Header row */
@@ -700,10 +751,17 @@
 .omni-ai-result .mu-comment-meta .mu-muted { white-space: normal; }
 
 
-/* Editable two-column document blocks: keep a visible paper-like surface in both themes. */
+/* Header cells and callout titles are regular weight until someone makes them bold. */
+:is(.editor-surface, .omni-document-print-area, .omniwrite-page) th,
+:is(.editor-surface, .omni-document-print-area, .omniwrite-page) .callout-block > strong:first-child { font-weight: 400; }
+
+/* Editable side-by-side document columns: keep a visible paper-like surface in both themes. */
 .editor-surface .omni-two-columns {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    /* One row with as many columns as the document has; many columns scroll sideways instead of getting unreadable. */
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(min(120px, 100%), 1fr);
+    overflow-x: auto;
     gap: 16px;
     margin: 14px 0;
     align-items: stretch;
@@ -731,7 +789,8 @@ body.omni-dark-mode .editor-surface .omni-two-column-cell,
 }
 @media (max-width: 560px) {
     .editor-surface .omni-two-columns {
-        grid-template-columns: 1fr;
+        grid-auto-flow: row;
+        grid-auto-columns: auto;
     }
 }
 
@@ -761,15 +820,21 @@ body.omni-dark-mode .editor-surface .omni-two-column-cell,
     }
     .omni-document-print-area .omni-two-columns {
         display: grid !important;
-        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        grid-auto-flow: column !important;
+        grid-auto-columns: minmax(0, 1fr) !important;
+        overflow: visible !important;
         gap: 16px;
         align-items: stretch;
     }
     .omni-document-print-area .omni-two-column-cell {
         min-width: 0;
-        background: #f6f3fd !important;
-        border-color: #e4def3 !important;
         overflow-wrap: anywhere;
+    }
+    .omni-document-print-area .omni-two-column-cell:not([style*="border-color"]) {
+        border-color: #e4def3 !important;
+    }
+    .omni-document-print-area .omni-two-column-cell:not([style*="background"]) {
+        background: #f6f3fd !important;
     }
     .omni-document-print-area table {
         display: table !important;
@@ -779,7 +844,7 @@ body.omni-dark-mode .editor-surface .omni-two-column-cell,
     .omni-document-print-area :is(td, th) { display: table-cell !important; overflow-wrap: anywhere; }
     .omni-document-print-area :is(img, svg) { max-width: 100%; }
     .omni-document-print-area :is(h1, h2, h3, h4, h5, h6) { break-after: avoid; }
-    .omni-document-print-area :is(video, audio, omni-video-player, omni-audio-player, munetios-youtube-player) { display: none !important; }
+    .omni-document-print-area :is(video, audio, omni-video-player, omni-audio-player, munetios-youtube-player, supervidplayer-embed) { display: none !important; }
 }
 
 

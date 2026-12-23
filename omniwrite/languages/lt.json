@@ -1,4 +1,9 @@
 {
+  "column_number": "{number} stulpelis",
+  "column_count": "Stulpelių skaičius",
+  "border_color": "Kraštinės spalva",
+  "column_color": "Stulpelio spalva",
+  "move_table": "Perkelti lentelę",
   "encrypted_at_rest": "Užšifruota saugojimo metu",
   "insert_from_munetios_photos": "Įterpti iš „Munetios Photos“",
   "photos_insert_load_failed": "Nepavyko įkelti nuotraukų. Bandykite dar kartą",
@@ -926,7 +931,7 @@
   "highlight": "Paryškinti",
   "uppercase": "Didžiosios raidės",
   "lowercase": "Mažosios raidės",
-  "insert_columns": "Įterpti du stulpelius",
+  "insert_columns": "Įterpti stulpelį",
   "vk_mode_qwerty": "QWERTY",
   "vk_mode_symbols": "Simboliai",
   "vk_mode_math": "Matematika",
@@ -1545,5 +1550,9 @@
   "overview_page": "„Office“ apžvalga",
   "overview_heading": "Rašykite, tvarkykite ir bendradarbiaukite.",
   "overview_intro": "Kurkite dokumentus ir skaičiuokles vienoje darbo srityje.",
-  "overview_open": "Atidaryti „Office“"
+  "overview_open": "Atidaryti „Office“",
+  "insert_from_supervidplayer_desc": "Leistuvas dokumente įkeliamas iš karto.",
+  "paste_supervidplayer_url": "„SuperVidPlayer“ nuoroda arba vaizdo įrašo ID",
+  "invalid_supervidplayer_url": "Įveskite tinkamą „SuperVidPlayer“ nuorodą arba vaizdo įrašo ID.",
+  "insert_from_supervidplayer": "Įterpti iš „SuperVidPlayer“"
 }

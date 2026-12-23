@@ -1,4 +1,9 @@
 {
+  "column_number": "Lajur {number}",
+  "column_count": "Bilangan lajur",
+  "border_color": "Warna sempadan",
+  "column_color": "Warna lajur",
+  "move_table": "Alihkan jadual",
   "encrypted_at_rest": "Disulitkan semasa disimpan",
   "insert_from_munetios_photos": "Sisipkan daripada Munetios Photos",
   "photos_insert_load_failed": "Foto tidak dapat dimuatkan. Cuba lagi",
@@ -926,7 +931,7 @@
   "highlight": "Serlahkan",
   "uppercase": "Huruf Besar",
   "lowercase": "Huruf Kecil",
-  "insert_columns": "Sisipkan Dua Lajur",
+  "insert_columns": "Sisipkan Lajur",
   "vk_mode_qwerty": "QWERTY",
   "vk_mode_symbols": "Simbol",
   "vk_mode_math": "Matematik",
@@ -1545,5 +1550,9 @@
   "overview_page": "Gambaran keseluruhan Office",
   "overview_heading": "Tulis, susun dan bekerjasama.",
   "overview_intro": "Cipta dokumen dan hamparan dalam satu ruang kerja.",
-  "overview_open": "Buka Office"
+  "overview_open": "Buka Office",
+  "insert_from_supervidplayer_desc": "Pemain dimuatkan serta-merta dalam dokumen.",
+  "paste_supervidplayer_url": "Pautan SuperVidPlayer atau ID video",
+  "invalid_supervidplayer_url": "Masukkan pautan SuperVidPlayer atau ID video yang sah.",
+  "insert_from_supervidplayer": "Sisipkan daripada SuperVidPlayer"
 }

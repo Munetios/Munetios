@@ -1,4 +1,9 @@
 {
+  "column_number": "Kolom {number}",
+  "column_count": "Aantal kolomme",
+  "border_color": "Randkleur",
+  "column_color": "Kolomkleur",
+  "move_table": "Skuif tabel",
   "encrypted_at_rest": "Geënkripteer tydens berging",
   "insert_from_munetios_photos": "Voeg uit Munetios Photos in",
   "photos_insert_load_failed": "Kon nie foto's laai nie. Probeer weer",
@@ -925,7 +930,7 @@
   "highlight": "Lig uit",
   "uppercase": "Hoofletters",
   "lowercase": "Kleinletters",
-  "insert_columns": "Voeg twee kolomme in",
+  "insert_columns": "Voeg kolom in",
   "vk_mode_qwerty": "QWERTY",
   "vk_mode_symbols": "Simbole",
   "vk_mode_math": "Wiskunde",
@@ -1545,5 +1550,9 @@
   "overview_page": "Office-oorsig",
   "overview_heading": "Skryf, organiseer en werk saam.",
   "overview_intro": "Skep dokumente en sigblaaie in een werkruimte.",
-  "overview_open": "Maak Office oop"
+  "overview_open": "Maak Office oop",
+  "insert_from_supervidplayer_desc": "Die speler laai dadelik in die dokument.",
+  "paste_supervidplayer_url": "SuperVidPlayer-skakel of video-ID",
+  "invalid_supervidplayer_url": "Voer ’n geldige SuperVidPlayer-skakel of video-ID in.",
+  "insert_from_supervidplayer": "Voeg in vanaf SuperVidPlayer"
 }

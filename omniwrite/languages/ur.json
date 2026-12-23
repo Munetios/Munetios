@@ -1,4 +1,9 @@
 {
+  "column_number": "کالم {number}",
+  "column_count": "کالموں کی تعداد",
+  "border_color": "بارڈر کا رنگ",
+  "column_color": "کالم کا رنگ",
+  "move_table": "جدول منتقل کریں",
   "encrypted_at_rest": "ذخیرہ ہوتے وقت خفیہ کردہ",
   "insert_from_munetios_photos": "Munetios Photos سے شامل کریں",
   "photos_insert_load_failed": "تصاویر لوڈ نہیں ہو سکیں۔ دوبارہ کوشش کریں",
@@ -926,7 +931,7 @@
   "highlight": "نمایاں کریں",
   "uppercase": "بڑے حروف",
   "lowercase": "چھوٹے حروف",
-  "insert_columns": "دو کالم داخل کریں",
+  "insert_columns": "کالم داخل کریں",
   "vk_mode_qwerty": "QWERTY",
   "vk_mode_symbols": "علامات",
   "vk_mode_math": "ریاضی",
@@ -1545,5 +1550,9 @@
   "overview_page": "Office کا تعارف",
   "overview_heading": "لکھیں، ترتیب دیں اور مل کر کام کریں۔",
   "overview_intro": "ایک ہی ورک اسپیس میں دستاویزات اور اسپریڈشیٹس بنائیں۔",
-  "overview_open": "Office کھولیں"
+  "overview_open": "Office کھولیں",
+  "insert_from_supervidplayer_desc": "پلیئر دستاویز میں فوراً لوڈ ہوتا ہے۔",
+  "paste_supervidplayer_url": "SuperVidPlayer لنک یا ویڈیو آئی ڈی",
+  "invalid_supervidplayer_url": "درست SuperVidPlayer لنک یا ویڈیو آئی ڈی درج کریں۔",
+  "insert_from_supervidplayer": "SuperVidPlayer سے داخل کریں"
 }

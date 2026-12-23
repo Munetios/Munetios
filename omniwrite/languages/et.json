@@ -1,4 +1,9 @@
 {
+  "column_number": "Veerg {number}",
+  "column_count": "Veergude arv",
+  "border_color": "Äärise värv",
+  "column_color": "Veeru värv",
+  "move_table": "Teisalda tabel",
   "encrypted_at_rest": "Salvestamisel krüptitud",
   "insert_from_munetios_photos": "Lisa teenusest Munetios Photos",
   "photos_insert_load_failed": "Fotosid ei õnnestunud laadida. Proovi uuesti",
@@ -926,7 +931,7 @@
   "highlight": "Tõsta esile",
   "uppercase": "Suurtähed",
   "lowercase": "Väiketähed",
-  "insert_columns": "Lisa kaks veergu",
+  "insert_columns": "Lisa veerg",
   "vk_mode_qwerty": "QWERTY",
   "vk_mode_symbols": "Sümbolid",
   "vk_mode_math": "Matemaatika",
@@ -1545,5 +1550,9 @@
   "overview_page": "Office’i ülevaade",
   "overview_heading": "Kirjuta, korralda ja tee koostööd.",
   "overview_intro": "Loo dokumente ja arvutustabeleid ühes tööruumis.",
-  "overview_open": "Ava Office"
+  "overview_open": "Ava Office",
+  "insert_from_supervidplayer_desc": "Mängija laaditakse dokumendis kohe.",
+  "paste_supervidplayer_url": "SuperVidPlayeri link või video ID",
+  "invalid_supervidplayer_url": "Sisestage kehtiv SuperVidPlayeri link või video ID.",
+  "insert_from_supervidplayer": "Lisa SuperVidPlayer'ist"
 }

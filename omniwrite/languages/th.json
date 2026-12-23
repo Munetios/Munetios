@@ -1,4 +1,9 @@
 {
+  "column_number": "คอลัมน์ {number}",
+  "column_count": "จำนวนคอลัมน์",
+  "border_color": "สีเส้นขอบ",
+  "column_color": "สีคอลัมน์",
+  "move_table": "ย้ายตาราง",
   "encrypted_at_rest": "เข้ารหัสขณะจัดเก็บ",
   "insert_from_munetios_photos": "แทรกจาก Munetios Photos",
   "photos_insert_load_failed": "ไม่สามารถโหลดรูปภาพได้ โปรดลองอีกครั้ง",
@@ -926,7 +931,7 @@
   "highlight": "ไฮไลต์",
   "uppercase": "ตัวพิมพ์ใหญ่",
   "lowercase": "ตัวพิมพ์เล็ก",
-  "insert_columns": "แทรกสองคอลัมน์",
+  "insert_columns": "แทรกคอลัมน์",
   "vk_mode_qwerty": "QWERTY",
   "vk_mode_symbols": "สัญลักษณ์",
   "vk_mode_math": "คณิตศาสตร์",
@@ -1545,5 +1550,9 @@
   "overview_page": "ภาพรวม Office",
   "overview_heading": "เขียน จัดระเบียบ และทำงานร่วมกัน",
   "overview_intro": "สร้างเอกสารและสเปรดชีตในพื้นที่ทำงานเดียว",
-  "overview_open": "เปิด Office"
+  "overview_open": "เปิด Office",
+  "insert_from_supervidplayer_desc": "เครื่องเล่นโหลดในเอกสารทันที",
+  "paste_supervidplayer_url": "ลิงก์ SuperVidPlayer หรือรหัสวิดีโอ",
+  "invalid_supervidplayer_url": "ป้อนลิงก์ SuperVidPlayer หรือรหัสวิดีโอที่ถูกต้อง",
+  "insert_from_supervidplayer": "แทรกจาก SuperVidPlayer"
 }

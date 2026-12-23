@@ -1,4 +1,9 @@
 {
+  "column_number": "{number}. oszlop",
+  "column_count": "Oszlopok száma",
+  "border_color": "Szegély színe",
+  "column_color": "Oszlop színe",
+  "move_table": "Táblázat áthelyezése",
   "encrypted_at_rest": "Tároláskor titkosítva",
   "insert_from_munetios_photos": "Beszúrás a Munetios Photosból",
   "photos_insert_load_failed": "Nem sikerült betölteni a fényképeket. Próbálkozz újra",
@@ -926,7 +931,7 @@
   "highlight": "Kiemelés",
   "uppercase": "Nagybetűs",
   "lowercase": "Kisbetűs",
-  "insert_columns": "Két oszlop beszúrása",
+  "insert_columns": "Oszlop beszúrása",
   "vk_mode_qwerty": "QWERTY",
   "vk_mode_symbols": "Szimbólumok",
   "vk_mode_math": "Matematika",
@@ -1545,5 +1550,9 @@
   "overview_page": "Az Office áttekintése",
   "overview_heading": "Írj, rendszerezz és dolgozz együtt másokkal.",
   "overview_intro": "Hozz létre dokumentumokat és táblázatokat egyetlen munkaterületen.",
-  "overview_open": "Office megnyitása"
+  "overview_open": "Office megnyitása",
+  "insert_from_supervidplayer_desc": "A lejátszó azonnal betöltődik a dokumentumban.",
+  "paste_supervidplayer_url": "SuperVidPlayer-hivatkozás vagy videóazonosító",
+  "invalid_supervidplayer_url": "Adjon meg érvényes SuperVidPlayer-hivatkozást vagy videóazonosítót.",
+  "insert_from_supervidplayer": "Beszúrás SuperVidPlayer-ról"
 }

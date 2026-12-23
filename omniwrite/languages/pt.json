@@ -1,4 +1,9 @@
 {
+  "column_number": "Coluna {number}",
+  "column_count": "Número de colunas",
+  "border_color": "Cor da borda",
+  "column_color": "Cor da coluna",
+  "move_table": "Mover tabela",
   "encrypted_at_rest": "Criptografado em repouso",
   "insert_from_munetios_photos": "Inserir do Munetios Photos",
   "photos_insert_load_failed": "Não foi possível carregar as fotos. Tente novamente",
@@ -926,7 +931,7 @@
   "highlight": "Realçar",
   "uppercase": "Maiúsculas",
   "lowercase": "Minúsculas",
-  "insert_columns": "Inserir duas colunas",
+  "insert_columns": "Inserir coluna",
   "vk_mode_qwerty": "QWERTY",
   "vk_mode_symbols": "Símbolos",
   "vk_mode_math": "Matemática",
@@ -1541,5 +1546,9 @@
   "overview_page": "Visão geral do Office",
   "overview_heading": "Escreva, organize e colabore.",
   "overview_intro": "Crie documentos e planilhas em um só espaço de trabalho.",
-  "overview_open": "Abrir Office"
+  "overview_open": "Abrir Office",
+  "insert_from_supervidplayer_desc": "O player é carregado imediatamente no documento.",
+  "paste_supervidplayer_url": "Link do SuperVidPlayer ou ID do vídeo",
+  "invalid_supervidplayer_url": "Insira um link do SuperVidPlayer ou um ID de vídeo válido.",
+  "insert_from_supervidplayer": "Inserir do SuperVidPlayer"
 }

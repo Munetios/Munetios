@@ -1,4 +1,9 @@
 {
+  "column_number": "कॉलम {number}",
+  "column_count": "कॉलम की संख्या",
+  "border_color": "बॉर्डर का रंग",
+  "column_color": "कॉलम का रंग",
+  "move_table": "तालिका ले जाएँ",
   "encrypted_at_rest": "संग्रहित डेटा एन्क्रिप्ट किया गया है",
   "insert_from_munetios_photos": "Munetios Photos से जोड़ें",
   "photos_insert_load_failed": "फ़ोटो लोड नहीं हो सकीं। फिर से कोशिश करें",
@@ -926,7 +931,7 @@
   "highlight": "हाइलाइट",
   "uppercase": "बड़े अक्षर",
   "lowercase": "छोटे अक्षर",
-  "insert_columns": "दो कॉलम डालें",
+  "insert_columns": "कॉलम डालें",
   "vk_mode_qwerty": "QWERTY",
   "vk_mode_symbols": "चिह्न",
   "vk_mode_math": "गणित",
@@ -1541,5 +1546,9 @@
   "overview_page": "Office का परिचय",
   "overview_heading": "लिखें, व्यवस्थित करें और साथ काम करें।",
   "overview_intro": "एक ही वर्कस्पेस में दस्तावेज़ और स्प्रेडशीट बनाएँ।",
-  "overview_open": "Office खोलें"
+  "overview_open": "Office खोलें",
+  "insert_from_supervidplayer_desc": "प्लेयर दस्तावेज़ में तुरंत लोड होता है।",
+  "paste_supervidplayer_url": "SuperVidPlayer लिंक या वीडियो आईडी",
+  "invalid_supervidplayer_url": "मान्य SuperVidPlayer लिंक या वीडियो आईडी डालें।",
+  "insert_from_supervidplayer": "SuperVidPlayer से डालें"
 }

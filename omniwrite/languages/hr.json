@@ -1,4 +1,9 @@
 {
+  "column_number": "Stupac {number}",
+  "column_count": "Broj stupaca",
+  "border_color": "Boja obruba",
+  "column_color": "Boja stupca",
+  "move_table": "Premjesti tablicu",
   "encrypted_at_rest": "Šifrirano tijekom pohrane",
   "insert_from_munetios_photos": "Umetni iz aplikacije Munetios Photos",
   "photos_insert_load_failed": "Fotografije se nisu mogle učitati. Pokušajte ponovno",
@@ -926,7 +931,7 @@
   "highlight": "Istakni",
   "uppercase": "Velika slova",
   "lowercase": "Mala slova",
-  "insert_columns": "Umetni dva stupca",
+  "insert_columns": "Umetni stupac",
   "vk_mode_qwerty": "QWERTY",
   "vk_mode_symbols": "Simboli",
   "vk_mode_math": "Matematika",
@@ -1545,5 +1550,9 @@
   "overview_page": "Pregled Officea",
   "overview_heading": "Pišite, organizirajte i surađujte.",
   "overview_intro": "Stvarajte dokumente i proračunske tablice u jednom radnom prostoru.",
-  "overview_open": "Otvorite Office"
+  "overview_open": "Otvorite Office",
+  "insert_from_supervidplayer_desc": "Player se odmah učitava u dokumentu.",
+  "paste_supervidplayer_url": "Veza na SuperVidPlayer ili ID videozapisa",
+  "invalid_supervidplayer_url": "Unesite valjanu vezu na SuperVidPlayer ili ID videozapisa.",
+  "insert_from_supervidplayer": "Umetni s SuperVidPlayera"
 }

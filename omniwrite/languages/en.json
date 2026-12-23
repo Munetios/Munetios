@@ -1,4 +1,9 @@
 {
+  "column_number": "Column {number}",
+  "column_count": "Number of columns",
+  "border_color": "Border color",
+  "column_color": "Column color",
+  "move_table": "Move table",
   "encrypted_at_rest": "Encrypted at rest",
   "insert_from_munetios_photos": "Insert from Munetios Photos",
   "photos_insert_load_failed": "Couldn't load photos. Try again",
@@ -926,7 +931,7 @@
   "highlight": "Highlight",
   "uppercase": "Uppercase",
   "lowercase": "Lowercase",
-  "insert_columns": "Insert Two Columns",
+  "insert_columns": "Insert Column",
   "vk_mode_qwerty": "QWERTY",
   "vk_mode_symbols": "Symbols",
   "vk_mode_math": "Math",
@@ -1521,5 +1526,9 @@
   "overview_page": "Office overview",
   "overview_heading": "Write, organize, and collaborate.",
   "overview_intro": "Create documents and spreadsheets in one workspace.",
-  "overview_open": "Open Office"
+  "overview_open": "Open Office",
+  "insert_from_supervidplayer_desc": "The player loads in the document right away.",
+  "paste_supervidplayer_url": "SuperVidPlayer link or video ID",
+  "invalid_supervidplayer_url": "Enter a valid SuperVidPlayer link or video ID.",
+  "insert_from_supervidplayer": "Insert from SuperVidPlayer"
 }

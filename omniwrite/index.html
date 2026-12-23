@@ -258,7 +258,7 @@ if ('serviceWorker' in navigator) {
     script-src 'self' https://api.munetios.com https://www.munetios.com https://write.munetios.com https://*.munetios.com 'nonce-erjntgeryfheusjfhbdffeshF34YUH34yuhfuew8ufh34uidIRFEh3ui';
     media-src 'self' blob: data:;
     img-src 'self' https://*.munetios.com https://fonts.gstatic.com https://i.ytimg.com data: blob: https:;
-    frame-src 'self' https://*.munetios.com https://www.youtube-nocookie.com https://*.openstreetmap.org blob: data:;
+    frame-src 'self' https://*.munetios.com https://supervidplayer.net https://www.youtube-nocookie.com https://*.openstreetmap.org blob: data:;
     connect-src 'self' https://*.munetios.com https://write.munetios.com;
     worker-src 'self' blob:;
     object-src 'none';
@@ -282,6 +282,7 @@ if ('serviceWorker' in navigator) {
     <link rel="stylesheet" href="sheets/sheets-shell.css">
     <link rel="stylesheet" href="sheets/sheets.css">
     <link rel="stylesheet" href="omniwrite-v4.css">
+    <link rel="stylesheet" href="engine/engine.css">
     <link rel="stylesheet" href="classroom-embed.css">
 </head>
 <body>
@@ -1005,7 +1006,7 @@ if ('serviceWorker' in navigator) {
         <div class="toolbar-item" id="documentBgColorBtn" title="Document Background Color" data-i18n-title="document_background_color"><icon>format_color_reset</icon></div>
         <div class="toolbar-item" id="uppercaseBtn" title="Uppercase" data-i18n-title="uppercase"><icon>text_fields</icon></div>
         <div class="toolbar-item" id="lowercaseBtn" title="Lowercase" data-i18n-title="lowercase"><icon>short_text</icon></div>
-        <div class="toolbar-item" id="insertColumnsBtn" title="Insert Two Columns" data-i18n-title="insert_columns"><icon>view_column</icon></div>
+        <div class="toolbar-item" id="insertColumnsBtn" title="Insert Column" data-i18n-title="insert_columns"><icon>view_column</icon></div>
         <div class="toolbar-item" id="lineSpacingBtn" title="Line Spacing" data-i18n-title="line_spacing"><icon>format_line_spacing</icon></div>
     </div>
     <div class="editor-drop-caret" id="editorDropCaret"></div>
@@ -2997,7 +2998,7 @@ if ('serviceWorker' in navigator) {
 
     function getDocumentPlainText() {
         const editor = (typeof getActiveEditorSurface === 'function' && getActiveEditorSurface()) || document.getElementById('editorArea');
-        return editor ? (editor.innerText || editor.textContent || '') : '';
+        return editor ? window.OmniEngineHost?.text(editor) ?? (editor.innerText || editor.textContent || '') : '';
     }
 
     function getDocumentMetrics() {
@@ -6004,61 +6005,8 @@ if ('serviceWorker' in navigator) {
             resolveStoredDocumentImages(document.getElementById('editorPagesColumn') || editorArea);
         }
         
-        // Resolve video files from IndexedDB
-        (async function resolveOmniwriteVideos() {
-            const videos = document.querySelectorAll('#editorPagesColumn .document-page-editor video[data-omniwrite-video-id], #editorArea video[data-omniwrite-video-id]');
-            for (const video of videos) {
-                const videoId = Number(video.getAttribute('data-omniwrite-video-id'));
-                if (!isNaN(videoId)) {
-                    try {
-                        const tx = db.transaction(VIDEO_STORE, 'readonly');
-                        const store = tx.objectStore(VIDEO_STORE);
-                        const req = store.get(videoId);
-                        req.onsuccess = function() {
-                            if (req.result && req.result.file) {
-                                const url = URL.createObjectURL(req.result.file);
-                                video.src = url;
-                            } else {
-                                video.style.display = 'none';
-                            }
-                        };
-                        req.onerror = function() {
-                            video.style.display = 'none';
-                        };
-                    } catch (e) {
-                        video.style.display = 'none';
-                    }
-                }
-            }
-        })();
-        
-        // Resolve audio files from IndexedDB
-        (async function resolveOmniwriteAudios() {
-            const audios = document.querySelectorAll('#editorPagesColumn .document-page-editor audio[data-omniwrite-audio-id], #editorArea audio[data-omniwrite-audio-id]');
-            for (const audio of audios) {
-                const audioId = Number(audio.getAttribute('data-omniwrite-audio-id'));
-                if (!isNaN(audioId)) {
-                    try {
-                        const tx = db.transaction(AUDIO_STORE, 'readonly');
-                        const store = tx.objectStore(AUDIO_STORE);
-                        const req = store.get(audioId);
-                        req.onsuccess = function() {
-                            if (req.result && req.result.file) {
-                                const url = URL.createObjectURL(req.result.file);
-                                audio.src = url;
-                            } else {
-                                audio.style.display = 'none';
-                            }
-                        };
-                        req.onerror = function() {
-                            audio.style.display = 'none';
-                        };
-                    } catch (e) {
-                        audio.style.display = 'none';
-                    }
-                }
-            }
-        })();
+        // Resolve video and audio files from IndexedDB
+        resolveStoredDocumentPlayers(document.getElementById('editorPagesColumn') || editorArea);
         
         // Save content on input (debounced to prevent race conditions)
         editorArea.oninput = function() {
@@ -6129,6 +6077,7 @@ if ('serviceWorker' in navigator) {
         // Checkbox List (toggle checkboxes)
         document.getElementById('checkboxListBtn').addEventListener('mousedown', function(e) {
             e.preventDefault();
+            if (window.OmniEngineHost?.run('checklist')) return;
             const sel = window.getSelection();
             if (!sel || !sel.rangeCount) return;
 
@@ -6185,8 +6134,7 @@ if ('serviceWorker' in navigator) {
                 e.target.parentNode.style.opacity = '';
             }
             // Save after change
-            doc.content = editorArea.innerHTML;
-            scheduleDocumentSave();
+            saveEditorSurfaceContent(editorArea);
             }
         });
         // Ensure checkboxes inside contenteditable are clickable
@@ -6204,8 +6152,7 @@ if ('serviceWorker' in navigator) {
                         li.style.textDecoration = '';
                         li.style.opacity = '';
                     }
-                    doc.content = editorArea.innerHTML;
-                    scheduleDocumentSave();
+                    saveEditorSurfaceContent(editorArea);
                 }, 0);
             }
         });
@@ -6263,10 +6210,7 @@ if ('serviceWorker' in navigator) {
             execCommandWithRestore('hiliteColor', '#ffe066');
             // Save after change
             const { doc, editorArea } = getCurrentDocAndEditor();
-            if (doc && editorArea) {
-                doc.content = editorArea.innerHTML;
-                scheduleDocumentSave();
-            }
+            if (doc && editorArea) saveEditorSurfaceContent(getActiveEditorSurface() || editorArea);
         });
 
         // --- Justify Full ---
@@ -6289,6 +6233,7 @@ if ('serviceWorker' in navigator) {
 
         document.getElementById('uppercaseBtn').addEventListener('mousedown', function(e) {
             e.preventDefault();
+            if (window.OmniEngineHost?.run('changeCase', 'upper')) return;
             const sel = window.getSelection();
             if (!sel || !sel.rangeCount || sel.isCollapsed) return;
             const text = sel.toString().toUpperCase();
@@ -6297,6 +6242,7 @@ if ('serviceWorker' in navigator) {
 
         document.getElementById('lowercaseBtn').addEventListener('mousedown', function(e) {
             e.preventDefault();
+            if (window.OmniEngineHost?.run('changeCase', 'lower')) return;
             const sel = window.getSelection();
             if (!sel || !sel.rangeCount || sel.isCollapsed) return;
             const text = sel.toString().toLowerCase();
@@ -6347,28 +6293,57 @@ if ('serviceWorker' in navigator) {
             }, true);
         }
 
+        // --- Insert Column: choose how many, then insert ---
         document.getElementById('insertColumnsBtn').addEventListener('mousedown', function(e) {
             e.preventDefault();
-            const editorArea = getActiveEditorSurface();
-            if (!editorArea) return;
-            const columns = document.createElement('div');
-            columns.className = 'omni-two-columns';
-            columns.innerHTML = `
-                <div class="omni-two-column-cell"><p>Column one</p></div>
-                <div class="omni-two-column-cell"><p>Column two</p></div>
-            `;
-            placeNodeAtSelectionOrEnd(editorArea, columns);
-            const firstParagraph = columns.querySelector('.omni-two-column-cell p');
-            if (firstParagraph) {
-                focusEditorSurface(editorArea);
-                const selection = window.getSelection();
+            const target = captureMediaInsertion();
+            if (!target) return;
+            document.getElementById('insertColumnsModal')?.remove();
+            const modal = document.createElement('div');
+            modal.className = 'modal';
+            modal.id = 'insertColumnsModal';
+            modal.innerHTML = omniDialogHtml({ icon: 'view_column', title: _t('insert_columns'), closeId: 'closeColumnsModal', body: `
+                <div class="mu-field"><span class="mu-field-label" id="columnCountLabel">${escapeHtml(_t('column_count'))}</span>
+                    <div class="omni-column-choices" role="group" aria-labelledby="columnCountLabel">
+                        ${[1, 2, 3, 4, 5, 6].map(count => `<button type="button" class="mu-tile omni-column-choice" data-count="${count}" aria-pressed="false"${count === 2 ? ' autofocus' : ''}><span class="omni-column-preview" aria-hidden="true">${'<i></i>'.repeat(count)}</span>${count}</button>`).join('')}
+                    </div>
+                </div>
+                ${omniStepperHtml('columnCountInput', _t('column_count'), 2, { showLabel: false })}`,
+                actions: `<button type="button" class="mu-btn" id="cancelColumnsBtn">${escapeHtml(_t('cancel'))}</button>
+                    <button type="button" class="mu-btn mu-btn-primary" id="insertColumnsConfirmBtn"><span class="mu-icon" aria-hidden="true">view_column</span>${escapeHtml(_t('insert'))}</button>` });
+            document.body.appendChild(modal);
+            setupModalAccessibility(modal);
+            const input = modal.querySelector('#columnCountInput'), choices = [...modal.querySelectorAll('.omni-column-choice')];
+            const count = () => Math.max(1, parseInt(input.value, 10) || 1);
+            const show = () => choices.forEach(choice => choice.setAttribute('aria-pressed', String(Number(choice.dataset.count) === count())));
+            choices.forEach(choice => choice.addEventListener('click', () => { input.value = choice.dataset.count; show(); }));
+            input.addEventListener('input', show);
+            input.addEventListener('change', show);
+            show();
+            modal.querySelector('#closeColumnsModal').onclick = modal.querySelector('#cancelColumnsBtn').onclick = () => modal.remove();
+            const insert = () => {
+                const columns = document.createElement('div');
+                columns.className = 'omni-two-columns';
+                for (let index = 1; index <= count(); index += 1) {
+                    const cell = document.createElement('div'), line = document.createElement('p');
+                    cell.className = 'omni-two-column-cell';
+                    line.textContent = _t('column_number').replace('{number}', index);
+                    cell.append(line);
+                    columns.append(cell);
+                }
+                if (!insertMediaNode(columns, target)) return;
+                modal.remove();
+                const line = columns.querySelector('.omni-two-column-cell p');
+                if (!line) return;
+                focusEditorSurface(target.editor);
                 const range = document.createRange();
-                range.selectNodeContents(firstParagraph);
-                range.collapse(false);
+                range.selectNodeContents(line);
+                const selection = window.getSelection();
                 selection.removeAllRanges();
                 selection.addRange(range);
-            }
-            saveEditorSurfaceContent(editorArea);
+            };
+            modal.querySelector('#insertColumnsConfirmBtn').onclick = insert;
+            input.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); insert(); } });
         });
 
         // --- Indent Increase ---
@@ -6386,6 +6361,7 @@ if ('serviceWorker' in navigator) {
         // --- Insert Horizontal Rule ---
         document.getElementById('insertHrBtn').addEventListener('mousedown', function(e) {
             e.preventDefault();
+            if (window.OmniEngineHost?.run('divider')) return;
             const { doc: currDoc, editorArea: currEditor } = getCurrentDocAndEditor();
             if (!currEditor) return;
             const sel = window.getSelection();
@@ -6404,8 +6380,7 @@ if ('serviceWorker' in navigator) {
             sel.removeAllRanges();
             sel.addRange(newRange);
             if (currDoc) {
-                currDoc.content = currEditor.innerHTML;
-                debouncedSaveDocuments(100);
+                saveEditorSurfaceContent(currEditor);
             }
         });
 
@@ -6424,31 +6399,16 @@ if ('serviceWorker' in navigator) {
             modal.className = 'modal';
             modal.id = 'linkInsertModal';
             modal.innerHTML = `
-                <div class="modal-content" style="max-width:420px; position:relative;">
-                    <div class="modal-header">
-                        <h2 data-i18n="insert_link">Insert Link</h2>
-                        <span class="modal-content-close" id="closeLinkModal"><icon>close</icon></span>
-                    </div>
-                    <div style="display:flex; flex-direction:column; gap:14px;">
-                        <div>
-                            <label style="display:block; margin-bottom:6px; opacity:0.8;" data-i18n="link_display_text">Display Text</label>
-                            <input type="text" id="linkTextInput" class="link-insert-input" placeholder="Link text…" value="${selectedText ? selectedText.replace(/"/g, '&quot;') : ''}">
-                        </div>
-                        <div>
-                            <label style="display:block; margin-bottom:6px; opacity:0.8;" data-i18n="link_url_label">URL</label>
-                            <input type="url" id="linkUrlInput" class="link-insert-input" placeholder="https://…">
-                        </div>
-                        <label style="display:flex; align-items:center; gap:10px; cursor:pointer; padding:6px 0;">
-                            <input type="checkbox" id="linkNewTabCheck" style="width:18px;height:18px;cursor:pointer;accent-color:#667eea;">
-                            <span data-i18n="link_open_new_tab">Open in new tab</span>
-                        </label>
-                        <div style="display:flex; gap:12px; margin-top:4px;">
-                            <button id="insertLinkConfirmBtn" style="flex:1;"><icon style="font-size:20px;">link</icon> <span data-i18n="insert">Insert</span></button>
-                            <button id="removeLinkBtn" style="flex:1; background:rgba(231,76,60,0.15); border-color:rgba(231,76,60,0.35);"><icon style="font-size:20px;">link_off</icon> <span data-i18n="remove_link">Remove Link</span></button>
-                        </div>
-                    </div>
-                </div>`;
+${omniDialogHtml({ icon: 'link', title: _t('insert_link'), closeId: 'closeLinkModal', body: `
+                    <label class="mu-field"><span class="mu-field-label">${escapeHtml(_t('link_display_text'))}</span>
+                    <input class="mu-input" type="text" id="linkTextInput" autocomplete="off" value="${escapeHtml(selectedText || '')}"></label>
+                    <label class="mu-field"><span class="mu-field-label">${escapeHtml(_t('link_url_label'))}</span>
+                    <input class="mu-input" type="url" id="linkUrlInput" autofocus autocomplete="off" spellcheck="false" placeholder="https://…"></label>
+                    <label class="mu-check"><input type="checkbox" id="linkNewTabCheck"><span>${escapeHtml(_t('link_open_new_tab'))}</span></label>`,
+                actions: `<button type="button" class="mu-btn mu-btn-danger-outline" id="removeLinkBtn"><span class="mu-icon" aria-hidden="true">link_off</span>${escapeHtml(_t('remove_link'))}</button>
+                    <button type="button" class="mu-btn mu-btn-primary" id="insertLinkConfirmBtn"><span class="mu-icon" aria-hidden="true">link</span>${escapeHtml(_t('insert'))}</button>` })}`;
             document.body.appendChild(modal);
+            setupModalAccessibility(modal);
             document.getElementById('closeLinkModal').addEventListener('click', () => modal.remove());
             modal.addEventListener('click', function(ev) { if (ev.target === modal) modal.remove(); });
 
@@ -6456,7 +6416,7 @@ if ('serviceWorker' in navigator) {
                 if (savedRange) { sel.removeAllRanges(); sel.addRange(savedRange); }
                 execCommandWithRestore('unlink');
                 const { doc: currDoc, editorArea: currEditor } = getCurrentDocAndEditor();
-                if (currDoc && currEditor) { currDoc.content = currEditor.innerHTML; debouncedSaveDocuments(100); }
+                if (currDoc && currEditor) saveEditorSurfaceContent(getActiveEditorSurface() || currEditor);
                 modal.remove();
             });
 
@@ -6480,6 +6440,7 @@ if ('serviceWorker' in navigator) {
                 }
                 const openNewTab = document.getElementById('linkNewTabCheck').checked;
                 if (savedRange) { sel.removeAllRanges(); sel.addRange(savedRange); }
+                if (window.OmniEngineHost?.run('link', { href: safeUrl, text: text || safeUrl, newTab: openNewTab })) { modal.remove(); return; }
                 if (selectedText) {
                     execCommandWithRestore('createLink', safeUrl);
                     // Apply security attrs to newly created links
@@ -6508,14 +6469,13 @@ if ('serviceWorker' in navigator) {
                     }
                 }
                 const { doc: currDoc, editorArea: currEditor } = getCurrentDocAndEditor();
-                if (currDoc && currEditor) { currDoc.content = currEditor.innerHTML; debouncedSaveDocuments(100); }
+                if (currDoc && currEditor) saveEditorSurfaceContent(getActiveEditorSurface() || currEditor);
                 modal.remove();
             });
 
             document.getElementById('linkUrlInput').addEventListener('keydown', function(ev) {
                 if (ev.key === 'Enter') document.getElementById('insertLinkConfirmBtn').click();
             });
-            setTimeout(() => document.getElementById('linkUrlInput').focus(), 50);
         });
 
         // --- Text Background Color ---
@@ -6561,7 +6521,7 @@ if ('serviceWorker' in navigator) {
                         execCommandWithRestore('hiliteColor', color);
                     }
                     const { doc: currDoc, editorArea: currEditor } = getCurrentDocAndEditor();
-                    if (currDoc && currEditor) { currDoc.content = currEditor.innerHTML; debouncedSaveDocuments(100); }
+                    if (currDoc && currEditor) saveEditorSurfaceContent(getActiveEditorSurface() || currEditor);
                     drop.remove();
                 });
                 grid.appendChild(sw);
@@ -6606,6 +6566,7 @@ if ('serviceWorker' in navigator) {
                     ev.preventDefault();
                     const { doc: currDoc, editorArea: currEditor } = getCurrentDocAndEditor();
                     if (!currEditor) return;
+                    if (window.OmniEngineHost?.run('lineHeight', sp)) { lsDrop.remove(); return; }
                     const selLS = window.getSelection();
                     if (selLS && selLS.rangeCount && !selLS.isCollapsed) {
                         // Apply to all block elements in selection
@@ -6625,7 +6586,7 @@ if ('serviceWorker' in navigator) {
                     } else {
                         currEditor.style.lineHeight = sp;
                     }
-                    if (currDoc && currEditor) { currDoc.content = currEditor.innerHTML; debouncedSaveDocuments(100); }
+                    if (currDoc && currEditor) saveEditorSurfaceContent(getActiveEditorSurface() || currEditor);
                     lsDrop.remove();
                 });
                 lsDrop.appendChild(item);
@@ -6717,7 +6678,7 @@ if ('serviceWorker' in navigator) {
                 hideSmartSuggestion();
                 return;
             }
-            const text = editor.innerText || '';
+            const text = window.OmniEngineHost?.tail(editor) ?? (editor.innerText || '');
             const suggestion = getSmartSuggestionForText(text);
             if (!suggestion) {
                 hideSmartSuggestion();
@@ -6755,6 +6716,7 @@ if ('serviceWorker' in navigator) {
 
         document.getElementById('insertQuoteBtn')?.addEventListener('mousedown', function(e) {
             e.preventDefault();
+            if (window.OmniEngineHost?.run('quote', _t('quote_placeholder'), 'border-left: 4px solid #ffe066; padding: 8px 16px; margin: 12px 0; background: rgba(255,255,255,0.04); border-radius: 8px;')) return;
             const editorArea = document.getElementById('editorArea');
             editorArea.focus();
             const sel = window.getSelection();
@@ -6773,16 +6735,14 @@ if ('serviceWorker' in navigator) {
             editorArea.appendChild(quote);
             }
             const { doc } = getCurrentDocAndEditor();
-            if (doc) {
-                doc.content = editorArea.innerHTML;
-                scheduleDocumentSave();
-            }
+            if (doc) saveEditorSurfaceContent(editorArea);
         });
     
 
         // --- Insert Code Block Functionality ---
         document.getElementById('insertCodeBlockBtn')?.addEventListener('mousedown', function(e) {
             e.preventDefault();
+            if (window.OmniEngineHost?.run('codeBlock', _t('code_placeholder'), "background: #191a2a; color: #ffe066; padding: 12px 16px; border-radius: 8px; font-family: 'Google Sans Code', monospace; font-size: 15px; margin: 12px 0;")) return;
             const editorArea = document.getElementById('editorArea');
             editorArea.focus();
             const sel = window.getSelection();
@@ -6803,10 +6763,7 @@ if ('serviceWorker' in navigator) {
             editorArea.appendChild(pre);
             }
             const { doc } = getCurrentDocAndEditor();
-            if (doc) {
-                doc.content = editorArea.innerHTML;
-                scheduleDocumentSave();
-            }
+            if (doc) saveEditorSurfaceContent(editorArea);
         });
 
         document.getElementById('insertInlineCodeBtn')?.addEventListener('mousedown', function(e) {
@@ -6840,7 +6797,7 @@ if ('serviceWorker' in navigator) {
             focusEditorSurface(editorArea);
             const block = document.createElement('div');
             block.className = 'callout-block';
-            block.innerHTML = '<strong>' + _t('callout_title') + '</strong><p style="margin:8px 0 0;">' + _t('callout_placeholder') + '</p>';
+            block.innerHTML = '<p style="margin:0;">' + _t('callout_title') + '</p><p style="margin:8px 0 0;">' + _t('callout_placeholder') + '</p>';
             placeNodeAtSelectionOrEnd(editorArea, block);
             saveEditorSurfaceContent(editorArea);
         });
@@ -6853,6 +6810,7 @@ if ('serviceWorker' in navigator) {
             const block = document.createElement('div');
             block.className = 'page-break-block';
             block.textContent = _t('page_break');
+            if (window.OmniEngineHost?.run('pageBreak', block.textContent)) return;
             placeNodeAtSelectionOrEnd(editorArea, block);
             saveEditorSurfaceContent(editorArea);
         });
@@ -7031,34 +6989,26 @@ if ('serviceWorker' in navigator) {
             const modal = document.createElement('div');
             modal.className = 'modal';
             modal.innerHTML = `
-                <div class="modal-content liquid-glass" style="position:relative;max-width:720px;">
-                    <span class="modal-content-close" id="closeChartModal" style="position:absolute;top:12px;right:18px;cursor:pointer;font-size:22px;">&times;</span>
-                    <h2>Insert Chart</h2>
-                    <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,320px);gap:18px;">
-                        <div style="display:grid;gap:14px;">
-                            <p style="opacity:0.7;margin:0;">Enter labels and values like <code>Q1: 14</code> on separate lines.</p>
-                            <div>
-                                <label style="display:block;margin-bottom:8px;font-weight:700;">Chart Type</label>
-                                <button id="chartTypeBtn" class="settings-select-btn" style="width:100%;"></button>
-                            </div>
-                            <div>
-                                <label style="display:block;margin-bottom:8px;font-weight:700;">Chart Data</label>
-                                <textarea id="chartDataInput">Q1: 12
+                ${omniDialogHtml({ icon: 'bar_chart', title: _t('insert_chart'), closeId: 'closeChartModal', size: 'mu-dialog-lg', body: `
+                    <div class="omni-chart-layout">
+                        <div class="omni-chart-fields">
+                            <p class="mu-muted">Enter labels and values like <code>Q1: 14</code> on separate lines.</p>
+                            <div class="mu-field"><label class="mu-field-label" for="chartTypeSelect">Chart Type</label>
+                            <select id="chartTypeSelect">
+                                <option value="bar">Bar</option><option value="line">Line</option><option value="pie">Pie</option><option value="doughnut">Doughnut</option><option value="radar">Radar</option>
+                            </select></div>
+                            <label class="mu-field"><span class="mu-field-label">Chart Data</span>
+                            <textarea class="mu-textarea" id="chartDataInput">Q1: 12
 Q2: 18
 Q3: 9
-Q4: 22</textarea>
-                            </div>
-                        <div style="display:flex;gap:12px;justify-content:flex-end;">
-                                <button id="cancelChartInsertBtn">${_t('cancel')}</button>
-                                <button id="confirmChartInsertBtn"><icon>bar_chart</icon> Insert Chart</button>
-                            </div>
+Q4: 22</textarea></label>
                         </div>
-                        <div id="chartPreviewFrame" style="position:relative;padding:16px;border-radius:20px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);">
-                            <div style="font-weight:700;margin-bottom:10px;">Preview</div>
+                        <div id="chartPreviewFrame" class="omni-chart-preview"><div class="mu-field-label">Preview</div>
                             <canvas id="chartPreviewCanvas" width="280" height="220"></canvas>
                         </div>
-                    </div>
-                </div>
+                    </div>`,
+                actions: `<button type="button" class="mu-btn" id="cancelChartInsertBtn">${escapeHtml(_t('cancel'))}</button>
+                    <button type="button" class="mu-btn mu-btn-primary" id="confirmChartInsertBtn"><span class="mu-icon" aria-hidden="true">bar_chart</span>${escapeHtml(_t('insert_chart'))}</button>` })}
             `;
             document.body.appendChild(modal);
             const chartTypes = [
@@ -7069,27 +7019,9 @@ Q4: 22</textarea>
                 { value: 'radar', label: 'Radar' }
             ];
             let currentChartType = 'bar';
-            const chartTypeBtn = modal.querySelector('#chartTypeBtn');
-            setSettingsButtonLabel(chartTypeBtn, 'Bar');
-            const chartTypeDropdown = document.createElement('div');
-            chartTypeDropdown.className = 'dropdown-wrapper liquid-glass';
-            chartTypeDropdown.style.cssText = 'position:absolute;min-width:200px;display:none;z-index:1000000;';
-            chartTypeDropdown.innerHTML = chartTypes.map(type => `<div class="dropdown-item" data-value="${type.value}">${type.label}</div>`).join('');
-            document.body.appendChild(chartTypeDropdown);
-            chartTypeBtn.onclick = function(ev) {
-                ev.preventDefault();
-                const rect = chartTypeBtn.getBoundingClientRect();
-                chartTypeDropdown.style.left = (rect.left + window.scrollX) + 'px';
-                chartTypeDropdown.style.top = (rect.bottom + window.scrollY + 2) + 'px';
-                chartTypeDropdown.style.display = chartTypeDropdown.style.display === 'block' ? 'none' : 'block';
-            };
-            chartTypeDropdown.querySelectorAll('.dropdown-item').forEach(item => {
-                item.onclick = function() {
-                    currentChartType = this.getAttribute('data-value');
-                    setSettingsButtonLabel(chartTypeBtn, this.textContent);
-                    chartTypeDropdown.style.display = 'none';
-                    renderChartPreview();
-                };
+            modal.querySelector('#chartTypeSelect').addEventListener('change', event => {
+                currentChartType = event.target.value;
+                renderChartPreview();
             });
             let chartPreviewInstance = null;
             function parseChartRows() {
@@ -7155,7 +7087,6 @@ Q4: 22</textarea>
                 return dataUrl;
             }
             const destroyChartModal = () => {
-                chartTypeDropdown.remove();
                 if (chartPreviewInstance) chartPreviewInstance.destroy();
                 modal.remove();
             };
@@ -7184,7 +7115,7 @@ Q4: 22</textarea>
                 figure.className = 'callout-block';
                 figure.innerHTML = `
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">
-                        <strong>${chartTypes.find(type => type.value === currentChartType)?.label || 'Chart'} Chart</strong>
+                        <span>${chartTypes.find(type => type.value === currentChartType)?.label || 'Chart'} Chart</span>
                         <span style="opacity:0.6;font-size:12px;">Rendered with Chart.js</span>
                     </div>
                     <div class="editor-canvas-shell"><img src="${chartDataUrl}" alt="Chart" style="display:block;max-width:none;width:640px;border-radius:16px;background:#130d2f;"></div>
@@ -7243,10 +7174,7 @@ Q4: 22</textarea>
 
             // Save after insert
             const { doc } = getCurrentDocAndEditor();
-            if (doc) {
-                doc.content = editorArea.innerHTML;
-                scheduleDocumentSave();
-            }
+            if (doc) saveEditorSurfaceContent(editorArea);
 
             // TOC link clicks are handled by the global delegated handler below.
         });
@@ -7264,37 +7192,38 @@ Q4: 22</textarea>
                 if (!target) return;
                 const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
                 target.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'center' });
-                target.style.transition = 'background 0.5s';
-                const oldBg = target.style.background;
-                target.style.background = 'rgba(143, 92, 255, 0.18)';
-                setTimeout(() => { target.style.background = oldBg; }, 900);
+                // An animation leaves the document's own formatting alone.
+                target.animate([{ backgroundColor: 'rgba(143, 92, 255, 0.18)' }, { backgroundColor: 'rgba(143, 92, 255, 0.18)', offset: 0.65 }, {}], { duration: 1400 });
             });
         }
         // --- Insert Table Functionality with Row/Column Picker ---
         document.getElementById('insertTableBtn').addEventListener('mousedown', function(e) {
             e.preventDefault();
-            // Show a modal to pick rows/columns
-            let modal = document.createElement('div');
+            const target = captureMediaInsertion();
+            if (!target) return;
+            document.getElementById('insertTableModal')?.remove();
+            const modal = document.createElement('div');
             modal.className = 'modal';
-            modal.innerHTML = `
-            <div class="modal-content" style="position:relative;max-width:340px;">
-                <span class="modal-content-close" id="closeTableModal" style="position:absolute;top:12px;right:18px;cursor:pointer;font-size:22px;">&times;</span>
-                <h2>${_t('insert_table')}</h2>
-                <div style="margin:18px 0;">
-                <label style="display:block;margin-bottom:8px;">${_t('rows_label')} <input id="tableRows" type="number" min="1" max="20" value="3" style="width:60px;margin-left:8px;"></label>
-                <label style="display:block;margin-bottom:18px;">${_t('cols_label')} <input id="tableCols" type="number" min="1" max="20" value="3" style="width:60px;margin-left:8px;"></label>
-                <button id="insertTableConfirmBtn">${_t('insert_table')}</button>
-                </div>
-            </div>
-            `;
+            modal.id = 'insertTableModal';
+            modal.innerHTML = omniDialogHtml({ icon: 'table_chart', title: _t('insert_table'), closeId: 'closeTableModal', body: `
+                <div class="omni-table-size">${omniStepperHtml('tableRows', _t('rows_label'), 3, { focus: true })}${omniStepperHtml('tableCols', _t('cols_label'), 3)}</div>`,
+                actions: `<button type="button" class="mu-btn" id="cancelTableBtn">${escapeHtml(_t('cancel'))}</button>
+                    <button type="button" class="mu-btn mu-btn-primary" id="insertTableConfirmBtn"><span class="mu-icon" aria-hidden="true">table_chart</span>${escapeHtml(_t('insert'))}</button>` });
             document.body.appendChild(modal);
-
-            modal.querySelector('#closeTableModal').onclick = () => {
-            modal.remove();
-            };
+            setupModalAccessibility(modal);
+            modal.querySelector('#closeTableModal').onclick = modal.querySelector('#cancelTableBtn').onclick = () => modal.remove();
+            modal.querySelectorAll('input').forEach(input => input.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); modal.querySelector('#insertTableConfirmBtn').click(); } }));
             modal.querySelector('#insertTableConfirmBtn').onclick = function() {
-            const rows = Math.max(1, Math.min(20, parseInt(modal.querySelector('#tableRows').value) || 3));
-            const cols = Math.max(1, Math.min(20, parseInt(modal.querySelector('#tableCols').value) || 3));
+            const rows = Math.max(1, parseInt(modal.querySelector('#tableRows').value, 10) || 3);
+            const cols = Math.max(1, parseInt(modal.querySelector('#tableCols').value, 10) || 3);
+            const headerText = _t('table_header_number') || 'Header {number}';
+            // The table goes where the cursor was when the dialog opened, or at the end when there was none.
+            if (!target.editor.isConnected || !target.editor.isContentEditable || getEditorDocId(target.editor) !== target.docId) return;
+            const place = target.range && target.editor.contains(target.range.commonAncestorContainer) ? target.range : document.createRange();
+            if (place !== target.range) { place.selectNodeContents(target.editor); place.collapse(false); }
+            focusEditorSurface(target.editor);
+            restoreEditorSelection(target.editor, place);
+            if (window.OmniEngineHost?.runIn(target.editor, 'insertTable', rows, cols, { header: true, headerText: number => headerText.replace('{number}', number) })) { modal.remove(); return; }
             const editorArea = document.getElementById('editorArea');
             editorArea.focus();
             const table = document.createElement('table');
@@ -7310,6 +7239,7 @@ Q4: 22</textarea>
                 cell.style.border = '1px solid #ffe066';
                 cell.style.padding = '8px';
                 cell.style.textAlign = 'left';
+                if (i === 0) cell.style.fontWeight = '400';
                 cell.contentEditable = 'true';
                 cell.innerHTML = i === 0 ? (_t('table_header_number') || 'Header {number}').replace('{number}', j + 1) : '';
                 tr.appendChild(cell);
@@ -7327,10 +7257,7 @@ Q4: 22</textarea>
             // Save after insert
             const docId = getCurrentDocIdFromHash();
             const doc = documents.find(d => d.id === docId);
-            if (doc) {
-                doc.content = editorArea.innerHTML;
-                scheduleDocumentSave();
-            }
+            if (doc) saveEditorSurfaceContent(editorArea);
             modal.remove();
             };
         });
@@ -7351,6 +7278,7 @@ Q4: 22</textarea>
                 range.collapse(false);
             }
             focusEditorSurface(editor);
+            if (window.OmniEngineHost?.insertNode(node, editor, range)) { saveEditorSurfaceContent(editor); return true; }
             range.deleteContents();
             range.insertNode(node);
             range.setStartAfter(node);
@@ -7465,16 +7393,11 @@ Q4: 22</textarea>
             const closeMediaModal = () => { currentMusicInsertModal.remove(); if (musicInsertModal === currentMusicInsertModal) musicInsertModal = null; };
             currentMusicInsertModal.className = 'modal';
             currentMusicInsertModal.innerHTML = `
-            <div class="modal-content liquid-glass media-insert-modal" style="position:relative;">
-                <div class="media-insert-header">
-                    <h2 class="media-insert-title"><icon>music_note</icon><span>${_t('insert_music')}</span></h2>
-                    <span class="modal-content-close" id="closeMusicInsertModal">&times;</span>
-                </div>
+            ${omniDialogHtml({ icon: 'music_note', title: _t('insert_music'), closeId: 'closeMusicInsertModal', className: 'media-insert-modal', body: `
                 <div class="media-option-grid">
                     ${mediaChoice('insertMusicFromFileBtn', 'library_music', 'upload_music_file', 'upload_music_file_desc')}
                 </div>
-                <div class="media-insert-content" id="musicInsertContent"></div>
-            </div>
+                <div class="media-insert-content" id="musicInsertContent"></div>` })}
             `;
             document.body.appendChild(currentMusicInsertModal);
 
@@ -7534,18 +7457,14 @@ Q4: 22</textarea>
             const closeMediaModal = () => { cancelPhotos(); currentVideoInsertModal.remove(); if (videoInsertModal === currentVideoInsertModal) videoInsertModal = null; };
             currentVideoInsertModal.className = 'modal';
             currentVideoInsertModal.innerHTML = `
-            <div class="modal-content liquid-glass media-insert-modal" style="position:relative;">
-            <div class="media-insert-header">
-            <h2 class="media-insert-title"><icon>smart_display</icon><span>${_t('insert_video')}</span></h2>
-            <span class="modal-content-close" id="closeVideoInsertModal">&times;</span>
-            </div>
-            <div class="media-option-grid">
+            ${omniDialogHtml({ icon: 'smart_display', title: _t('insert_video'), closeId: 'closeVideoInsertModal', className: 'media-insert-modal', body: `
+                <div class="media-option-grid">
             ${mediaChoice('insertVideoFromFileBtn', 'video_library', 'upload_video_file', 'upload_video_file_desc')}
             ${mediaChoice('insertVideoFromPhotosBtn', 'photo_library', 'insert_from_munetios_photos')}
+            ${mediaChoice('insertSuperVidPlayerBtn', 'slideshow', 'insert_from_supervidplayer', 'insert_from_supervidplayer_desc')}
             ${mediaChoice('insertYoutubeVideoBtn', 'play_circle', 'insert_from_youtube', 'insert_from_youtube_desc')}
-            </div>
-            <div class="media-insert-content" id="videoInsertContent"></div>
-            </div>
+                </div>
+                <div class="media-insert-content" id="videoInsertContent"></div>` })}
             `;
             document.body.appendChild(currentVideoInsertModal);
             const cancelPhotos = bindPhotosInsertion(currentVideoInsertModal, 'insertVideoFromPhotosBtn', 'videoInsertContent', 'video', target, closeMediaModal);
@@ -7554,16 +7473,46 @@ Q4: 22</textarea>
             currentVideoInsertModal.querySelector('#closeVideoInsertModal').onclick = () => {
             closeMediaModal();
             };
+            // Insert from SuperVidPlayer. The player loads on its own, without a click.
+            currentVideoInsertModal.querySelector('#insertSuperVidPlayerBtn').onclick = () => {
+                const content = currentVideoInsertModal.querySelector('#videoInsertContent');
+                content.innerHTML = `
+                    <form class="omni-svp-insert">
+                        <label class="mu-field"><span class="mu-field-label">${_t('paste_supervidplayer_url')}</span>
+                        <input class="mu-input" type="text" id="supervidplayerUrlInput" autocomplete="off" spellcheck="false" aria-describedby="supervidplayerUrlError"></label>
+                        <p id="supervidplayerUrlError" class="omni-svp-error" role="alert"></p>
+                        <button class="mu-btn mu-btn-primary" type="submit"><span class="mu-icon" aria-hidden="true">add</span>${_t('insert')}</button>
+                    </form>
+                `;
+                const input = content.querySelector('#supervidplayerUrlInput');
+                content.querySelector('form').onsubmit = event => {
+                    event.preventDefault();
+                    const videoId = window.SuperVidPlayerEmbed.videoId(input.value);
+                    if (!videoId) {
+                        content.querySelector('#supervidplayerUrlError').textContent = _t('invalid_supervidplayer_url');
+                        input.focus();
+                        return;
+                    }
+                    const player = document.createElement('supervidplayer-embed');
+                    player.setAttribute('video-id', videoId);
+                    player.setAttribute('video-title', 'SuperVidPlayer');
+                    player.setAttribute('contenteditable', 'false');
+                    if (!insertMediaNode(player, target)) return;
+                    closeMediaModal();
+                    showToast(_t('video_inserted'), { type: 'success' });
+                };
+                input.focus();
+            };
             // Insert from YouTube
             currentVideoInsertModal.querySelector('#insertYoutubeVideoBtn').onclick = () => {
                 const content = currentVideoInsertModal.querySelector('#videoInsertContent');
                 content.innerHTML = `
-                    <div style="margin-top:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-                        <input type="text" id="youtubeUrlInput" placeholder="${_t('paste_youtube_url')}" style="flex:1;min-width:220px;padding:12px 14px;font-size:16px;">
-                        <button id="insertYoutubeVideoConfirmBtn"><icon>add</icon>${_t('insert')}</button>
-                    </div>
-                    <div id="youtubeUrlError" style="color:#e74c3c;margin-top:8px;font-size:14px;"></div>
-                `;
+                    <div class="omni-svp-insert">
+                        <label class="mu-field"><span class="mu-field-label">${escapeHtml(_t('paste_youtube_url'))}</span>
+                        <input class="mu-input" type="text" id="youtubeUrlInput" autocomplete="off" spellcheck="false" aria-describedby="youtubeUrlError"></label>
+                        <p id="youtubeUrlError" class="omni-svp-error" role="alert"></p>
+                        <button type="button" class="mu-btn mu-btn-primary" id="insertYoutubeVideoConfirmBtn"><span class="mu-icon" aria-hidden="true">add</span>${escapeHtml(_t('insert'))}</button>
+                    </div>`;
                 const urlInput = content.querySelector('#youtubeUrlInput');
                 const insertBtn = content.querySelector('#insertYoutubeVideoConfirmBtn');
                 const errorDiv = content.querySelector('#youtubeUrlError');
@@ -7666,19 +7615,14 @@ Q4: 22</textarea>
             const closeMediaModal = () => { cancelPhotos(); currentImageInsertModal.remove(); if (imageInsertModal === currentImageInsertModal) imageInsertModal = null; };
             currentImageInsertModal.className = 'modal';
             currentImageInsertModal.innerHTML = `
-            <div class="modal-content liquid-glass media-insert-modal" style="position:relative;">
-                <div class="media-insert-header">
-                    <h2 class="media-insert-title"><icon>image</icon><span>${_t('insert_image')}</span></h2>
-                    <span class="modal-content-close" id="closeImageInsertModal">&times;</span>
-                </div>
+            ${omniDialogHtml({ icon: 'image', title: _t('insert_image'), closeId: 'closeImageInsertModal', className: 'media-insert-modal', body: `
                 <div class="media-option-grid">
                     ${mediaChoice('insertFromLibraryBtn', 'photo_library', 'choose_from_library', 'choose_from_library_desc')}
                     ${mediaChoice('insertImageFromPhotosBtn', 'photo_library', 'insert_from_munetios_photos')}
                     ${mediaChoice('insertFromFileBtn', 'upload_file', 'upload_file', 'upload_file_desc')}
                     ${mediaChoice('insertFromUrlBtn', 'add_link', 'insert_from_url', 'insert_from_url_desc')}
                 </div>
-                <div class="media-insert-content" id="imageInsertContent"></div>
-            </div>
+                <div class="media-insert-content" id="imageInsertContent"></div>` })}
             `;
             document.body.appendChild(currentImageInsertModal);
             const cancelPhotos = bindPhotosInsertion(currentImageInsertModal, 'insertImageFromPhotosBtn', 'imageInsertContent', 'image', target, closeMediaModal);
@@ -7765,12 +7709,12 @@ Q4: 22</textarea>
             currentImageInsertModal.querySelector('#insertFromUrlBtn').onclick = () => {
             const content = currentImageInsertModal.querySelector('#imageInsertContent');
             content.innerHTML = `
-                <div style="margin-top:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
-                <input type="text" id="imageUrlInput" placeholder="${_t('paste_image_url')}" style="flex:1;min-width:220px;padding:12px 14px;font-size:16px;">
-                <button id="insertUrlImageBtn"><icon>add</icon>${_t('insert')}</button>
-                </div>
-                <div id="imageUrlError" style="color:#e74c3c;margin-top:8px;font-size:14px;"></div>
-            `;
+                    <div class="omni-svp-insert">
+                        <label class="mu-field"><span class="mu-field-label">${escapeHtml(_t('paste_image_url'))}</span>
+                        <input class="mu-input" type="text" id="imageUrlInput" autocomplete="off" spellcheck="false" aria-describedby="imageUrlError"></label>
+                        <p id="imageUrlError" class="omni-svp-error" role="alert"></p>
+                        <button type="button" class="mu-btn mu-btn-primary" id="insertUrlImageBtn"><span class="mu-icon" aria-hidden="true">add</span>${escapeHtml(_t('insert'))}</button>
+                    </div>`;
             const urlInput = content.querySelector('#imageUrlInput');
             const insertBtn = content.querySelector('#insertUrlImageBtn');
             const errorDiv = content.querySelector('#imageUrlError');
@@ -7973,15 +7917,16 @@ Q4: 22</textarea>
             // Delete button
             toolbar.querySelector('#imgDeleteBtn').onclick = () => {
                 const editor = img.closest(ACTIVE_EDITOR_SELECTOR);
+                if (window.OmniEngineHost?.removeObject(img)) { removeImgToolbar(); return; }
                 img.remove();
                 removeImgToolbar();
                 saveEditorSurfaceContent(editor);
             };
 
             // Align buttons
-            toolbar.querySelector('#imgAlignLeftBtn').onclick   = () => { img.style.display='block'; img.style.marginLeft='0'; img.style.marginRight='auto'; saveEditorSurfaceContent(img.closest(ACTIVE_EDITOR_SELECTOR)); };
-            toolbar.querySelector('#imgAlignCenterBtn').onclick = () => { img.style.display='block'; img.style.margin='8px auto'; saveEditorSurfaceContent(img.closest(ACTIVE_EDITOR_SELECTOR)); };
-            toolbar.querySelector('#imgAlignRightBtn').onclick  = () => { img.style.display='block'; img.style.marginLeft='auto'; img.style.marginRight='0'; saveEditorSurfaceContent(img.closest(ACTIVE_EDITOR_SELECTOR)); };
+            toolbar.querySelector('#imgAlignLeftBtn').onclick   = () => { if (window.OmniEngineHost?.layoutImage(img, 'left')) { positionImgToolbar(img); return; } img.style.display='block'; img.style.marginLeft='0'; img.style.marginRight='auto'; saveEditorSurfaceContent(img.closest(ACTIVE_EDITOR_SELECTOR)); };
+            toolbar.querySelector('#imgAlignCenterBtn').onclick = () => { if (window.OmniEngineHost?.layoutImage(img, 'center')) { positionImgToolbar(img); return; } img.style.display='block'; img.style.margin='8px auto'; saveEditorSurfaceContent(img.closest(ACTIVE_EDITOR_SELECTOR)); };
+            toolbar.querySelector('#imgAlignRightBtn').onclick  = () => { if (window.OmniEngineHost?.layoutImage(img, 'right')) { positionImgToolbar(img); return; } img.style.display='block'; img.style.marginLeft='auto'; img.style.marginRight='0'; saveEditorSurfaceContent(img.closest(ACTIVE_EDITOR_SELECTOR)); };
 
             document.body.appendChild(toolbar);
             _activeImgToolbar = toolbar;
@@ -8290,8 +8235,8 @@ Q4: 22</textarea>
                 }
                 doc.content = version.content;
                 const restoredEditor = typeof renderDocumentPages === 'function' ? renderDocumentPages(doc) : document.getElementById('editorArea');
-                if (restoredEditor && restoredEditor.id === 'editorArea') restoredEditor.innerHTML = window.MunetiosYouTube.prepareHTML(version.content);
-                if (restoredEditor && typeof resolveStoredDocumentImages === 'function') resolveStoredDocumentImages(restoredEditor, false);
+                if (restoredEditor && typeof resolveStoredDocumentImages === 'function') resolveStoredDocumentImages(getMainDocumentPagesColumn() || restoredEditor, false);
+                if (restoredEditor) window.resolveStoredDocumentPlayers?.(getMainDocumentPagesColumn() || restoredEditor);
                 if (restoredEditor) markEditorActive(restoredEditor);
                 scheduleDocumentSave();
                 showToast(_t('version_restored'), { type: 'success' });
@@ -9052,7 +8997,7 @@ Q4: 22</textarea>
         function documentHasInlineMedia(targetDoc) {
             const tempDiv = document.createElement('div');
             tempDiv.innerHTML = targetDoc.content || '';
-            return !!tempDiv.querySelector('video, audio, munetios-youtube-player, iframe[src*="youtube"], iframe[src*="youtu.be"], iframe[src*="vimeo"], [data-omniwrite-video-id], [data-omniwrite-audio-id]');
+            return !!tempDiv.querySelector('video, audio, munetios-youtube-player, supervidplayer-embed, iframe[src*="youtube"], iframe[src*="youtu.be"], iframe[src*="vimeo"], [data-omniwrite-video-id], [data-omniwrite-audio-id]');
         }
 
         function confirmMediaLimitedDownload(formatLabel, proceed) {
@@ -9149,6 +9094,23 @@ Q4: 22</textarea>
             return new Blob([payload], { type: mimeType + ';charset=' + charset });
         }
 
+        // Files made by the editor engine, on this device. The earlier exporters below stay as a fallback.
+        async function downloadFromEngine(format, mimeType, message) {
+            if (!window.OmniEngineHost) return false;
+            try {
+                const output = await window.OmniEngineHost.exportDocument(doc, format);
+                const name = (doc.title || 'document') + '.' + format;
+                if (typeof output === 'string') triggerEncodedDownload(output, mimeType, name);
+                else triggerBlobDownload(new Blob([output], { type: mimeType }), name);
+            } catch (error) {
+                console.error('OmniWrite engine export failed; using the earlier exporter:', error);
+                return false;
+            }
+            downloadModal.remove();
+            showToast(message, { type: 'success' });
+            return true;
+        }
+
         function triggerEncodedDownload(content, mimeType, filename) {
             triggerBlobDownload(createEncodedTextBlob(content, mimeType), filename);
         }
@@ -9169,7 +9131,8 @@ Q4: 22</textarea>
 
         // Download as TXT
         downloadModal.querySelector('#downloadTxt').onclick = function() {
-            runMediaDownloadWithWarning('TXT', () => {
+            runMediaDownloadWithWarning('TXT', async () => {
+            if (await downloadFromEngine('txt', 'text/plain', _t('document_downloaded_txt'))) return;
             const tempDiv = document.createElement('div');
             tempDiv.innerHTML = window.MunetiosYouTube.prepareHTML(doc.content);
             const text = tempDiv.innerText || tempDiv.textContent || '';
@@ -9239,7 +9202,8 @@ Q4: 22</textarea>
         
         // Download as DOCX (HTML wrapped as DOCX format)
         downloadModal.querySelector('#downloadDocx').onclick = function() {
-            runMediaDownloadWithWarning('DOCX', () => {
+            runMediaDownloadWithWarning('DOCX', async () => {
+            if (await downloadFromEngine('docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', _t('document_downloaded_docx'))) return;
             const styles = getEditorStyles();
             const docxContent = `<!DOCTYPE html>
 <html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
@@ -9268,7 +9232,8 @@ Q4: 22</textarea>
         
         // Download as Markdown
         downloadModal.querySelector('#downloadMd').onclick = function() {
-            runMediaDownloadWithWarning('Markdown', () => {
+            runMediaDownloadWithWarning('Markdown', async () => {
+            if (await downloadFromEngine('md', 'text/markdown', _t('document_downloaded_md'))) return;
             // Simple HTML to Markdown conversion
             let markdown = doc.content
                 .replace(/<h1[^>]*>(.*?)<\/h1>/gi, '# $1\n\n')
@@ -9330,16 +9295,11 @@ Q4: 22</textarea>
         let modal = document.createElement('div');
         modal.className = 'modal';
         modal.innerHTML = `
-            <div class="modal-content" style="position:relative;max-width:700px;">
-                <span class="modal-content-close" id="closeCompareModal" style="position:absolute;top:12px;right:18px;cursor:pointer;font-size:22px;">&times;</span>
-                <h2>${_t('compare_documents')}</h2>
-                <div style="margin:18px 0;">
-                    <label>${_t('compare_select_doc')}</label>
-                    <button id="compareDocSelectBtn" class="settings-select-btn" style="margin-left:8px;min-width:220px;"></button>
-                    <button id="compareDocsBtn" style="margin-left:12px;">${_t('compare_btn')}</button>
-                </div>
-                <div id="compareResult" style="margin-top:18px;max-height:300px;overflow:auto;"></div>
-            </div>
+            ${omniDialogHtml({ icon: 'compare', title: _t('compare_documents'), closeId: 'closeCompareModal', size: 'mu-dialog-lg', body: `
+                <div class="mu-field"><label class="mu-field-label" for="compareDocSelectBtn">${escapeHtml(_t('compare_select_doc'))}</label>
+                <button type="button" id="compareDocSelectBtn" class="mu-btn omni-dialog-select"></button></div>
+                <div id="compareResult"></div>`,
+            actions: `<button type="button" class="mu-btn mu-btn-primary" id="compareDocsBtn"><span class="mu-icon" aria-hidden="true">compare</span>${escapeHtml(_t('compare_btn'))}</button>` })}
         `;
         document.body.appendChild(modal);
         modal.querySelector('#closeCompareModal').onclick = () => modal.remove();
@@ -9410,7 +9370,7 @@ Q4: 22</textarea>
             Object.assign(document.createElement('div'), { innerHTML: window.MunetiosYouTube.prepareHTML(page) }));
         sources.forEach(source => {
             const clone = source.cloneNode(true);
-            clone.querySelectorAll('script, style, iframe, object, embed, .custom-video-controls, .custom-audio-controls, .omni-video-speed-menu, .line-numbers-gutter, .omni-media-resize-handle').forEach(node => node.remove());
+            clone.querySelectorAll('[data-omni-decoration], script, style, iframe, object, embed, .custom-video-controls, .custom-audio-controls, .omni-video-speed-menu, .line-numbers-gutter, .omni-media-resize-handle').forEach(node => node.remove());
             clone.querySelectorAll('*').forEach(node => {
                 node.removeAttribute('id');
                 node.removeAttribute('contenteditable');
@@ -9436,7 +9396,7 @@ Q4: 22</textarea>
     }
 
     let omniPrintArea = null;
-    const omniPrintMediaSelector = 'video, audio, omni-video-player, omni-audio-player, munetios-youtube-player, [data-omniwrite-video-id], [data-omniwrite-audio-id], iframe[src*="youtube"], iframe[src*="youtu.be"], iframe[src*="vimeo"], iframe[src*="spotify"]';
+    const omniPrintMediaSelector = 'video, audio, omni-video-player, omni-audio-player, munetios-youtube-player, supervidplayer-embed, [data-omniwrite-video-id], [data-omniwrite-audio-id], iframe[src*="youtube"], iframe[src*="youtu.be"], iframe[src*="vimeo"], iframe[src*="spotify"]';
 
     function confirmOmniPrintMedia() {
         return new Promise(resolve => {
@@ -9586,15 +9546,10 @@ Q4: 22</textarea>
         let modal = document.createElement('div');
         modal.className = 'modal';
         modal.innerHTML = `
-            <div class="modal-content" style="position:relative;max-width:400px;">
-                <span class="modal-content-close" id="closeDeleteModal" style="position:absolute;top:12px;right:18px;cursor:pointer;font-size:22px;">&times;</span>
-                <h2>${_t('delete_document')}</h2>
-                <p>${_t('delete_document_confirm')}</p>
-                <div style="margin-top:24px;display:flex;gap:12px;">
-                    <button id="confirmDeleteBtn" style="background:#e74c3c;color:#fff;">${_t('delete')}</button>
-                    <button id="cancelDeleteBtn">${_t('cancel')}</button>
-                </div>
-            </div>
+            ${omniDialogHtml({ icon: 'delete', title: _t('delete_document'), closeId: 'closeDeleteModal', danger: true, body: `
+                <p>${escapeHtml(_t('delete_document_confirm'))}</p>`,
+            actions: `<button type="button" class="mu-btn" id="cancelDeleteBtn">${escapeHtml(_t('cancel'))}</button>
+                <button type="button" class="mu-btn mu-btn-danger" id="confirmDeleteBtn"><span class="mu-icon" aria-hidden="true">delete</span>${escapeHtml(_t('delete'))}</button>` })}
         `;
         document.body.appendChild(modal);
         modal.querySelector('#closeDeleteModal').onclick = () => modal.remove();
@@ -10006,6 +9961,11 @@ try {
             if (!doc || !editorArea || !fontSizeDisplay) return;
             const numericSize = Math.max(1, Math.min(200, Math.round(Number(size) || 18)));
 
+            if (window.OmniEngineHost?.runIn(editorArea, 'fontSize', numericSize)) {
+                fontSizeDisplay.textContent = String(numericSize);
+                return;
+            }
+
             let preservedFontFamily = '';
             const selBefore = window.getSelection();
             if (selBefore && selBefore.rangeCount > 0) {
@@ -10080,11 +10040,7 @@ try {
             }
 
             fontSizeDisplay.textContent = String(numericSize);
-            if (typeof saveEditorSurfaceContent === 'function') saveEditorSurfaceContent(editorArea);
-            else {
-                doc.content = editorArea.innerHTML;
-                scheduleDocumentSave();
-            }
+            saveEditorSurfaceContent(editorArea);
         }
 
         function syncFontToolbarState() {
@@ -10115,9 +10071,12 @@ try {
             }
             if (!insideEditor) return;
 
+            // Formatting chosen at the cursor shows here before any text has it.
+            const typing = window.OmniEngineHost?.pendingStyle(editorArea);
             const computedSize = getSelectionFontSizePx(editorArea);
-            if (fontSizeDisplay && computedSize) {
-                if (document.activeElement !== fontSizeDisplay) fontSizeDisplay.textContent = String(pxToPt(computedSize));
+            const typingSize = parseFloat(typing?.fontSize) * (/px$/.test(typing?.fontSize || '') ? 0.75 : 1);
+            if (fontSizeDisplay && (typingSize || computedSize)) {
+                if (document.activeElement !== fontSizeDisplay) fontSizeDisplay.textContent = String(typingSize ? Math.round(typingSize) : pxToPt(computedSize));
             }
 
             let font = '';
@@ -10132,6 +10091,7 @@ try {
                 }
                 probe = probe.parentNode;
             }
+            if (typing?.fontFamily) font = typing.fontFamily;
             // Text directly inside the editor inherits the editor's own font.
             if (!font) font = window.getComputedStyle(editorArea).fontFamily || "'Munetios UI v4 Font'";
             if (fontFamilyPicker && fontFamilyText) {
@@ -10187,18 +10147,16 @@ try {
             if (!selection?.rangeCount || !editorArea.contains(selection.getRangeAt(0).startContainer) || !editorArea.contains(selection.getRangeAt(0).endContainer)) return;
             ensureFontFaceLoadedFromValue(font);
             const execFontName = font.replace(/['"]/g, '').split(',')[0].trim();
-            document.execCommand('fontName', false, execFontName);
-            normalizeEditorFontFamilyMarkup(editorArea, font);
+            if (!window.OmniEngineHost?.runIn(editorArea, 'fontFamily', withDocumentFontFallback(font))) {
+                document.execCommand('fontName', false, execFontName);
+                normalizeEditorFontFamilyMarkup(editorArea, font);
+            }
             if (fontFamilyText) {
                 const label = item?.querySelector?.('.menu-text');
                 fontFamilyText.textContent = label ? label.innerText : (item?.innerText || execFontName);
                 fontFamilyText.style.fontFamily = font;
             }
-            if (typeof saveEditorSurfaceContent === 'function') saveEditorSurfaceContent(editorArea);
-            else {
-                doc.content = editorArea.innerHTML;
-                scheduleDocumentSave();
-            }
+            saveEditorSurfaceContent(editorArea);
         }
 
         function selectionHasOmniTextStyle(editorArea) {
@@ -10216,7 +10174,7 @@ try {
                 document.execCommand('formatBlock', false, '<p>');
                 document.execCommand('removeFormat', false, null);
                 const selection = window.getSelection();
-                if (selection && selection.rangeCount) {
+                if (selection && selection.rangeCount && !window.OmniEngineHost?.editorFor(editorArea)) {
                     let node = selection.anchorNode;
                     let element = node && (node.nodeType === 1 ? node : node.parentElement);
                     while (element && element !== editorArea) {
@@ -10758,7 +10716,7 @@ try {
             if (!picker) return null;
             const current = getDocumentZoomPercent(documents.find(d => d.id === getCurrentDocIdFromHash()));
             picker.innerHTML = [
-                '<div class="omni-menu-field"><label>' + escapeHtml(_t('zoom_percent')) + '</label><input id="documentZoomNumberInput" type="number" min="' + DOCUMENT_ZOOM_MIN + '" max="' + DOCUMENT_ZOOM_MAX + '" step="1" value="' + current + '"></div>',
+                omniStepperHtml('documentZoomNumberInput', _t('zoom_percent'), current, { min: DOCUMENT_ZOOM_MIN, max: DOCUMENT_ZOOM_MAX }).replace('mu-field"', 'mu-field omni-menu-field"'),
                 '<div class="omni-menu-section-title">' + escapeHtml(_t('zoom_presets')) + '</div>',
                 DOCUMENT_ZOOM_PRESETS.map(value => '<div class="dropdown-item" data-zoom="' + value + '"><icon>zoom_in</icon><div class="menu-text">' + value + '%</div></div>').join('')
             ].join('');
@@ -10799,18 +10757,11 @@ try {
             const modal = document.createElement('div');
             modal.className = 'modal';
             modal.innerHTML = `
-                <div class="modal-content liquid-glass" style="position:relative;max-width:440px;">
-                    <span class="modal-content-close" id="closeWatermarkModal" style="position:absolute;top:14px;right:18px;cursor:pointer;font-size:24px;">&times;</span>
-                    <h2>${_t('watermark')}</h2>
-                    <label style="display:grid;gap:8px;margin-top:16px;">
-                        <span>${_t('watermark_text')}</span>
-                        <input id="watermarkTextInput" type="text" value="${escapeHtml(doc.watermarkText || '')}" placeholder="${_t('watermark_placeholder')}">
-                    </label>
-                    <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:18px;flex-wrap:wrap;">
-                        <button id="clearWatermarkBtn" type="button"><icon>backspace</icon>${_t('clear')}</button>
-                        <button id="saveWatermarkBtn" type="button"><icon>branding_watermark</icon>${_t('save')}</button>
-                    </div>
-                </div>
+                ${omniDialogHtml({ icon: 'branding_watermark', title: _t('watermark'), closeId: 'closeWatermarkModal', body: `
+                    <label class="mu-field"><span class="mu-field-label">${escapeHtml(_t('watermark_text'))}</span>
+                    <input class="mu-input" id="watermarkTextInput" type="text" value="${escapeHtml(doc.watermarkText || '')}" placeholder="${escapeHtml(_t('watermark_placeholder'))}"></label>`,
+                actions: `<button type="button" class="mu-btn mu-btn-danger-outline" id="clearWatermarkBtn"><span class="mu-icon" aria-hidden="true">backspace</span>${escapeHtml(_t('clear'))}</button>
+                    <button type="button" class="mu-btn mu-btn-primary" id="saveWatermarkBtn"><span class="mu-icon" aria-hidden="true">branding_watermark</span>${escapeHtml(_t('save'))}</button>` })}
             `;
             document.body.appendChild(modal);
             const input = modal.querySelector('#watermarkTextInput');
@@ -10943,22 +10894,15 @@ try {
             modal.className = 'modal';
             modal.id = 'insertDropdownModal';
             modal.innerHTML = `
-                <div class="modal-content liquid-glass" style="position:relative;max-width:520px;max-height:84vh;overflow-y:auto;">
-                    <span class="modal-content-close" id="closeInsertDropdownModal" style="position:absolute;top:12px;right:18px;cursor:pointer;font-size:24px;">&times;</span>
-                    <h2 style="display:flex;align-items:center;gap:10px;"><icon>arrow_drop_down_circle</icon>${escapeHtml(_t('insert_dropdown'))}</h2>
-                    <p style="opacity:.72;margin:0 0 14px;">${escapeHtml(_t('insert_dropdown_desc'))}</p>
-                    <label style="display:block;font-weight:700;margin-bottom:8px;">${escapeHtml(_t('dropdown_label'))}</label>
-                    <input id="documentDropdownLabelInput" type="text" value="${escapeHtml(_t('dropdown_default_label'))}" style="margin-bottom:14px;">
-                    <label style="display:block;font-weight:700;margin-bottom:8px;">${escapeHtml(_t('dropdown_options'))}</label>
-                    <div id="documentDropdownOptionsList" style="display:grid;gap:10px;margin-bottom:12px;"></div>
-                    <div style="display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap;">
-                        <button id="addDocumentDropdownOptionBtn" type="button"><icon>add</icon>${escapeHtml(_t('add_option'))}</button>
-                        <div style="display:flex;gap:10px;flex-wrap:wrap;">
-                            <button id="cancelDocumentDropdownBtn" type="button">${escapeHtml(_t('cancel'))}</button>
-                            <button id="insertDocumentDropdownBtn" type="button"><icon>add_box</icon>${escapeHtml(_t('insert_to_document'))}</button>
-                        </div>
-                    </div>
-                </div>
+                ${omniDialogHtml({ icon: 'arrow_drop_down_circle', title: _t('insert_dropdown'), closeId: 'closeInsertDropdownModal', size: 'mu-dialog-md', body: `
+                    <p class="mu-muted">${escapeHtml(_t('insert_dropdown_desc'))}</p>
+                    <label class="mu-field"><span class="mu-field-label">${escapeHtml(_t('dropdown_label'))}</span>
+                    <input class="mu-input" id="documentDropdownLabelInput" type="text" value="${escapeHtml(_t('dropdown_default_label'))}"></label>
+                    <div class="mu-field"><span class="mu-field-label">${escapeHtml(_t('dropdown_options'))}</span>
+                    <div id="documentDropdownOptionsList" class="omni-dropdown-options"></div>
+                    <div><button type="button" class="mu-btn" id="addDocumentDropdownOptionBtn"><span class="mu-icon" aria-hidden="true">add</span>${escapeHtml(_t('add_option'))}</button></div></div>`,
+                actions: `<button type="button" class="mu-btn" id="cancelDocumentDropdownBtn">${escapeHtml(_t('cancel'))}</button>
+                    <button type="button" class="mu-btn mu-btn-primary" id="insertDocumentDropdownBtn"><span class="mu-icon" aria-hidden="true">add_box</span>${escapeHtml(_t('insert_to_document'))}</button>` })}
             `;
             document.body.appendChild(modal);
             const list = modal.querySelector('#documentDropdownOptionsList');
@@ -10976,15 +10920,15 @@ try {
             ];
             function renderOptionInputs() {
                 list.innerHTML = optionValues.map((value, index) => `
-                    <div style="display:grid;grid-template-columns:minmax(0,1.1fr) minmax(110px,.7fr) minmax(130px,.8fr) auto;gap:8px;align-items:center;">
-                        <input class="document-dropdown-option-input" type="text" value="${escapeHtml(value.label || '')}" data-option-index="${index}" aria-label="${escapeHtml(_t('dropdown_option_label'))}">
+                    <div class="omni-dropdown-option">
+                        <input class="mu-input document-dropdown-option-input" type="text" value="${escapeHtml(value.label || '')}" data-option-index="${index}" aria-label="${escapeHtml(_t('dropdown_option_label'))}">
                         <select class="document-dropdown-action-type" data-option-index="${index}" aria-label="${escapeHtml(_t('dropdown_action_type'))}">
                             ${actionTypeOptions.map(option => `<option value="${option.value}"${(value.action || 'value') === option.value ? ' selected' : ''}>${escapeHtml(option.label)}</option>`).join('')}
                         </select>
                         <select class="document-dropdown-action-target" data-option-index="${index}" aria-label="${escapeHtml(_t('dropdown_action_target'))}">
                             ${(actionGroups[value.action || 'value'] || actionGroups.value).map(option => `<option value="${option.value}"${(value.target || '') === option.value ? ' selected' : ''}>${escapeHtml(option.label)}</option>`).join('')}
                         </select>
-                        <button type="button" data-remove-option="${index}" title="${escapeHtml(_t('remove'))}" aria-label="${escapeHtml(_t('remove'))}"><icon>close</icon></button>
+                        <button type="button" class="mu-icon-btn mu-icon-btn-soft" data-remove-option="${index}" title="${escapeHtml(_t('remove'))}" aria-label="${escapeHtml(_t('remove'))}"><icon>close</icon></button>
                     </div>
                 `).join('');
                 list.querySelectorAll('.document-dropdown-option-input').forEach(input => {
@@ -11087,13 +11031,11 @@ try {
             modal.className = 'modal';
             modal.id = 'insertCommandModal';
             modal.innerHTML = `
-                <div class="modal-content liquid-glass" style="position:relative;max-width:min(92vw,760px);max-height:84vh;overflow-y:auto;">
-                    <span class="modal-content-close" id="closeInsertCommandModal" style="position:absolute;top:12px;right:18px;cursor:pointer;font-size:24px;">&times;</span>
-                    <h2 style="display:flex;align-items:center;gap:10px;"><icon>add_box</icon>${escapeHtml(_t('insert_modal_title'))}</h2>
-                    <p style="opacity:.72;margin:0 0 14px;">${escapeHtml(_t('insert_modal_desc'))}</p>
-                    <input id="insertCommandModalSearch" type="text" placeholder="${escapeHtml(_t('insert_modal_search'))}" style="margin-bottom:14px;">
-                    <div id="insertCommandModalList" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;"></div>
-                </div>
+                ${omniDialogHtml({ icon: 'add_box', title: _t('insert_modal_title'), closeId: 'closeInsertCommandModal', size: 'mu-dialog-lg', body: `
+                    <p class="mu-muted">${escapeHtml(_t('insert_modal_desc'))}</p>
+                    <label class="mu-search"><span class="mu-icon" aria-hidden="true">search</span>
+                    <input id="insertCommandModalSearch" type="search" autocomplete="off" placeholder="${escapeHtml(_t('insert_modal_search'))}" aria-label="${escapeHtml(_t('insert_modal_search'))}"></label>
+                    <div id="insertCommandModalList" class="omni-insert-list"></div>` })}
             `;
             document.body.appendChild(modal);
             const list = modal.querySelector('#insertCommandModalList');
@@ -11112,14 +11054,11 @@ try {
                     .map((command, index) => ({ ...command, index }))
                     .filter(command => !normalized || command.label.toLowerCase().includes(normalized) || command.hint.includes(normalized));
                 list.innerHTML = filtered.length ? filtered.map(command => `
-                    <button type="button" class="sidebarnav__item liquid-glass" data-command-index="${command.index}" style="margin:0;justify-content:flex-start;min-height:58px;">
-                        <icon>${command.icon}</icon>
-                        <div class="menu-text" style="min-width:0;text-align:left;">
-                            <strong style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(command.label)}</strong>
-                            <small style="opacity:.62;">${escapeHtml(command.hint)}</small>
-                        </div>
+                    <button type="button" class="mu-option-tile" data-command-index="${command.index}">
+                        <span class="mu-icon-circle" aria-hidden="true"><span class="mu-icon">${command.icon}</span></span>
+                        <span class="omni-insert-text"><span>${escapeHtml(command.label)}</span><span class="mu-muted">${escapeHtml(command.hint)}</span></span>
                     </button>
-                `).join('') : '<p style="grid-column:1/-1;opacity:.66;padding:8px;">' + escapeHtml(_t('insert_modal_no_results')) + '</p>';
+                `).join('') : '<p class="mu-muted">' + escapeHtml(_t('insert_modal_no_results')) + '</p>';
                 list.querySelectorAll('[data-command-index]').forEach(button => {
                     button.addEventListener('click', () => runCommand(Number(button.dataset.commandIndex)));
                 });
@@ -11443,8 +11382,8 @@ try {
                     <input type="password" id="lockPassphraseConfirmInput" autocomplete="new-password" placeholder="${_t('lock_passphrase_confirm_placeholder')}" style="width:100%;box-sizing:border-box;padding:10px 14px;border-radius:10px;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.07);color:#fff;font-size:15px;">
                 </div>
                 <div style="margin-bottom:20px;padding:12px 14px;background:rgba(255,255,255,0.04);border-radius:10px;border:1px solid rgba(255,255,255,0.10);">
-                    <label style="display:flex;align-items:flex-start;gap:12px;cursor:pointer;user-select:none;">
-                        <input type="checkbox" id="lockPreventViewingCheck" style="width:18px;height:18px;margin-top:2px;cursor:pointer;accent-color:#e74c3c;flex-shrink:0;">
+                    <label class="mu-check omni-lock-check">
+                        <input type="checkbox" id="lockPreventViewingCheck">
                         <div>
                             <span style="font-size:14px;font-weight:600;display:block;">${_t('lock_prevent_viewing')}</span>
                             <span style="font-size:12px;opacity:0.7;line-height:1.5;display:block;margin-top:3px;">${L('lock_prevent_viewing_desc')}</span>
@@ -11702,10 +11641,7 @@ try {
             document.execCommand('hiliteColor', false, hex);
         }
         const { doc, editorArea } = getCurrentDocAndEditor();
-        if (doc && editorArea) {
-            doc.content = editorArea.innerHTML;
-            scheduleDocumentSave();
-        }
+        if (doc && editorArea) saveEditorSurfaceContent(getActiveEditorSurface() || editorArea);
         if (shouldClose) colorPicker.style.display = 'none';
     }
 
@@ -13189,9 +13125,9 @@ try {
             if (typeof DecompressionStream !== 'function') throw new Error('Compressed import is not supported in this browser.');
             const stream = new DecompressionStream(format);
             const writer = stream.writable.getWriter();
-            await writer.write(bytes);
-            await writer.close();
-            return new Uint8Array(await new Response(stream.readable).arrayBuffer());
+            // Read while writing: waiting for the write first never ends once a file is larger than the stream's buffer.
+            const [output] = await Promise.all([new Response(stream.readable).arrayBuffer(), writer.write(bytes).then(() => writer.close())]);
+            return new Uint8Array(output);
         }
 
         async function readZipEntry(arrayBuffer, entryName) {
@@ -13619,7 +13555,9 @@ try {
                 ) {
                     showToast(_t('importing_docx'), { type: 'info' });
                     try {
-                        const html = await importDocxFileToHtml(file);
+                        let html = '';
+                        try { html = await window.OmniEngine.importDocx(file); } catch (error) { console.warn('Using the basic DOCX reader:', error); }
+                        if (!html) html = await importDocxFileToHtml(file);
                         await createAndOpenDoc(html, title);
                     } catch (err) {
                         console.error('Failed to import DOCX:', err);
@@ -14212,6 +14150,27 @@ try {
             img.classList.remove('omni-selected', 'omni-image-selected');
             if (img.getAttribute('class') === '') img.removeAttribute('class');
             if (doc && img.dataset.omniwriteImageId && !localEditorImageKey(img, doc)) img.removeAttribute('src');
+        }
+    }
+
+    // Gives stored video and audio files a temporary address so they can play.
+    function resolveStoredDocumentPlayers(root) {
+        if (!root || !root.querySelectorAll) return;
+        for (const [selector, attribute, storeName] of [['video[data-omniwrite-video-id]', 'data-omniwrite-video-id', VIDEO_STORE], ['audio[data-omniwrite-audio-id]', 'data-omniwrite-audio-id', AUDIO_STORE]]) {
+            for (const player of root.querySelectorAll(selector)) {
+                const id = Number(player.getAttribute(attribute));
+                if (isNaN(id) || (player.getAttribute('src') || '').startsWith('blob:') && player.readyState > 0) continue;
+                try {
+                    const request = db.transaction(storeName, 'readonly').objectStore(storeName).get(id);
+                    request.onsuccess = function() {
+                        if (request.result && request.result.file) player.src = URL.createObjectURL(request.result.file);
+                        else player.style.display = 'none';
+                    };
+                    request.onerror = function() { player.style.display = 'none'; };
+                } catch (e) {
+                    player.style.display = 'none';
+                }
+            }
         }
     }
 
@@ -17045,6 +17004,7 @@ try {
             column._omniDocumentContent = doc.content;
             applySpellcheckSetting(localStorage.getItem('omniwrite-spellcheck') !== 'false');
             applyDocumentZoom(getDocumentZoomPercent(doc));
+            window.OmniEngineHost?.rendered();
             return firstEditor;
         }
         function queueEditorSurfaceContentSave(editor, delay = 260) {
@@ -17055,7 +17015,7 @@ try {
                 doc.content = serializeDocumentPages(doc.id);
                 column._omniDocumentContent = doc.content;
             } else {
-                doc.content = editor.innerHTML;
+                doc.content = window.OmniEngineHost?.surfaceHtml(editor) ?? editor.innerHTML;
             }
             doc.timestamp = Date.now();
             doc.updatedAt = Date.now();
@@ -17156,6 +17116,7 @@ try {
         }
         function placeNodeInEditorAtPoint(editor, node, x, y) {
             const range = getCaretRangeFromPointForEditor(editor, x, y);
+            if (window.OmniEngineHost?.insertNode(node, editor, range)) return;
             if (range) {
                 range.deleteContents();
                 range.insertNode(node);
@@ -17171,6 +17132,7 @@ try {
         function placeNodeAtSelectionOrEnd(editor, node) {
             restoreCachedEditorSelection(editor);
             const sel = window.getSelection();
+            if (window.OmniEngineHost?.insertNode(node, editor, sel && sel.rangeCount ? sel.getRangeAt(0) : null)) return;
             if (sel && sel.rangeCount) {
                 const range = sel.getRangeAt(0);
                 const container = range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentNode;
@@ -17364,24 +17326,14 @@ try {
             const currentMode = currentSetting.mode || localStorage.getItem('omniwrite-editor-width-custom-mode') || 'responsive';
             const currentValue = currentSetting.customValue || localStorage.getItem('omniwrite-editor-width-custom-value') || '1100';
             modal.innerHTML = `
-                <div class="modal-content liquid-glass" style="position:relative;max-width:460px;">
-                    <span class="modal-content-close" id="closeDocumentWidthModal" style="position:absolute;top:12px;right:18px;cursor:pointer;font-size:22px;">&times;</span>
-                    <h2>${_t('custom_editor_width_title') || 'Custom Editor Width'}</h2>
-                    <div style="display:grid;gap:14px;">
-                        <div>
-                            <label style="display:block;margin-bottom:8px;font-weight:700;">${_t('custom_width_mode_label') || 'Mode'}</label>
-                            <select id="documentWidthModeSelect" style="width:100%;padding:12px 14px;border-radius:18px;background:rgba(255,255,255,0.08);color:inherit;border:1px solid rgba(255,255,255,0.14);">
-                                <option value="responsive"${currentMode === 'responsive' ? ' selected' : ''}>${_t('custom_width_mode_responsive') || 'Responsive'}</option>
-                                <option value="fixed"${currentMode === 'fixed' ? ' selected' : ''}>${_t('custom_width_mode_fixed') || 'Fixed'}</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label style="display:block;margin-bottom:8px;font-weight:700;">${_t('custom_width_pixels_label') || 'Width in pixels'}</label>
-                            <input id="documentWidthValueInput" type="number" min="320" max="4000" value="${currentValue}">
-                        </div>
-                        <button id="applyDocumentWidthBtn">${_t('custom_width_apply') || 'Apply'}</button>
-                    </div>
-                </div>
+                ${omniDialogHtml({ icon: 'width', title: _t('custom_editor_width_title'), closeId: 'closeDocumentWidthModal', body: `
+                    <div class="mu-field"><label class="mu-field-label" for="documentWidthModeSelect">${escapeHtml(_t('custom_width_mode_label'))}</label>
+                    <select id="documentWidthModeSelect">
+                        <option value="responsive"${currentMode === 'responsive' ? ' selected' : ''}>${escapeHtml(_t('custom_width_mode_responsive'))}</option>
+                        <option value="fixed"${currentMode === 'fixed' ? ' selected' : ''}>${escapeHtml(_t('custom_width_mode_fixed'))}</option>
+                    </select></div>
+                    ${omniStepperHtml('documentWidthValueInput', _t('custom_width_pixels_label'), currentValue, { min: 320, max: 4000 })}`,
+                actions: `<button type="button" class="mu-btn mu-btn-primary" id="applyDocumentWidthBtn"><span class="mu-icon" aria-hidden="true">check</span>${escapeHtml(_t('custom_width_apply'))}</button>` })}
             `;
             document.body.appendChild(modal);
             setupModalAccessibility(modal);
@@ -17801,21 +17753,15 @@ try {
             var modal = document.createElement('div');
             modal.className = 'modal';
             modal.id = 'customFontModal';
-            modal.innerHTML = '<div class="modal-content" style="max-width:440px;position:relative;">'
-                + '<span class="modal-content-close" id="closeCustomFontModal">&times;</span>'
-                + '<h2>' + _t('custom_font_modal_title') + '</h2>'
-                + '<div style="margin-top:16px;">'
-                + '<label style="display:block;margin-bottom:4px;font-size:14px;opacity:0.8;">' + _t('font_name_label') + '</label>'
-                + '<input class="custom-font-input" id="customFontNameInput" type="text" placeholder="e.g. My Custom Font" maxlength="60">'
-                + '</div><div style="margin-top:14px;">'
-                + '<label style="display:block;margin-bottom:4px;font-size:14px;opacity:0.8;">' + _t('font_url_label') + '</label>'
-                + '<input class="custom-font-input" id="customFontUrlInput" type="url" placeholder="https://example.com/font.woff2">'
-                + '<p style="font-size:12px;opacity:0.5;margin:4px 0 0;">' + _t('font_url_hint') + '</p>'
-                + '</div><div id="customFontPreview" style="margin-top:14px;padding:10px 14px;background:rgba(255,255,255,0.05);border-radius:10px;font-size:18px;min-height:40px;"></div>'
-                + '<div style="margin-top:20px;display:flex;gap:12px;flex-wrap:wrap;">'
-                + '<button id="saveCustomFontBtn" style="flex:1;">' + _t('add_custom_font') + '</button>'
-                + '<button id="cancelCustomFontBtn" style="flex:1;">' + _t('cancel') + '</button>'
-                + '</div></div>';
+            modal.innerHTML = omniDialogHtml({ icon: 'font_download', title: _t('custom_font_modal_title'), closeId: 'closeCustomFontModal', body: `
+                <label class="mu-field"><span class="mu-field-label">${escapeHtml(_t('font_name_label'))}</span>
+                <input class="mu-input" id="customFontNameInput" type="text" placeholder="e.g. My Custom Font" maxlength="60"></label>
+                <label class="mu-field"><span class="mu-field-label">${escapeHtml(_t('font_url_label'))}</span>
+                <input class="mu-input" id="customFontUrlInput" type="url" placeholder="https://example.com/font.woff2">
+                <span class="mu-field-help">${escapeHtml(_t('font_url_hint'))}</span></label>
+                <div id="customFontPreview" class="omni-font-preview"></div>`,
+                actions: `<button type="button" class="mu-btn" id="cancelCustomFontBtn">${escapeHtml(_t('cancel'))}</button>
+                    <button type="button" class="mu-btn mu-btn-primary" id="saveCustomFontBtn"><span class="mu-icon" aria-hidden="true">add</span>${escapeHtml(_t('add_custom_font'))}</button>` });
             document.body.appendChild(modal);
             var nameInput = modal.querySelector('#customFontNameInput');
             var urlInput = modal.querySelector('#customFontUrlInput');
@@ -19174,8 +19120,7 @@ try {
                                 <button id="customWidthModeBtn" class="settings-select-btn" style="width:100%;"></button>
                             </div>
                             <div>
-                                <label style="display:block;margin-bottom:8px;font-weight:700;">${_t('custom_width_pixels_label')}</label>
-                                <input id="customWidthValueInput" type="number" min="320" max="4000" value="${currentValue}">
+                                ${omniStepperHtml('customWidthValueInput', _t('custom_width_pixels_label'), currentValue, { min: 320, max: 4000 })}
                             </div>
                             <button id="applyCustomEditorWidthBtn">${_t('custom_width_apply')}</button>
                         </div>
@@ -19781,6 +19726,8 @@ try {
         }
 
         function getTooltipTarget(eventTarget) {
+            // These already show their text, so a tooltip would only repeat it.
+            if (eventTarget.closest?.('.omni-editor-dialog :is(.mu-action-card, .mu-option-tile, .mu-tile, .mu-btn)')) return null;
             const selector = '[data-tooltip], [title], [aria-label]';
             let target = eventTarget.closest?.(selector);
             while (target && target !== document.body && target !== document.documentElement) {
@@ -19934,6 +19881,7 @@ try {
             const target = _epLastFocus;
             if (target && (target.isContentEditable || target.tagName === 'INPUT' || target.tagName === 'TEXTAREA')) {
                 target.focus();
+                if (target.isContentEditable && window.OmniEngineHost?.runIn(target, 'insertText', em)) return;
                 const sel = window.getSelection();
                 if (sel && sel.rangeCount) {
                     const range = sel.getRangeAt(0);
@@ -20142,6 +20090,10 @@ try {
             target.focus();
 
             if (val === 'BACKSPACE') {
+                if (target.isContentEditable && window.OmniEngineHost?.runIn(target, 'deleteBackward')) {
+                    if (shiftActive) { shiftActive = false; renderKeyboard(); }
+                    return;
+                }
                 const sel = window.getSelection();
                 if (target.isContentEditable && sel && sel.rangeCount) {
                     const range = sel.getRangeAt(0);
@@ -20193,6 +20145,7 @@ try {
         }
 
         function insertTextInTarget(target, text) {
+            if (target.isContentEditable && window.OmniEngineHost?.runIn(target, 'insertText', text)) return;
             if (target.isContentEditable) {
                 const sel = window.getSelection();
                 if (sel && sel.rangeCount) {
@@ -20944,10 +20897,7 @@ try {
                 icon: 'settings',
                 title: _t('trash_settings'),
                 content: `<form class="omni-workspace-form" novalidate>
-                    <label class="mu-field">
-                        <span class="mu-field-label">${escapeHtml(_t('trash_clear_after'))}</span>
-                        <input class="mu-input" id="trashDaysInput" type="number" min="1" max="365" value="${getTrashDays()}">
-                    </label>
+                    ${omniStepperHtml('trashDaysInput', _t('trash_clear_after'), getTrashDays(), { max: 365 })}
                     <footer class="mu-dialog-actions">
                         <button type="button" class="mu-btn" data-mu-close>${escapeHtml(_t('cancel'))}</button>
                         <button type="submit" id="saveTrashSettingsBtn" class="mu-btn mu-btn-primary">${escapeHtml(_t('save'))}</button>
@@ -21032,7 +20982,7 @@ try {
             }
         });
         function buildNoteBlockHtml(noteText) {
-            return '<aside class="callout-block"><strong>' + escapeHtml(_t('notes')) + '</strong><p>' + escapeHtml(noteText).replace(/\n/g, '<br>') + '</p></aside>';
+            return '<aside class="callout-block"><p>' + escapeHtml(_t('notes')) + '</p><p>' + escapeHtml(noteText).replace(/\n/g, '<br>') + '</p></aside>';
         }
         function appendHtmlToDocumentContent(doc, html) {
             const current = String(doc.content || '');
@@ -21316,7 +21266,17 @@ try {
             let matches = [];
             let index = -1;
             const editor = () => typeof getActiveEditorSurface === 'function' ? getActiveEditorSurface() : document.getElementById('editorArea');
+            const engine = () => window.OmniEngineHost?.editorFor(editor()) || null;
+            const showCount = search => { count.textContent = search.matches.length ? (search.index + 1) + ' / ' + search.matches.length : '0'; };
+            const step = direction => {
+                const search = engine()?.search;
+                if (!search) return false;
+                search.step(direction);
+                showCount(search);
+                return true;
+            };
             const clear = () => {
+                engine()?.search.clear();
                 document.querySelectorAll('mark.find-highlight').forEach(mark => {
                     const parent = mark.parentNode;
                     parent.replaceChild(document.createTextNode(mark.textContent), mark);
@@ -21331,6 +21291,13 @@ try {
                 const root = editor();
                 const term = input.value;
                 if (!root || !term) return;
+                const search = engine()?.search;
+                if (search) {
+                    search.find(term);
+                    search.paint(true);
+                    showCount(search);
+                    return;
+                }
                 const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
                     acceptNode(node) {
                         return node.parentElement && !node.parentElement.closest('mark,script,style') && node.textContent.toLowerCase().includes(term.toLowerCase()) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
@@ -21370,6 +21337,16 @@ try {
                 count.textContent = matches.length ? (index + 1) + ' / ' + matches.length : '0';
             };
             const replaceCurrent = () => {
+                const search = withReplace && replaceInput ? engine()?.search : null;
+                if (search) {
+                    const at = search.index;
+                    search.replace(replaceInput.value);
+                    search.find(input.value);
+                    if (search.matches.length) search.index = Math.min(Math.max(at, 0), search.matches.length - 1);
+                    search.paint(true);
+                    showCount(search);
+                    return;
+                }
                 if (!withReplace || !matches[index] || !replaceInput) return;
                 const text = replaceInput.value;
                 const mark = matches[index];
@@ -21379,10 +21356,17 @@ try {
                 highlight();
             };
             input.addEventListener('input', highlight);
-            bar.querySelector('#omniFindNextBtn').onclick = () => { if (matches.length) { index = (index + 1) % matches.length; update(); } };
-            bar.querySelector('#omniFindPrevBtn').onclick = () => { if (matches.length) { index = (index - 1 + matches.length) % matches.length; update(); } };
+            bar.querySelector('#omniFindNextBtn').onclick = () => { if (step(1)) return; if (matches.length) { index = (index + 1) % matches.length; update(); } };
+            bar.querySelector('#omniFindPrevBtn').onclick = () => { if (step(-1)) return; if (matches.length) { index = (index - 1 + matches.length) % matches.length; update(); } };
             bar.querySelector('#omniReplaceBtn')?.addEventListener('click', replaceCurrent);
             bar.querySelector('#omniReplaceAllBtn')?.addEventListener('click', () => {
+                const search = engine()?.search;
+                if (search) {
+                    search.find(input.value);
+                    search.replaceAll(replaceInput.value);
+                    highlight();
+                    return;
+                }
                 while (matches.length) {
                     index = 0;
                     replaceCurrent();
@@ -21848,6 +21832,8 @@ try {
             });
             return clone.innerHTML;
         }
+        // The editor engine stores pictures and players through the same cleanup.
+        window.OmniCleanSavedMarkup = sanitizeEditableContent;
         function insertPlainTextAtSelection(text) {
             const selection = window.getSelection();
             if (!selection || !selection.rangeCount) {
@@ -21871,7 +21857,7 @@ try {
         }
         document.addEventListener('paste', event => {
             const editor = event.target && event.target.closest ? event.target.closest('.editor-surface, .document-page-editor, .split-editor, #editorArea') : null;
-            if (!editor) return;
+            if (!editor || window.OmniEngineHost?.editorFor(editor)) return;
             const clipboard = event.clipboardData || window.clipboardData;
             if (!clipboard) return;
             const plainText = clipboard.getData('text/plain');
@@ -21888,6 +21874,8 @@ try {
                 if (!column || !docId) return '';
                 const pages = Array.from(column.querySelectorAll('.document-page-editor[data-doc-id="' + docId + '"]'));
                 if (!pages.length) return '';
+                const stored = window.OmniEngineHost?.serialize(docId);
+                if (stored) return stored;
                 return pages.map(function(page, index) {
                     return '<section class="omniwrite-page" data-page-index="' + (index + 1) + '">' + sanitizeEditableContent(page) + '</section>';
                 }).join('');
@@ -23256,10 +23244,11 @@ try {
                     const pages = parseDocumentPages(snap.content);
                     const editors = pageEditors(doc);
                     if (editors.length && editors.length === pages.length) {
-                        editors.forEach((editor, index) => {
+                        const patch = () => editors.forEach((editor, index) => {
                             patchEditor(editor, pages[index]);
                             resolveStoredDocumentImages(editor, false);
                         });
+                        if (window.OmniEngineHost) window.OmniEngineHost.remote(patch); else patch();
                     } else {
                         const host = column();
                         const offset = host ? caretOffset(host) : null;
@@ -23337,6 +23326,23 @@ try {
     })();
 
     </script>
+    <script src="../munetios-ui/supervidplayer-embed.js"></script>
+    <script src="engine/schema.js"></script>
+    <script src="engine/model.js"></script>
+    <script src="engine/editing.js"></script>
+    <script src="engine/formatting-marks.js"></script>
+    <script src="engine/tables.js"></script>
+    <script src="engine/pagination.js"></script>
+    <script src="engine/parser.js"></script>
+    <script src="engine/view.js"></script>
+    <script src="engine/commands.js"></script>
+    <script src="engine/input.js"></script>
+    <script src="engine/layout.js"></script>
+    <script src="engine/engine.js"></script>
+    <script src="engine/formats.js"></script>
+    <script src="engine/docx-import.js"></script>
+    <script src="engine/bridge.js"></script>
+    <script src="engine/block-tools.js"></script>
     <script src="video-player.js"></script>
     <script src="mobile-layout.js"></script>
     <script src="../munetios-ui/munetios-ui-v4.js"></script>

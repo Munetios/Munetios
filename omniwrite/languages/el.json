@@ -1,4 +1,9 @@
 {
+  "column_number": "Στήλη {number}",
+  "column_count": "Αριθμός στηλών",
+  "border_color": "Χρώμα περιγράμματος",
+  "column_color": "Χρώμα στήλης",
+  "move_table": "Μετακίνηση πίνακα",
   "encrypted_at_rest": "Κρυπτογραφημένο κατά την αποθήκευση",
   "insert_from_munetios_photos": "Εισαγωγή από το Munetios Photos",
   "photos_insert_load_failed": "Δεν ήταν δυνατή η φόρτωση των φωτογραφιών. Δοκιμάστε ξανά",
@@ -925,7 +930,7 @@
   "highlight": "Επισήμανση",
   "uppercase": "Κεφαλαία",
   "lowercase": "Πεζά",
-  "insert_columns": "Εισαγωγή δύο στηλών",
+  "insert_columns": "Εισαγωγή στήλης",
   "vk_mode_qwerty": "QWERTY",
   "vk_mode_symbols": "Σύμβολα",
   "vk_mode_math": "Μαθηματικά",
@@ -1545,5 +1550,9 @@
   "overview_page": "Επισκόπηση του Office",
   "overview_heading": "Γράψε, οργάνωσε και συνεργάσου.",
   "overview_intro": "Δημιούργησε έγγραφα και υπολογιστικά φύλλα σε έναν χώρο εργασίας.",
-  "overview_open": "Άνοιγμα του Office"
+  "overview_open": "Άνοιγμα του Office",
+  "insert_from_supervidplayer_desc": "Το πρόγραμμα αναπαραγωγής φορτώνεται αμέσως στο έγγραφο.",
+  "paste_supervidplayer_url": "Σύνδεσμος SuperVidPlayer ή αναγνωριστικό βίντεο",
+  "invalid_supervidplayer_url": "Εισαγάγετε έγκυρο σύνδεσμο SuperVidPlayer ή αναγνωριστικό βίντεο.",
+  "insert_from_supervidplayer": "Εισαγωγή από το SuperVidPlayer"
 }

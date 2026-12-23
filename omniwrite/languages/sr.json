@@ -1,4 +1,9 @@
 {
+  "column_number": "Колона {number}",
+  "column_count": "Број колона",
+  "border_color": "Боја ивице",
+  "column_color": "Боја колоне",
+  "move_table": "Премести табелу",
   "encrypted_at_rest": "Шифровано при складиштењу",
   "insert_from_munetios_photos": "Уметни из апликације Munetios Photos",
   "photos_insert_load_failed": "Није могуће учитати фотографије. Покушајте поново",
@@ -926,7 +931,7 @@
   "highlight": "Истакни",
   "uppercase": "Велика слова",
   "lowercase": "Мала слова",
-  "insert_columns": "Уметни две колоне",
+  "insert_columns": "Уметни колону",
   "vk_mode_qwerty": "QWERTY",
   "vk_mode_symbols": "Симболи",
   "vk_mode_math": "Математика",
@@ -1545,5 +1550,9 @@
   "overview_page": "Преглед програма Office",
   "overview_heading": "Пишите, организујте и сарађујте.",
   "overview_intro": "Правите документе и табеле у једном радном простору.",
-  "overview_open": "Отворите Office"
+  "overview_open": "Отворите Office",
+  "insert_from_supervidplayer_desc": "Плејер се одмах учитава у документу.",
+  "paste_supervidplayer_url": "SuperVidPlayer веза или ИД видеа",
+  "invalid_supervidplayer_url": "Унесите исправну SuperVidPlayer везу или ИД видеа.",
+  "insert_from_supervidplayer": "Уметни са SuperVidPlayer-а"
 }

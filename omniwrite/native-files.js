@@ -28,7 +28,7 @@
         setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
-    const tags = new Set('a abbr audio b blockquote br caption cite code col colgroup dd del details div dl dt em figcaption figure font h1 h2 h3 h4 h5 h6 hr i img ins kbd li mark ol p pre q s samp section small source span strike strong sub summary sup table tbody td tfoot th thead tr u ul var video munetios-youtube-player'.split(' '));
+    const tags = new Set('a abbr audio b blockquote br caption cite code col colgroup dd del details div dl dt em figcaption figure font h1 h2 h3 h4 h5 h6 hr i img ins kbd li mark ol p pre q s samp section small source span strike strong sub summary sup table tbody td tfoot th thead tr u ul var video munetios-youtube-player supervidplayer-embed'.split(' '));
     const discard = new Set('base button embed form iframe input link math meta object script select style svg template textarea'.split(' '));
     const attributes = new Set('abbr align alt cite colspan controls dir download face height lang loop muted reversed rowspan scope size span start title type value width video-id video-title'.split(' '));
     const safeClasses = new Set(['omniwrite-page', 'omni-native-video', 'imported-pdf-document']);

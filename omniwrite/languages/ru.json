@@ -1,4 +1,9 @@
 {
+  "column_number": "Колонка {number}",
+  "column_count": "Количество колонок",
+  "border_color": "Цвет границы",
+  "column_color": "Цвет колонки",
+  "move_table": "Переместить таблицу",
   "encrypted_at_rest": "Зашифровано при хранении",
   "insert_from_munetios_photos": "Вставить из Munetios Photos",
   "photos_insert_load_failed": "Не удалось загрузить фотографии. Повторите попытку",
@@ -926,7 +931,7 @@
   "highlight": "Выделить",
   "uppercase": "Верхний регистр",
   "lowercase": "Нижний регистр",
-  "insert_columns": "Вставить две колонки",
+  "insert_columns": "Вставить колонку",
   "vk_mode_qwerty": "QWERTY",
   "vk_mode_symbols": "Символы",
   "vk_mode_math": "Математика",
@@ -1541,5 +1546,9 @@
   "overview_page": "Обзор Office",
   "overview_heading": "Пишите, упорядочивайте и работайте вместе.",
   "overview_intro": "Создавайте документы и электронные таблицы в одном рабочем пространстве.",
-  "overview_open": "Открыть Office"
+  "overview_open": "Открыть Office",
+  "insert_from_supervidplayer_desc": "Плеер сразу загружается в документе.",
+  "paste_supervidplayer_url": "Ссылка SuperVidPlayer или ID видео",
+  "invalid_supervidplayer_url": "Введите действительную ссылку SuperVidPlayer или ID видео.",
+  "insert_from_supervidplayer": "Вставить из SuperVidPlayer"
 }

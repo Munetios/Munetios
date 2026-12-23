@@ -1,4 +1,9 @@
 {
+  "column_number": "Kolonne {number}",
+  "column_count": "Antal kolonner",
+  "border_color": "Kantfarve",
+  "column_color": "Kolonnefarve",
+  "move_table": "Flyt tabel",
   "encrypted_at_rest": "Krypteret under lagring",
   "insert_from_munetios_photos": "Indsæt fra Munetios Photos",
   "photos_insert_load_failed": "Billederne kunne ikke indlæses. Prøv igen",
@@ -925,7 +930,7 @@
   "highlight": "Fremhæv",
   "uppercase": "Store bogstaver",
   "lowercase": "Små bogstaver",
-  "insert_columns": "Indsæt to kolonner",
+  "insert_columns": "Indsæt kolonne",
   "vk_mode_qwerty": "QWERTY",
   "vk_mode_symbols": "Symboler",
   "vk_mode_math": "Matematik",
@@ -1545,5 +1550,9 @@
   "overview_page": "Oversigt over Office",
   "overview_heading": "Skriv, organiser og samarbejd.",
   "overview_intro": "Opret dokumenter og regneark i ét arbejdsområde.",
-  "overview_open": "Åbn Office"
+  "overview_open": "Åbn Office",
+  "insert_from_supervidplayer_desc": "Afspilleren indlæses med det samme i dokumentet.",
+  "paste_supervidplayer_url": "SuperVidPlayer-link eller video-id",
+  "invalid_supervidplayer_url": "Angiv et gyldigt SuperVidPlayer-link eller video-id.",
+  "insert_from_supervidplayer": "Indsæt fra SuperVidPlayer"
 }

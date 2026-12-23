@@ -761,3 +761,14 @@ test('reloading while a write is pending offers a chance to finish saving', asyn
     await saved(page);
     assert.equal(await reloadValue(page), 'reload guard');
 });
+
+test('the cell size dialog uses steppers and sets the size', async t => {
+    const page = await newBook(await context(t));
+    await page.locator('#sheetsViewport').click({ button: 'right', position: { x: 40, y: 15 } });
+    await page.getByText('Resize cells', { exact: true }).click();
+    assert.equal(await page.locator('form input[type="number"]').evaluateAll(inputs => inputs.every(input => input.closest('.mu-stepper'))), true);
+    await page.fill('#cellWidthInput', '150');
+    await page.click('.mu-stepper:has(#cellWidthInput) [data-mu-step="1"]');
+    await page.locator('form:has(#cellWidthInput) [type="submit"]').click();
+    assert.equal(await page.evaluate(() => OmniSheets.editor.sheet.colWidths[0]), 151);
+});
