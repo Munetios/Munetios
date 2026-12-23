@@ -7,6 +7,36 @@ export function videoAssetPath(pathname) {
     return svpPage(pathname) || pathname;
 }
 
+function androidReturn(request, url, response) {
+    if (request.method !== 'GET' || request.headers.get('Sec-Fetch-Dest') !== 'document' ||
+        !/Android/i.test(request.headers.get('User-Agent') || '') ||
+        /; wv\)/i.test(request.headers.get('User-Agent') || '')) return null;
+    const callback = 'https://supervidplayer.net/api/auth/svp-sso/callback';
+    const appRequest = url.origin + url.pathname === 'https://video.munetios.com/api/auth/svp-sso/authorize' &&
+        url.searchParams.get('android') === '1' && response.status === 303;
+    if (!appRequest && !(url.origin + url.pathname === callback && response.status === 400)) return null;
+    const target = appRequest ? new URL(response.headers.get('Location') || '/', url) : url;
+    if (target.origin + target.pathname !== callback || target.searchParams.get('state') !== url.searchParams.get('state')) return null;
+    const params = target.searchParams;
+    const valid = key => params.getAll(key).length === 1 && /^[a-f0-9]{64}$/.test(params.get(key));
+    if (!valid('state') || (params.has('code') && !valid('code')) ||
+        [...params.keys()].some(key => key !== 'state' && key !== 'code')) return null;
+    const href = 'intent://supervidplayer.net/api/auth/svp-sso/callback?' +
+        params.toString().replaceAll('&', '&amp;') + '&amp;fromBrowser=1#Intent;scheme=https;package=net.supervidplayer.app;end';
+    const nonce = crypto.randomUUID();
+    const headers = new Headers(response.headers);
+    for (const name of ['Location', 'Content-Length', 'Content-Encoding', 'ETag']) headers.delete(name);
+    headers.set('Content-Type', 'text/html; charset=utf-8');
+    headers.set('Cache-Control', 'private, no-store');
+    headers.set('Referrer-Policy', 'no-referrer');
+    headers.set('Content-Security-Policy', "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; style-src 'unsafe-inline'; script-src 'nonce-" + nonce + "'");
+    return new Response(`<!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SuperVidPlayer sign-in</title><style>body{color-scheme:light dark;background:Canvas;color:CanvasText;font:18px/1.5 system-ui;margin:12vh auto;padding:24px;max-width:28em}h1{font-weight:300}a{color:inherit}#app{display:inline-block;background:#6626a7;color:white;padding:12px 22px;border-radius:32px;text-decoration:none}</style>
+<h1>Finish signing in</h1><p>Return to SuperVidPlayer on this device to finish signing in. If the link has expired, start again in the app.</p>
+<a id="app" href="${href}">Open SuperVidPlayer</a><p><a href="https://supervidplayer.net/api/auth/svp-sso/start?continue=/supervidplayer/home">Sign in on the web</a></p>
+${appRequest ? '<script nonce="' + nonce + '">location.replace(document.getElementById("app").href)</script>' : ''}</html>`, { headers });
+}
+
 export default {
     async fetch(request, env) {
         const url = new URL(request.url);
@@ -34,6 +64,8 @@ export default {
             const upstream = /^\/api\/ai\/assist(?:\/|$)/.test(pathname) && env.AI_ASSIST ? env.AI_ASSIST : env.BETA_BACKEND;
             try {
                 const result = await upstream.fetch(new Request(target, request));
+                const handoff = androidReturn(request, url, result);
+                if (handoff) return handoff;
                 const response = new Response(result.body, result);
                 for (const [name, value] of Object.entries(privateHeaders)) response.headers.set(name, value);
                 return response;

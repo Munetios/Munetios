@@ -133,7 +133,7 @@ class MainActivity : ComponentActivity() {
             uri.getQueryParameters("state").size != 1 || uri.getQueryParameters("code").size > 1 ||
             (code != null && !hex.matches(code))) {
             // A regular browser SSO redirect belongs to the browser that owns its verifier.
-            if (uri.scheme == "https" && uri.encodedAuthority == "supervidplayer.net" && uri.encodedPath == callback) {
+            if (uri.scheme == "https" && uri.encodedAuthority == "supervidplayer.net" && uri.encodedPath == callback && !uri.getBooleanQueryParameter("fromBrowser", false)) {
                 val browser = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_BROWSER)
                     .resolveActivity(packageManager)?.packageName
                 if (browser != null && browser != packageName && browser != "android") {
@@ -307,7 +307,8 @@ class MainActivity : ComponentActivity() {
                         .putLong("started", System.currentTimeMillis()).apply()
                     CookieManager.getInstance().flush()
                     try {
-                        startActivity(Intent(Intent.ACTION_VIEW, url).addCategory(Intent.CATEGORY_BROWSABLE))
+                        val browserUrl = url.buildUpon().appendQueryParameter("android", "1").build()
+                        startActivity(Intent(Intent.ACTION_VIEW, browserUrl).addCategory(Intent.CATEGORY_BROWSABLE))
                     } catch (_: ActivityNotFoundException) {
                         sso.edit().clear().apply()
                         view.loadUrl(login)

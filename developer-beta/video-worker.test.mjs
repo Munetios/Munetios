@@ -96,3 +96,26 @@ test('new browser navigations use the Munetios handoff once while signed-in requ
         }
     }
 });
+
+test('Android SSO returns the validated callback to the app without bypassing redemption', async () => {
+    const state = 'a'.repeat(64), code = 'b'.repeat(64);
+    const callback = 'https://supervidplayer.net/api/auth/svp-sso/callback?state=' + state + '&code=' + code;
+    const authorize = origin + '/api/auth/svp-sso/authorize?android=1&state=' + state;
+    const run = (url, status, location = callback, agent = 'Android Firefox') => worker.fetch(
+        new Request(url, { headers: { 'User-Agent': agent, 'Sec-Fetch-Dest': 'document' } }),
+        { BETA_BACKEND: { fetch: () => new Response(null, { status, headers: { Location: location } }) } });
+    const page = await run(authorize, 303);
+    assert.equal(page.status, 200);
+    assert.equal(page.headers.get('location'), null);
+    assert.equal(page.headers.get('referrer-policy'), 'no-referrer');
+    const html = await page.text();
+    assert.ok(html.includes('code=' + code + '&amp;fromBrowser=1#Intent;scheme=https;package=net.supervidplayer.app;end'));
+    assert.match(html, /location.replace/);
+    assert.doesNotMatch(await (await run(callback, 400)).text(), /location.replace/);
+    assert.equal((await run(callback, 400)).status, 200);
+    assert.equal((await run(callback, 303)).status, 303);
+    assert.equal((await run(callback, 400, callback, 'Android; wv)')).status, 400);
+    assert.equal((await run(callback + '&code=bad', 400)).status, 400);
+    assert.equal((await run(authorize, 303, callback.replace(state, code))).status, 303);
+    assert.equal((await run(authorize.replace('android=1', 'android=0'), 303)).status, 303);
+});
