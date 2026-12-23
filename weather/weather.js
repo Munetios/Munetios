@@ -859,7 +859,7 @@
     const aqiV = aq ? (usAqi ? aq.us_aqi : aq.european_aqi) : null;
     const moon = d.fallback ? { phase: 0.5, illumination: 1 } : Sun.moon(Date.now());
     const moonKey = Sun.moonPhaseKey(moon.phase);
-    const cloudyFullMoon = !d.fallback && (c.is_day === 0 || c.is_day === false) && moonKey === "moonFull" && (c.weather_code === 3 || c.cloud_cover >= 75);
+    const cloudyFullMoon = !d.fallback && moonKey === "moonFull" && (c.weather_code === 3 || c.cloud_cover >= 75);
     const today = Sun.localParts(Date.now(), zoneOf(loc), loc.lon);
     const sunInfo = dayInfo(loc, today.year, today.month, today.day);
     const tiles = [
