@@ -1145,8 +1145,11 @@
     /* ---------- Share dialog ---------- */
     let shareState = null; // { kind, item, people, suggestions, open: Set of expanded suggestion ids }
     const SHARE_ID = 'omniCollabShareModal';
+    // Settings the organization turned off for documents (omniwrite) or spreadsheets (sheets)
+    const orgOff = (kind, field) => Boolean(window.MunetiosOrgPolicies?.off((kind === 'spreadsheet' ? 'sheets.' : 'omniwrite.') + field));
     function roleOptions(selected, includeOwner = false) {
-        return (includeOwner ? ['owner', ...ROLES] : ROLES).map(role => `<option value="${role}"${role === selected ? ' selected' : ''}>${esc(t(role === 'owner' ? 'collab_role_owner' : 'collab_role_' + role))}</option>`).join('');
+        const roles = ROLES.filter(role => role !== 'suggest' || role === selected || !orgOff(shareState?.kind, 'suggestions'));
+        return (includeOwner ? ['owner', ...roles] : roles).map(role => `<option value="${role}"${role === selected ? ' selected' : ''}>${esc(t(role === 'owner' ? 'collab_role_owner' : 'collab_role_' + role))}</option>`).join('');
     }
     async function openShare(kind) {
         try {
@@ -1194,7 +1197,7 @@
                 ${signedIn() ? '' : `<p class="mu-muted">${esc(t('collab_sign_in_required'))}</p>`}
                 <div class="mu-dialog-actions">
                     <button type="button" class="mu-btn mu-btn-ghost" data-action="more"><span class="mu-icon" aria-hidden="true">ios_share</span>${esc(t('collab_more_ways'))}</button>
-                    ${signedIn()
+                    ${orgOff(kind, 'realtimeCollaboration') ? '' : signedIn()
                         ? `<button type="button" class="mu-btn mu-btn-primary" data-action="start"><span class="mu-icon" aria-hidden="true">group_add</span>${esc(t('collab_start'))}</button>`
                         : `<a class="mu-btn mu-btn-primary" href="${esc(signInUrl())}"><span class="mu-icon" aria-hidden="true">login</span>${esc(t('auth_sign_in'))}</a>`}
                 </div>`;
@@ -1255,9 +1258,9 @@
         set('general', sectionHtml(t('collab_general_access'), `<div class="mu-group"><div class="mu-row">
             <span class="mu-icon-circle"><span class="mu-icon" aria-hidden="true">${shared ? 'public' : 'group'}</span></span>
             <div class="mu-row-info"><span class="mu-row-title">${esc(t(shared ? 'collab_anyone_link' : 'collab_restricted'))}</span><span class="mu-row-subtitle">${esc(t(shared ? 'collab_anyone_link_desc' : 'collab_restricted_desc'))}</span></div>
-            ${owner ? `<div class="omni-collab-row-controls"><select data-general="scope" aria-label="${esc(t('collab_general_access'))}">
+            ${owner && (shared || !orgOff(shareState.kind, 'publicLinks')) ? `<div class="omni-collab-row-controls"><select data-general="scope" aria-label="${esc(t('collab_general_access'))}">
                     <option value="off"${shared ? '' : ' selected'}>${esc(t('collab_restricted'))}</option><option value="link"${shared ? ' selected' : ''}>${esc(t('collab_anyone_link'))}</option></select>
-                ${shared ? `<select data-general="role" aria-label="${esc(t('collab_role'))}">${roleOptions(linkAccess)}</select>` : ''}</div>`
+                ${shared && !orgOff(shareState.kind, 'publicLinks') ? `<select data-general="role" aria-label="${esc(t('collab_role'))}">${roleOptions(linkAccess)}</select>` : ''}</div>`
                 : shared ? `<span class="mu-badge">${esc(t('collab_role_' + linkAccess))}</span>` : ''}
         </div></div>${shared || owner ? `<p class="mu-muted">${esc(t('collab_link_server_access'))}</p>` : ''}`));
 
@@ -1780,7 +1783,7 @@
         return {
             ...active, meta, live, locked,
             comments: locked ? null : meta ? (live ? live.comments : null) : localComments(active.item),
-            canAdd: !locked && (meta ? !!(live && live.canComment) : true)
+            canAdd: !locked && !(meta && orgOff(active.kind, 'comments')) && (meta ? !!(live && live.canComment) : true)
         };
     }
     function canDelete(ctx, comment) {
@@ -2153,7 +2156,7 @@
         anchorBox.querySelector('button').setAttribute('aria-label', t('comment_general'));
         anchorBox.querySelector('button').title = t('comment_general');
         const note = el.querySelector('[data-section="note"]');
-        const noteText = ctx.locked ? t('comments_locked') : !list ? t('comments_unavailable') : !ctx.canAdd ? t('comments_view_only') : '';
+        const noteText = ctx.locked ? t('comments_locked') : ctx.meta && orgOff(ctx.kind, 'comments') ? window.MunetiosOrgPolicies.message('off') : !list ? t('comments_unavailable') : !ctx.canAdd ? t('comments_view_only') : '';
         note.hidden = !noteText;
         note.textContent = noteText;
         // Open / Resolved filter

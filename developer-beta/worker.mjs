@@ -59,14 +59,16 @@ export class WeatherRateLimiter extends DurableObject {
 // Munetios for Business and Education: Munetios Search has no Munetios API, so an organization's "Search off" setting
 // applies to its page. A signed-in managed account it doesn't allow gets /admin/off instead. The account backend
 // decides (204 = allowed, 401 = the session just ended, so the page opens signed out). Fails closed.
-async function searchPageBlocked(request, env, url) {
-    if (!(request.headers.get('Cookie') || '').includes('munetios_session')) return false;
-    const check = new URL('/api/admin/v1/access/check?app=search', url);
+async function appPageBlocked(request, env, url, app) {
+    // Either session cookie: this host's own, or the one all Munetios hosts share
+    if (!/(?:^|;\s*)(?:__Secure-munetios-shared-session|munetios_session)=/.test(request.headers.get('Cookie') || '')) return false;
+    const check = new URL('/api/admin/v1/access/check?app=' + app, url);
     try {
         const verdict = await env.BETA_BACKEND.fetch(new Request(check, { method: 'GET', headers: { Cookie: request.headers.get('Cookie'), Host: url.host, 'X-Forwarded-Proto': url.protocol.slice(0, -1) } }));
-        return verdict.status !== 204 && verdict.status !== 401;
+        // SuperVidPlayer works through outages, and its API enforces the rules, so only a refusal blocks its page
+        return app === 'supervidplayer' ? verdict.status === 403 : verdict.status !== 204 && verdict.status !== 401;
     } catch {
-        return true;
+        return app !== 'supervidplayer';
     }
 }
 
@@ -87,7 +89,7 @@ const site = {
             return new Response('Bad request', { status: 400, headers: noStore });
         }
         if (url.hostname === 'beta.munetios.com' && (pathname === '/' || pathname === '/index.html')
-            && ['GET', 'HEAD'].includes(request.method) && await searchPageBlocked(request, env, url)) {
+            && ['GET', 'HEAD'].includes(request.method) && await appPageBlocked(request, env, url, 'search')) {
             return new Response(null, { status: 302, headers: { ...noStore, Location: '/admin/off?app=search' } });
         }
         if (url.hostname === 'accounts.munetios.com' && pathname === '/supervidplayer-return'

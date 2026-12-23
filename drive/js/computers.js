@@ -43,7 +43,7 @@ export async function show() {
                 handle ? el("span", { class: "mu-muted", text: t("backupFolder", { name: handle.name }) }) : null),
             el("div", { class: "drive-computer-actions" },
                 handle ? button(t("backUpNow"), () => backup(computer, handle), { primary: true, iconName: "backup" }) : null,
-                button(supported ? (handle ? t("changeFolder") : t("chooseFolder")) : t("folderUpload"), () => supported ? choose(computer) : uploadInto(computer), { iconName: "folder_open" }),
+                button(supported ? (handle ? t("changeFolder") : t("chooseFolder")) : t("folderUpload"), () => supported ? choose(computer) : uploadInto(computer), { iconName: "folder_open", "data-org-policy": "drive.computerBackups" }),
                 el("button", { type: "button", class: "mu-icon-btn", "aria-label": t("moreActionsFor", { name: computer.name }), onclick: event => menu(event.currentTarget, [
                     { icon: "drive_file_rename_outline", label: t("rename"), action: () => renameComputer(computer) },
                     { icon: "folder_open", label: t("openBackup"), action: () => { location.hash = `#/folder/${computer.rootId}`; } },
@@ -55,7 +55,7 @@ export async function show() {
         el("h1", { class: "mu-h-title", id: "viewHeading", tabindex: "-1", text: t("computers") }),
         el("p", { class: "mu-muted drive-dialog-text", text: supported ? t("computersIntro") : t("computersIntroFallback") }),
         computers.length ? list : emptyState("computer", t("noComputers"), t("noComputersDetail")),
-        button(t("addThisComputer"), addComputer, { primary: true, iconName: "add" }));
+        button(t("addThisComputer"), addComputer, { primary: true, iconName: "add", "data-org-policy": "drive.computerBackups" }));
 }
 async function addComputer() {
     const guess = /Windows/i.test(navigator.userAgent) ? "Windows PC" : /Mac/i.test(navigator.userAgent) ? "Mac" : /Linux/i.test(navigator.userAgent) ? "Linux PC" : /Android|iPhone|iPad/i.test(navigator.userAgent) ? t("thisDevice") : t("thisComputer");

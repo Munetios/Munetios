@@ -74,7 +74,7 @@ function render(item, data, refresh, d) {
         const control = canManage || isMe ? button(t("role_" + person.role), event => menu(event.currentTarget, [
             ...(canManage ? ROLES.map(value => ({ label: t("role_" + value), checked: person.role === value, action: () => changeRole(person, value) })) : []),
             canManage && data.role === "owner" && person.role === "editor" && item.kind !== "folder" ? "sep" : null,
-            canManage && data.role === "owner" && person.role === "editor" ? { icon: "manage_accounts", label: t("makeOwner"), action: () => transfer(person) } : null,
+            canManage && data.role === "owner" && person.role === "editor" ? { org: "drive.ownershipTransfer", icon: "manage_accounts", label: t("makeOwner"), action: () => transfer(person) } : null,
             "sep",
             { icon: "person_remove", label: isMe ? t("removeMyAccess") : t("removeAccess"), danger: true, action: () => remove(person) },
         ].filter(Boolean), { label: t("role") }), { class: "mu-btn drive-role-btn", iconName: "arrow_drop_down" }) : el("span", { class: "mu-muted", text: t("role_" + person.role) });
@@ -91,7 +91,7 @@ function render(item, data, refresh, d) {
         for (const link of data.links) links.append(linkCard(item, link, refresh));
         out.push(el("section", {}, el("h3", { class: "mu-section-label", text: t("publicLinks") }),
             el("p", { class: "mu-muted drive-dialog-text", text: data.links.length ? t("publicLinksOn") : t("restrictedOnly") }),
-            links, button(t("createLink"), () => editLink(item, null, refresh), { iconName: "add_link", class: "mu-btn" })));
+            links, button(t("createLink"), () => editLink(item, null, refresh), { iconName: "add_link", class: "mu-btn", "data-org-policy": "drive.publicLinks" })));
     }
     out.push(el("div", { class: "drive-share-footer" }, button(t("copyLink"), async () => { if (await copyText(appLink(item))) toast(t("linkCopied"), "success"); }, { iconName: "link" }), button(t("done"), () => d.close(), { primary: true })));
     return out;

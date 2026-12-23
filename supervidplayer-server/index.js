@@ -13,7 +13,8 @@ const appPath = '/apps/supervidplayer';
 const apiPath = '/api/supervidplayer';
 const json = express.json({ limit: '50mb' });
 
-function install(app, auth, env, { serveLegacyPages = true } = {}) {
+// organizationGate: Munetios Admin's checks for managed accounts (admin-server/enforcement.js), before everything else
+function install(app, auth, env, { serveLegacyPages = true, organizationGate = null } = {}) {
     const resolveAccount = auth.optionalAccount;
     const expectedOrigin = req => expectedBrowserOrigin(req, env);
     const db = {
@@ -26,6 +27,7 @@ function install(app, auth, env, { serveLegacyPages = true } = {}) {
         return Boolean(row?.totp_enabled);
     };
 
+    if (organizationGate) app.use(apiPath, organizationGate);
     app.use(apiPath, json);
     app.delete(apiPath + '/channel', auth.requireSensitiveAction);
     app.delete(apiPath + '/account', auth.requireSensitiveAction);

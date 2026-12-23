@@ -72,7 +72,7 @@ Drive matches your search in the browser, against names and supported file conte
   { s: "drive-search", t: "Search Drive", k: "search find files content",
     d: "Find files by name and by text inside supported files.",
     b: `## Search
-Type in Search in Drive at the top. Drive matches text in names and in supported text, OmniWrite, and Office file contents. Use Advanced search for more options.`,
+Type in Search in Drive at the top. Drive matches text in names and in supported text, Munetios Office, and Office file contents. Use Advanced search for more options.`,
     r: ["drive-folders"] },
   { s: "drive-versions", t: "Restore an earlier version", k: "versions history restore previous",
     d: "See a file's versions and bring back an older one.",

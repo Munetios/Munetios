@@ -91,10 +91,43 @@ test('new browser navigations use the Munetios handoff once while signed-in requ
         assert.equal(response.status, 302);
         assert.equal(new URL(response.headers.get('Location')).pathname, '/api/auth/svp-sso/start');
         for (const Cookie of ['__Host-svp-sso-checked=1', '__Secure-munetios-shared-session=fixture']) {
-            const direct = await worker.fetch(new Request('https://' + host + '/', { headers: { 'Sec-Fetch-Dest': 'document', Cookie } }), { ASSETS: { fetch: () => new Response('app') } });
+            const direct = await worker.fetch(new Request('https://' + host + '/', { headers: { 'Sec-Fetch-Dest': 'document', Cookie } }), { ASSETS: { fetch: () => new Response('app') }, BETA_BACKEND: { fetch: () => new Response(null, { status: 204 }) } });
             assert.equal(direct.status, 200);
         }
     }
+});
+
+test('the offline worker may cover the whole site, and no other file can', async () => {
+    const env = { ASSETS: { fetch: () => new Response('', { headers: { 'Content-Type': 'text/javascript' } }) } };
+    const allowed = async path => (await worker.fetch(new Request(origin + path), env)).headers.get('Service-Worker-Allowed');
+    assert.equal(await allowed('/supervidplayer/svp-sw.js'), '/');
+    assert.equal(await allowed('/supervidplayer/svp-offline.js'), null);
+});
+
+test('a managed account whose organization turned SuperVidPlayer off gets the Admin Console page', async () => {
+    const run = (status, { path = '/', cookie = '__Secure-munetios-shared-session=a' } = {}) => {
+        const asked = [];
+        const env = {
+            ASSETS: { fetch: () => new Response('SuperVidPlayer', { headers: { 'Content-Type': 'text/html' } }) },
+            BETA_BACKEND: { fetch: request => { asked.push(request.url); if (!status) throw new Error('down'); return new Response(null, { status }); } },
+        };
+        return worker.fetch(new Request(origin + path, { headers: cookie ? { Cookie: cookie } : {} }), env).then(response => ({ response, asked }));
+    };
+    for (const path of ['/', '/supervidplayer/watch?v=1', '/supervidplayer/studio/content', '/supervidplayer/embed/?v=1']) {
+        const { response, asked } = await run(403, { path });
+        assert.equal(response.status, 302, path);
+        assert.equal(response.headers.get('Location'), 'https://admin.munetios.com/admin/off?app=supervidplayer');
+        assert.equal(asked[0], origin + '/api/admin/v1/access/check?app=supervidplayer');
+    }
+    // An outage isn't a refusal: the page opens, and the API keeps enforcing the rules
+    assert.equal((await run(0)).response.status, 200);
+    assert.equal((await run(503)).response.status, 200);
+    assert.equal((await run(403, { cookie: 'munetios_session=a' })).response.status, 302);
+    assert.equal((await run(204)).response.status, 200);
+    assert.equal((await run(401)).response.status, 200);
+    assert.equal((await run(403, { path: '/supervidplayer/svp-shell.js' })).response.status, 200);
+    const signedOut = await run(403, { cookie: '' });
+    assert.equal(signedOut.response.status, 200); assert.equal(signedOut.asked.length, 0);
 });
 
 test('Android SSO returns the validated callback to the app without bypassing redemption', async () => {

@@ -45,7 +45,7 @@ async function show(id) {
     const tabs = [["details", t("details")]];
     if (!item.local) {
         tabs.push(["activity", t("activity")]);
-        if (item.kind === "file") tabs.push(["versions", t("versions")]);
+        if (item.kind === "file" && !window.MunetiosOrgPolicies?.off("drive.versionHistory")) tabs.push(["versions", t("versions")]);
         tabs.push(["comments", t("comments")]);
     }
     let panel = null;
@@ -167,7 +167,7 @@ async function versionsTab(body, item) {
     if (canEdit) body.append(button(t("uploadNewVersion"), async () => {
         const [file] = await pickFiles({ multiple: false });
         if (file) handlers.uploadVersion?.(item, file);
-    }, { iconName: "upload", class: "mu-btn mu-btn-primary drive-version-upload" }));
+    }, { iconName: "upload", class: "mu-btn mu-btn-primary drive-version-upload", "data-org-policy": "drive.uploads" }));
     body.append(el("p", { class: "mu-muted drive-versions-note", text: t("versionsNote") }));
     const list = el("ul", { class: "drive-versions" });
     for (const version of data.versions) {
@@ -178,7 +178,7 @@ async function versionsTab(body, item) {
                 el("span", { class: "drive-version-name" }, label, version.current ? el("span", { class: "mu-badge", text: t("current") }) : null, version.keepForever ? el("span", { class: "mu-badge", text: t("keepForever") }) : null),
                 el("span", { class: "mu-muted", text: `${version.label ? formatDate(version.createdAt, { withTime: true }) + " · " : ""}${version.author?.name || version.author?.email || ""} · ${formatBytes(version.size)}` })),
             iconButton("more_vert", t("versionActions"), event => handlers.menu?.(event.currentTarget, [
-                { icon: "download", label: t("download"), action: () => item.locked || version.encryption ? handlers.downloadVersion?.(item, version) : downloadUrl(contentUrl(item.id, { version: version.id, download: true })) },
+                { org: "drive.downloads", icon: "download", label: t("download"), action: () => item.locked || version.encryption ? handlers.downloadVersion?.(item, version) : downloadUrl(contentUrl(item.id, { version: version.id, download: true })) },
                 canEdit && !version.current ? { icon: "restore", label: t("restoreVersion"), action: () => run(async () => {
                     const grants = version.encryption ? await restoralGrants(item.id, version.id) : undefined;
                     return post(`/items/${item.id}/versions/${version.id}/restore`, { grants });
@@ -219,7 +219,7 @@ async function commentsTab(body, item) {
             catch (error) { errorToast("errComment", error, send); }
         };
         input.addEventListener("keydown", event => { if (event.key === "Enter" && (event.ctrlKey || event.metaKey)) { event.preventDefault(); void send(); } });
-        return el("div", { class: "drive-comment-composer" }, input, button(parentId ? t("reply") : t("comment"), send, { primary: true }));
+        return el("div", { class: "drive-comment-composer", "data-org-policy": "drive.comments" }, input, button(parentId ? t("reply") : t("comment"), send, { primary: true }));
     };
     const commentNode = comment => el("article", { class: "mu-comment" + (comment.resolved ? " is-resolved" : "") },
         avatar(comment.author, 36),

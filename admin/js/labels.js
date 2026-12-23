@@ -4,13 +4,13 @@ import { h, icon, badge } from "./ui.js";
 
 // Product names stay in English in every language.
 export const APP_NAMES = {
-  mail: "Munetios Mail", drive: "Munetios Drive", omniwrite: "OmniWrite", sheets: "OmniWrite Sheets", calendar: "Munetios Calendar",
+  mail: "Munetios Mail", drive: "Munetios Drive", omniwrite: "Munetios Office", sheets: "Munetios Sheets", calendar: "Munetios Calendar",
   supanotes: "SupaNotes", tasks: "Munetios Tasks", meet: "Munetios Meet", classroom: "Munetios Classroom", webfilter: "Munetios WebFilter",
-  search: "Munetios Search", photos: "Munetios Photos",
+  search: "Munetios Search", photos: "Munetios Photos", supervidplayer: "SuperVidPlayer",
 };
 export const APP_ICONS = {
   mail: "mail", drive: "hard_drive", omniwrite: "description", sheets: "table_chart", calendar: "calendar_month", supanotes: "sticky_note_2",
-  tasks: "task_alt", meet: "videocam", classroom: "school", webfilter: "filter_alt", search: "search", photos: "photo_library",
+  tasks: "task_alt", meet: "videocam", classroom: "school", webfilter: "filter_alt", search: "search", photos: "photo_library", supervidplayer: "smart_display",
 };
 export const appName = id => APP_NAMES[id] || id;
 

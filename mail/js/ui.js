@@ -162,7 +162,8 @@ export function menu(anchor, items, { point = null, label = "", focus = true } =
     closeMenu();
     const node = el("div", { class: "mu-menu mu-menu-floating mu-menu-context", role: "menu", "aria-label": label || undefined });
     const buttons = [];
-    for (const item of items.filter(Boolean)) {
+    // Entries the organization turned off (org: "mail.exportMail") aren't shown.
+    for (const item of (window.MunetiosOrgPolicies?.menu(items) || items).filter(Boolean)) {
         if (item === "sep") { node.append(el("div", { class: "mu-menu-sep", role: "separator" })); continue; }
         const entry = el("button", {
             type: "button", class: "mu-menu-item" + (item.danger ? " is-danger" : "") + (item.checked ? " is-selected" : ""), role: item.checked !== undefined ? "menuitemcheckbox" : "menuitem",

@@ -27,19 +27,19 @@
       {
         id: "summary", title: "Summary", icon: "shield_lock",
         html: `
-<p>Unlocked OmniWrite documents and spreadsheets and regular Drive files are encrypted at rest with server-managed keys. Munetios servers can decrypt them to serve authorized requests. OmniWrite's Lock command and Drive's Locked folder use end-to-end encryption for file content.</p>
+<p>Unlocked Munetios Office documents and spreadsheets and regular Drive files are encrypted at rest with server-managed keys. Munetios servers can decrypt them to serve authorized requests. Munetios Office's Lock command and Drive's Locked folder use end-to-end encryption for file content.</p>
 ${note("Account recovery", "Keep your password and authenticator recovery codes safe. End-to-end encrypted data requires the original encryption key.", "success")}`,
       },
       {
         id: "what-is-encrypted", title: "What is encrypted, and how", icon: "lock",
         html: `
 ${table(["Data", "Protection", "Who can read it"], [
-  ["Unlocked OmniWrite documents and spreadsheets, regular Drive files", "Server-managed encryption at rest", "Authorized users and the Munetios servers that serve the content"],
-  ["Locked OmniWrite documents and spreadsheets, Drive Locked-folder content", "End-to-end encryption", "Devices with the required key"],
+  ["Unlocked Munetios Office documents and spreadsheets, regular Drive files", "Server-managed encryption at rest", "Authorized users and the Munetios servers that serve the content"],
+  ["Locked Munetios Office documents and spreadsheets, Drive Locked-folder content", "End-to-end encryption", "Devices with the required key"],
   ["Notes, tasks, meals, events, photo details", "End-to-end encrypted sync", "Only your devices"],
   ["Photo and video bytes", "AES-GCM per item, uploaded in 4 MiB encrypted chunks", "Your devices, and people in an album you share"],
   ["Shared calendars and albums (spaces)", "Encrypted in the browser; Munetios stores the space key so invitees can open it", "You and the people you add by email"],
-  ["Shared OmniWrite files", "AES-GCM; the key travels in the link's #fragment", "People with the link or an invitation"],
+  ["Shared Munetios Office files", "AES-GCM; the key travels in the link's #fragment", "People with the link or an invitation"],
   ["Comments on shared files", "Encrypted with the file's link key", "Collaborators"],
   ["Email", "TLS between servers when supported, and encrypted at rest", "Munetios servers process mail to deliver, filter, and search it"],
   ["Passwords", "Salted scrypt hashes", "Nobody; the password itself is never stored"],
@@ -52,7 +52,7 @@ ${table(["Data", "Protection", "Who can read it"], [
         html: `
 <p>Sharing always needs a Munetios Account, and only the owner can add people, change roles, or stop sharing. Collaborators can leave at any time.</p>
 <ul>
-<li><strong>OmniWrite and Sheets:</strong> roles are Editor, Suggester, and Viewer. General access is Restricted (only invited people) or Anyone with the link. Switching back to Restricted removes the public key while invitees keep access. Locked files can't be shared at all. See ${link("collaboration", "Real-time collaboration")}.</li>
+<li><strong>Munetios Office and Sheets:</strong> roles are Editor, Suggester, and Viewer. General access is Restricted (only invited people) or Anyone with the link. Switching back to Restricted removes the public key while invitees keep access. Locked files can't be shared at all. See ${link("collaboration", "Real-time collaboration")}.</li>
 <li><strong>Calendar and Photos:</strong> roles are Editor and Viewer. Stopping sharing deletes the space and its key from the server. Album members can download only the photos linked to that album. See ${link("cloud", "Munetios Cloud")}.</li>
 <li><strong>WebFilter:</strong> collaborators are added by email and given Admin or Teacher roles scoped to specific classes.</li>
 </ul>

@@ -8,11 +8,11 @@
     short: "Collaboration",
     logo: "images/logos/omniwrite.png",
     category: "productivity",
-    tagline: "Encrypted sharing, live presence, suggestions, and comments for OmniWrite documents and spreadsheets.",
+    tagline: "Encrypted sharing, live presence, suggestions, and comments for Munetios Office documents and spreadsheets.",
     url: "/omniwrite/",
     updated: "2026-11-27",
     shots: [
-      { src: "omniwrite-editor-desktop.jpg", caption: "Share and comments live in the OmniWrite top bar." },
+      { src: "omniwrite-editor-desktop.jpg", caption: "Share and comments live in the Munetios Office top bar." },
     ],
     facts: {
       developer: "Munetios",
@@ -27,7 +27,7 @@
       {
         id: "overview", title: "Overview", icon: "group",
         html: `
-<p>OmniWrite documents and spreadsheets can be edited together in real time. You see who is here, their cursors, their suggestions, and their comments, while the content stays encrypted. The browser encrypts shared content with AES-GCM, and existing links keep the key in the URL fragment (<code>/omniwrite/#/shared/{id}/{key}</code>), which browsers never send to the server.</p>`,
+<p>Munetios Office documents and spreadsheets can be edited together in real time. You see who is here, their cursors, their suggestions, and their comments, while the content stays encrypted. The browser encrypts shared content with AES-GCM, and existing links keep the key in the URL fragment (<code>/omniwrite/#/shared/{id}/{key}</code>), which browsers never send to the server.</p>`,
       },
       {
         id: "access", title: "Roles and general access", icon: "admin_panel_settings",

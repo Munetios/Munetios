@@ -201,7 +201,8 @@ export function menu(anchor, items, { point = null, label = "", focus = true, cl
         if (!node.isConnected) return;
         while (openMenu && openMenu !== menuState) closeMenu();
     };
-    for (const item of items.filter(Boolean)) {
+    // Entries the organization turned off (org: "drive.downloads") aren't shown.
+    for (const item of (window.MunetiosOrgPolicies?.menu(items) || items).filter(Boolean)) {
         if (item === "sep") { if (buttons.length) node.append(el("div", { class: "mu-menu-sep", role: "separator" })); continue; }
         if (item.heading) { node.append(el("div", { class: "drive-menu-heading", text: item.heading })); continue; }
         const entry = el("button", {

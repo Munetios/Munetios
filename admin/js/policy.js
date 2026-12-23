@@ -3,12 +3,68 @@
 // value comes from (default, organization, unit, group, or this scope), and how Munetios applies it.
 import { t, has } from "./i18n.js";
 import { orgApi, query } from "./api.js";
-import { h, icon, clear, loading, errorState, errorText, button, select, toggle, input, badge, notice, toastSuccess, toastError, confirmAction } from "./ui.js";
+import { h, icon, clear, loading, errorState, errorText, button, iconButton, select, toggle, input, textarea, badge, notice, toastSuccess, toastError, confirmAction } from "./ui.js";
 
 const ENFORCED = { server: "enforced_server", launcher: "enforced_launcher", setup: "enforced_setup", record: "enforced_record", app: "enforced_app" };
 
 export const fieldLabel = (key, field) => t(`pf_${key}_${field}`);
 const fieldHelp = (key, field) => (has(`pfh_${key}_${field}`) ? t(`pfh_${key}_${field}`) : "");
+
+// SuperVidPlayer videos and channels an administrator can list. Each turns a link, username, or ID into what's stored,
+// or "" when it isn't one. The server checks again with the same rules (admin-server/catalog.js).
+const VIDEO_HOSTS = ["video.munetios.com", "supervidplayer.net", "www.supervidplayer.net", "studio.supervidplayer.net"];
+function videoLink(raw) {
+  try {
+    const url = new URL(/^https?:/i.test(raw) ? raw : "https://" + raw);
+    return VIDEO_HOSTS.includes(url.hostname) ? url : null;
+  } catch { return null; }
+}
+const LIST_ITEMS = {
+  video(raw) {
+    if (/^[a-z0-9_-]+$/i.test(raw)) return raw;
+    const url = videoLink(raw);
+    const id = url && /^\/(?:supervidplayer\/)?(?:watch|shorts)\/?$/.test(url.pathname) ? url.searchParams.get("v") || url.searchParams.get("video") || "" : "";
+    return /^[a-z0-9_-]+$/i.test(id) ? id : "";
+  },
+  channel(raw) {
+    const url = raw.includes("/") ? videoLink(raw) : null;
+    if (url) {
+      const path = /^\/(?:supervidplayer\/)?(?:(@[^/]+)|channel(?:\/([^/]+))?)\/?$/i.exec(url.pathname);
+      try { raw = path ? decodeURIComponent(path[1] || path[2] || url.searchParams.get("id") || url.searchParams.get("key") || "") : ""; } catch { raw = ""; }
+    }
+    return /^@?[a-z0-9._-]+$/i.test(raw) ? raw.toLowerCase() : "";
+  },
+};
+
+// A list setting: a box that takes any number of links or IDs, and the entries with a button to remove each one.
+function listEditor(label, spec, current, onChange, disabled) {
+  let items = [...current];
+  const message = h("p.ad-list-message", { role: "alert", hidden: true });
+  const entries = h("ul.ad-plain-list.ad-list-entries", { "aria-label": label });
+  const box = textarea({ rows: 2, "aria-label": label, placeholder: t("listHint_" + spec.items), spellcheck: "false", autocapitalize: "off", dir: "auto" });
+  const draw = () => clear(entries, items.length ? items.map(item => h("li.ad-row", icon(spec.items === "video" ? "smart_display" : "account_circle"),
+    h("span.ad-row-main", h("span", { translate: "no", dir: "ltr" }, item)),
+    disabled ? null : iconButton("close", t("listRemove", { item }), () => { items = items.filter(other => other !== item); changed(); box.focus(); }))) : h("li.mu-muted", t("listEmpty")));
+  const changed = () => { draw(); onChange(items.length === current.length && items.every(item => current.includes(item)) ? current : items); };
+  // Adds what's in the box; whatever isn't a link or ID stays there with an explanation. True when nothing was refused.
+  const add = () => {
+    const refused = [];
+    const before = items.length;
+    for (const raw of box.value.split(/[\s,]+/).filter(Boolean)) {
+      const item = LIST_ITEMS[spec.items](raw);
+      if (!item) refused.push(raw); else if (!items.includes(item)) items.push(item);
+    }
+    box.value = refused.join("\n");
+    box.classList.toggle("is-invalid", refused.length > 0);
+    message.hidden = !refused.length;
+    message.textContent = refused.length ? t("listInvalid_" + spec.items, { items: refused.join(", ") }) : "";
+    if (items.length !== before) changed();
+    return !refused.length;
+  };
+  draw();
+  const node = h("div.ad-list-editor", disabled ? null : [box, message, h("div.ad-inline-actions", button(t("listAdd"), { icon: "add", onclick: () => { add(); box.focus(); } }))], entries);
+  return { node, add, box };
+}
 
 function sourceText(source) {
   if (!source || source.scopeType === "default") return t("source_default");
@@ -114,6 +170,7 @@ export async function renderPolicy(container, ctx, key, options = {}) {
     const changes = {};
     const isOrg = state.scopeType === "org";
     const save = button(t("save"), { kind: "primary", icon: "save", disabled: true });
+    const lists = [];
     const rows = fields.map(field => {
       const spec = definition.fields[field];
       const current = data.effective[field];
@@ -132,13 +189,19 @@ export async function renderPolicy(container, ctx, key, options = {}) {
           control.classList.toggle("is-invalid", !valid);
           if (valid) onChange(value); else { delete changes[field]; save.disabled = !Object.keys(changes).length; }
         });
+      } else if (spec.type === "list") {
+        const editor = listEditor(label, spec, current, onChange, !canManage);
+        // Text still in the box counts as a change, so Save adds it instead of losing it.
+        editor.box.addEventListener("input", () => { save.disabled = !Object.keys(changes).length && !lists.some(list => list.box.value.trim()); });
+        lists.push(editor);
+        control = editor.node;
       } else {
         control = select(spec.values.map(value => [value, t(`pv_${key}_${field}_${value}`)]), current, { "aria-label": label, disabled: !canManage });
         control.addEventListener("change", () => onChange(control.value));
       }
       const source = data.sources[field];
       const setHere = field in local && source?.scopeType === state.scopeType;
-      return h("div.ad-policy-row",
+      return h("div.ad-policy-row" + (spec.type === "list" ? ".ad-policy-row-list" : ""),
         h("div.ad-policy-text",
           h("span", label),
           fieldHelp(key, field) ? h("span", fieldHelp(key, field)) : null,
@@ -149,7 +212,10 @@ export async function renderPolicy(container, ctx, key, options = {}) {
         h("div.ad-policy-control", control));
     });
     save.addEventListener("click", async () => {
+      const refused = lists.filter(list => !list.add());
+      if (refused.length) { refused[0].box.focus(); return; }
       save.disabled = true;
+      if (!Object.keys(changes).length) return;
       // The organization level stores a full policy; other scopes store only the fields they override.
       const value = isOrg ? changes : { ...local, ...changes };
       try {

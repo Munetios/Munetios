@@ -259,7 +259,7 @@ class ComposeWindow {
     footer(box) {
         const sendButton = el("button", { type: "button", class: "mu-btn mu-btn-primary" }, icon("send"), t("send"));
         sendButton.addEventListener("click", () => this.send());
-        const scheduleButton = el("button", { type: "button", class: "mu-btn mu-btn-primary", "aria-label": t("scheduleSend"), title: t("scheduleSend") }, icon("arrow_drop_down"));
+        const scheduleButton = el("button", { type: "button", class: "mu-btn mu-btn-primary", "data-org-policy": "mail.scheduledSend", "aria-label": t("scheduleSend"), title: t("scheduleSend") }, icon("arrow_drop_down"));
         scheduleButton.addEventListener("click", () => {
             const at = (days, hour) => { const date = new Date(); date.setDate(date.getDate() + days); date.setHours(hour, 0, 0, 0); return date.getTime(); };
             menu(scheduleButton, [
@@ -274,7 +274,7 @@ class ComposeWindow {
             { icon: "photo_library", label: t("selectFromPhotos"), action: () => this.fromPhotos() },
             { icon: "add_photo_alternate", label: t("insertInlineImage"), action: async () => { const files = await pickFiles({ accept: "image/png,image/jpeg,image/gif,image/webp" }); for (const file of files) this.addFile(file, { inline: true }); } },
             { icon: "content_paste", label: t("pasteFromClipboard"), action: () => this.pasteClipboard() },
-        ], { label: t("attach") }));
+        ], { label: t("attach") }), { "data-org-policy": "mail.attachments" });
         const signature = iconButton("signature", t("signature"), () => this.signatureMenu(signature));
         const templates = iconButton("article", t("templates"), () => this.templateMenu(templates));
         const priority = iconButton(this.priority === "high" ? "priority_high" : this.priority === "low" ? "low_priority" : "flag", t("priority"), () => menu(priority, ["low", "normal", "high"].map(value => ({
@@ -284,8 +284,8 @@ class ComposeWindow {
             { icon: "save", label: t("saveDraftNow"), action: () => this.save(true) },
             { icon: "bookmark_add", label: t("saveAsTemplate"), action: () => this.saveTemplate() },
             { icon: "forward_to_inbox", label: t("sendTest"), action: () => this.sendTest() },
-            { icon: "html", label: t("exportHtml"), action: () => download(new Blob([emailDocument(this.currentHtml(true), this.subject)], { type: "text/html" }), (this.subject || "email").replace(/[\\/:*?"<>|]+/g, "_") + ".html") },
-            { icon: "mail", label: t("exportEml"), action: () => download(new Blob([buildEml({ from: this.from, to: this.recipients.to, cc: this.recipients.cc, subject: this.subject, html: this.currentHtml(true) })], { type: "message/rfc822" }), (this.subject || "email").replace(/[\\/:*?"<>|]+/g, "_") + ".eml") },
+            { org: "mail.exportMail", icon: "html", label: t("exportHtml"), action: () => download(new Blob([emailDocument(this.currentHtml(true), this.subject)], { type: "text/html" }), (this.subject || "email").replace(/[\\/:*?"<>|]+/g, "_") + ".html") },
+            { org: "mail.exportMail", icon: "mail", label: t("exportEml"), action: () => download(new Blob([buildEml({ from: this.from, to: this.recipients.to, cc: this.recipients.cc, subject: this.subject, html: this.currentHtml(true) })], { type: "message/rfc822" }), (this.subject || "email").replace(/[\\/:*?"<>|]+/g, "_") + ".eml") },
             "sep",
             { icon: "delete", label: t("discardDraft"), danger: true, action: () => this.discard() },
         ], { label: t("more") }));

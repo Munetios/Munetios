@@ -402,7 +402,7 @@ const SECTION_LOADERS = {
 async function showSection(name) {
     const config = SECTION_LOADERS[name];
     if (!config) { location.hash = "#/home"; return; }
-    const toolbar = name === "trash" ? button(t("emptyTrash"), () => Actions.emptyTrash(), { iconName: "delete_sweep", class: "mu-btn mu-btn-danger-outline" }) : null;
+    const toolbar = name === "trash" ? button(t("emptyTrash"), () => Actions.emptyTrash(), { iconName: "delete_sweep", class: "mu-btn mu-btn-danger-outline", "data-org-policy": "drive.permanentDelete" }) : null;
     const banner = name === "trash" ? el("p", { class: "drive-banner mu-muted" }, icon("info"), t("trashRetention")) : null;
     await Views.showList({
         key: name, title: t("nav_" + name), icon: config.icon, mode: config.mode || "normal", sortable: config.sortable !== false, toolbar, banner,
@@ -438,7 +438,7 @@ async function openFolder(id) {
     const canWrite = folder.role === "owner" || folder.role === "editor";
     await Views.showList({
         key: "folder:" + id, crumbs, folder, folderMenu: true,
-        empty: ["folder_open", t("emptyFolder"), canWrite ? t("emptyFolderDetail") : null, canWrite ? button(t("fileUpload"), () => Actions.uploadFiles({ parentId: id }), { iconName: "upload_file", primary: true }) : null],
+        empty: ["folder_open", t("emptyFolder"), canWrite ? t("emptyFolderDetail") : null, canWrite ? button(t("fileUpload"), () => Actions.uploadFiles({ parentId: id }), { iconName: "upload_file", primary: true, "data-org-policy": "drive.uploads" }) : null],
         load: async (cursor, signal) => {
             if (!state.guest && !navigator.onLine) { const cached = await Offline.readList("folder:" + id); return { items: cached?.items || [], cursor: null }; }
             const page = await get(`/items/${id}/children` + query({ cursor, sort: state.sort, dir: state.sortDir, limit: 100, foldersFirst: state.prefs.layout.foldersFirst ? undefined : "0" }), { signal });
@@ -474,7 +474,7 @@ async function showOffline() {
 async function showLocked() {
     const unlocked = Vault.unlocked();
     const banner = unlocked
-        ? alertBox("success", "lock_open", t("vaultUnlockedTitle"), t("lockedIntro"), [button(t("uploadLocked"), () => Actions.uploadFiles({ locked: true, parentId: state.rootId }), { iconName: "upload", primary: true }), button(t("lockNow"), () => { Vault.lock(); route(); }, { iconName: "lock" })])
+        ? alertBox("success", "lock_open", t("vaultUnlockedTitle"), t("lockedIntro"), [button(t("uploadLocked"), () => Actions.uploadFiles({ locked: true, parentId: state.rootId }), { iconName: "upload", primary: true, "data-org-policy": "drive.uploads" }), button(t("lockNow"), () => { Vault.lock(); route(); }, { iconName: "lock" })])
         : alertBox("info", "lock", t("lockedFilesTitle"), t("lockedIntro"), [button(t("unlock"), async () => { await Actions.unlockVault(); route(); }, { iconName: "lock_open", primary: true })]);
     await Views.showList({
         key: "locked", title: t("nav_locked"), icon: "lock", banner,

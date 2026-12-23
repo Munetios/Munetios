@@ -92,8 +92,8 @@ function bindShell() {
   sidebar.addEventListener("click", event => { if (event.target.closest("a")) { sidebar.classList.remove("is-open"); menuButton.setAttribute("aria-expanded", "false"); } });
   document.addEventListener("keydown", event => { if (event.key === "Escape" && sidebar.classList.contains("is-open")) { sidebar.classList.remove("is-open"); menuButton.setAttribute("aria-expanded", "false"); menuButton.focus(); } });
   document.getElementById("crAdd").addEventListener("click", event => menu(event.currentTarget, [
-    { icon: "group_add", label: t("joinClass"), run: () => joinDialog() },
-    ...(state.canCreate ? [{ icon: "add_circle", label: t("createClass"), run: () => createDialog() }] : []),
+    { org: "classroom.classCodes", icon: "group_add", label: t("joinClass"), run: () => joinDialog() },
+    ...(state.canCreate ? [{ org: "classroom.createClasses", icon: "add_circle", label: t("createClass"), run: () => createDialog() }] : []),
   ]));
   document.getElementById("crBell").addEventListener("click", () => toggleNotifications());
 }

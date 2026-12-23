@@ -99,9 +99,9 @@ function renderActionBar() {
     const items = [...state.selection].map(byId).filter(Boolean);
     const trash = config.mode === "trash";
     const tools = trash
-        ? [iconButton("restore_from_trash", t("restore"), () => handlers.action?.("restore", items)), iconButton("delete_forever", t("deleteForever"), () => handlers.action?.("deleteForever", items))]
+        ? [iconButton("restore_from_trash", t("restore"), () => handlers.action?.("restore", items)), iconButton("delete_forever", t("deleteForever"), () => handlers.action?.("deleteForever", items), { "data-org-policy": "drive.permanentDelete" })]
         : [
-            iconButton("download", t("download"), () => handlers.action?.("download", items)),
+            iconButton("download", t("download"), () => handlers.action?.("download", items), { "data-org-policy": "drive.downloads" }),
             !state.guest && items.length === 1 ? iconButton("person_add", t("share"), () => handlers.action?.("share", items)) : null,
             iconButton("drive_file_move", t("move"), () => handlers.action?.("move", items)),
             iconButton(items.every(item => item.starred) ? "star" : "star_outline", items.every(item => item.starred) ? t("removeFavorite") : t("addFavorite"), () => handlers.action?.("star", items)),

@@ -233,7 +233,7 @@
 
     // ------------------------------------------------------------ remix (create a clip)
     async function openClip(opener) {
-      if (!video) return;
+      if (!video || window.MunetiosOrgPolicies?.blocked("supervidplayer", "clips")) return;
       await leaveFullscreen();
       if (!window.SVPSettings.getAccountId()) {
         ui.toast(ui.t("svpPxClipSignIn"), { icon: "log-in" });

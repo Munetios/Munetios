@@ -36,7 +36,7 @@
             var unsupportedBrowserCopy = {
                 en: {
                     unsupported_browser_title: 'Unsupported Browser',
-                    unsupported_browser_body: 'OmniWrite may not work correctly in this browser. Some editor tools, secure storage, and local saves can fail.',
+                    unsupported_browser_body: 'Office may not work correctly in this browser. Some editor tools, secure storage, and local saves can fail.',
                     unsupported_browser_detail: 'You can try anyway, continue without storage for this session, or update to a supported browser.',
                     unsupported_browser_try_anyway: 'Try Anyway',
                     unsupported_browser_continue_without_storage: 'Continue Without Storage',
@@ -175,18 +175,18 @@
         </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Munetios OmniWrite</title>
+    <title>Munetios Office</title>
     <script src="/signin/translations.js"></script>
     <script src="local-signin.js" data-omni-editor></script>
     <script src="language-catalogs.js"></script>
     <link rel="stylesheet" href="https://api.munetios.com/beautiful-css/beautiful.css">
     <meta name="url" content="https://write.munetios.com">
     <meta name="description" content="A powerful and intuitive writing tool by Munetios.">
-    <meta name="keywords" content="writing, tool, Munetios, OmniWrite, text editor">
+    <meta name="keywords" content="writing, tool, Munetios, Office, OmniWrite, text editor">
     <meta name="author" content="Munetios">
       <script src="https://www.munetios.com/munetios-pronounce.js"></script>
       <!-- SEO: Open Graph, Twitter Card, and extra meta tags -->
-    <meta property="og:title" content="Munetios OmniWrite">
+    <meta property="og:title" content="Munetios Office">
     <meta property="og:description" content="A powerful and intuitive writing tool by Munetios.">
     <meta property="og:type" content="website">
     <meta property="og:url" content="https://write.munetios.com">
@@ -194,10 +194,10 @@
     <meta property="og:image:type" content="image/png">
     <meta property="og:image:width" content="512">
     <meta property="og:image:height" content="512">
-    <meta property="og:image:alt" content="OmniWrite icon">
-    <meta property="og:site_name" content="Munetios OmniWrite">
+    <meta property="og:image:alt" content="Office icon">
+    <meta property="og:site_name" content="Munetios Office">
     <meta name="twitter:card" content="summary">
-    <meta name="twitter:title" content="Munetios OmniWrite">
+    <meta name="twitter:title" content="Munetios Office">
     <meta name="twitter:description" content="A powerful and intuitive writing tool by Munetios.">
     <meta name="twitter:image" content="https://write.munetios.com/android-chrome-512x512.png">
     <meta name="twitter:site" content="@munetios">
@@ -209,7 +209,7 @@
     {
         "@context": "https://schema.org",
         "@type": "SoftwareApplication",
-        "name": "Munetios OmniWrite",
+        "name": "Munetios Office",
         "url": "https://write.munetios.com",
         "image": "https://write.munetios.com/android-chrome-512x512.png",
         "description": "A powerful and intuitive writing tool by Munetios.",
@@ -286,7 +286,7 @@ if ('serviceWorker' in navigator) {
 </head>
 <body>
     <noscript>
-        <p>Please enable JavaScript to use OmniWrite.</p>
+        <p>Please enable JavaScript to use Office.</p>
     </noscript>
 
     <div class="liquid-glass" id="mobileEditorToolbar" role="toolbar" aria-label="Writing Tools" data-i18n-aria-label="mobile_writing_tools">
@@ -332,7 +332,7 @@ if ('serviceWorker' in navigator) {
             <div class="sidebar liquid-glass" id="sidebar">
                 <div class="sidenav">
                 <div class="sidebar__header">
-                    <h3>OmniWrite</h3>
+                    <h3>Office</h3>
                     <div class="sidebar__header-right">
                        <icon id="createBtn" tabindex="0" role="button" aria-label="New" data-omni-a11y-bound="true" data-i18n-title="create_new" data-i18n-aria-label="create_new">add</icon><icon id="searchBtn" tabindex="0" role="button" aria-label="Search documents and spreadsheets" data-omni-a11y-bound="true" data-i18n-title="search_docs_sheets" data-i18n-aria-label="search_docs_sheets">search</icon>
                     </div>
@@ -431,7 +431,7 @@ if ('serviceWorker' in navigator) {
                     <div class="content-area" id="contentArea">
                         <div class="select-area">
                             <div class="dashboard-hero liquid-glass">
-                                <h1 id="dashboardWelcomeTitle">Welcome to Munetios OmniWrite</h1>
+                                <h1 id="dashboardWelcomeTitle">Welcome to Munetios Office</h1>
                                 <p id="dashboardWelcomeSubtitle" data-i18n="welcome_subtitle">Select or create a new document to get started.</p>
                                 <div class="dashboard-actions">
                                     <button class="dashboard-action-btn" id="dashboardCreateDocBtn"><icon>add</icon> <span data-i18n="New Document">New Document</span></button>
@@ -1886,7 +1886,7 @@ if ('serviceWorker' in navigator) {
         window.__omniCoreStorageGuardReady = true;
         if (isOmniMemoryStorageForced()) {
             installOmniMemoryStorageFallback();
-            showAppErrorToast('omni_core_storage_blocked', "Couldn't access browser storage. OmniWrite will keep working in memory for this session.", new Error('Persistent storage disabled for this session'));
+            showAppErrorToast('omni_core_storage_blocked', "Couldn't access browser storage. Office will keep working in memory for this session.", new Error('Persistent storage disabled for this session'));
             return;
         }
         try {
@@ -1900,7 +1900,7 @@ if ('serviceWorker' in navigator) {
         } catch (error) {
             window.__omniLocalStorageUnavailable = true;
             installOmniMemoryStorageFallback();
-            showAppErrorToast('omni_core_storage_blocked', "Couldn't access browser storage. OmniWrite will keep working in memory for this session.", error);
+            showAppErrorToast('omni_core_storage_blocked', "Couldn't access browser storage. Office will keep working in memory for this session.", error);
         }
     }
     setupOmniCoreStorageGuard();
@@ -1919,7 +1919,7 @@ if ('serviceWorker' in navigator) {
         try {
             updateSavingStatus(_t('storage_unavailable'));
         } catch (error) {}
-        showAppErrorToast('omni_core_storage_blocked', "Couldn't access browser storage. OmniWrite will keep working in memory for this session.", new Error('Persistent storage disabled for this session'));
+        showAppErrorToast('omni_core_storage_blocked', "Couldn't access browser storage. Office will keep working in memory for this session.", new Error('Persistent storage disabled for this session'));
     };
 
     function omniEscapeHtml(value) {
@@ -2374,7 +2374,7 @@ if ('serviceWorker' in navigator) {
         window.location.hash = '';
         const titleDiv = document.getElementById('documentTitle');
         if (titleDiv) titleDiv.textContent = _t('locked');
-        document.title = 'Munetios OmniWrite';
+        document.title = 'Munetios Office';
         const column = typeof getMainDocumentPagesColumn === 'function' ? getMainDocumentPagesColumn() : null;
         if (column) column.innerHTML = '';
         const editorArea = document.getElementById('editorArea');
@@ -2464,6 +2464,12 @@ if ('serviceWorker' in navigator) {
         return getOmniTranslatedLabel('personal_workspace', 'Personal');
     }
 
+    // The app is Office; the document editor keeps the OmniWrite name.
+    window.omniBrandName = () => document.getElementById('editorContent')?.classList.contains('active') ? 'OmniWrite' : 'Office';
+    window.syncOmniBrand = () => {
+        const header = document.querySelector('.sidebar__header h3');
+        if (header && !document.body.classList.contains('business-mode-active') && /^(Office|OmniWrite)$/.test(header.textContent)) header.textContent = window.omniBrandName();
+    };
     function getWorkspaceDisplayName(workspace) {
         if (!workspace) return getPersonalWorkspaceDisplayName();
         if (workspace.id === PERSONAL_WORKSPACE_ID && (!workspace.name || workspace.name === 'Personal' || workspace.name === 'personal_workspace')) return getPersonalWorkspaceDisplayName();
@@ -2562,7 +2568,7 @@ if ('serviceWorker' in navigator) {
         });
         const header = document.querySelector('.sidebar__header h3');
         const activeWorkspace = getActiveWorkspace();
-        if (header) header.textContent = activeWorkspace && activeWorkspace.id === PERSONAL_WORKSPACE_ID ? 'OmniWrite' : activeWorkspace.name;
+        if (header) header.textContent = activeWorkspace && activeWorkspace.id === PERSONAL_WORKSPACE_ID ? window.omniBrandName() : activeWorkspace.name;
         ensureWorkspaceTopSwitcher();
         renderWorkspaceTopSwitcher();
         if (document.getElementById('workspaceTopMenu')?.classList.contains('open')) renderWorkspaceTopMenu();
@@ -3710,7 +3716,7 @@ if ('serviceWorker' in navigator) {
                 };
                 getReq.onerror = () => reject(getReq.error);
             } catch (e) {
-                showToast('We are unable to setup OmniWrite right now.');
+                showToast('We are unable to setup Office right now.');
                 console.error('Failed to open key store transaction:', e);
                 reject(e);
             }
@@ -12116,7 +12122,7 @@ try {
             templatesDesc.textContent = _t(descKey);
         }
         if (document.getElementById('templatesApp')?.classList.contains('active')) {
-            document.title = _t('templates') + ' - ' + (templateKind === 'sheets' ? 'Munetios Sheets' : 'Munetios OmniWrite');
+            document.title = _t('templates') + ' - ' + (templateKind === 'sheets' ? 'Munetios Sheets' : 'Munetios Office');
             if (typeof setOmniAppIdentity === 'function') setOmniAppIdentity(templateKind === 'sheets' ? 'sheets' : 'omniwrite');
         }
         const businessMode = isBusinessModeEnabled();
@@ -13065,16 +13071,17 @@ try {
                 window.setReadingModePanelOpen(false);
             }
             // Reset browser title when leaving editor
-            if (pageId !== 'editorContent') document.title = 'Munetios OmniWrite';
+            if (pageId !== 'editorContent') document.title = 'Munetios Office';
             // Spreadsheets and spreadsheet templates show the Sheets name and icon.
             const sheetsMode = pageId === 'sheetEditorApp' || (pageId === 'templatesApp' && window.omniTemplateKind === 'sheets');
             setOmniAppIdentity(sheetsMode ? 'sheets' : 'omniwrite');
-            if (pageId === 'templatesApp') document.title = _t('templates') + ' - ' + (sheetsMode ? 'Munetios Sheets' : 'Munetios OmniWrite');
+            if (pageId === 'templatesApp') document.title = _t('templates') + ' - ' + (sheetsMode ? 'Munetios Sheets' : 'Munetios Office');
+            window.syncOmniBrand();
             if (window.OmniSheets) window.OmniSheets.onPageChange(pageId);
             else document.body.classList.remove('omni-sheets');
             if (pageId === 'sharedApp') window.OmniCollab?.renderSharedFiles();
         }
-        // Favicon and touch icon follow the open app: OmniWrite for documents, Sheets for spreadsheets.
+        // Favicon and touch icon follow the open app: Office (OmniWrite documents), Sheets for spreadsheets.
         function setOmniAppIdentity(kind) {
             const sheets = kind === 'sheets';
             document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]').forEach(link => {
@@ -14935,7 +14942,7 @@ try {
                 <span class="modal-content-close" id="closeBetaWarningModal" style="position:absolute;top:12px;right:18px;cursor:pointer;font-size:22px;">&times;</span>
                 <h2 style="color:#e74c3c;margin-bottom:16px;">⚠️ Beta/Preview Version Warning</h2>
                 <div style="line-height:1.8;font-size:15px;margin-bottom:20px;">
-                <p><strong>You are about to access the beta/preview version of OmniWrite.</strong></p>
+                <p><strong>You are about to access the beta/preview version of Office.</strong></p>
                 <p style="margin-top:12px;">Please be aware of the following risks:</p>
                 <ul style="margin:12px 0;padding-left:20px;">
                     <li><strong>Data Corruption:</strong> Beta features may contain bugs that could corrupt or lose your documents.</li>
@@ -15011,7 +15018,7 @@ try {
             <div class="modal-content" style="position:relative;max-width:600px;">
                 <button type="button" class="modal-content-close mu-icon-btn mu-btn-ghost" id="closeHelpModal" aria-label="${escapeHtml(_t('close'))}"><span class="mu-icon" aria-hidden="true">close</span></button>
                 <h2 id="omniHelpTitle">${escapeHtml(_t('help'))}</h2>
-                <p>Learn how to create, edit, organize, and share your work in Munetios OmniWrite.</p>
+                <p>Learn how to create, edit, organize, and share your work in Munetios Office.</p>
                 <h3>Getting started</h3>
                 <ul>
                     <li>Create a document or spreadsheet: ${path('create_new', 'new_document')} / ${path('create_new', 'sheets_new')}.</li>
@@ -15092,10 +15099,10 @@ try {
                         &copy; 2025-2026 Munetios. <br>
                         OmniWrite&trade; is a trademark of Munetios.<br>
                         Website <a href="https://munetios.com" target="_self" style="color:#ffe066;">munetios.com</a>
-                    <br>OmniWrite is open source. See <a href="https://github.com/Munetios/Munetios" target="_self" style="color:#ffe066;">github.com/Munetios/Munetios</a><br> <br>
-                    <a href="/omniwrite" target="_self" translate="no" style="color:#ffe066;">OmniWrite</a> ·
+                    <br>Office is open source. See <a href="https://github.com/Munetios/Munetios" target="_self" style="color:#ffe066;">github.com/Munetios/Munetios</a><br> <br>
+                    <a href="/omniwrite" target="_self" translate="no" style="color:#ffe066;">Office</a> ·
                     <a href="/webfilter" target="_self" translate="no" style="color:#ffe066;">Munetios WebFilter</a> ·
-                    <a href="/omniwrite/sheets" target="_self" translate="no" style="color:#ffe066;">OmniWrite Sheets</a>
+                    <a href="/omniwrite/sheets" target="_self" translate="no" style="color:#ffe066;">Munetios Sheets</a>
                     </div>
                 </div>
             </div>
@@ -17460,13 +17467,13 @@ try {
         function applyBusinessMode() {
             const enabled = isBusinessModeEnabled();
             const settings = getBusinessSettings();
-            const title = (settings.title || '').trim() || 'OmniWrite';
+            const title = (settings.title || '').trim() || window.omniBrandName();
             const subtitle = (settings.subtitle || '').trim() || _t('business_mode_modal_desc');
             const bgUrl = (settings.backgroundImage || '').trim();
             document.body.classList.toggle('business-mode-active', enabled);
             document.documentElement.style.setProperty('--omni-business-bg', enabled && bgUrl ? 'url("' + bgUrl.replace(/"/g, '&quot;') + '")' : 'none');
             const brandTitle = document.querySelector('.sidebar__header h3');
-            const nextBrandTitle = enabled ? title : 'OmniWrite';
+            const nextBrandTitle = enabled ? title : window.omniBrandName();
             if (brandTitle && brandTitle.textContent !== nextBrandTitle) brandTitle.textContent = nextBrandTitle;
             const dashboardTitle = document.getElementById('dashboardWelcomeTitle');
             const dashboardSubtitle = document.getElementById('dashboardWelcomeSubtitle');

@@ -4,10 +4,10 @@ window.MunetiosHelp.add("privacy", [
     d: "What's end-to-end encrypted, what's encrypted at rest, and who can read it.",
     b: `## End-to-end encrypted
 - Notes, tasks, meals, events, and photo details sync with end-to-end encryption. Only your devices can read them.
-- Locked OmniWrite documents and spreadsheets, and Drive Locked files, are end-to-end encrypted.
+- Locked Munetios Office documents and spreadsheets, and Drive Locked files, are end-to-end encrypted.
 - Photo and video bytes are encrypted on your device with a key for each item.
 ## Encrypted at rest with server-managed keys
-Unlocked OmniWrite files and regular Drive files are encrypted at rest. Munetios servers can decrypt them to serve authorized requests. Classroom answers, feedback, and private comments are encrypted at rest the same way.
+Unlocked Munetios Office files and regular Drive files are encrypted at rest. Munetios servers can decrypt them to serve authorized requests. Classroom answers, feedback, and private comments are encrypted at rest the same way.
 ## Email
 Mail is encrypted between servers when the other server supports TLS and encrypted at rest. It isn't end-to-end encrypted.
 ## Passwords and sessions
@@ -25,7 +25,7 @@ Passwords are stored only as salted scrypt hashes, and only SHA-256 hashes of se
     d: "How sharing works across Munetios apps.",
     b: `## Sharing
 Sharing needs a Munetios account, and only the owner can add people, change roles, or stop sharing. Collaborators can leave at any time.
-- OmniWrite and Sheets: Editor, Suggester, and Viewer, with Restricted or Anyone with the link.
+- Munetios Office and Sheets: Editor, Suggester, and Viewer, with Restricted or Anyone with the link.
 - Drive: Viewer, Commenter, and Editor, plus links with a password, expiry, and download restriction.
 - Calendar and Photos: Editor and Viewer.
 - Classroom: teachers, co-teachers, and students, with student work visible only to that student and their teachers.
@@ -85,7 +85,7 @@ window.MunetiosHelp.add("accessibility", [
 - Escape closes dialogs, menus, and side panels.
 - In menus, use the arrow keys.
 ## App shortcuts
-OmniWrite, Calendar, and Tasks have command palettes. Search has keyboard shortcuts such as \`/\` to focus the search bar.`,
+Munetios Office, Calendar, and Tasks have command palettes. Search has keyboard shortcuts such as \`/\` to focus the search bar.`,
     r: ["search-shortcuts", "accessibility-screen-reader"] },
   { s: "accessibility-screen-reader", t: "Use a screen reader", k: "screen reader aria labels nvda voiceover",
     d: "Labels, landmarks, and announcements for assistive technology.",
@@ -106,9 +106,9 @@ Munetios pages use headings, landmarks, labeled buttons, and status announcement
 Munetios apps respect your device's reduce motion setting. In Weather, you can also turn off Animated sky.`,
     r: ["weather-units"] },
   { s: "accessibility-read-aloud", t: "Have text read aloud", k: "read aloud text to speech voice",
-    d: "Read aloud in OmniWrite and SupaNotes, and Text to Speech in Search.",
+    d: "Read aloud in Munetios Office and SupaNotes, and Text to Speech in Search.",
     b: `## Read aloud
-- OmniWrite reads documents with play, pause, stop, voice, and speed controls.
+- Munetios Office reads documents with play, pause, stop, voice, and speed controls.
 - SupaNotes reads notes with your device's voices.
 - Search's Text to Speech speaks buttons and labels when you select them (Advanced settings).`,
     r: ["omniwrite-read-aloud", "supanotes-read-aloud"] },
@@ -117,7 +117,7 @@ Munetios apps respect your device's reduce motion setting. In Weather, you can a
     b: `## Captions
 - Munetios Meet shows live captions. You choose whether to caption your own speech.
 - Drive's video player shows captions from a matching .vtt or .srt file.
-- OmniWrite videos can have captions you type or import as WebVTT or SRT.`,
+- Munetios Office videos can have captions you type or import as WebVTT or SRT.`,
     r: ["meet-captions", "drive-preview"] },
   { s: "accessibility-language", t: "Change the language", p: true, k: "language translate spanish french portuguese",
     d: "Every Munetios app supports 17 languages.",
@@ -130,7 +130,7 @@ Use the language picker in each app's settings, or in the footer of overview pag
   { s: "accessibility-voice", t: "Voice input", k: "voice typing voice search dictation",
     d: "Type and search with your voice.",
     b: `## Voice
-- OmniWrite voice typing: Ctrl + D.
+- Munetios Office voice typing: Ctrl + D.
 - Search voice search: Ctrl + K, and hands-free Voice mode.
 - Maps: search places by voice.`,
     r: ["omniwrite-writing-tools", "search-voice"] },
@@ -178,7 +178,7 @@ Make sure you have enough storage, then try the upload again.`,
   { s: "troubleshooting-offline", t: "Using Munetios offline", k: "offline no connection works offline",
     d: "Which apps work without a connection.",
     b: `## Offline
-OmniWrite, Calendar, Tasks, SupaNotes, Photos, and Meals work offline and sync later. Drive can keep files available offline. Pages show a notice when you're offline.`,
+Munetios Office, Calendar, Tasks, SupaNotes, Photos, and Meals work offline and sync later. Drive can keep files available offline. Pages show a notice when you're offline.`,
     r: ["drive-offline"] },
   { s: "troubleshooting-loading", t: "A page won't load", p: true, k: "loading spinner blank page error try again",
     d: "What to do when a page shows an error or doesn't load.",
@@ -226,9 +226,9 @@ Many Munetios apps can be installed. Use your browser's install option, such as 
 Meet connects participants directly. On very restrictive networks, people may not be able to connect.`,
     r: ["meet-devices"] },
   { s: "troubleshooting-documents", t: "A document won't open", k: "document won't open recovery omniwrite",
-    d: "Recover documents in OmniWrite.",
+    d: "Recover documents in Munetios Office.",
     b: `## Recover
-OmniWrite offers recovery choices when a document can't be opened, such as restoring the last version that opened. You can also open Version History.`,
+Munetios Office offers recovery choices when a document can't be opened, such as restoring the last version that opened. You can also open Version History.`,
     r: ["omniwrite-versions"] },
   { s: "troubleshooting-rate-limit", t: "Too many requests", k: "rate limit too many requests captcha wait",
     d: "Why some apps ask you to wait.",

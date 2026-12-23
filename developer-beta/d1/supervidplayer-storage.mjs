@@ -72,7 +72,8 @@ async function ensureKeys(sql) {
     svpSigning.useKeyStore(name => sql.exec('SELECT value FROM svp_keys WHERE name = ?', name).toArray()[0]?.value || null);
 }
 
-export function createSuperVidPlayer(ctx, env, auth) {
+// organizationGate: Munetios Admin's checks for managed accounts (admin-server/enforcement.js), before everything else
+export function createSuperVidPlayer(ctx, env, auth, organizationGate = null) {
     ctx.blockConcurrencyWhile(() => ensureKeys(ctx.storage.sql));
     // Runtime settings for the server code (read through process.env there)
     process.env.SVP_PROCESSING = 'browser';
@@ -89,6 +90,7 @@ export function createSuperVidPlayer(ctx, env, auth) {
     const resolveAccount = auth.optionalAccount;
     const expectedOrigin = req => publicHosts.expectedBrowserOrigin(req, env);
     const hasTwoFactor = async id => Boolean((await env.ACCOUNTS_DB.prepare('SELECT totp_enabled FROM munetios_account_security WHERE account_id = ?').bind(id).first())?.totp_enabled);
+    if (organizationGate) app.use(apiPath, organizationGate);
     app.use(apiPath, express.json({ limit: '50mb' }));
     app.delete(apiPath + '/channel', auth.requireSensitiveAction);
     app.delete(apiPath + '/account', auth.requireSensitiveAction);

@@ -27,8 +27,8 @@
       guestQuota: "O Drive em modo de convidado permite guardar até 2 GB. Liberte espaço ou inicie sessão para usar o espaço disponível da sua conta.",
       guestDeviceStorageFull: "Este navegador não tem espaço suficiente para guardar os ficheiros.",
       guestReplace: "Substituir ficheiro local",
-      omniWriteEmptyDetail: "Crie ou sincronize um documento ou uma folha de cálculo no OmniWrite.",
-      omniWriteImportNote: "As cópias são carregadas para esta pasta. Os seus ficheiros do OmniWrite permanecem no local original.",
+      omniWriteEmptyDetail: "Crie ou sincronize um documento ou uma folha de cálculo no Munetios Office.",
+      omniWriteImportNote: "As cópias são carregadas para esta pasta. Os seus ficheiros do Munetios Office permanecem no local original.",
     },
   };
   window.MunetiosDriveTranslations = window.MunetiosLocales ? window.MunetiosLocales.compose(catalog, regional, { es: "419", pt: "BR" }) : catalog;

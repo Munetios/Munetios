@@ -28,7 +28,7 @@
       {
         id: "overview", title: "Overview", icon: "palette",
         html: `
-<p><strong>Munetios UI v4</strong> is the shared set of components extracted from the OmniWrite redesign. Every Munetios app reuses it: one stylesheet (<code>munetios-ui-v4.css</code>, classes start with <code>mu-</code>) and one script (<code>munetios-ui-v4.js</code>). The preview page at <code>/munetios-ui/</code> shows every component with copyable markup.</p>
+<p><strong>Munetios UI v4</strong> is the shared set of components extracted from the Munetios Office redesign. Every Munetios app reuses it: one stylesheet (<code>munetios-ui-v4.css</code>, classes start with <code>mu-</code>) and one script (<code>munetios-ui-v4.js</code>). The preview page at <code>/munetios-ui/</code> shows every component with copyable markup.</p>
 ${pair("munetios-ui-desktop.jpg", "munetios-ui-phone.jpg", "Component previews.")}`,
       },
       {

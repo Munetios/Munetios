@@ -170,6 +170,8 @@ function installSuperVidPlayer(app, db, { resolveAccount, expectedOrigin, hasTwo
     if (channel?.status === 'suspended' || channel?.deletedAt) throw failure('channel_unavailable', 404);
     if (channel?.visibility === 'hidden' && channel.ownerAccountId !== req.svpAccount) throw failure('channel_unavailable', 404);
     if (manage) { if (!owner) throw failure('forbidden', 403); return value; }
+    const organizationBlock = webFilter.contentBlocked(req, kind, value, channel, owner);
+    if (organizationBlock) throw failure(organizationBlock, 403);
     if (!owner && (value.published === false || ['draft', 'hidden'].includes(value.visibility) || value.visibility === 'scheduled' && !(Date.parse(value.publishAt) <= Date.now()) && !waitingRoom)) throw failure('not_found', 404);
     if (!owner && value.expiresAt && new Date(value.expiresAt) <= new Date()) throw failure('not_found', 404);
     let policy, safe;

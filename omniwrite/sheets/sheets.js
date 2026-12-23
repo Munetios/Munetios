@@ -3536,7 +3536,7 @@
             { sep: true },
             { icon: 'link', label: t('insert_link'), action: openLinkDialog },
             { icon: 'sticky_note_2', label: t('sheets_insert_note'), action: openNoteDialog },
-            ...(window.OmniCollab ? [{ icon: 'add_comment', label: t('comment_add'), action: () => window.OmniCollab.openComments('spreadsheet', { compose: true }) }] : []),
+            ...(window.OmniCollab && !window.MunetiosOrgPolicies?.off('sheets.comments') ? [{ icon: 'add_comment', label: t('comment_add'), action: () => window.OmniCollab.openComments('spreadsheet', { compose: true }) }] : []),
             { icon: 'insert_chart', label: t('insert_chart'), action: () => openChartDialog(null) }
         ], { x, y });
     }

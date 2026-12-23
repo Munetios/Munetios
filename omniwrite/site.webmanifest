@@ -1,6 +1,6 @@
 {
-  "name": "OmniWrite",
-  "short_name": "OmniWrite",
+  "name": "Munetios Office",
+  "short_name": "Office",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

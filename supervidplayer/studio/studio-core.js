@@ -116,6 +116,8 @@
   function errorText(error, fallback) {
     const code = error?.code, status = error?.status;
     if (code === "network") return t("stErrNetwork");
+    const organization = window.MunetiosOrgPolicies?.errorMessage(code);
+    if (organization) return organization;
     if (status === 401) return t("stErrSignedOut");
     if (code === "channel_restricted") return t("stErrRestricted");
     if (status === 403) return t("stErrForbidden");
@@ -336,6 +338,10 @@
     try {
       if (!definition) { setTitle("stNotFoundTitle"); view.append(stateView({ icon: "map-pin-off", title: "stNotFoundTitle", body: "stNotFoundBody", actions: [linkButton("stGoDashboard", BASE, "layout-dashboard")] })); }
       else if (!state.account) renderSignedOut(view);
+      else if (window.MunetiosOrgPolicies?.off("supervidplayer." + ORG_SECTIONS[route.section])) {
+        setTitle(definition.title);
+        view.append(stateView({ icon: "lock", title: definition.title, body: window.MunetiosOrgPolicies.message("off"), actions: [linkButton("stGoDashboard", BASE, "layout-dashboard")] }));
+      }
       else if (definition.needsChannel !== false && !state.channels?.length) renderNoChannel(view, route.section);
       else if (definition.needsChannel !== false && state.accessError === "forbidden") renderForbidden(view, definition);
       else if (definition.needsChannel !== false && state.accessError === "failed") renderAccessFailed(view);
@@ -357,6 +363,8 @@
   }
 
   // ------------------------------------------------------------------ shared states
+  // Sections the organization can turn off (Munetios Admin); their links and menu items are hidden by org-policies.js
+  const ORG_SECTIONS = { "create-channel": "createChannels", live: "liveStreaming" };
   function stateView({ icon: name = "sparkles", shape = "cookie-12", title, body, actions = [], tone = "", headingLevel = "h1" }) {
     return h("section", { class: "st-card st-state" + (tone === "error" ? " st-state-error" : "") }, [
       h("span", { class: "mx-shape mx-shape-" + shape, "aria-hidden": "true" }, [icon(name)]),
@@ -386,7 +394,7 @@
       return;
     }
     if (section === "create-channel" || section === "audio") return sections[section].render({ view, route: parseRoute(), signal: currentView.signal, alive: () => true, channelId: "" });
-    view.append(stateView({ icon: "circle-plus", shape: "flower", title: "stNoChannelTitle", body: "stNoChannelBody", actions: [linkButton("stCreateChannel", BASE + "/create-channel", "circle-plus"), linkButton("stBackToSvp", "/supervidplayer/", "arrow-left", false, true)] }));
+    view.append(stateView({ icon: "circle-plus", shape: "flower", title: "stNoChannelTitle", body: window.MunetiosOrgPolicies?.off("supervidplayer.createChannels") ? window.MunetiosOrgPolicies.message("off") : "stNoChannelBody", actions: [linkButton("stCreateChannel", BASE + "/create-channel", "circle-plus"), linkButton("stBackToSvp", "/supervidplayer/", "arrow-left", false, true)] }));
   }
   function renderForbidden(view) {
     setTitle("stForbiddenTitle");

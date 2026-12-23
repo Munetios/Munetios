@@ -2,6 +2,7 @@
 // Viewer-facing video system routes: recommendation feedback, related videos, end screens, safety settings,
 // SafeVideo review, MP4 downloads and offline licenses.
 const { mediaToken, signLicense, verifyLicense, licensePublicKey } = require('./svp-signing');
+const { requireFeature } = require('./svp-webfilter');
 const { allowedBySafeVideo, allowsAgeGatedPlayback, reviewVideo } = require('./svp-safevideo');
 const { ensureManifest } = require('./svp-processing');
 const { enqueue } = require('./svp-jobs');
@@ -248,6 +249,7 @@ function installVideoSystem(router, { store, route, requireAccount, access, vide
       if (!payload || payload.v !== videoId) { results.push({ videoId, status: 'revoked', reason: 'invalid_license' }); continue; }
       if (payload.a !== (req.svpAccount || 'guest')) { results.push({ videoId, status: 'other_account' }); continue; }
       try {
+        requireFeature(req, 'downloads');
         const value = await video(videoId, req);
         results.push({ videoId, status: 'valid', license: await licenseFor(value, req, payload.q), visibility: value.visibility, safety: value.safety || null });
       } catch (error) {

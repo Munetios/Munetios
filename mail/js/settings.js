@@ -25,7 +25,10 @@ const FAILED_SECTIONS = new Set(["general", "appearance", "customization", "them
 // Without a mailbox, Settings lists only the sections that don't depend on one.
 const NO_MAILBOX_SECTIONS = new Set(["general", "appearance", "customization", "themes", "typography", "layout", "notifications", "sounds", "shortcuts", "language", "accessibility", "about"]);
 // Sections the organization turned off (managed accounts) aren't listed.
-const ORG_SECTIONS = { ai: "aiAssist", offline: "offlineMail" };
+const ORG_SECTIONS = { ai: "aiAssist", offline: "offlineMail", filters: "filters", remoteContent: "remoteImages" };
+const orgOff = field => Boolean(window.MunetiosOrgPolicies?.off("mail." + field));
+// Marks a control or a group of them, so it's hidden while the organization has the setting off.
+const orgGroup = (field, nodes) => el("div", { "data-org-policy": "mail." + field, style: "display:grid;gap:inherit" }, nodes);
 const orgAllows = ([key]) => !ORG_SECTIONS[key] || window.MunetiosOrgPolicies?.allowed("mail", ORG_SECTIONS[key]) !== false;
 const sections = () => (state.noMailbox ? SECTIONS.filter(([key]) => NO_MAILBOX_SECTIONS.has(key)) : state.failed ? SECTIONS.filter(([key]) => FAILED_SECTIONS.has(key)) : SECTIONS).filter(orgAllows);
 const unavailable = () => alertBox("warning", "cloud_off", t("mailUnavailable"), t("tryAgainLater"), [button(t("retry"), () => location.reload(), { iconName: "refresh" })]);
@@ -60,7 +63,7 @@ const RENDER = {
             settingRow(t("autoArchive"), t("autoArchiveHelp"), switchControl(t("autoArchive"), settings.autoArchive.enabled, value => saveSettings({ autoArchive: { ...settings.autoArchive, enabled: value } }))),
             settingRow(t("autoArchiveAfter"), "", select(t("autoArchiveAfter"), [7, 14, 30, 60, 90, 180, 365].map(value => ({ value, label: t("daysCount", { count: value }) })), settings.autoArchive.days, value => saveSettings({ autoArchive: { ...settings.autoArchive, days: Number(value) } }))),
             settingRow(t("autoArchiveReadOnly"), "", switchControl(t("autoArchiveReadOnly"), settings.autoArchive.readOnly, value => saveSettings({ autoArchive: { ...settings.autoArchive, readOnly: value } }))),
-            ...vacationRows(settings)];
+            ...(orgOff("vacationReplies") ? [] : vacationRows(settings))];
     },
     compose: rerender => {
         if (!box()) return [pref("behavior.replyAll"), pref("behavior.quoteOriginal"), pref("behavior.attachmentReminder"), pref("behavior.spellcheck"), pref("layout.composeWidth"), pref("layout.composeHeight"), unavailable()];
@@ -95,7 +98,8 @@ const RENDER = {
             current.hasPicture ? button(t("removePicture"), async () => { await del(`/mailboxes/${current.id}/picture`); current.hasPicture = false; emit("refreshBoot"); rerender(); }) : null);
         return [mailboxPicker(rerender), settingRow(t("address"), current.kind === "forwarding" ? t("forwardingAddressHelp") : "", el("div", { class: "mail-inline-form" }, el("strong", { dir: "ltr", text: current.address }), current.kind === "forwarding" ? iconButton("content_copy", t("copy"), async () => { try { await navigator.clipboard.writeText(current.address); toast(t("copied"), "success"); } catch { toast(t("errSaveSetting"), "error"); } }) : null)),
             field(t("senderName"), name, t("senderNameHelp")), button(t("save"), () => saveSettings({ displayName: name.value.trim() }, "errSenderName"), { primary: true }),
-            settingRow(t("profilePicture"), t("profilePictureHelp"), pictureRow), ...linkedRows(current, rerender), ...forwardingRows(current, rerender)];
+            orgOff("profilePicture") ? null : settingRow(t("profilePicture"), t("profilePictureHelp"), pictureRow),
+            ...(orgOff("linkedAccounts") ? [] : linkedRows(current, rerender)), ...(orgOff("autoForwarding") ? [] : forwardingRows(current, rerender))].filter(Boolean);
     },
     aliases: rerender => {
         const current = box();
@@ -107,7 +111,7 @@ const RENDER = {
                     if (!await confirmDialog({ title: t("deleteAlias"), message: t("deleteAliasMessage", { address: alias.address }), confirm: t("delete"), danger: true })) return;
                     await del(`/mailboxes/${current.id}/aliases/${alias.id}`); current.aliases = current.aliases.filter(item => item.id !== alias.id); emit("refreshBoot"); rerender();
                 }, { class: "mu-icon-btn mu-icon-btn-sm" }))) : [el("p", { class: "mu-muted", text: t("noAliases") })]),
-            el("div", { class: "mail-inline-form" }, field(t("newAlias"), input), field(t("senderName"), displayName),
+            el("div", { class: "mail-inline-form", "data-org-policy": "mail.aliases" }, field(t("newAlias"), input), field(t("senderName"), displayName),
                 button(t("createAlias"), async () => {
                     let address = input.value.trim().toLowerCase();
                     if (address && !address.includes("@")) address += "@munetios.com";
@@ -144,7 +148,7 @@ const RENDER = {
         state.deviceMessages.length ? alertBox("warning", "smartphone", t("deviceMailBanner", { count: formatNumber(state.deviceMessages.length) }), t("deviceMailBannerDetail"), [button(t("moveAllToMailbox"), () => moveAllDeviceMail())]) : null],
     storage: () => [button(t("manageStorage"), () => emit("openStorage"), { primary: true, iconName: "storage" }), el("p", { class: "mu-muted", text: t("storageExplainer") })],
     transfer: rerender => [mailboxPicker(rerender), transferView(rerender)],
-    advanced: rerender => [mailboxPicker(rerender), dangerZone()],
+    advanced: rerender => [mailboxPicker(rerender), orgOff("deleteMailbox") ? null : dangerZone()].filter(Boolean),
     about: () => [el("h3", { text: t("appName") }), el("p", { text: t("aboutText") }), el("p", { class: "mu-muted", text: t("encryptionExplainer") }),
         el("p", { class: "mu-muted", text: t("aboutInfrastructure") })],
 };
@@ -393,7 +397,7 @@ function contactsView() {
 
 const FIELDS = ["from", "to", "cc", "subject", "body", "any", "hasAttachment", "size", "listId", "filename"];
 const OPS = ["contains", "notContains", "equals", "startsWith", "endsWith", "matches", "greater", "less"];
-const ACTIONS = ["move", "label", "star", "read", "important", "pin", "archive", "trash", "spam", "notSpam", "category", "forward"];
+const ACTIONS_ALL = ["move", "label", "star", "read", "important", "pin", "archive", "trash", "spam", "notSpam", "category", "forward"];
 
 function filtersView() {
     const current = box();
@@ -424,7 +428,7 @@ function filtersView() {
             if (action.type === "forward") action.value = current.settings.forwarding.address;
             if (action.type === "move" && !action.value) action.value = "archive";
             if (action.type === "label" && !action.value && labelOptions[0]) action.value = labelOptions[0].value;
-            return el("div", { class: "mail-condition" }, select(t("action"), ACTIONS.map(item => ({ value: item, label: t("filterAction_" + item) })), action.type, next => { action.type = next; action.value = ""; drawActions(); }),
+            return el("div", { class: "mail-condition" }, select(t("action"), ACTIONS_ALL.filter(item => item !== "forward" || action.type === "forward" || !orgOff("autoForwarding")).map(item => ({ value: item, label: t("filterAction_" + item) })), action.type, next => { action.type = next; action.value = ""; drawActions(); }),
                 valueControl, el("span"), iconButton("delete", t("remove"), () => { actionList.splice(index, 1); drawActions(); }, { class: "mu-icon-btn mu-icon-btn-sm" }));
         }));
         drawConditions(); drawActions();
@@ -494,23 +498,25 @@ function transferView() {
         emit("reload"); emit("storageStale");
     };
     node.append(
+        orgGroup("exportMail", [
         el("h3", { text: t("exportMailbox") }), el("p", { class: "mu-muted", text: t("exportMailboxHelp") }),
         button(t("startExport"), async () => { try { await post(`/mailboxes/${current.id}/exports`); drawExports(); toast(t("exportStarted"), "success"); } catch (error) { toast(failText(error, "errExport"), "error"); } }, { primary: true, iconName: "archive" }),
-        exportsList,
+        exportsList]),
+        orgGroup("importMail", [
         el("h3", { text: t("importMail") }), el("p", { class: "mu-muted", text: t("importMailHelp") }),
         el("div", { class: "mail-inline-form", style: "align-items:end" },
             field(t("importInto"), select(t("importInto"), [...["inbox", "archive", "sent"].map(value => ({ value, label: t(value) })), ...folders().filter(item => item.mailboxId === current.id).map(item => ({ value: item.id, label: item.name }))], folder, value => { folder = value; })),
             button(t("chooseFiles"), async () => { const files = await pickFiles({ accept: ".eml,.mbox,message/rfc822,application/mbox" }); if (files.length) importFiles(files); }, { iconName: "upload_file" })),
-        progress, status,
+        progress, status]),
         el("h3", { text: t("settingsBackup") }), el("p", { class: "mu-muted", text: t("settingsBackupHelp") }),
         el("div", { class: "mail-inline-form" },
-            button(t("downloadSettings"), async () => { const data = await get(`/mailboxes/${current.id}/backup`); download(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }), `munetios-mail-settings-${new Date().toISOString().slice(0, 10)}.json`); }, { iconName: "download" }),
+            button(t("downloadSettings"), async () => { const data = await get(`/mailboxes/${current.id}/backup`); download(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }), `munetios-mail-settings-${new Date().toISOString().slice(0, 10)}.json`); }, { "data-org-policy": "mail.exportMail", iconName: "download" }),
             button(t("restoreSettings"), async () => {
                 const [file] = await pickFiles({ accept: ".json,application/json", multiple: false });
                 if (!file) return;
                 try { await post(`/mailboxes/${current.id}/backup`, JSON.parse(await file.text())); toast(t("settingsRestored"), "success"); emit("refreshBoot"); }
                 catch (error) { toast(error.code === "invalidBackup" || error instanceof SyntaxError ? t("invalidBackup") : failText(error, "errRestoreSettings"), "error"); }
-            }, { iconName: "restore" })));
+            }, { "data-org-policy": "mail.importMail", iconName: "restore" })));
     return node;
 }
 

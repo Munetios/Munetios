@@ -7,6 +7,24 @@ export function videoAssetPath(pathname) {
     return svpPage(pathname) || pathname;
 }
 
+// Munetios Admin: a signed-in organization-managed account that may not use SuperVidPlayer (turned off, suspended, or
+// 2-Step Verification required first) gets the Admin Console's "turned off" page. The account backend decides, and only its
+// refusal (403) blocks the page. When it can't be reached the page still opens, so an outage never tells people their
+// organization turned SuperVidPlayer off; the API keeps refusing what the organization doesn't allow.
+const offPage = 'https://admin.munetios.com/admin/off?app=supervidplayer';
+async function organizationBlocked(request, env, url) {
+    const cookies = request.headers.get('Cookie') || '';
+    if (!/(?:^|;\s*)(?:__Secure-munetios-shared-session|munetios_session)=/.test(cookies)) return false;
+    try {
+        const verdict = await env.BETA_BACKEND.fetch(new Request(new URL('/api/admin/v1/access/check?app=supervidplayer', url), {
+            headers: { Cookie: cookies, Host: url.host, 'X-Forwarded-Proto': url.protocol.slice(0, -1) },
+        }));
+        return verdict.status === 403;
+    } catch {
+        return false;
+    }
+}
+
 const appReturnPath = '/supervidplayer/android-return.html';
 const playerWebView = request => /SuperVidPlayer\/[^ ]+$/.test(request.headers.get('User-Agent') || '');
 function validReturn(params) {
@@ -164,9 +182,14 @@ export default {
             start.searchParams.set('continue', url.pathname + url.search);
             return Response.redirect(start.href, 302);
         }
+        if (/^\/supervidplayer\/(?:$|(?:studio|embed)\/?$)/.test(target.pathname) && await organizationBlocked(request, env, url)) {
+            return new Response(null, { status: 302, headers: { ...privateHeaders, Location: offPage } });
+        }
         const asset = await env.ASSETS.fetch(new Request(target, request));
         const response = new Response(asset.body, asset);
         response.headers.set('X-Content-Type-Options', 'nosniff');
+        // The offline worker also covers the root address and short links
+        if (pathname === '/supervidplayer/svp-sw.js') response.headers.set('Service-Worker-Allowed', '/');
         if (pathname.endsWith('.apk') && asset.ok) {
             response.headers.set('Content-Type', 'application/vnd.android.package-archive');
             response.headers.set('Content-Disposition', 'attachment; filename="SuperVidPlayer.apk"');

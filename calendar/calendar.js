@@ -588,6 +588,8 @@
   let openMenuEl = null;
   function closeMenu() { openMenuEl?.remove(); openMenuEl = null; }
   function menu(anchor, entries) {
+    // Entries the organization turned off (org: "calendar.sharedCalendars") aren't shown.
+    entries = window.MunetiosOrgPolicies?.menu(entries) || entries;
     closeMenu();
     const el = document.createElement("div");
     el.className = "mu-menu mu-menu-context cal-floating-menu";
@@ -1268,7 +1270,7 @@
       { icon: "visibility", label: t("showOnly"), action: () => { calendars.forEach((c) => { c.visible = c.id === cal.id; }); saveCalendars(); render(); } },
       { icon: "edit", label: t("calendarSettings"), action: () => openCalendarEditor(cal) },
     ];
-    if (!cal.shared) entries.push({ icon: "share", label: t("shareCalendar"), action: () => shareCalendar(cal) });
+    if (!cal.shared) entries.push({ org: "calendar.sharedCalendars", icon: "share", label: t("shareCalendar"), action: () => shareCalendar(cal) });
     else entries.push({ icon: "group", label: t("sharingDetails"), action: () => shareCalendar(cal) });
     entries.push({ icon: "download", label: t("exportCalendar"), action: () => download(`${cal.name.replace(/[\\/:*?"<>|]+/g, "_")}.ics`, toIcs([...items.values()].filter((i) => i.calendarId === cal.id && !isDeleted(i))), "text/calendar") });
     entries.push("-");

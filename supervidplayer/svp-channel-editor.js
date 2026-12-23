@@ -234,6 +234,8 @@
         return;
       }
       if (response.status === 401) { ui.toast(ui.t(creating ? "svpChCreateFailed" : "svpChSaveFailed"), { type: "error" }); return; }
+      const organization = window.MunetiosOrgPolicies?.errorMessage(data?.error);
+      if (!response.ok && organization) { ui.toast(organization, { type: "error" }); return; }
       if (!response.ok || !data.channel?.id) throw new Error("Channel request failed");
       if (!editorModal.hidden) controls.closeModal(editorModal);
       if (accountId && settings.getAccountId() !== accountId) return;
@@ -254,7 +256,7 @@
   });
 
   window.SVPChannelEditor = {
-    openCreate: (options) => openEditor(null, options),
+    openCreate: (options) => window.MunetiosOrgPolicies?.blocked("supervidplayer", "createChannels") ? undefined : openEditor(null, options),
     openCustomize: (channel, options) => openEditor(channel, options),
     close: () => { if (!editorModal.hidden) controls.closeModal(editorModal); },
   };

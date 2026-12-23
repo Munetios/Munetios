@@ -1,4 +1,4 @@
-// Shown instead of an app's page (Munetios Search, Munetios Meet) when the signed-in account is managed by an
+// Shown instead of an app's page (Munetios Search, Munetios Meet, SuperVidPlayer) when the signed-in account is managed by an
 // organization that turned the app off, requires 2-Step Verification first, or suspended the account. The server
 // sends people here; this page asks the server again and goes back to the app as soon as it's allowed.
 import { t } from "./i18n.js";
@@ -8,6 +8,7 @@ import { boot, show } from "./onboard.js";
 
 const APPS = {
   search: { name: "pf_apps_search", icon: "search", target: () => "/" },
+  supervidplayer: { name: "pf_apps_supervidplayer", icon: "smart_display", target: () => (location.hostname.endsWith("munetios.com") ? "https://supervidplayer.net/" : "/supervidplayer/") },
   meet: { name: "pf_apps_meet", icon: "videocam", target: () => (location.hostname.endsWith("munetios.com") ? "https://meet.munetios.com/" : "/meet/") },
 };
 

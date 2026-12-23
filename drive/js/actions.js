@@ -54,7 +54,7 @@ export function openWithMenu(anchor, item, point = null) {
         { icon: "visibility", label: t("preview"), action: () => Preview.open(item) },
         ...apps.map(app => ({ icon: app.icon, label: app.name, action: () => window.open(app.url, "_blank", "noopener") })),
         "sep",
-        { icon: "download", label: t("downloadToDevice"), action: () => download([item]) },
+        { org: "drive.downloads", icon: "download", label: t("downloadToDevice"), action: () => download([item]) },
     ], { point, label: t("openWith") });
 }
 
@@ -80,6 +80,7 @@ export function recordView(item) {
 
 /* ---------------------------------------------------------------- download */
 export async function download(items) {
+    if (window.MunetiosOrgPolicies?.blocked("drive", "downloads")) return;
     items = items.map(item => (item.kind === "shortcut" && item.target ? { ...item.target, id: item.targetId } : item)).filter(item => item.kind !== "shortcut");
     if (!items.length) return;
     const locked = items.filter(item => item.locked);
@@ -224,6 +225,7 @@ export function newNote() {
     layer.focus();
 }
 export async function uploadZip(parentId = currentFolderId(), archive = null) {
+    if (window.MunetiosOrgPolicies?.blocked("drive", "uploads")) return;
     const accountId = state.account?.id;
     const guest = state.guest;
     const active = () => state.account?.id === accountId && state.guest === guest &&
@@ -285,6 +287,7 @@ export async function uploadZip(parentId = currentFolderId(), archive = null) {
     }
 }
 export async function uploadFiles({ folders = false, locked = false, parentId = currentFolderId() } = {}) {
+    if (window.MunetiosOrgPolicies?.blocked("drive", "uploads")) return;
     const files = await pickFiles({ multiple: true, directory: folders });
     if (files.length) await uploadSelection(Uploads.entriesFromPicker(files, folders), { parentId, locked });
 }
@@ -299,6 +302,7 @@ export async function uploadSelection(entries, { parentId, locked = false, direc
     }
 }
 export async function importFiles(source, parentId = currentFolderId()) {
+    if (window.MunetiosOrgPolicies?.blocked("drive", "uploads")) return;
     const account = window.MunetiosAccount;
     const accountId = account.state.account?.id;
     try {
@@ -481,6 +485,7 @@ export async function restore(items) {
     } catch (error) { addItems(items); errorToast("errRestore", error, () => restore(items)); }
 }
 export async function deleteForever(items) {
+    if (window.MunetiosOrgPolicies?.blocked("drive", "permanentDelete")) return;
     if (!(await confirmDialog({ title: t("deleteForever"), message: t("deleteForeverConfirm", { count: items.length }), confirm: t("deleteForever"), danger: true }))) return;
     const ids = items.map(item => item.id);
     removeItems(ids);
@@ -491,6 +496,7 @@ export async function deleteForever(items) {
     } catch (error) { addItems(items); errorToast("errDelete", error, () => deleteForever(items)); }
 }
 export async function emptyTrash() {
+    if (window.MunetiosOrgPolicies?.blocked("drive", "permanentDelete")) return;
     if (!(await confirmDialog({ title: t("emptyTrash"), message: t("emptyTrashConfirm"), confirm: t("emptyTrash"), danger: true }))) return;
     try {
         const result = await post("/trash/empty", {});
@@ -577,7 +583,7 @@ export function contextMenu({ anchor = null, point = null, items = [], backgroun
     if (trashView) {
         return menu(anchor, [
             { icon: "restore_from_trash", label: t("restore"), action: () => restore(items) },
-            { icon: "delete_forever", label: t("deleteForever"), danger: true, action: () => deleteForever(items) },
+            { org: "drive.permanentDelete", icon: "delete_forever", label: t("deleteForever"), danger: true, action: () => deleteForever(items) },
             single ? "sep" : null,
             single ? { icon: "info", label: t("fileInformation"), action: () => info(single) } : null,
         ], { point, label: t("actions") });
@@ -593,10 +599,10 @@ export function contextMenu({ anchor = null, point = null, items = [], backgroun
         single && isFile ? { icon: "apps", label: t("openWith"), children: [
             { icon: "visibility", label: t("preview"), action: () => Preview.open(resolved) },
             ...apps.map(app => ({ icon: app.icon, label: app.name, action: () => { recordView(resolved); window.open(app.url, "_blank", "noopener"); } })),
-            "sep", { icon: "download", label: t("downloadToDevice"), action: () => download([single]) },
+            "sep", { org: "drive.downloads", icon: "download", label: t("downloadToDevice"), action: () => download([single]) },
         ] } : null,
         single && isFile ? { icon: "visibility", label: t("preview"), shortcut: t("keySpace"), action: () => Preview.open(resolved) } : null,
-        { icon: "download", label: items.length > 1 || folders.length ? t("downloadZip") : t("download"), action: () => download(items) },
+        { org: "drive.downloads", icon: "download", label: items.length > 1 || folders.length ? t("downloadZip") : t("download"), action: () => download(items) },
         "sep",
         !state.guest && single && !single.locked ? { icon: "person_add", label: t("share"), action: () => openShare(single) } : null,
         !state.guest && single && !single.locked ? { icon: "manage_accounts", label: t("manageAccess"), action: () => openShare(single) } : null,
@@ -622,7 +628,7 @@ export function contextMenu({ anchor = null, point = null, items = [], backgroun
         ].filter(Boolean) },
         "sep",
         single ? { icon: "info", label: single.kind === "folder" ? t("folderInformation") : t("fileInformation"), shortcut: "i", action: () => info(single) } : null,
-        !state.guest && single?.kind === "file" ? { icon: "history", label: t("manageVersions"), action: () => info(single, "versions") } : null,
+        !state.guest && single?.kind === "file" ? { org: "drive.versionHistory", icon: "history", label: t("manageVersions"), action: () => info(single, "versions") } : null,
         !state.guest && single?.kind === "file" ? { icon: "forum", label: t("comments"), action: () => info(single, "comments") } : null,
         !state.guest && single?.kind === "file" && state.prefs?.offline.enabled !== false ? { icon: "offline_pin", label: t("availableOffline"), checked: Offline.isOffline(single.id), action: () => toggleOffline(single) } : null,
         "sep",
@@ -632,18 +638,18 @@ export function contextMenu({ anchor = null, point = null, items = [], backgroun
 function backgroundMenu(anchor, point) {
     const canWrite = state.route.name === "myDrive" || (state.route.name === "folder" && ["owner", "editor"].includes(state.folder?.role));
     if (state.route.name === "trash") {
-        return menu(anchor || document.body, [{ icon: "delete_sweep", label: t("emptyTrash"), danger: true, action: emptyTrash }], { point, label: t("actions") });
+        return menu(anchor || document.body, [{ org: "drive.permanentDelete", icon: "delete_sweep", label: t("emptyTrash"), danger: true, action: emptyTrash }], { point, label: t("actions") });
     }
     menu(anchor || document.body, [
         canWrite ? { icon: "create_new_folder", label: t("newFolder"), action: () => newFolder() } : null,
-        canWrite ? { icon: "upload_file", label: t("fileUpload"), action: () => uploadFiles() } : null,
-        canWrite ? { icon: "folder_zip", label: t("uploadZip"), action: () => uploadZip() } : null,
-        canWrite ? { icon: "drive_folder_upload", label: t("folderUpload"), action: () => uploadFiles({ folders: true }) } : null,
+        canWrite ? { org: "drive.uploads", icon: "upload_file", label: t("fileUpload"), action: () => uploadFiles() } : null,
+        canWrite ? { org: "drive.uploads", icon: "folder_zip", label: t("uploadZip"), action: () => uploadZip() } : null,
+        canWrite ? { org: "drive.uploads", icon: "drive_folder_upload", label: t("folderUpload"), action: () => uploadFiles({ folders: true }) } : null,
         canWrite && state.clipboard ? { icon: "content_paste", label: t("paste"), shortcut: "Ctrl+V", action: () => paste() } : null,
         canWrite ? "sep" : null,
         state.folder && state.route.name === "folder" ? { icon: "info", label: t("folderInformation"), action: () => info(state.folder) } : null,
         !state.guest && state.folder && state.route.name === "folder" && state.folder.role !== "viewer" ? { icon: "person_add", label: t("share"), action: () => openShare(state.folder) } : null,
-        state.folder && state.route.name === "folder" ? { icon: "download", label: t("downloadZip"), action: () => download([state.folder]) } : null,
+        state.folder && state.route.name === "folder" ? { org: "drive.downloads", icon: "download", label: t("downloadZip"), action: () => download([state.folder]) } : null,
         { icon: "select_all", label: t("selectAll"), shortcut: "Ctrl+A", action: () => emit("selectAll") },
         { icon: "refresh", label: t("refresh"), action: () => reload() },
     ], { point, label: t("actions") });
@@ -656,20 +662,20 @@ export function newMenu(anchor) {
     const node = menu(anchor, [
         { icon: "create_new_folder", label: t("newFolder"), shortcut: "Shift+F", action: () => newFolder(parentId) },
         "sep",
-        { icon: "upload_file", label: t("fileUpload"), shortcut: "Shift+U", action: () => uploadFiles({ parentId }) },
-        { icon: "folder_zip", label: t("takeout"), action: () => importFiles("takeout") },
-        { icon: "folder_zip", label: t("uploadZip"), action: () => uploadZip(parentId) },
-        { icon: "drive_folder_upload", label: t("folderUpload"), action: () => uploadFiles({ folders: true, parentId }) },
+        { org: "drive.uploads", icon: "upload_file", label: t("fileUpload"), shortcut: "Shift+U", action: () => uploadFiles({ parentId }) },
+        { org: "drive.uploads", icon: "folder_zip", label: t("takeout"), action: () => importFiles("takeout") },
+        { org: "drive.uploads", icon: "folder_zip", label: t("uploadZip"), action: () => uploadZip(parentId) },
+        { org: "drive.uploads", icon: "drive_folder_upload", label: t("folderUpload"), action: () => uploadFiles({ folders: true, parentId }) },
         "sep",
         state.prefs?.apps.omniwrite !== false ? { icon: "edit_document", label: t("newDocument"), action: () => newDocument("document", parentId) } : null,
         state.prefs?.apps.sheets !== false ? { icon: "table_chart", label: t("newSpreadsheet"), action: () => newDocument("spreadsheet", parentId) } : null,
         state.prefs?.apps.supanotes !== false ? { icon: "sticky_note_2", label: t("newNote"), action: newNote } : null,
         "sep",
         { icon: "more_horiz", label: t("moreOptions"), children: [
-            !state.guest ? { icon: "lock", label: t("uploadLocked"), action: async () => { if (!Vault.unlocked()) await unlockVault(); if (Vault.unlocked()) await uploadFiles({ locked: true, parentId }); } } : null,
-            state.prefs?.apps.photos !== false ? { icon: "photo_library", label: t("importFromPhotos"), action: () => importFiles("photos", parentId) } : null,
-            state.prefs?.apps.omniwrite !== false || state.prefs?.apps.sheets !== false ? { icon: "docs", label: t("importFromOmniWrite"), action: () => importFiles("omniwrite", parentId) } : null,
-            !state.guest ? { icon: "computer", label: t("backUpComputer"), action: () => { location.hash = "#/computers"; } } : null,
+            !state.guest ? { org: "drive.uploads", icon: "lock", label: t("uploadLocked"), action: async () => { if (!Vault.unlocked()) await unlockVault(); if (Vault.unlocked()) await uploadFiles({ locked: true, parentId }); } } : null,
+            state.prefs?.apps.photos !== false ? { org: "drive.uploads", icon: "photo_library", label: t("importFromPhotos"), action: () => importFiles("photos", parentId) } : null,
+            state.prefs?.apps.omniwrite !== false || state.prefs?.apps.sheets !== false ? { org: "drive.uploads", icon: "docs", label: t("importFromOmniWrite"), action: () => importFiles("omniwrite", parentId) } : null,
+            !state.guest ? { org: "drive.computerBackups", icon: "computer", label: t("backUpComputer"), action: () => { location.hash = "#/computers"; } } : null,
             !state.guest ? { icon: "add_to_drive", label: t("newShortcutHelp"), action: () => toast(t("shortcutHelp"), "info", { duration: 6000 }) } : null,
         ].filter(Boolean) },
     ], { label: t("new") });

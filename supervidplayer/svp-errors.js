@@ -40,6 +40,7 @@
   // retry: whether Try again can help (never for permanent restrictions)
   const playerReasons = {
     embedding_disabled: ["svpEmbedDisabled", false],
+    organization_video_blocked: ["reasonUnavailable", false], organization_blocked: ["reasonUnavailable", false],
     webfilter_video_blocked: ["reasonUnavailable", false],
     fetch: ["reasonFetch", true], private: ["reasonPrivate", false], processing: ["reasonProcessing", true],
     followers_only: ["reasonFollowers", false], unavailable: ["reasonUnavailable", false], not_found: ["reasonUnavailable", false],
@@ -104,10 +105,12 @@
     }
   }
 
-  const text = (error, fallback = "request") => ui.t(error instanceof OperationError ? error.messageKey : operations[fallback] || "errRequest");
+  // What the organization turned off or doesn't allow (Munetios Admin) says so instead of the operation's own message
+  const organization = code => window.MunetiosOrgPolicies?.errorMessage(code) || null;
+  const text = (error, fallback = "request") => organization(error?.code) || ui.t(error instanceof OperationError ? error.messageKey : operations[fallback] || "errRequest");
   function player(code) {
     const [key, retry] = playerReasons[code] || playerReasons.fetch;
-    return { title: ui.t("playerFailed"), description: ui.t(key), retry, code };
+    return { title: ui.t("playerFailed"), description: organization(code) || ui.t(key), retry, code };
   }
   function playerCodeFor(error) {
     if (!error) return "fetch";

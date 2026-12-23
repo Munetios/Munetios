@@ -91,6 +91,9 @@ export function errorState(node, message, retry) {
 /* ------------------------------------------------------------ menus */
 // A small floating menu next to a button. items: [{ icon, label, run, danger }] (null = separator).
 export function menu(anchor, items) {
+  // Entries the organization turned off (org: "classroom.classCodes") aren't shown. An empty entry is a separator.
+  items = window.MunetiosOrgPolicies?.menu(items, item => !item) || items;
+  if (!items.length) return;
   document.querySelectorAll(".cr-menu").forEach(node => node.remove());
   const list = el("div", { class: "mu-menu mu-menu-floating cr-menu mu-glass", role: "menu" });
   for (const item of items) {

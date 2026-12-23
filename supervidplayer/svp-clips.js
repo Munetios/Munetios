@@ -186,6 +186,7 @@
   }
 
   async function createDialog(prefill = {}) {
+    if (window.MunetiosOrgPolicies?.blocked("supervidplayer", "clips")) return;
     if (!signedIn()) return;
     const sourceInput = h("input", { name: "source", required: true, placeholder: " ", value: prefill.source || "", autocomplete: "off", spellcheck: "false" });
     const startInput = h("input", { name: "start", required: true, placeholder: " ", value: prefill.start !== undefined ? clock(prefill.start) : "", inputmode: "decimal", autocomplete: "off" });

@@ -51,7 +51,7 @@ ${table(["Page", "What you can do"], [
   ["Account", "Change your name and profile picture (cropped to 256×256 PNG), add an optional birthday that appears in Munetios Calendar, change your email address, and see your member-since date."],
   ["Security", "Change your password, turn on two-factor authentication, download recovery codes, set a recovery email, and review or sign out signed-in devices."],
   ["Sync", "Turn sync on or off for this device, choose what syncs, see storage by category, and sync now."],
-  ["Workspaces", "Create, rename, open, and delete OmniWrite workspaces. Personal is the default."],
+  ["Workspaces", "Create, rename, open, and delete Munetios Office workspaces. Personal is the default."],
   ["Data & privacy", "Export your data as JSON, delete synced data, choose export options, and delete your account."],
 ])}
 ${fig("account-desktop.jpg", "The Account page with profile picture, name, birthday, and email address.")}`,
@@ -75,7 +75,7 @@ ${note("Keep your setup key safe", "There is no email recovery or administrator 
 <p>When you sign in on a new device, you enter your password once to decrypt your synced data there. After that, everything syncs automatically. These categories sync across your signed-in devices, and each can be turned off per browser:</p>
 <ul>
 <li>Search history, appearance, search and voice settings, shortcuts and favorites</li>
-<li>Workspaces, OmniWrite folders and documents, OmniWrite Sheets spreadsheets, and media</li>
+<li>Workspaces, Munetios Office folders and documents, Munetios Sheets spreadsheets, and media</li>
 <li>Data from Tasks, SupaNotes, Meals, Maps, Calendar, and Photos</li>
 </ul>
 <p>Sync options include a background sync interval (30 seconds to 15 minutes), syncing when the connection returns, syncing in background tabs, and syncing on data-saving connections. The account menu shows <em>Synced</em>, <em>Syncing…</em>, <em>Sync is paused on this device</em>, or <em>Couldn't sync. Saved locally instead</em>.</p>

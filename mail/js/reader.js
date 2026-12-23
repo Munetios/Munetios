@@ -84,7 +84,7 @@ function toolbar(message) {
     const back = iconButton("arrow_back", t("back"), () => closeReader(), { class: "mu-icon-btn mail-back" });
     const more = iconButton("more_vert", t("more"), () => menu(more, [
         { icon: "print", label: t("print"), action: () => window.print() },
-        { icon: "download", label: t("downloadEml"), action: () => downloadEml(message) },
+        { org: "mail.exportMail", icon: "download", label: t("downloadEml"), action: () => downloadEml(message) },
         message.html ? { icon: "html", label: t("viewHtml"), action: () => showHtml(message) } : null,
         { icon: "code", label: t("showOriginal"), action: () => showHeaders(message) },
         { icon: "shield", label: t("privacyInfo"), action: () => privacyDialog(message) },
@@ -293,8 +293,8 @@ function privacyPanel(message, report, allowed, loadRemote) {
     return el("div", { class: "mail-privacy" + (risky ? " is-danger" : blocked || report.trackers.length ? " is-warning" : ""), "data-privacy": "1" },
         icon(risky ? "gpp_maybe" : "shield"), el("span", { text: parts.join(" · ") }),
         el("div", { class: "mail-privacy-actions" },
-            blocked && loadRemote ? button(t("loadRemote"), loadRemote, { class: "mu-btn", iconName: "image" }) : null,
-            blocked && loadRemote && message.from?.email ? button(t("alwaysTrust"), async () => { sessionTrusted.add(message.from.email); await trustSender(message, true); loadRemote(); }, { class: "mu-btn mu-btn-ghost" }) : null,
+            blocked && loadRemote ? button(t("loadRemote"), loadRemote, { class: "mu-btn", iconName: "image", "data-org-policy": "mail.remoteImages" }) : null,
+            blocked && loadRemote && message.from?.email ? button(t("alwaysTrust"), async () => { sessionTrusted.add(message.from.email); await trustSender(message, true); loadRemote(); }, { class: "mu-btn mu-btn-ghost", "data-org-policy": "mail.remoteImages" }) : null,
             button(t("details"), () => privacyDialog(message, report, allowed), { class: "mu-btn mu-btn-ghost" })));
 }
 
@@ -396,7 +396,7 @@ function showHtml(message) {
 function showHeaders(message) {
     const text = (message.headers || []).map(([key, value]) => `${key}: ${value}`).join("\n") || t("noHeaders");
     const d = dialog({ title: t("showOriginal"), iconName: "code", size: "mu-dialog-lg", content: [el("pre", { class: "mail-plain", style: "max-height:60vh;overflow:auto", text })],
-        actions: [button(t("downloadEml"), () => downloadEml(message)), button(t("close"), () => d.close(), { primary: true })] });
+        actions: [button(t("downloadEml"), () => downloadEml(message), { "data-org-policy": "mail.exportMail" }), button(t("close"), () => d.close(), { primary: true })] });
 }
 
 async function blockSender(message) {

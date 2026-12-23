@@ -325,7 +325,7 @@ async function renderPeople(body, cls) {
       ...(button.dataset.kind === "student" ? [{ icon: entry.muted ? "comment" : "comments_disabled", label: t(entry.muted ? "unmute" : "mute"), run: async () => {
         try { await api.patch(`/classes/${cls.id}/members/${entry.id}`, { muted: !entry.muted }); toast.success(t(entry.muted ? "studentUnmuted" : "studentMuted")); renderPeople(body, cls); }
         catch (error) { toast.error(errorText(error)); }
-      } }] : p.owner ? [{ icon: "swap_horiz", label: t("makeOwner"), run: () => transferOwnership(cls, entry) }] : []),
+      } }] : p.owner ? [{ org: "classroom.ownerTransfer", icon: "swap_horiz", label: t("makeOwner"), run: () => transferOwnership(cls, entry) }] : []),
       { icon: "person_remove", label: t("remove"), danger: true, run: async () => {
         if (!(await confirmDialog({ title: t("removeName", { name: entry.name }), message: t("removeMemberText"), confirm: t("remove"), danger: true }))) return;
         try { await api.del(`/classes/${cls.id}/members/${entry.id}`); toast.success(t("memberRemoved")); renderPeople(body, cls); }

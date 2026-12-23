@@ -291,7 +291,7 @@ function apps(rerender) {
     return [
         el("p", { class: "mu-muted drive-dialog-text", text: t("appsIntro") }),
         app(null, "Munetios Accounts", "account_circle", t("appAccounts", { email: state.account?.email || "" }), "/account/"),
-        app("omniwrite", "Munetios OmniWrite", "edit_document", t("appOmniwrite"), "/omniwrite/"),
+        app("omniwrite", "Munetios Office", "edit_document", t("appOmniwrite"), "/omniwrite/"),
         app("sheets", "Munetios Sheets", "table_chart", t("appSheets"), "/omniwrite/#/sheets"),
         app("supanotes", "Munetios SupaNotes", "sticky_note_2", t("appSupanotes"), "/supanotes/"),
         app("photos", "Munetios Photos", "photo_library", t("appPhotos"), "/photos/"),

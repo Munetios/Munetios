@@ -111,7 +111,7 @@ async function show(item) {
             iconButton("fullscreen", t("fullscreen"), () => (document.fullscreenElement ? document.exitFullscreen() : overlay.requestFullscreen?.())?.catch?.(() => {}), { "data-preview": "fullscreen" }),
             handlers.openWith?.(item) ? iconButton("open_in_new", t("openWith"), event => handlers.openWithMenu?.(event.currentTarget, item), { "aria-haspopup": "menu", "aria-expanded": "false" }) : null,
             !item.local && !item.locked && handlers.share ? iconButton("person_add", t("share"), () => handlers.share(item)) : null,
-            handlers.download && item.canDownload !== false ? iconButton("download", t("download"), () => handlers.download(item)) : null,
+            handlers.download && item.canDownload !== false ? iconButton("download", t("download"), () => handlers.download(item), { "data-org-policy": "drive.downloads" }) : null,
             handlers.details ? iconButton("info", t("fileInformation"), () => { close(); handlers.details(item); }) : null,
             iconButton("close", t("close"), close)));
     const nav = list.length > 1 ? [

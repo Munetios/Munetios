@@ -267,6 +267,7 @@
     return new Intl.NumberFormat(ui.locale, { style: "unit", unit: units[index], unitDisplay: "short", maximumFractionDigits: value < 10 ? 1 : 0 }).format(value);
   };
   async function download(video, mode = "offline") {
+    if (window.MunetiosOrgPolicies?.blocked("supervidplayer", "downloads")) return;
     const list = h("div", { class: "mx-choice-group svp-quality-choices", role: "radiogroup", "aria-busy": "true" });
     const status = h("p", { class: "svp-dialog-status", role: "status" });
     const remember = h("label", { class: "mx-check", hidden: mode !== "offline" }, [h("input", { type: "checkbox", name: "remember" }), h("span", { i18n: "downloadRemember" })]);

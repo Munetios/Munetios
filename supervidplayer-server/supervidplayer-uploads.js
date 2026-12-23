@@ -14,6 +14,7 @@ const { saveTrack } = require('./svp-processing');
 const { clampWords, toVtt } = require('../supervidplayer/svp-captions');
 const { moderationModes } = require('./svp-content-safety');
 const { verifyMediaToken } = require('./svp-signing');
+const { restricts, requireFeature } = require('./svp-webfilter');
 // 10 GB per file (any length), shared with both upload screens
 const uploadLimits = require('../supervidplayer/svp-upload-limits');
 // Failed videos and duplicate uploads are deleted after 7 days (svp-cleanup.js)
@@ -611,6 +612,8 @@ function installUploads(router, { store, route, requireAccount, access, text, im
     const token = req.query.token ? verifyMediaToken(req.query.token) : null;
     const tokenValid = token && token.v === String(id) && (token.f === file || token.f === '*' && !/^mp4-|^download\.mp4$|^original\.mp4$/.test(file)) && (!token.a || token.a === req.svpAccount || token.offline);
     let value, manager = false;
+    if (tokenValid && (token.name || token.offline)) requireFeature(req, 'downloads');
+    if (tokenValid && restricts(req)) value = await access('video', id, req);
     if (!tokenValid) {
       value = await access('video', id, req);
       manager = value.isOwner || await canManage(value, req.svpAccount);
