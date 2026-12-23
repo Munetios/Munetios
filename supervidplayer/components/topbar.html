@@ -1,0 +1,383 @@
+<link rel="stylesheet" href="/supervidplayer/svp-notifications.css">
+<style>
+  /* Top bar pieces that only exist once this component loads */
+  .svp-topbar-start {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+  @media (width >= 768px) {
+    .mx-topbar > .svp-topbar-start {
+      justify-self: start;
+    }
+  }
+  /* Liquid glass capsule, same height and glass as the menu circle beside it */
+  .svp-logo {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 68px;
+    padding: 0 22px 0 11px;
+    border: 1px solid var(--mu-border);
+    border-radius: var(--mu-radius-pill);
+    background: var(--mu-glass);
+    box-shadow: var(--mu-shadow);
+    backdrop-filter: var(--mu-blur);
+    -webkit-backdrop-filter: var(--mu-blur);
+    color: var(--mu-text);
+    font-size: 22px;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background 0.2s ease;
+  }
+  .svp-logo:any-link:hover {
+    background: linear-gradient(var(--mu-hover), var(--mu-hover)), var(--mu-glass);
+  }
+  .svp-logo img {
+    flex: none;
+    width: 46px;
+    height: 46px;
+  }
+  .mx-topbar-actions .svp-signin {
+    min-height: 48px;
+    margin-inline-start: 4px;
+    padding: 0 20px 0 16px;
+  }
+  .mx-topbar-actions [hidden] {
+    display: none !important;
+  }
+  /* Create (signed in): gradient pill with a plus that opens the Create menu */
+  .mx-topbar-actions .svp-create {
+    min-height: 48px;
+    margin-inline: 2px 4px;
+    padding: 0 20px 0 14px;
+  }
+  /* The top bar's menus open above the sidebar and content below it */
+  header.mx-topbar {
+    z-index: 30;
+  }
+  /* The Create menu lines up with the actions capsule's edge, so it stays on screen on phones too */
+  .mx-topbar-actions > .mx-menu-anchor {
+    position: static;
+  }
+  /* Keeps its space but stays invisible until the session is known, so Sign in never flashes */
+  .svp-auth-pending {
+    visibility: hidden;
+  }
+  /* Account button: the profile picture, or the account's initial when there isn't one */
+  .mx-topbar-actions .svp-account {
+    position: relative;
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    margin-inline-start: 4px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--mx-grad);
+    box-shadow: 0 0 0 2px var(--mu-border);
+    color: var(--mx-on-grad);
+    font-size: 20px;
+    text-decoration: none;
+  }
+  @media (width < 768px) {
+    .mx-topbar-actions .svp-account {
+      width: 46px;
+      height: 46px;
+    }
+  }
+  /* Narrower screens: the wordmark gives the search room; the logo stays */
+  @media (width < 1000px) {
+    /* Logo only: the glass capsule becomes a circle like the menu button */
+    .svp-logo {
+      width: 68px;
+      padding: 0;
+    }
+    .svp-logo-text {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+  }
+  /* Phones: Sign in becomes an icon button so the top bar never wraps */
+  /* Phones: match the 56px menu circle */
+  @media (width < 768px) {
+    .svp-logo {
+      width: 56px;
+      min-height: 56px;
+    }
+    .svp-logo img {
+      width: 40px;
+      height: 40px;
+    }
+  }
+  /* The smallest phones, signed in: five actions need the logo's room */
+  @media (width < 360px) {
+    .svp-signed-in .svp-logo {
+      display: none;
+    }
+  }
+  /* The smallest phones: a smaller glass circle so the four actions still fit */
+  @media (width < 360px) {
+    .svp-topbar-start {
+      gap: 8px;
+    }
+    .svp-logo {
+      width: 44px;
+      min-height: 44px;
+    }
+    .svp-logo img {
+      width: 32px;
+      height: 32px;
+    }
+  }
+  /* Phones: Create and Sign in become icon buttons, and the actions shrink to 40px so five fit */
+  @media (width < 500px) {
+    .mx-topbar-actions .mx-icon-btn {
+      --mx-size: 40px;
+    }
+    .mx-topbar-actions .svp-signin,
+    .mx-topbar-actions .svp-create {
+      width: 40px;
+      min-height: 40px;
+      padding: 0;
+    }
+    .mx-topbar-actions .svp-create {
+      margin-inline: 0 2px;
+    }
+    .mx-topbar-actions .svp-account {
+      width: 40px;
+      height: 40px;
+    }
+    .mx-topbar-actions .svp-create icon,
+    .mx-topbar-actions .svp-signin icon {
+      font-size: 20px;
+    }
+    .svp-create-text,
+    .svp-signin-text {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+  }
+</style>
+<header
+  class="mx-topbar"
+  style="--mu-topbar-pad-block: 15px; --mu-topbar-pad-inline: 15px"
+>
+  <div class="svp-topbar-start">
+    <button
+      type="button"
+      class="mx-topbar-lead"
+      aria-label="Menu"
+      data-mx-i18n-label="menu"
+      data-mx-sidebar-toggle="svpSidebar"
+    >
+      <icon name="menu"></icon>
+    </button>
+    <a class="svp-logo" data-svp-home-link role="link" aria-disabled="true">
+      <img
+        src="/supervidplayer/assets/supervidplayer-logo.png"
+        alt=""
+        width="46"
+        height="46"
+      />
+      <span class="svp-logo-text">SuperVidPlayer</span>
+    </a>
+  </div>
+
+  <form class="mu-search mu-topbar-search svp-search mx-hide-narrow" action="/supervidplayer/search" role="search">
+    <button type="submit" class="mx-icon-btn mx-icon-btn-sm" aria-label="Search" data-mx-i18n-label="search">
+      <icon name="search"></icon>
+    </button>
+    <input
+      type="search"
+      name="q"
+      required
+      placeholder="Search SuperVidPlayer"
+      aria-label="Search SuperVidPlayer"
+      data-mx-i18n-placeholder="searchIn"
+      data-mx-i18n-label="searchIn"
+      data-mx-i18n-name="SuperVidPlayer"
+      autocomplete="off"
+      enterkeyhint="search"
+    />
+    <button
+      type="button"
+      class="mx-icon-btn"
+      data-svp-voice-open
+      aria-controls="svpVoiceSearch"
+      aria-expanded="false"
+      aria-label="Voice search"
+      data-mx-i18n-label="voiceSearch"
+    >
+      <icon name="mic"></icon>
+    </button>
+    <!-- Signed in only: Ask shows the video moments that answer the question (svp-search-ask.js) -->
+    <button type="button" class="mx-btn mx-btn-filled svp-ask" data-svp-ask hidden aria-label="Ask Munetios AI" data-mx-i18n-label="svpAskAiLabel">
+      <icon name="sparkles"></icon><span class="svp-ask-text" data-mx-i18n="svpAskAi" aria-hidden="true">Ask</span>
+    </button>
+    <button
+      type="button"
+      class="mu-icon-btn mu-icon-btn-sm mu-topbar-search-close"
+      aria-label="Close"
+      data-mx-i18n-label="close"
+    >
+      <icon name="x"></icon>
+    </button>
+  </form>
+
+  <div class="mx-topbar-actions">
+    <button
+      type="button"
+      class="mx-icon-btn mx-show-narrow"
+      data-mx-search-open="svpSearchBar"
+      aria-controls="svpSearchBar"
+      aria-expanded="false"
+      aria-label="Search SuperVidPlayer"
+      data-mx-i18n-label="searchIn"
+      data-mx-i18n-name="SuperVidPlayer"
+    >
+      <icon name="search"></icon>
+    </button>
+    <!-- Signed in only -->
+    <div class="mx-menu-anchor" data-svp-create hidden>
+      <button
+        type="button"
+        class="mx-btn mx-btn-filled svp-create"
+        data-mx-menu="svpCreateMenu"
+        aria-label="Create"
+        data-mx-i18n-label="create"
+      >
+        <icon name="plus"></icon
+        ><span class="svp-create-text" data-mx-i18n="create" aria-hidden="true">Create</span>
+      </button>
+      <div class="mx-menu mx-menu-end" id="svpCreateMenu" data-svp-menu-portal hidden>
+        <button type="button" class="mx-menu-item" role="menuitem" data-svp-upload-open data-svp-requires-channel aria-haspopup="dialog" hidden>
+          <icon name="cloud-upload"></icon><span data-mx-i18n="uploadVideo">Upload video</span>
+        </button>
+        <a href="/supervidplayer/channel" class="mx-menu-item">
+          <icon name="clapperboard"></icon><span data-mx-i18n="studioYourVideos">Your videos</span>
+        </a>
+        <a href="/supervidplayer/channel?compose=1" class="mx-menu-item" data-svp-requires-channel hidden>
+          <icon name="message-square-plus"></icon><span data-mx-i18n="createPost">Create post</span>
+        </a>
+        <a href="/supervidplayer/channel?create=1" class="mx-menu-item" data-svp-create-channel aria-haspopup="dialog" hidden>
+          <icon name="user-round-plus"></icon><span data-mx-i18n="svpChCreate">Create channel</span>
+        </a>
+        <hr class="mx-menu-sep" data-svp-requires-channel hidden />
+        <a href="/supervidplayer/studio/live" class="mx-menu-item" data-svp-requires-channel hidden>
+          <icon name="radio-tower"></icon><span data-mx-i18n="goLive">Go live</span><span class="mu-badge svp-soon-badge" data-mx-i18n="svpComingSoon">Coming soon</span>
+        </a>
+      </div>
+    </div>
+    <span class="mx-badge-anchor svp-notif-bell">
+      <button
+        type="button"
+        class="mx-icon-btn"
+        aria-label="Notifications"
+        data-mx-i18n-label="notifications"
+        data-svp-notifications-open
+        aria-controls="svpNotificationPanel"
+        aria-haspopup="dialog"
+        aria-expanded="false"
+      >
+        <icon name="bell"></icon>
+      </button>
+      <span class="mx-badge svp-notif-badge" data-svp-notifications-badge aria-hidden="true" hidden></span>
+    </span>
+    <button
+      type="button"
+      class="mx-icon-btn"
+      aria-label="More options"
+      data-mx-i18n-label="more"
+      data-mx-menu="svpMoreMenu"
+      aria-controls="svpMoreMenu"
+      aria-haspopup="menu"
+      aria-expanded="false"
+    >
+      <icon name="more-vertical"></icon>
+    </button>
+    <!-- Signed out: Sign in. Signed in: the account's profile picture. Hidden until the session is known. -->
+    <a
+      href="/signin/?continue=/supervidplayer/"
+      class="mx-btn mx-btn-filled svp-signin svp-auth-pending"
+      data-svp-signin
+    >
+      <icon name="circle-user"></icon
+      ><span class="svp-signin-text" data-mx-i18n="signIn">Sign in</span>
+    </a>
+    <button
+      type="button"
+      class="svp-account mx-icon-btn"
+      data-svp-account
+      data-mx-menu="svpAccountMenu"
+      aria-controls="svpAccountMenu"
+      aria-haspopup="menu"
+      aria-expanded="false"
+      aria-label="Account"
+      hidden
+    >
+      <span class="svp-account-face" data-svp-account-face aria-hidden="true"></span>
+      <span class="svp-account-error" data-svp-account-error aria-hidden="true" hidden><icon name="circle-alert"></icon></span>
+    </button>
+  </div>
+
+  <!-- Phones: separate search top bar, opened by the search button above -->
+  <form class="mx-search-topbar" id="svpSearchBar" action="/supervidplayer/search" role="search" hidden>
+    <button
+      type="button"
+      class="mx-icon-btn"
+      data-mx-search-close
+      aria-label="Close"
+      data-mx-i18n-label="close"
+    >
+      <icon name="arrow-left" class="mx-icon-flip"></icon>
+    </button>
+    <input
+      type="search"
+      name="q"
+      required
+      placeholder="Search SuperVidPlayer"
+      aria-label="Search SuperVidPlayer"
+      data-mx-i18n-placeholder="searchIn"
+      data-mx-i18n-label="searchIn"
+      data-mx-i18n-name="SuperVidPlayer"
+      autocomplete="off"
+      enterkeyhint="search"
+    />
+    <button
+      type="button"
+      class="mx-icon-btn mx-search-clear"
+      data-mx-search-clear
+      aria-label="Clear"
+      data-mx-i18n-label="clear"
+    >
+      <icon name="x"></icon>
+    </button>
+    <button type="submit" class="mx-icon-btn" aria-label="Search" data-mx-i18n-label="search">
+      <icon name="search"></icon>
+    </button>
+    <button type="button" class="mx-icon-btn" data-svp-voice-open aria-controls="svpVoiceSearch" aria-expanded="false" aria-label="Voice search" data-mx-i18n-label="voiceSearch">
+      <icon name="mic"></icon>
+    </button>
+    <!-- Signed in only: Ask shows the video moments that answer the question (svp-search-ask.js) -->
+    <button type="button" class="mx-btn mx-btn-filled svp-ask" data-svp-ask hidden aria-label="Ask Munetios AI" data-mx-i18n-label="svpAskAiLabel">
+      <icon name="sparkles"></icon><span class="svp-ask-text" data-mx-i18n="svpAskAi" aria-hidden="true">Ask</span>
+    </button>
+  </form>
+</header>
+<!-- Notifications: an anchored liquid glass panel under the bell (a bottom sheet on narrow screens) -->
+<script src="/supervidplayer/svp-notifications.js"></script>
+<script src="/supervidplayer/svp-search-ask.js"></script>

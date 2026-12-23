@@ -1,0 +1,77 @@
+.svp-settings-page h1, .svp-settings-page h2 { margin: 0 0 16px; font-weight: 300; }
+.svp-settings-page h1 { font-size: clamp(28px, 5vw, 44px); }
+.svp-settings-page h2 { font-size: 28px; }
+.svp-settings-layout { display: grid; gap: 16px; align-items: start; }
+.svp-settings-nav { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px; }
+.svp-settings-nav .mx-sidebar-item { flex: 0 1 auto; min-height: 44px; }
+.svp-settings-nav .mx-sidebar-item[aria-current] { background: var(--mx-grad); color: var(--mx-on-grad); }
+.svp-settings-controls, .svp-settings-form { display: grid; min-inline-size: 0; gap: 16px; }
+.svp-settings-controls > .mx-btn { justify-self: start; }
+.svp-settings-controls .mx-list { margin: 0; }
+.svp-settings-controls .mx-list-item, .svp-sidebar-editor .mx-list-item { min-inline-size: 0; }
+.svp-settings-controls .mx-list-text { overflow-wrap: anywhere; }
+.svp-settings-controls .mx-list-item:has(.mx-switch) { cursor: pointer; }
+.svp-settings-custom { display: grid; gap: 16px; }
+.svp-settings-custom[hidden], .svp-settings-form [hidden] { display: none; }
+.svp-settings-role-avatar { width: 48px; height: 48px; object-fit: cover; border-radius: 50%; }
+.svp-sidebar-editor { max-block-size: min(50dvh, 480px); overflow: auto; }
+.svp-sidebar-editor .mx-list-item { padding: 4px 8px; flex-wrap: wrap; cursor: auto; }
+@media (width >= 768px) {
+  .svp-settings-layout { grid-template-columns: clamp(240px, 30%, 280px) minmax(0, 1fr); }
+  .svp-settings-nav { flex-direction: column; }
+}
+.svp-settings-subhead { margin: 12px 0 0; font-size: 24px; font-weight: 300; }
+.svp-settings-controls > p { margin: 0; }
+.svp-settings-times { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
+.svp-settings-times .mu-picker-field { inline-size: 100%; gap: 10px; }
+.svp-settings-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.svp-settings-controls > a.mx-btn { justify-self: start; text-decoration: none; }
+.svp-wb-status { font-size: 20px; font-variant-numeric: tabular-nums; }
+
+/* Watch time: two stats and a seven-day bar chart (single series, one hue, no legend) */
+.svp-wb-stats { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); }
+.svp-wb-stat .mx-stat-value { font-size: 32px; font-weight: 300; }
+.svp-wb-chart { --svp-wb-track: 160px; --svp-wb-label: 34px; margin: 0; }
+.svp-wb-bars {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.svp-wb-bar { display: grid; grid-template-rows: var(--svp-wb-track) var(--svp-wb-label); justify-items: center; border-radius: 16px; outline-offset: 2px; }
+.svp-wb-bar:focus-visible { outline: 2px solid var(--mu-text, currentColor); }
+.svp-wb-bar-track {
+  display: flex;
+  align-items: flex-end;
+  inline-size: min(36px, 70%);
+  block-size: 100%;
+  border-block-end: 1px solid color-mix(in srgb, var(--mu-text, #fff) 24%, transparent);
+}
+.svp-wb-bar-fill { inline-size: 100%; border-radius: 4px 4px 0 0; background: var(--mx-grad, #9b6bff); opacity: 0.55; }
+.svp-wb-bar.is-today .svp-wb-bar-fill { opacity: 1; }
+.svp-wb-bar:hover .svp-wb-bar-fill { opacity: 0.85; }
+.svp-wb-bar-day { align-self: end; font-size: 18px; color: var(--mu-text-muted, inherit); }
+.svp-wb-bar.is-today .svp-wb-bar-day { color: var(--mu-text, inherit); }
+.svp-wb-limit {
+  position: absolute;
+  inset-inline: 0;
+  border-block-start: 2px dashed color-mix(in srgb, var(--mu-text, #fff) 45%, transparent);
+  pointer-events: none;
+}
+@media (forced-colors: active) {
+  .svp-wb-bar-fill { background: CanvasText; forced-color-adjust: none; }
+}
+
+/* Settings > Advanced > Microphone sounds */
+.svp-mic-sounds { display: grid; gap: 6px; }
+.svp-mic-sound { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; cursor: auto; }
+.svp-mic-sound-text { display: grid; gap: 2px; min-inline-size: 0; flex: 1 1 220px; }
+.svp-mic-sound-name { font-size: 20px; }
+.svp-mic-sound-file { font-size: 18px; overflow-wrap: anywhere; }
+.svp-mic-sound-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.svp-mic-sound-actions [hidden] { display: none; }
+
+.svp-settings-links { display: flex; flex-wrap: wrap; gap: 12px; margin-block-end: 16px; }

@@ -1,0 +1,42 @@
+<link rel="stylesheet" href="/supervidplayer/svp-followers.css">
+<section class="svp-flw" aria-labelledby="svpFollowersTitle">
+  <h1 class="svp-flw-title" id="svpFollowersTitle" data-mx-i18n="followers">Followers</h1>
+
+  <div class="svp-flw-skeleton" data-flw-loading role="status" aria-label="Loading" data-mx-i18n-label="loading">
+    <div class="svp-flw-channels">
+      <span class="mx-skeleton svp-flw-skeleton-card"></span>
+      <span class="mx-skeleton svp-flw-skeleton-card"></span>
+      <span class="mx-skeleton svp-flw-skeleton-card"></span>
+    </div>
+  </div>
+
+  <div class="mx-empty svp-flw-state" data-flw-state hidden>
+    <span class="mx-shape mx-shape-clover mx-shape-morph" aria-hidden="true" data-flw-state-shape><icon name="users"></icon></span>
+    <h2 data-flw-state-title></h2>
+    <p data-flw-state-body hidden></p>
+    <div class="svp-flw-state-actions" data-flw-state-actions></div>
+  </div>
+
+  <div class="svp-flw-layout" data-flw-layout hidden>
+    <!-- Guests: follows are saved on this browser -->
+    <div class="mx-alert svp-flw-guest-note" role="note" data-flw-guest-note hidden>
+      <span class="mx-shape mx-shape-cookie" aria-hidden="true"><icon name="info"></icon></span>
+      <div class="mx-alert-body"><p data-mx-i18n="svpFlwGuestNote"></p></div>
+      <a class="mx-btn mx-btn-glass" href="/signin/"><icon name="log-in"></icon><span data-mx-i18n="signIn">Sign in</span></a>
+    </div>
+    <section class="svp-flw-section" aria-labelledby="svpFlwChannelsTitle">
+      <h2 class="svp-flw-heading" id="svpFlwChannelsTitle"><icon name="users"></icon><span data-mx-i18n="svpFlwChannels">Followed channels</span><span class="mx-badge mx-badge-tonal" data-flw-count></span></h2>
+      <div class="svp-flw-channels" data-flw-channels></div>
+    </section>
+    <!-- Newest uploads from followed channels, newest first -->
+    <section class="svp-flw-section" aria-labelledby="svpFlwVideosTitle" data-flw-videos-section hidden>
+      <h2 class="svp-flw-heading" id="svpFlwVideosTitle"><icon name="clapperboard"></icon><span data-mx-i18n="svpFlwRecentVideos">Recent videos</span></h2>
+      <div class="svp-flw-videos svp-video-grid" data-flw-videos></div>
+    </section>
+    <section class="svp-flw-section" aria-labelledby="svpFlwPostsTitle" data-flw-posts-section hidden>
+      <h2 class="svp-flw-heading" id="svpFlwPostsTitle"><icon name="message-square-text"></icon><span data-mx-i18n="svpFlwRecentPosts">Recent posts</span></h2>
+      <div class="svp-flw-posts" data-flw-posts></div>
+    </section>
+  </div>
+</section>
+<script src="/supervidplayer/svp-followers.js"></script>

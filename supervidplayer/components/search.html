@@ -1,0 +1,210 @@
+<style>
+  .svp-search-filter-form {
+    display: grid;
+    gap: 20px;
+  }
+  .svp-filter-options {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+  .svp-search-filter-form fieldset {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .svp-search-page [hidden] { display: none !important; }
+  .svp-search-heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 20px 0 14px;
+    font-size: 26px;
+    font-weight: 300;
+  }
+  .svp-search-channels { margin-block-end: 12px; }
+  .svp-search-channel-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+    gap: 16px;
+  }
+  .svp-search-channel {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-inline-size: 0;
+    padding: 18px;
+    color: inherit;
+    text-decoration: none;
+    font-size: 18px;
+  }
+  .svp-search-channel-text { display: grid; gap: 4px; flex: 1 1 auto; min-inline-size: 0; }
+  .svp-search-channel h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 22px; font-weight: 300; min-inline-size: 0; }
+  .svp-search-channel h3 bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .svp-search-channel-sub { display: flex; flex-wrap: wrap; gap: 2px 10px; margin: 0; color: var(--mu-text-muted); }
+  .svp-search-channel-desc {
+    margin: 0;
+    color: var(--mu-text-muted);
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+  }
+  .svp-search-page .svp-search-channel { display: flex; flex-direction: row; align-items: center; text-align: start; }
+  .svp-search-page .svp-search-channel > .mx-avatar { flex: none; margin: 0; }
+  .svp-search-following { flex: none; align-self: flex-start; }
+  .svp-search-moment { margin: 6px 0 0; overflow-wrap: anywhere; }
+  .svp-search-moment time { color: var(--mu-accent); margin-inline-end: 8px; font-variant-numeric: tabular-nums; }
+  .svp-search-page .svp-search-channel, .svp-search-page .svp-vcard a { text-decoration: none; }
+  .svp-search-page [data-svp-search-more] { margin-block-start: 16px; }
+  /* Ask answer card */
+  .svp-ask-card {
+    display: grid; gap: 16px; margin-block: 6px 22px; padding: 20px;
+    border: 1px solid var(--mu-border); border-radius: var(--mu-radius-lg, 26px);
+    background: linear-gradient(135deg, rgba(139, 61, 255, 0.10), rgba(255, 79, 163, 0.08)), var(--mu-tile-glass, rgba(255, 255, 255, 0.40));
+    -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
+  }
+  .svp-ask-head { display: flex; align-items: center; gap: 14px; min-inline-size: 0; }
+  .svp-ask-shape { flex: none; inline-size: 52px; block-size: 52px; }
+  .svp-ask-heading { display: grid; gap: 2px; min-inline-size: 0; }
+  .svp-ask-heading h2 { margin: 0; font-size: 24px; font-weight: 300; }
+  .svp-ask-question { margin: 0; color: var(--mu-text-muted); overflow-wrap: anywhere; }
+  .svp-ask-loading { display: grid; gap: 12px; }
+  .svp-ask-loading .mx-skeleton { block-size: 84px; border-radius: 18px; }
+  .svp-ask-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+  .svp-ask-list:empty { display: none; }
+  .svp-ask-moment {
+    display: grid; grid-template-columns: minmax(120px, 200px) minmax(0, 1fr); gap: 14px; align-items: start;
+    padding: 10px; border-radius: 20px; color: inherit; text-decoration: none; transition: background-color 0.2s ease;
+  }
+  .svp-ask-moment:hover, .svp-ask-moment:focus-visible { background: rgba(255, 255, 255, 0.35); }
+  .svp-ask-thumb { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 14px; background: var(--mx-tonal, rgba(139, 61, 255, 0.14)); color: var(--mu-accent); }
+  .svp-ask-thumb img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+  .svp-ask-time {
+    position: absolute; inset-block-end: 6px; inset-inline-end: 6px; padding: 0 8px; border-radius: 999px;
+    background: rgba(18, 12, 28, 0.72); color: #fff; font-size: 18px; font-variant-numeric: tabular-nums;
+  }
+  .svp-ask-text { display: grid; gap: 4px; min-inline-size: 0; }
+  .svp-ask-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 20px; overflow-wrap: anywhere; }
+  .svp-ask-channel { color: var(--mu-text-muted); }
+  .svp-ask-quote { margin: 0; overflow-wrap: anywhere; }
+  .svp-ask-quote mark { padding: 0 2px; border-radius: 6px; background: rgba(167, 36, 201, 0.18); color: inherit; }
+  .svp-ask-empty { margin: 0; color: var(--mu-text-muted); }
+  .svp-ask-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .svp-ask-actions:not(:has(> :not([hidden]))) { display: none; }
+  @media (width < 560px) {
+    .svp-ask-card { padding: 14px; }
+    .svp-ask-moment { grid-template-columns: minmax(0, 1fr); }
+  }
+  .svp-search-filter-form legend {
+    margin-block-end: 8px;
+    padding: 0;
+    color: var(--mu-text-muted);
+  }
+</style>
+
+<section class="svp-search-page" aria-label="Search results" data-mx-i18n-label="svpSearchResults">
+  <div class="mx-chips">
+    <button type="button" class="mx-chip" data-svp-search-inside aria-pressed="false">
+      <icon name="scroll-text" class="mx-chip-lead"></icon>
+      <icon name="check" class="mx-chip-check"></icon>
+      <span data-mx-i18n="svpInsideVideos">Search inside videos</span>
+    </button>
+    <div class="mx-menu-anchor">
+      <button type="button" class="mx-chip" data-mx-menu="svpSortMenu" aria-controls="svpSortMenu" aria-haspopup="menu" aria-expanded="false" aria-pressed="false" data-mx-i18n-label="svpSortBy">
+        <icon name="arrow-down-wide-narrow" class="mx-chip-lead"></icon>
+        <icon name="check" class="mx-chip-check"></icon>
+        <span data-svp-sort-label data-mx-i18n="svpRelevance">Relevance</span>
+        <icon name="chevron-down"></icon>
+      </button>
+      <div class="mx-menu" id="svpSortMenu" role="menu" data-mx-i18n-label="svpSortBy" hidden>
+        <button type="button" class="mx-menu-item" role="menuitemradio" aria-checked="true" data-value="relevance"><span data-mx-i18n="svpRelevance">Relevance</span></button>
+        <button type="button" class="mx-menu-item" role="menuitemradio" aria-checked="false" data-value="newest"><span data-mx-i18n="svpNewest">Newest</span></button>
+        <button type="button" class="mx-menu-item" role="menuitemradio" aria-checked="false" data-value="views"><span data-mx-i18n="svpMostViewed">Most viewed</span></button>
+      </div>
+    </div>
+    <button type="button" class="mx-chip" data-mu-open="svpAdvancedFilters" aria-haspopup="dialog" aria-pressed="false">
+      <icon name="sliders-horizontal" class="mx-chip-lead"></icon>
+      <icon name="check" class="mx-chip-check"></icon>
+      <span data-mx-i18n="svpAdvancedFilters">Advanced filters</span>
+    </button>
+  </div>
+
+  <!-- Ask (signed in, ?ask=1): the moments in videos that answer the question, from GET /api/supervidplayer/ask -->
+  <section class="svp-ask-card" aria-labelledby="svpAskTitle" data-svp-ask-card hidden>
+    <header class="svp-ask-head">
+      <span class="mx-shape mx-shape-cookie svp-ask-shape" aria-hidden="true"><icon name="sparkles"></icon></span>
+      <div class="svp-ask-heading">
+        <h2 id="svpAskTitle" data-mx-i18n="svpAskTitle">Answers from SuperVidPlayer videos</h2>
+        <p class="svp-ask-question" dir="auto" data-svp-ask-question></p>
+      </div>
+    </header>
+    <div class="svp-ask-loading" role="status" aria-label="Finding moments" data-mx-i18n-label="svpAskLoading" data-svp-ask-loading>
+      <span class="mx-skeleton"></span><span class="mx-skeleton"></span><span class="mx-skeleton"></span>
+    </div>
+    <ol class="svp-ask-list" data-svp-ask-list></ol>
+    <p class="svp-ask-empty" data-svp-ask-empty hidden></p>
+    <div class="svp-ask-actions">
+      <button type="button" class="mx-btn mx-btn-tonal" data-svp-ask-more hidden></button>
+      <button type="button" class="mx-btn" data-svp-ask-retry data-mx-i18n="retry" hidden>Try again</button>
+    </div>
+  </section>
+
+  <p role="status" data-svp-search-message></p>
+  <section class="svp-search-channels" aria-labelledby="svpSearchChannelsTitle" data-svp-search-channels hidden>
+    <h2 class="svp-search-heading" id="svpSearchChannelsTitle"><icon name="users"></icon><span data-mx-i18n="svpSrchChannels">Channels</span></h2>
+    <div class="svp-search-channel-list" data-svp-search-channel-list></div>
+  </section>
+  <h2 class="svp-search-heading" data-svp-search-video-heading hidden><icon name="clapperboard"></icon><span data-mx-i18n="svpSrchVideos">Videos</span></h2>
+  <div class="svp-video-grid" data-svp-result-list></div>
+  <button type="button" class="mx-btn mx-btn-tonal" data-svp-search-more data-mx-i18n="watchShowMore" hidden>Show more</button>
+  <button type="button" class="mx-btn" data-svp-search-retry data-mx-i18n="retry" hidden>Try again</button>
+  <div class="mu-modal" id="svpAdvancedFilters" hidden>
+    <div class="mu-dialog liquid-glass" role="dialog" aria-labelledby="svpAdvancedFiltersTitle" aria-modal="true">
+      <div class="mx-dialog-hero">
+        <span class="mx-shape mx-shape-cookie" aria-hidden="true"><icon name="sliders-horizontal"></icon></span>
+        <h2 id="svpAdvancedFiltersTitle" data-mx-i18n="svpAdvancedFilters">Advanced filters</h2>
+      </div>
+      <form class="svp-search-filter-form">
+        <fieldset>
+          <legend data-mx-i18n="svpVideoType">Video type</legend>
+          <div class="svp-filter-options">
+            <label class="mx-radio"><input name="type" type="radio" value="" checked><span data-mx-i18n="svpAnyType">Any type</span></label>
+            <label class="mx-radio"><input name="type" type="radio" value="videos"><span data-mx-i18n="svpVideos">Videos</span></label>
+            <label class="mx-radio"><input name="type" type="radio" value="channels"><span data-mx-i18n="svpSearchChannels">Channels</span></label>
+            <label class="mx-radio"><input name="type" type="radio" value="shorts"><span data-mx-i18n="shorts">Shorts</span></label>
+            <label class="mx-radio"><input name="type" type="radio" value="live"><span data-mx-i18n="live">Live</span></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend data-mx-i18n="svpUploadDate">Upload date</legend>
+          <div class="svp-filter-options">
+            <label class="mx-radio"><input name="uploaded" type="radio" value="" checked><span data-mx-i18n="svpAnyTime">Any time</span></label>
+            <label class="mx-radio"><input name="uploaded" type="radio" value="week"><span data-mx-i18n="svpPastWeek">Past week</span></label>
+            <label class="mx-radio"><input name="uploaded" type="radio" value="month"><span data-mx-i18n="svpPastMonth">Past month</span></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend data-mx-i18n="svpDuration">Duration</legend>
+          <div class="svp-filter-options">
+            <label class="mx-radio"><input name="duration" type="radio" value="" checked><span data-mx-i18n="svpAnyDuration">Any duration</span></label>
+            <label class="mx-radio"><input name="duration" type="radio" value="short"><span data-mx-i18n="svpShortDuration">Under 4 min</span></label>
+            <label class="mx-radio"><input name="duration" type="radio" value="medium"><span data-mx-i18n="svpMediumDuration">4–20 min</span></label>
+            <label class="mx-radio"><input name="duration" type="radio" value="long"><span data-mx-i18n="svpLongDuration">Over 20 min</span></label>
+          </div>
+        </fieldset>
+        <label class="mx-check"><input name="captions" type="checkbox" value="1"><span data-mx-i18n="svpWithCaptions">With captions</span></label>
+        <div class="mu-dialog-actions">
+          <button type="button" class="mx-btn mx-btn-text" data-svp-clear-filters><span data-mx-i18n="clear">Clear</span></button>
+          <button type="button" class="mx-btn" data-mu-close><span data-mx-i18n="close">Close</span></button>
+          <button type="submit" class="mx-btn mx-btn-filled"><span data-mx-i18n="svpApplyFilters">Apply filters</span></button>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+<template data-svp-search-placeholder><div class="svp-search-skeleton" data-svp-search-loading role="status" data-mx-i18n-label="loading"></div><div class="svp-search-skeleton-row" aria-hidden="true"><span class="mx-skeleton svp-search-skeleton-thumb"></span><div class="svp-video-lines"><span class="mx-skeleton mx-skeleton-title"></span><span class="mx-skeleton mx-skeleton-text"></span></div></div></template>
+<script src="/supervidplayer/svp-search.js"></script>

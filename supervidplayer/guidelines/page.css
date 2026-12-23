@@ -1,0 +1,18 @@
+.guidelines-topbar { position: sticky; inset-block-start: 0; z-index: 10; padding: 16px; background: transparent; }
+.guidelines-topbar > nav { inline-size: fit-content; max-inline-size: 100%; padding: 8px; flex-wrap: wrap; }
+.guidelines-document { display: grid; gap: 20px; max-inline-size: 960px; margin-inline: auto; padding: 16px clamp(16px, 4vw, 40px) 64px; }
+.guidelines-document p { margin-block: 0; line-height: 1.7; overflow-wrap: anywhere; }
+.guidelines-document h1 { font-size: clamp(32px, 5vw, 48px); }
+.guidelines-document h2 { margin-block: 20px 12px; }
+.guidelines-document h2:first-child { margin-block-start: 0; }
+.guidelines-head { display: grid; gap: 12px; }
+.guidelines-section, .guidelines-toc { display: grid; gap: 14px; scroll-margin-block-start: 96px; }
+.guidelines-section h2 { display: flex; align-items: center; gap: 12px; margin-block: 0; }
+.guidelines-section h2 > icon { inline-size: 28px; block-size: 28px; flex: none; }
+.guidelines-section h3 { margin-block: 6px 0; font-size: 22px; font-weight: 300; }
+.guidelines-summary { font-size: 22px; }
+.guidelines-document :is(ul, ol) { display: grid; gap: 10px; margin: 0; padding-inline-start: 1.4em; line-height: 1.6; }
+.guidelines-toc ol { grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); column-gap: 32px; }
+.guidelines-toc a { color: inherit; text-underline-offset: 4px; }
+.guidelines-document :target { outline: 2px solid var(--mu-accent, #8b5cf6); outline-offset: 4px; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }

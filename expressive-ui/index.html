@@ -1,0 +1,1205 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Munetios Expressive UI v1</title>
+<meta name="description" content="Munetios Expressive UI v1: 51 purple-pink liquid glass components with morphing shapes, spring motion, split top bars, and self-hosted Lucide icons.">
+<link rel="icon" href="/munetios-logo-icon.png">
+<link rel="stylesheet" href="https://api.munetios.com/beautiful-css/beautiful.css">
+<link rel="stylesheet" href="/munetios-ui/munetios-ui-v4.css">
+<link rel="stylesheet" href="munetios-expressive-ui-v1.css">
+<style>
+    /* Page chrome only. Components come from munetios-ui-v4.css and munetios-expressive-ui-v1.css. */
+    .doc-shell { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 24px; max-width: 1480px; margin: 0 auto; padding: 16px 20px 64px; }
+    .doc-shell > .mx-topbar { grid-column: 1 / -1; }
+    .doc-shell.nav-hidden { grid-template-columns: minmax(0, 1fr); }
+    .doc-shell.nav-hidden .doc-nav { display: none; }
+    .doc-nav { position: sticky; top: 104px; align-self: start; max-height: calc(100vh - 124px); overflow-y: auto; padding: 14px; border-radius: 40px; }
+    .doc-nav-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 12px 12px; color: var(--mu-text-muted); }
+    .doc-nav a { display: flex; align-items: center; gap: 14px; min-height: 52px; padding: 0 16px; border-radius: 999px; color: var(--mu-text); text-decoration: none; font-size: 18px; transition: background-color 0.2s ease, border-radius 0.4s var(--mx-spring); }
+    .doc-nav a:hover { background: var(--mu-hover); }
+    .doc-nav a.is-current { background: var(--mx-tonal); color: var(--mx-on-tonal); border-radius: 22px; }
+    .doc-nav a icon { font-size: 22px; color: var(--mu-icon); }
+    .doc-nav a.is-current icon { color: inherit; }
+    .doc-nav-num { margin-inline-start: auto; color: var(--mu-text-muted); font-variant-numeric: tabular-nums; }
+    .doc-main { display: grid; gap: 24px; min-width: 0; align-content: start; }
+    .doc-section { padding: 28px; border-radius: 44px; scroll-margin-top: 104px; min-width: 0; }
+    .doc-section > header { display: flex; align-items: flex-start; gap: 18px; margin-bottom: 20px; }
+    .doc-section > header .mx-shape { --mx-shape-size: 60px; }
+    .doc-section > header h2 { font-size: 30px; font-weight: 300; }
+    .doc-section > header p { margin: 6px 0 0; color: var(--mu-text-muted); }
+    .doc-section > header > div { min-width: 0; }
+    .doc-section > header p code { overflow-wrap: anywhere; }
+    .doc-section > header code, .doc-section p code { font-family: 'Google Sans Code', ui-monospace, monospace; font-size: 18px; color: var(--mu-current-text); }
+    .doc-num { color: var(--mu-text-muted); font-size: 20px; margin-inline-end: 8px; font-variant-numeric: tabular-nums; }
+    .doc-demo { display: grid; gap: 18px; padding: 26px; border-radius: 32px; border: 1px dashed var(--mu-border); background: var(--mu-glass-flat); min-width: 0; overflow: hidden; }
+    .doc-demo.is-visible-overflow { overflow: visible; }
+    .doc-demo > *, .doc-code, .doc-code-box { min-width: 0; max-width: 100%; }
+    .doc-code { margin-top: 14px; }
+    .doc-code summary { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 20px; border-radius: 999px; border: 1px solid var(--mu-border); background: var(--mu-field); cursor: pointer; list-style: none; font-size: 18px; }
+    .doc-code summary::-webkit-details-marker { display: none; }
+    .doc-code[open] summary { background: var(--mx-tonal); color: var(--mx-on-tonal); border-color: var(--mu-current-border); }
+    .doc-code-box { position: relative; margin-top: 12px; }
+    .doc-code pre { margin: 0; max-height: 380px; overflow: auto; padding: 22px 24px; border-radius: 26px; border: 1px solid var(--mu-border); background: rgba(16, 3, 22, 0.50); color: #f6e8ff; font-family: 'Google Sans Code', ui-monospace, monospace; font-size: 18px; line-height: 1.55; white-space: pre; direction: ltr; text-align: left; }
+    [data-mu-theme="light"] .doc-code pre { background: rgba(255, 255, 255, 0.50); color: #2a1638; }
+    .doc-copy { position: absolute; top: 10px; inset-inline-end: 10px; }
+    .doc-hidden { display: none !important; }
+    .doc-empty { padding: 40px 20px; }
+    .doc-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+    .doc-swatch { display: grid; gap: 8px; padding: 12px; border-radius: 26px; border: 1px solid var(--mu-border); background: var(--mu-glass-flat); }
+    .doc-swatch i { display: block; height: 64px; border-radius: 20px; }
+    .doc-swatch code { font-family: 'Google Sans Code', monospace; color: var(--mu-text-muted); font-size: 18px; overflow-wrap: anywhere; }
+    .doc-shapes { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px; }
+    .doc-shapes figure { display: grid; justify-items: center; gap: 10px; margin: 0; padding: 16px 8px; border-radius: 28px; background: var(--mu-field); }
+    .doc-shapes figcaption { color: var(--mu-text-muted); font-size: 18px; text-align: center; overflow-wrap: anywhere; }
+    .doc-icon-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+    .doc-icon-tools .mu-search { flex: 1 1 320px; }
+    .doc-icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; max-height: 640px; overflow-y: auto; padding: 4px; }
+    .doc-icon { display: grid; justify-items: center; align-content: center; gap: 10px; min-height: 124px; padding: 12px 8px; border: 1px solid transparent; border-radius: 26px; background: var(--mu-field); color: var(--mu-text); font: inherit; font-size: 18px; cursor: pointer; transition: border-radius 0.4s var(--mx-spring), background-color 0.2s ease; }
+    .doc-icon[hidden] { display: none; } /* display: grid above would otherwise override [hidden] */
+    .doc-icon:hover { background: var(--mx-tonal); border-radius: 36px; }
+    .doc-icon icon { font-size: 32px; }
+    .doc-icon span { max-width: 100%; overflow-wrap: anywhere; text-align: center; line-height: 1.25; color: var(--mu-text-muted); }
+    .doc-phone { position: relative; height: 420px; border-radius: 40px; border: 1px solid var(--mu-border); background: var(--mu-bg); overflow: hidden; display: grid; place-items: end center; padding: 18px; }
+    .doc-phone-fab { position: absolute; inset-inline-end: 18px; bottom: 18px; }
+    .doc-rail-demo { display: flex; gap: 18px; align-items: stretch; min-height: 520px; }
+    .doc-rail-demo .doc-rail-content { flex: 1 1 auto; border-radius: 36px; border: 1px dashed var(--mu-border); display: grid; place-items: center; color: var(--mu-text-muted); padding: 20px; text-align: center; }
+    .doc-lang-menu { max-height: min(70vh, 640px); overflow-y: auto; min-width: 300px; }
+    .doc-scrim { display: none; }
+    .doc-theme-btns { display: inline-flex; gap: 2px; }
+    @media (max-width: 1000px) {
+        .doc-shell { grid-template-columns: minmax(0, 1fr); padding: 10px 12px 48px; gap: 16px; }
+        .doc-nav { display: none; position: fixed; z-index: 60; top: 86px; bottom: 12px; inset-inline-start: 12px; width: min(360px, calc(100vw - 24px)); max-height: none; }
+        .doc-shell.nav-open .doc-nav { display: block; animation: mx-dialog-in 0.4s var(--mx-spring-bouncy) both; }
+        .doc-shell.nav-open .doc-scrim { display: block; position: fixed; inset: 0; z-index: 55; background: var(--mu-backdrop); }
+        .doc-shell.nav-hidden .doc-nav { display: none; }
+        .doc-section { padding: 18px; border-radius: 34px; }
+        .doc-section > header { gap: 12px; }
+        .doc-section > header .mx-shape { --mx-shape-size: 48px; }
+        .doc-section > header h2 { font-size: 24px; }
+        .doc-demo { padding: 16px; border-radius: 26px; }
+        .doc-copy { position: static; margin-top: 8px; }
+        .doc-rail-demo { flex-direction: column; min-height: 0; }
+        .doc-rail-demo .mx-rail { flex-direction: row; width: auto; border-radius: 999px; padding: 8px; overflow-x: auto; }
+        .doc-rail-demo .mx-rail > .mx-fab { margin: 0; }
+        .doc-rail-demo .mx-rail-item { min-width: 88px; }
+        .doc-rail-demo .mx-rail.is-expanded { width: auto; }
+    }
+</style>
+</head>
+<body class="mu-root mx-root">
+<a class="mu-skip-link mu-skip-link-floating" href="#docMain">Skip to content</a>
+<div class="doc-shell" id="docShell">
+
+    <!-- Split top bar -->
+    <header class="mx-topbar mx-topbar-sticky" style="--mu-topbar-pad-block:0px;--mu-topbar-pad-inline:0px">
+        <button type="button" class="mx-topbar-lead" id="docNavToggle" aria-controls="docNav" aria-expanded="true" data-mx-i18n-label="menu" aria-label="Menu"><icon name="menu"></icon></button>
+        <div class="mx-topbar-title">
+            <span class="mx-shape mx-shape-cookie mx-shape-spin" aria-hidden="true"><icon name="sparkles"></icon></span>
+            <h1 class="mx-topbar-heading">Munetios Expressive UI v1</h1>
+            <span class="mx-badge mx-hide-narrow">1.0.0</span>
+        </div>
+        <label class="mu-search mu-topbar-search"><icon name="search"></icon><input id="docFilter" type="search" placeholder="Filter components" aria-label="Filter components" data-mx-i18n-placeholder="filter" data-mx-i18n-label="filter" autocomplete="off"><button type="button" class="mu-icon-btn mu-icon-btn-sm mu-topbar-search-close" data-mx-i18n-label="close" aria-label="Close"><icon name="x"></icon></button></label>
+        <div class="mx-topbar-actions">
+            <div class="doc-theme-btns mx-hide-narrow" role="group" id="docTheme" data-mx-i18n-label="theme" aria-label="Theme">
+                <button type="button" class="mx-icon-btn" data-theme-pref="system" data-mx-i18n-label="system" aria-label="System" data-tooltip="System"><icon name="monitor"></icon></button>
+                <button type="button" class="mx-icon-btn" data-theme-pref="light" data-mx-i18n-label="light" aria-label="Light" data-tooltip="Light"><icon name="sun"></icon></button>
+                <button type="button" class="mx-icon-btn" data-theme-pref="dark" data-mx-i18n-label="dark" aria-label="Dark" data-tooltip="Dark"><icon name="moon"></icon></button>
+            </div>
+            <span class="mx-divider-v mx-hide-narrow"></span>
+            <div class="mx-menu-anchor">
+                <button type="button" class="mx-icon-btn" data-mx-menu="docLangMenu" data-mx-i18n-label="language" aria-label="Language" data-tooltip="Language"><icon name="languages"></icon></button>
+                <div class="mx-menu mx-menu-end doc-lang-menu" id="docLangMenu" hidden></div>
+            </div>
+        </div>
+    </header>
+
+    <div class="doc-scrim" id="docScrim"></div>
+    <nav class="doc-nav mu-glass mu-scroll" id="docNav" aria-label="Components">
+        <div class="doc-nav-head"><span data-mx-i18n="components">Components</span><span class="mx-badge mx-badge-tonal" id="docCount">50</span></div>
+        <div id="docNavList"></div>
+    </nav>
+
+    <main class="doc-main" id="docMain">
+
+        <!-- ============================================================ Foundations -->
+        <section class="doc-section mu-glass" id="foundations">
+            <header><span class="mx-shape mx-shape-flower" aria-hidden="true"><icon name="palette"></icon></span><div><h2 data-mx-i18n="foundations">Foundations</h2><p data-mx-i18n="tagline">Purple-pink liquid glass with morphing shapes and spring motion.</p></div></header>
+            <div class="doc-demo">
+                <ul class="mx-list mx-list-plain">
+                    <li><div class="mx-list-item"><span class="mx-list-lead"><icon name="droplet"></icon></span><div class="mx-list-text"><span class="mx-list-title">Liquid glass</span><span class="mx-list-sub">Backdrop blur never above 2px, glass alpha from 0.01 to 0.50.</span></div></div></li>
+                    <li><div class="mx-list-item"><span class="mx-list-lead"><icon name="type"></icon></span><div class="mx-list-text"><span class="mx-list-title">Munetios UI v4 Font</span><span class="mx-list-sub">Text from 18px to 48px. Headings weight 300, everything else 400, never bold.</span></div></div></li>
+                    <li><div class="mx-list-item"><span class="mx-list-lead"><icon name="shapes"></icon></span><div class="mx-list-text"><span class="mx-list-title">Expressive shapes and spring motion</span><span class="mx-list-sub">Corners morph on press, selections change shape, and motion overshoots slightly. Reduced motion is respected.</span></div></div></li>
+                    <li><div class="mx-list-item"><span class="mx-list-lead"><icon name="smile"></icon></span><div class="mx-list-text"><span class="mx-list-title">Self-hosted Lucide icons</span><span class="mx-list-sub">Write &lt;icon name="heart"&gt;&lt;/icon&gt;. The SVGs live in /expressive-ui/icons/lucide/, with no CDN.</span></div></div></li>
+                </ul>
+            </div>
+            <details class="doc-code" open><summary><icon name="code"></icon>Setup</summary><div class="doc-code-box"><pre>&lt;link rel="stylesheet" href="https://api.munetios.com/beautiful-css/beautiful.css"&gt;
+&lt;link rel="stylesheet" href="/munetios-ui/munetios-ui-v4.css"&gt;
+&lt;link rel="stylesheet" href="/expressive-ui/munetios-expressive-ui-v1.css"&gt;
+
+&lt;body class="mu-root mx-root"&gt;
+  ...
+  &lt;script src="/munetios-ui/munetios-ui-v4.js"&gt;&lt;/script&gt;
+  &lt;script src="/expressive-ui/expressive-ui-i18n.js"&gt;&lt;/script&gt;
+  &lt;script src="/expressive-ui/munetios-expressive-ui-v1.js"&gt;&lt;/script&gt;
+&lt;/body&gt;</pre></div></details>
+            <h3 class="mu-h-title" style="margin:24px 0 12px">Color tokens</h3>
+            <div class="doc-swatches">
+                <div class="doc-swatch"><i style="background:var(--mx-grad)"></i><code>--mx-grad</code></div>
+                <div class="doc-swatch"><i style="background:var(--mx-grad-glow)"></i><code>--mx-grad-glow</code></div>
+                <div class="doc-swatch"><i style="background:var(--mx-purple)"></i><code>--mx-purple</code></div>
+                <div class="doc-swatch"><i style="background:var(--mx-pink)"></i><code>--mx-pink</code></div>
+                <div class="doc-swatch"><i style="background:var(--mx-tonal);border:1px solid var(--mu-border)"></i><code>--mx-tonal</code></div>
+                <div class="doc-swatch"><i style="background:var(--mu-glass);border:1px solid var(--mu-border)"></i><code>--mu-glass</code></div>
+            </div>
+            <h3 class="mu-h-title" style="margin:24px 0 12px">Type scale</h3>
+            <div class="doc-demo">
+                <div style="font-size:48px;font-weight:300" class="mx-grad-text">Hero 48</div>
+                <div style="font-size:36px;font-weight:300">Display 36</div>
+                <div style="font-size:28px;font-weight:300">Section 28</div>
+                <div style="font-size:22px;font-weight:300">Title 22</div>
+                <div>Body 18 <span class="mu-muted">and muted body</span></div>
+            </div>
+        </section>
+
+        <!-- ============================================================ 1 Buttons -->
+        <section class="doc-section mu-glass" id="buttons" data-idx="0" data-icon="mouse-pointer-click" data-shape="cookie">
+            <p>Pill buttons whose corners squish on press. Filled uses the purple-pink gradient; use one per view.</p>
+            <div class="doc-demo" data-demo>
+<div class="mx-row">
+  <button type="button" class="mx-btn mx-btn-filled"><icon name="sparkles"></icon>Create</button>
+  <button type="button" class="mx-btn">Tonal</button>
+  <button type="button" class="mx-btn mx-btn-glass"><icon name="share-2"></icon>Glass</button>
+  <button type="button" class="mx-btn mx-btn-outline">Outline</button>
+  <button type="button" class="mx-btn mx-btn-text">Text</button>
+  <button type="button" class="mx-btn mx-btn-filled" disabled>Disabled</button>
+</div>
+<div class="mx-row">
+  <button type="button" class="mx-btn mx-btn-filled mx-btn-sm">Small</button>
+  <button type="button" class="mx-btn mx-btn-filled">Medium</button>
+  <button type="button" class="mx-btn mx-btn-filled mx-btn-lg"><icon name="rocket"></icon>Large</button>
+  <button type="button" class="mx-btn mx-btn-filled mx-btn-xl mx-btn-square"><icon name="send"></icon>Extra large</button>
+</div>
+            </div>
+        </section>
+
+        <!-- ============================================================ 2 Button groups -->
+        <section class="doc-section mu-glass" id="button-group" data-idx="1" data-icon="group" data-shape="sunny">
+            <p>Connected groups: the pressed button widens and turns into a full pill. Add <code>data-select="multi"</code> for multiple choices.</p>
+            <div class="doc-demo" data-demo>
+<div class="mx-btn-group" role="group" aria-label="Range">
+  <button type="button" class="mx-btn" aria-pressed="false">Day</button>
+  <button type="button" class="mx-btn" aria-pressed="true">Week</button>
+  <button type="button" class="mx-btn" aria-pressed="false">Month</button>
+  <button type="button" class="mx-btn" aria-pressed="false">Year</button>
+</div>
+<div class="mx-btn-group mx-btn-group-standard" role="group" aria-label="Text style" data-select="multi">
+  <button type="button" class="mx-btn" aria-pressed="true" aria-label="Bold"><icon name="bold"></icon></button>
+  <button type="button" class="mx-btn" aria-pressed="false" aria-label="Italic"><icon name="italic"></icon></button>
+  <button type="button" class="mx-btn" aria-pressed="false" aria-label="Underline"><icon name="underline"></icon></button>
+  <button type="button" class="mx-btn" aria-pressed="false" aria-label="Link"><icon name="link"></icon></button>
+</div>
+            </div>
+        </section>
+
+        <!-- ============================================================ 3 Split button -->
+        <section class="doc-section mu-glass" id="split-button" data-idx="2" data-icon="split" data-shape="cookie-12">
+            <p>A main action plus a menu toggle. The toggle becomes a circle and its chevron flips while the menu is open.</p>
+            <div class="doc-demo is-visible-overflow" data-demo>
+<div class="mx-row">
+  <div class="mx-split">
+    <button type="button" class="mx-btn mx-btn-filled"><icon name="send"></icon>Send</button>
+    <button type="button" class="mx-btn mx-btn-filled mx-split-toggle" data-mx-menu="splitMenu" aria-label="More send options"><icon name="chevron-down"></icon></button>
+    <div class="mx-menu" id="splitMenu" hidden>
+      <button type="button" class="mx-menu-item"><icon name="clock"></icon>Schedule send</button>
+      <button type="button" class="mx-menu-item"><icon name="file-text"></icon>Save draft</button>
+    </div>
+  </div>
+  <div class="mx-split">
+    <button type="button" class="mx-btn"><icon name="download"></icon>Download</button>
+    <button type="button" class="mx-btn mx-split-toggle" data-mx-menu="splitMenu2" aria-label="Download formats"><icon name="chevron-down"></icon></button>
+    <div class="mx-menu" id="splitMenu2" hidden>
+      <button type="button" class="mx-menu-item">PDF</button>
+      <button type="button" class="mx-menu-item">Word document</button>
+      <button type="button" class="mx-menu-item">Plain text</button>
+    </div>
+  </div>
+</div>
+            </div>
+        </section>
+
+        <!-- ============================================================ 4 Icon buttons -->
+        <section class="doc-section mu-glass" id="icon-buttons" data-idx="3" data-icon="circle-dot" data-shape="squircle">
+            <p>Round or square, five styles, four sizes, plus wide and narrow widths. Corners morph on press, and every click (including <code>element.click()</code>) shows a round white press ring with a border at 0.50 alpha.</p>
+            <div class="doc-demo" data-demo>
+<div class="mx-row">
+  <button type="button" class="mx-icon-btn" aria-label="Edit" data-tooltip="Edit"><icon name="pencil"></icon></button>
+  <button type="button" class="mx-icon-btn mx-icon-btn-tonal" aria-label="Share" data-tooltip="Share"><icon name="share-2"></icon></button>
+  <button type="button" class="mx-icon-btn mx-icon-btn-filled" aria-label="Add" data-tooltip="Add"><icon name="plus"></icon></button>
+  <button type="button" class="mx-icon-btn mx-icon-btn-outline" aria-label="Copy" data-tooltip="Copy"><icon name="copy"></icon></button>
+  <button type="button" class="mx-icon-btn mx-icon-btn-glass" aria-label="Pin" data-tooltip="Pin"><icon name="pin"></icon></button>
+  <button type="button" class="mx-icon-btn mx-icon-btn-filled mx-icon-btn-square" aria-label="Send"><icon name="send"></icon></button>
+</div>
+<div class="mx-row">
+  <button type="button" class="mx-icon-btn mx-icon-btn-tonal mx-icon-btn-sm" aria-label="Small"><icon name="heart"></icon></button>
+  <button type="button" class="mx-icon-btn mx-icon-btn-tonal" aria-label="Medium"><icon name="heart"></icon></button>
+  <button type="button" class="mx-icon-btn mx-icon-btn-tonal mx-icon-btn-lg" aria-label="Large"><icon name="heart"></icon></button>
+  <button type="button" class="mx-icon-btn mx-icon-btn-filled mx-icon-btn-xl mx-icon-btn-square" aria-label="Extra large"><icon name="heart"></icon></button>
+  <button type="button" class="mx-icon-btn mx-icon-btn-filled mx-icon-btn-wide" aria-label="Play"><icon name="play"></icon></button>
+  <button type="button" class="mx-icon-btn mx-icon-btn-tonal mx-icon-btn-narrow" aria-label="Previous"><icon name="skip-back"></icon></button>
+</div>
+            </div>
+        </section>
+
+        <!-- ============================================================ 5 Toggle buttons -->
+        <section class="doc-section mu-glass" id="toggle-buttons" data-idx="4" data-icon="toggle-left" data-shape="gem">
+            <p>Round when off, a gradient squircle when on. Add <code>.mx-toggle</code> and <code>aria-pressed</code>.</p>
+            <div class="doc-demo" data-demo>
+<div class="mx-row">
+  <button type="button" class="mx-icon-btn mx-icon-btn-tonal mx-toggle" aria-pressed="true" aria-label="Favorite"><icon name="heart"></icon></button>
+  <button type="button" class="mx-icon-btn mx-icon-btn-tonal mx-toggle" aria-pressed="false" aria-label="Bookmark"><icon name="bookmark"></icon></button>
+  <button type="button" class="mx-icon-btn mx-icon-btn-outline mx-toggle" aria-pressed="false" aria-label="Star"><icon name="star"></icon></button>
+  <button type="button" class="mx-icon-btn mx-icon-btn-lg mx-icon-btn-tonal mx-toggle" aria-pressed="false" aria-label="Mute"><icon name="mic"></icon></button>
+  <button type="button" class="mx-btn mx-toggle" aria-pressed="false"><icon name="user-plus"></icon>Follow</button>
+</div>
+            </div>
+        </section>
+
+        <!-- ============================================================ 6 FABs -->
+        <section class="doc-section mu-glass" id="fab" data-idx="5" data-icon="plus" data-shape="soft-pentagon">
+            <p>Floating action buttons in three sizes, tonal and extended. They lift on hover and round out on press.</p>
+            <div class="doc-demo" data-demo>
+<div class="mx-row">
+  <button type="button" class="mx-fab" aria-label="Create"><icon name="plus"></icon></button>
+  <button type="button" class="mx-fab mx-fab-md" aria-label="Edit"><icon name="pencil"></icon></button>
+  <button type="button" class="mx-fab mx-fab-lg" aria-label="New photo"><icon name="image-plus"></icon></button>
+  <button type="button" class="mx-fab mx-fab-tonal" aria-label="Navigate"><icon name="navigation"></icon></button>
+  <button type="button" class="mx-fab mx-fab-extended"><icon name="pencil-line"></icon>Compose</button>
+</div>
+            </div>
+        </section>
+
+        <!-- ============================================================ 7 FAB menu -->
+        <section class="doc-section mu-glass" id="fab-menu" data-idx="6" data-icon="layers" data-shape="burst">
+            <p>The FAB turns into a circle, its plus spins into an X, and the actions spring in one by one. Escape closes it.</p>
+            <div class="doc-demo" data-demo>
+<div class="doc-phone">
+  <div class="mx-fab-menu doc-phone-fab">
+    <ul class="mx-fab-menu-list">
+      <li><button type="button" class="mx-btn"><icon name="file-text"></icon>Document</button></li>
+      <li><button type="button" class="mx-btn"><icon name="sheet"></icon>Spreadsheet</button></li>
+      <li><button type="button" class="mx-btn"><icon name="presentation"></icon>Presentation</button></li>
+    </ul>
+    <button type="button" class="mx-fab mx-fab-md" aria-label="Create"><icon name="plus"></icon></button>
+  </div>
+</div>
+            </div>
+        </section>
+
+        <!-- ============================================================ 8 Split top bar -->
+        <section class="doc-section mu-glass" id="split-topbar" data-idx="7" data-icon="panel-top" data-shape="cookie-12">
+            <p>Three floating glass pieces: a leading circle, a title capsule, and an actions capsule. This page's own header uses it. Below 768px the pieces shrink and <code>.mx-hide-narrow</code> actions hide.</p>
+            <div class="doc-demo" data-demo>
+<header class="mx-topbar">
+  <button type="button" class="mx-topbar-lead" aria-label="Menu"><icon name="menu"></icon></button>
+  <div class="mx-topbar-title">
+    <span class="mx-shape mx-shape-cookie" aria-hidden="true"><icon name="notebook-pen"></icon></span>
+    <h1 class="mx-topbar-heading">Quarterly plan</h1>
+  </div>
+  <div class="mx-topbar-actions">
+    <button type="button" class="mx-icon-btn mx-hide-narrow" aria-label="Preview"><icon name="eye"></icon></button>
+    <span class="mx-divider-v mx-hide-narrow"></span>
+    <button type="button" class="mx-icon-btn mx-icon-btn-filled" aria-label="Share"><icon name="share-2"></icon></button>
+    <button type="button" class="mx-icon-btn" aria-label="More options"><icon name="ellipsis-vertical"></icon></button>
+  </div>
+</header>
+            </div>
+        </section>
+
+        <!-- ============================================================ 9 Top bar search -->
+        <section class="doc-section mu-glass" id="topbar-search" data-idx="8" data-icon="search" data-shape="circle">
+            <p>v4's top bar search inside a split top bar. Below 768px it becomes a circle that opens over the bar.</p>
+            <div class="doc-demo" data-demo>
+<header class="mx-topbar" style="--mu-topbar-pad-block:0px;--mu-topbar-pad-inline:0px">
+  <button type="button" class="mx-topbar-lead" aria-label="Menu"><icon name="menu"></icon></button>
+  <label class="mu-search mu-topbar-search"><icon name="search"></icon><input type="search" placeholder="Search events" aria-label="Search events"><button type="button" class="mu-icon-btn mu-icon-btn-sm mu-topbar-search-close" aria-label="Close search"><icon name="x"></icon></button></label>
+  <div class="mx-topbar-actions" style="margin-inline-start:auto">
+    <button type="button" class="mx-icon-btn" aria-label="Settings" data-mx-i18n-label="settings"><icon name="settings"></icon></button>
+  </div>
+</header>
+            </div>
+        </section>
+
+        <!-- ============================================================ 10 Floating toolbar -->
+        <section class="doc-section mu-glass" id="floating-toolbar" data-idx="9" data-icon="wrench" data-shape="cookie-12">
+            <p>A glass pill of related actions with an attached FAB. Use it horizontally or vertically over content.</p>
+            <div class="doc-demo" data-demo>
+<div class="mx-row" style="align-items:flex-start">
+  <div class="mx-toolbar" role="toolbar" aria-label="Formatting">
+    <button type="button" class="mx-icon-btn mx-toggle" aria-pressed="true" aria-label="Bold"><icon name="bold"></icon></button>
+    <button type="button" class="mx-icon-btn mx-toggle" aria-pressed="false" aria-label="Italic"><icon name="italic"></icon></button>
+    <button type="button" class="mx-icon-btn mx-toggle" aria-pressed="false" aria-label="Underline"><icon name="underline"></icon></button>
+    <span class="mx-divider-v"></span>
+    <button type="button" class="mx-icon-btn" aria-label="Insert link"><icon name="link"></icon></button>
+    <button type="button" class="mx-fab" aria-label="Insert"><icon name="plus"></icon></button>
+  </div>
+  <div class="mx-toolbar mx-toolbar-vertical" role="toolbar" aria-label="Drawing">
+    <button type="button" class="mx-icon-btn" aria-label="Pen"><icon name="pen-tool"></icon></button>
+    <button type="button" class="mx-icon-btn" aria-label="Eraser"><icon name="eraser"></icon></button>
+    <button type="button" class="mx-icon-btn" aria-label="Undo"><icon name="undo-2"></icon></button>
+    <button type="button" class="mx-fab" aria-label="Color"><icon name="palette"></icon></button>
+  </div>
+</div>
+            </div>
+        </section>
+
+        <!-- ============================================================ 11 Navigation rail -->
+        <section class="doc-section mu-glass" id="nav-rail" data-idx="10" data-icon="panel-left" data-shape="cookie-12">
+            <p>The active pill stretches with a spring. The menu button expands the rail to show labels inline.</p>
+            <div class="doc-demo" data-demo>
+<div class="doc-rail-demo">
+  <nav class="mx-rail" id="demoRail" aria-label="Main">
+    <button type="button" class="mx-icon-btn" data-mx-rail-toggle="demoRail" aria-expanded="false" aria-label="Menu"><icon name="menu"></icon></button>
+    <button type="button" class="mx-fab"><icon name="pencil"></icon><span class="mx-fab-label">Compose</span></button>
+    <a href="#" class="mx-rail-item" aria-current="page"><span class="mx-rail-pill"><icon name="house"></icon></span><span data-mx-i18n="home">Home</span></a>
+    <a href="#" class="mx-rail-item"><span class="mx-rail-pill"><icon name="search"></icon></span><span data-mx-i18n="search">Search</span></a>
+    <a href="#" class="mx-rail-item"><span class="mx-rail-pill"><icon name="heart"></icon></span><span data-mx-i18n="favorites">Favorites</span></a>
+    <a href="#" class="mx-rail-item"><span class="mx-rail-pill"><icon name="settings"></icon></span><span data-mx-i18n="settings">Settings</span></a>
+  </nav>
+  <div class="doc-rail-content">Content area</div>
+</div>
+            </div>
+        </section>
+
+        <!-- ============================================================ 12 Navigation bar -->
+        <section class="doc-section mu-glass" id="nav-bar" data-idx="11" data-icon="panel-bottom" data-shape="cookie-12">
+            <p>A floating bottom bar for phones. The active item grows into a gradient pill and shows its label.</p>
+            <div class="doc-demo" data-demo>
+<nav class="mx-navbar" aria-label="Main">
+  <button type="button" class="mx-navbar-item" aria-current="page"><icon name="house"></icon><span data-mx-i18n="home">Home</span></button>
+  <button type="button" class="mx-navbar-item"><icon name="search"></icon><span data-mx-i18n="search">Search</span></button>
+  <button type="button" class="mx-navbar-item"><icon name="heart"></icon><span data-mx-i18n="favorites">Favorites</span></button>
+  <button type="button" class="mx-navbar-item"><icon name="circle-user"></icon><span data-mx-i18n="profile">Profile</span></button>
+</nav>
+            </div>
+        </section>
+
+        <!-- ============================================================ 13 Tabs -->
+        <section class="doc-section mu-glass" id="tabs" data-idx="12" data-icon="app-window" data-shape="cookie-12">
+            <p>A gradient indicator springs between tabs. Arrow keys, Home, and End move focus; panels follow <code>aria-controls</code>.</p>
+            <div class="doc-demo" data-demo>
+<div>
+  <div class="mx-tabs" aria-label="Library">
+    <button type="button" role="tab" aria-selected="true" aria-controls="tabPanel1"><icon name="music"></icon>Music</button>
+    <button type="button" role="tab" aria-selected="false" aria-controls="tabPanel2"><icon name="podcast"></icon>Podcasts</button>
+    <button type="button" role="tab" aria-selected="false" aria-controls="tabPanel3"><icon name="book-open"></icon>Audiobooks</button>
+  </div>
+  <div class="mx-tab-panel" id="tabPanel1">128 songs, 14 playlists.</div>
+  <div class="mx-tab-panel" id="tabPanel2" hidden>6 shows you follow.</div>
+  <div class="mx-tab-panel" id="tabPanel3" hidden>2 books in progress.</div>
+</div>
+            </div>
+        </section>
+
+        <!-- ============================================================ 14 Segmented control -->
+        <section class="doc-section mu-glass" id="segmented" data-idx="13" data-icon="columns-3" data-shape="cookie-12">
+            <p>A sliding gradient thumb. Fires <code>mx-change</code> with the chosen value.</p>
+            <div class="doc-demo" data-demo>
+<div class="mx-segmented" role="group" aria-label="View">
+  <button type="button" aria-pressed="true">Day</button>
+  <button type="button" aria-pressed="false">Week</button>
+  <button type="button" aria-pressed="false">Month</button>
+</div>
+<div class="mx-segmented" role="group" aria-label="Layout">
+  <button type="button" aria-pressed="false" aria-label="List"><icon name="list"></icon></button>
+  <button type="button" aria-pressed="true" aria-label="Grid"><icon name="layout-grid"></icon></button>
+  <button type="button" aria-pressed="false" aria-label="Columns"><icon name="columns-3"></icon></button>
+</div>
+            </div>
+        </section>
+
+        <!-- ============================================================ 15 Chips -->
+        <section class="doc-section mu-glass" id="chips" data-idx="14" data-icon="tags" data-shape="cookie-12">
+            <p>Filter chips turn into gradient pills with a check that pops in. Input chips animate out when removed.</p>
+            <div class="doc-demo" data-demo>
+<div class="mx-chips" aria-label="Filters">
+  <button type="button" class="mx-chip" aria-pressed="true"><icon name="check" class="mx-chip-check"></icon>Unread</button>
+  <button type="button" class="mx-chip" aria-pressed="false"><icon name="check" class="mx-chip-check"></icon>Starred</button>
+  <button type="button" class="mx-chip" aria-pressed="false"><icon name="paperclip" class="mx-chip-lead"></icon><icon name="check" class="mx-chip-check"></icon>Attachments</button>
+</div>
+<div class="mx-chips">
+  <button type="button" class="mx-chip"><icon name="calendar-plus"></icon>Add to calendar</button>
+  <button type="button" class="mx-chip"><icon name="map-pin"></icon>Directions</button>
+</div>
+<div class="mx-chips">
+  <span class="mx-chip mx-chip-input"><span class="mx-avatar">A</span>Alex Rivera<button type="button" class="mx-chip-remove" aria-label="Remove Alex Rivera"><icon name="x"></icon></button></span>
+  <span class="mx-chip mx-chip-input"><span class="mx-avatar mx-avatar-tonal">S</span>Sam Lee<button type="button" class="mx-chip-remove" aria-label="Remove Sam Lee"><icon name="x"></icon></button></span>
+</div>
+            </div>
+        </section>
+
+        <!-- ============================================================ 16 Badges -->
+        <section class="doc-section mu-glass" id="badges" data-idx="15" data-icon="badge" data-shape="cookie-12">
+            <p>Counts and dots that pop onto icons, plus standalone gradient, tonal, and outline badges.</p>
+            <div class="doc-demo" data-demo>
+<div class="mx-row">
+  <span class="mx-badge-anchor"><button type="button" class="mx-icon-btn mx-icon-btn-tonal" aria-label="Notifications, 3 new"><icon name="bell"></icon></button><span class="mx-badge" aria-hidden="true">3</span></span>
+  <span class="mx-badge-anchor"><button type="button" class="mx-icon-btn mx-icon-btn-tonal" aria-label="Mail, new messages"><icon name="mail"></icon></button><span class="mx-badge mx-badge-dot" aria-hidden="true"></span></span>
+  <span class="mx-badge"><icon name="sparkles"></icon>New</span>
+  <span class="mx-badge mx-badge-tonal">Beta</span>
+  <span class="mx-badge mx-badge-outline">v1.0.0</span>
+</div>
+            </div>
+        </section>
+
+        <!-- ============================================================ 17 Avatars -->
+        <section class="doc-section mu-glass" id="avatars" data-idx="16" data-icon="circle-user" data-shape="clover">
+            <p>Initials or icons in circles or expressive shapes, with gradient rings and stacked groups.</p>
+            <div class="doc-demo" data-demo>
+<div class="mx-row">
+  <span class="mx-avatar mx-avatar-sm">M</span>
+  <span class="mx-avatar">AR</span>
+  <span class="mx-avatar mx-avatar-lg mx-shape-cookie">SL</span>
+  <span class="mx-avatar mx-avatar-lg mx-shape-clover mx-avatar-tonal"><icon name="user"></icon></span>
+  <span class="mx-avatar mx-avatar-xl mx-shape-flower">JK</span>
+  <span class="mx-avatar-ring"><span class="mx-avatar mx-avatar-lg">DM</span></span>
+</div>
+<div class="mx-avatar-group" aria-label="5 collaborators">
+  <span class="mx-avatar">A</span><span class="mx-avatar mx-avatar-tonal">B</span><span class="mx-avatar">C</span><span class="mx-avatar mx-avatar-tonal">D</span><span class="mx-avatar">+1</span>
+</div>
+            </div>
+        </section>
+
+        <!-- ============================================================ 18 Cards -->
+        <section class="doc-section mu-glass" id="cards" data-idx="17" data-icon="square" data-shape="squircle">
+            <p>Glass, gradient, and outline cards. Interactive cards lift and round out on hover, then squeeze on press.</p>
+            <div class="doc-demo" data-demo>
+<div class="mx-grid">
+  <article class="mx-card mx-card-interactive" tabindex="0">
+    <span class="mx-shape mx-shape-sunny" style="--mx-shape-size:56px" aria-hidden="true"><icon name="calendar-days"></icon></span>
+    <h3>Team sync</h3>
+    <p>Tomorrow, 10:30 NM. Review launch checklist.</p>
+  </article>
+  <article class="mx-card mx-card-gradient">
+    <h3>Storage</h3>
+    <p>42 GB of 100 GB used. Clean up large files to free space.</p>
+    <div class="mx-card-actions"><button type="button" class="mx-btn mx-btn-glass">Review</button></div>
+  </article>
+  <article class="mx-card mx-card-outline">
+    <h3>Outline card</h3>
+    <p>For quieter, secondary content.</p>
+    <div class="mx-card-actions"><button type="button" class="mx-btn mx-btn-text">Learn more</button></div>
+  </article>
+</div>
+            </div>
+        </section>
+
+        <!-- ============================================================ 19 Media cards -->
+        <section class="doc-section mu-glass" id="media-cards" data-idx="18" data-icon="image" data-shape="flower">
+            <p>Cards with generated art made from the gradient and slowly turning shapes. Swap the art area for a real image when you have one.</p>
+            <div class="doc-demo" data-demo>
+<div class="mx-grid">
+  <article class="mx-card mx-media-card mx-card-interactive" tabindex="0">
+    <div class="mx-media-art"><icon name="music"></icon></div>
+    <div class="mx-media-body"><h3>Evening focus</h3><p>32 tracks, 1 hr 48 min</p></div>
+  </article>
+  <article class="mx-card mx-media-card mx-card-interactive" tabindex="0">
+    <div class="mx-media-art mx-media-art-alt"><icon name="mountain-snow"></icon></div>
+    <div class="mx-media-body"><h3>Winter trip</h3><p>214 photos, 12 videos</p></div>
+  </article>
+</div>
+            </div>
+        </section>
+
+        <!-- ============================================================ 20 Lists -->
+        <section class="doc-section mu-glass" id="lists" data-idx="19" data-icon="list" data-shape="cookie-12">
+            <p>Grouped rows with gaps: large outer corners, small inner corners. A selected row rounds fully and its leading icon becomes a cookie.</p>
+            <div class="doc-demo" data-demo>
+<ul class="mx-list" data-selectable>
+  <li><button type="button" class="mx-list-item is-selected" aria-pressed="true"><span class="mx-list-lead"><icon name="inbox"></icon></span><span class="mx-list-text"><span class="mx-list-title">Inbox</span><span class="mx-list-sub">12 unread conversations</span></span><span class="mx-list-meta">9:41 NM</span></button></li>
+  <li><button type="button" class="mx-list-item" aria-pressed="false"><span class="mx-list-lead"><icon name="send"></icon></span><span class="mx-list-text"><span class="mx-list-title">Sent</span><span class="mx-list-sub">Last sent yesterday</span></span><span class="mx-list-meta">4:12 AN</span></button></li>
+  <li><button type="button" class="mx-list-item" aria-pressed="false"><span class="mx-list-lead"><icon name="archive"></icon></span><span class="mx-list-text"><span class="mx-list-title">Archive</span><span class="mx-list-sub">2,481 conversations</span></span></button></li>
+</ul>
+<ul class="mx-list">
+  <li><label class="mx-list-item"><span class="mx-list-lead"><icon name="wifi"></icon></span><span class="mx-list-text"><span class="mx-list-title">Wi-Fi</span><span class="mx-list-sub">Home network</span></span><span class="mx-switch"><input type="checkbox" checked><span class="mx-switch-track"><span class="mx-switch-thumb"><icon name="check"></icon></span></span></span></label></li>
+  <li><label class="mx-list-item"><span class="mx-list-lead"><icon name="bluetooth"></icon></span><span class="mx-list-text"><span class="mx-list-title">Bluetooth</span><span class="mx-list-sub">Off</span></span><span class="mx-switch"><input type="checkbox"><span class="mx-switch-track"><span class="mx-switch-thumb"><icon name="check"></icon></span></span></span></label></li>
+</ul>
+            </div>
+        </section>
+
+        <!-- ============================================================ 21 Text fields -->
+        <section class="doc-section mu-glass" id="text-fields" data-idx="20" data-icon="text-cursor-input" data-shape="squircle">
+            <p>Floating labels that spring up on focus. The field rounds further and glows while focused. Add <code>.is-invalid</code> for errors.</p>
+            <div class="doc-demo" data-demo>
+<div class="mx-grid">
+  <label class="mx-field">
+    <span class="mx-field-box"><icon name="mail"></icon><span class="mx-field-control"><input type="email" placeholder="name@example.com" autocomplete="email"><span class="mx-field-label">Email</span></span></span>
+    <span class="mx-field-help">We'll never share it.</span>
+  </label>
+  <label class="mx-field">
+    <span class="mx-field-box"><span class="mx-field-control"><input type="text" placeholder=" " value="Launch plan"><span class="mx-field-label">Project name</span></span></span>
+  </label>
+  <label class="mx-field is-invalid">
+    <span class="mx-field-box"><icon name="lock"></icon><span class="mx-field-control"><input type="password" placeholder=" " value="1234" aria-describedby="pwHelp" aria-invalid="true"><span class="mx-field-label">Password</span></span></span>
+    <span class="mx-field-help" id="pwHelp">Use at least 12 characters.</span>
+  </label>
+</div>
+            </div>
+        </section>
+
+        <!-- ============================================================ 22 Text area -->
+        <section class="doc-section mu-glass" id="textarea" data-idx="21" data-icon="text" data-shape="squircle">
+            <p>The text field look for longer text, with a live character counter through <code>data-mx-count</code>.</p>
+            <div class="doc-demo" data-demo>
+<label class="mx-field">
+  <span class="mx-field-box"><span class="mx-field-control"><textarea maxlength="280" placeholder=" " data-mx-count="noteCount"></textarea><span class="mx-field-label">Note</span></span></span>
+  <span class="mx-field-help-row"><span>Visible to your team.</span><span class="mx-field-counter" id="noteCount"></span></span>
+</label>
+            </div>
+        </section>
+
+        <!-- ============================================================ 23 Select -->
+        <section class="doc-section mu-glass" id="select" data-idx="22" data-icon="chevrons-up-down" data-shape="cookie-12">
+            <p>v4's liquid glass select (never a native dropdown), in the expressive palette. The native select stays the source of truth.</p>
+            <div class="doc-demo is-visible-overflow" data-demo>
+<label class="mx-select-field" style="max-width:420px">
+  <span>Time zone</span>
+  <select class="mu-select">
+    <option>Pacific Time</option>
+    <option selected>Eastern Time</option>
+    <option>Central European Time</option>
+    <option>Japan Standard Time</option>
+  </select>
+</label>
+            </div>
+            <p>Listbox select: a button and a floating listbox with no native select at all, for apps that must never render one (SuperVidPlayer Studio). Arrow keys, Home/End, type-ahead, Enter or Space to pick, Escape to close. Build one in code with <code>MunetiosExpressive.listbox({ label, value, options, onChange })</code>.</p>
+            <div class="doc-demo is-visible-overflow" data-demo>
+<div class="mx-select-field" style="max-width:420px">
+  <span id="demoVisibilityLabel">Visibility</span>
+  <div class="mx-listbox" data-value="public" aria-labelledby="demoVisibilityLabel">
+    <div role="listbox">
+      <div role="option" data-value="public">Public</div>
+      <div role="option" data-value="unlisted">Unlisted</div>
+      <div role="option" data-value="private">Private</div>
+      <div role="option" data-value="followers_only">Followers only</div>
+    </div>
+  </div>
+</div>
+            </div>
+            <p>Date, time, and date-and-time fields open the shared Munetios UI pickers (custom calendar and time lists, NM / AN). They're buttons, never native date or time inputs; labels follow the page language.</p>
+            <div class="doc-demo is-visible-overflow" data-demo>
+<div class="mx-row" style="flex-wrap:wrap;gap:16px">
+  <button type="button" class="mu-picker-field" data-mu-picker="date" data-value="2026-12-24" aria-label="Recording date"></button>
+  <button type="button" class="mu-picker-field" data-mu-picker="time" data-value="18:30" aria-label="Start time"></button>
+  <button type="button" class="mu-picker-field" data-mu-picker="datetime" data-value="2026-12-31T20:00" aria-label="Premiere"></button>
+</div>
+            </div>
+        </section>
+
+        <!-- ============================================================ 24 Checkboxes -->
+        <section class="doc-section mu-glass" id="checkbox" data-idx="23" data-icon="square-check" data-shape="squircle">
+            <p>A rounded square that becomes a gradient circle when checked; the check springs in. Supports indeterminate.</p>
+            <div class="doc-demo" data-demo>
+<div class="mx-row">
+  <label class="mx-check"><input type="checkbox" checked>Checked</label>
+  <label class="mx-check"><input type="checkbox">Unchecked</label>
+  <label class="mx-check"><input type="checkbox" data-indeterminate>Some selected</label>
+  <label class="mx-check"><input type="checkbox" disabled>Disabled</label>
+</div>
+            </div>
+        </section>
+
+        <!-- ============================================================ 25 Radio buttons -->
+        <section class="doc-section mu-glass" id="radio" data-idx="24" data-icon="circle-dot-dashed" data-shape="circle">
+            <p>The dot springs in; hover a selected radio and the dot turns into a cookie.</p>
+            <div class="doc-demo" data-demo>
+<fieldset class="mx-choice-group">
+  <legend>Delivery</legend>
+  <label class="mx-radio"><input type="radio" name="ship" checked>Standard</label>
+  <label class="mx-radio"><input type="radio" name="ship">Express</label>
+  <label class="mx-radio"><input type="radio" name="ship">Pickup</label>
+</fieldset>
+            </div>
+        </section>
+
+        <!-- ============================================================ 26 Switches -->
+        <section class="doc-section mu-glass" id="switch" data-idx="25" data-icon="toggle-right" data-shape="cookie-12">
+            <p>The thumb grows when on and can carry an icon. Press and hold to see it stretch.</p>
+            <div class="doc-demo" data-demo>
+<div class="mx-row">
+  <label class="mx-switch"><input type="checkbox" checked><span class="mx-switch-track"><span class="mx-switch-thumb"><icon name="check"></icon></span></span>Spell check</label>
+  <label class="mx-switch"><input type="checkbox"><span class="mx-switch-track"><span class="mx-switch-thumb"><icon name="check"></icon></span></span>Autoplay</label>
+  <label class="mx-switch"><input type="checkbox" checked><span class="mx-switch-track"><span class="mx-switch-thumb"></span></span>No icon</label>
+  <label class="mx-switch"><input type="checkbox" disabled><span class="mx-switch-track"><span class="mx-switch-thumb"></span></span>Disabled</label>
+</div>
+            </div>
+        </section>
+
+        <!-- ============================================================ 27 Sliders -->
+        <section class="doc-section mu-glass" id="slider" data-idx="26" data-icon="sliders-horizontal" data-shape="cookie-12">
+            <p>Thick gradient tracks with a bar handle that thins while you drag. The output updates in the current locale.</p>
+            <div class="doc-demo" data-demo>
+<label class="mx-slider">
+  <span class="mx-slider-head"><span>Volume</span><output data-suffix="%">60%</output></span>
+  <input type="range" min="0" max="100" value="60">
+</label>
+<label class="mx-slider mx-slider-lg">
+  <span class="mx-slider-head"><span>Brightness</span><output data-suffix="%">35%</output></span>
+  <input type="range" min="0" max="100" value="35">
+</label>
+            </div>
+        </section>
+
+        <!-- ============================================================ 28 Number stepper -->
+        <section class="doc-section mu-glass" id="number" data-idx="27" data-icon="diff" data-shape="cookie-12">
+            <p>Minus and plus buttons around a number input. It respects <code>min</code>, <code>max</code>, and <code>step</code>.</p>
+            <div class="doc-demo" data-demo>
+<div class="mx-number">
+  <button type="button" class="mx-icon-btn mx-icon-btn-tonal" data-step="-1" aria-label="Decrease" data-mx-i18n-label="decrease"><icon name="minus"></icon></button>
+  <input type="number" value="2" min="0" max="12" aria-label="Guests">
+  <button type="button" class="mx-icon-btn mx-icon-btn-filled" data-step="1" aria-label="Increase" data-mx-i18n-label="increase"><icon name="plus"></icon></button>
+</div>
+            </div>
+        </section>
+
+        <!-- ============================================================ 29 Wavy progress -->
+        <section class="doc-section mu-glass" id="wave-progress" data-idx="28" data-icon="activity" data-shape="sunny">
+            <p>The filled part is a moving wave; the rest stays flat. Set <code>--value</code>, or add <code>.mx-wave-indeterminate</code>.</p>
+            <div class="doc-demo" data-demo>
+<span class="mx-wave" role="progressbar" aria-label="Uploading" aria-valuenow="40" style="--value:40%" id="demoWave"></span>
+<span class="mx-wave mx-wave-indeterminate" role="progressbar" aria-label="Loading"></span>
+<span class="mx-flat-progress" role="progressbar" aria-label="Storage" aria-valuenow="72" style="--value:72%"></span>
+<div><button type="button" class="mx-btn mx-btn-sm" id="demoWaveBtn"><icon name="shuffle"></icon>New value</button></div>
+            </div>
+        </section>
+
+        <!-- ============================================================ 30 Circular progress -->
+        <section class="doc-section mu-glass" id="ring-progress" data-idx="29" data-icon="loader-circle" data-shape="circle">
+            <p>Gradient rings with an optional wavy (cookie) edge. Set <code>--value</code> from 0 to 100.</p>
+            <div class="doc-demo" data-demo>
+<div class="mx-row">
+  <span class="mx-ring" role="progressbar" aria-valuenow="65" aria-label="Sync" style="--value:65">65%</span>
+  <span class="mx-ring mx-ring-wavy" role="progressbar" aria-valuenow="40" aria-label="Upload" style="--value:40">40%</span>
+  <span class="mx-ring mx-ring-indeterminate" role="progressbar" aria-label="Loading"></span>
+  <span class="mx-ring mx-ring-lg mx-ring-wavy" role="progressbar" aria-valuenow="88" aria-label="Goal" style="--value:88">88%</span>
+</div>
+            </div>
+        </section>
+
+        <!-- ============================================================ 31 Loading indicator -->
+        <section class="doc-section mu-glass" id="loading" data-idx="30" data-icon="shapes" data-shape="burst">
+            <p>One shape morphing through the set (cookie, burst, pentagon, clover, pill, flower) while it turns.</p>
+            <div class="doc-demo" data-demo>
+<div class="mx-row">
+  <span class="mx-loader" role="status" aria-label="Loading"></span>
+  <span class="mx-loader mx-loader-contained" role="status" aria-label="Loading"></span>
+  <span class="mx-loader mx-loader-lg" role="status" aria-label="Loading"></span>
+</div>
+            </div>
+        </section>
+
+        <!-- ============================================================ 32 Rating -->
+        <section class="doc-section mu-glass" id="rating" data-idx="31" data-icon="star" data-shape="star">
+            <p>Stars as a radio group. They pop on select, and arrow keys change the value.</p>
+            <div class="doc-demo" data-demo>
+<div class="mx-rating" data-value="4" aria-label="Rate this app"></div>
+            </div>
+        </section>
+
+        <!-- ============================================================ 33 Tooltips -->
+        <section class="doc-section mu-glass" id="tooltips" data-idx="32" data-icon="message-square" data-shape="soft-triangle">
+            <p>Add <code>data-tooltip</code> to any control for a plain glass tooltip on hover or keyboard focus. Rich tooltips hold a title and an action.</p>
+            <div class="doc-demo" data-demo>
+<div class="mx-row">
+  <button type="button" class="mx-icon-btn mx-icon-btn-tonal" aria-label="Undo" data-tooltip="Undo"><icon name="undo-2"></icon></button>
+  <button type="button" class="mx-icon-btn mx-icon-btn-tonal" aria-label="Redo" data-tooltip="Redo"><icon name="redo-2"></icon></button>
+  <button type="button" class="mx-btn" data-tooltip="Saved 2 minutes ago">Hover me</button>
+</div>
+<div class="mx-rich-tooltip" role="tooltip">
+  <h4>Smart compose</h4>
+  <p>Suggestions appear as you type. Press Tab to accept one.</p>
+  <button type="button" class="mx-btn mx-btn-text">Learn more</button>
+</div>
+            </div>
+        </section>
+
+        <!-- ============================================================ 34 Snackbars -->
+        <section class="doc-section mu-glass" id="snackbars" data-idx="33" data-icon="bell" data-shape="cookie-12">
+            <p>A static snackbar, plus v4 toasts with Lucide icons through <code>MunetiosExpressive.toast(message, { icon })</code>.</p>
+            <div class="doc-demo" data-demo>
+<div class="mx-snackbar" role="status"><span>Conversation archived</span><button type="button" class="mx-btn mx-btn-text" data-mx-i18n="undo">Undo</button><button type="button" class="mx-icon-btn mx-icon-btn-sm" aria-label="Dismiss" data-mx-i18n-label="dismiss" data-mx-dismiss data-mx-dismissible><icon name="x"></icon></button></div>
+<div class="mx-row">
+  <button type="button" class="mx-btn mx-btn-filled" onclick="MunetiosExpressive.toast('Draft saved', { icon: 'sparkles' })"><icon name="sparkles"></icon>Show toast</button>
+  <button type="button" class="mx-btn" onclick="MunetiosExpressive.toast('Upload complete', { type: 'success' })"><icon name="circle-check"></icon>Success toast</button>
+</div>
+            </div>
+        </section>
+
+        <!-- ============================================================ 35 Dialogs -->
+        <section class="doc-section mu-glass" id="dialogs" data-idx="34" data-icon="app-window" data-shape="squircle">
+            <p>v4's modal (<code>data-mu-open</code> / <code>data-mu-close</code>, Escape closes it) with an expressive hero shape and a springy entrance.</p>
+            <div class="doc-demo" data-demo>
+<div><button type="button" class="mx-btn mx-btn-filled" data-mu-open="demoDialog"><icon name="external-link"></icon>Open dialog</button></div>
+<div class="mu-modal" id="demoDialog" hidden>
+  <div class="mu-dialog" role="dialog" aria-labelledby="demoDialogTitle">
+    <div class="mx-dialog-hero">
+      <span class="mx-shape mx-shape-burst mx-shape-spin" aria-hidden="true"><icon name="trash-2"></icon></span>
+      <h2 id="demoDialogTitle">Delete 3 photos?</h2>
+      <p>They'll move to the trash for 30 days, then be deleted forever.</p>
+    </div>
+    <div class="mu-dialog-actions"><button type="button" class="mx-btn" data-mu-close>Cancel</button><button type="button" class="mx-btn mx-btn-filled" data-mu-close>Move to trash</button></div>
+  </div>
+</div>
+            </div>
+        </section>
+
+        <!-- ============================================================ 36 Bottom sheet -->
+        <section class="doc-section mu-glass" id="bottom-sheet" data-idx="35" data-icon="panel-bottom-open" data-shape="cookie-12">
+            <p>Slides up on a spring. Drag the grip down, press Escape, or tap the scrim to close it.</p>
+            <div class="doc-demo" data-demo>
+<div><button type="button" class="mx-btn mx-btn-filled" data-mx-open="demoSheet"><icon name="panel-bottom-open"></icon>Open bottom sheet</button></div>
+<div class="mx-sheet" id="demoSheet" aria-labelledby="demoSheetTitle">
+  <button type="button" class="mx-sheet-grip" aria-label="Close" data-mx-close></button>
+  <div class="mx-sheet-head"><h2 id="demoSheetTitle">Share</h2><button type="button" class="mx-icon-btn mx-icon-btn-tonal" data-mx-close aria-label="Close"><icon name="x"></icon></button></div>
+  <ul class="mx-list">
+    <li><button type="button" class="mx-list-item"><span class="mx-list-lead"><icon name="link"></icon></span><span class="mx-list-text"><span class="mx-list-title">Copy link</span></span></button></li>
+    <li><button type="button" class="mx-list-item"><span class="mx-list-lead"><icon name="mail"></icon></span><span class="mx-list-text"><span class="mx-list-title">Send by email</span></span></button></li>
+    <li><button type="button" class="mx-list-item"><span class="mx-list-lead"><icon name="qr-code"></icon></span><span class="mx-list-text"><span class="mx-list-title">Show QR code</span></span></button></li>
+  </ul>
+</div>
+            </div>
+        </section>
+
+        <!-- ============================================================ 37 Side sheet -->
+        <section class="doc-section mu-glass" id="side-sheet" data-idx="36" data-icon="panel-right-open" data-shape="cookie-12">
+            <p>A floating glass panel from the inline end (it flips for right-to-left languages).</p>
+            <div class="doc-demo" data-demo>
+<div><button type="button" class="mx-btn mx-btn-filled" data-mx-open="demoSide"><icon name="panel-right-open"></icon>Open side sheet</button></div>
+<aside class="mx-side-sheet" id="demoSide" aria-labelledby="demoSideTitle">
+  <div class="mx-sheet-head"><h2 id="demoSideTitle">Filters</h2><button type="button" class="mx-icon-btn mx-icon-btn-tonal" data-mx-close aria-label="Close"><icon name="x"></icon></button></div>
+  <div class="mx-chips"><button type="button" class="mx-chip" aria-pressed="true"><icon name="check" class="mx-chip-check"></icon>Photos</button><button type="button" class="mx-chip" aria-pressed="false"><icon name="check" class="mx-chip-check"></icon>Videos</button></div>
+  <label class="mx-switch"><input type="checkbox" checked><span class="mx-switch-track"><span class="mx-switch-thumb"><icon name="check"></icon></span></span>Favorites only</label>
+  <button type="button" class="mx-btn mx-btn-filled mx-btn-block" data-mx-close>Apply</button>
+</aside>
+            </div>
+        </section>
+
+        <!-- ============================================================ 38 Menus -->
+        <section class="doc-section mu-glass" id="menus" data-idx="37" data-icon="menu" data-shape="squircle">
+            <p>Menus open from their trigger with a spring. Arrow keys, Home, End, and Escape work. Radio items morph into a gradient pill.</p>
+            <div class="doc-demo is-visible-overflow" data-demo>
+<div class="mx-row">
+  <div class="mx-menu-anchor">
+    <button type="button" class="mx-icon-btn mx-icon-btn-tonal" data-mx-menu="demoMenu" aria-label="More options"><icon name="ellipsis-vertical"></icon></button>
+    <div class="mx-menu" id="demoMenu" hidden>
+      <button type="button" class="mx-menu-item"><icon name="pencil"></icon>Rename<kbd>F2</kbd></button>
+      <button type="button" class="mx-menu-item"><icon name="copy"></icon>Duplicate<kbd>Ctrl D</kbd></button>
+      <div class="mx-menu-sep" role="separator"></div>
+      <button type="button" class="mx-menu-item is-danger"><icon name="trash-2"></icon>Delete</button>
+    </div>
+  </div>
+  <div class="mx-menu-anchor">
+    <button type="button" class="mx-btn" data-mx-menu="sortMenu"><icon name="arrow-down-wide-narrow"></icon>Sort by</button>
+    <div class="mx-menu" id="sortMenu" hidden>
+      <button type="button" class="mx-menu-item" role="menuitemradio" aria-checked="true">Last modified</button>
+      <button type="button" class="mx-menu-item" role="menuitemradio" aria-checked="false">Name</button>
+      <button type="button" class="mx-menu-item" role="menuitemradio" aria-checked="false">Size</button>
+    </div>
+  </div>
+</div>
+            </div>
+        </section>
+
+        <!-- ============================================================ 39 Accordion -->
+        <section class="doc-section mu-glass" id="accordion" data-idx="38" data-icon="chevrons-down-up" data-shape="cookie-12">
+            <p>Native <code>details</code> elements. The open item separates, rounds fully, and turns tonal. <code>data-single</code> keeps one open.</p>
+            <div class="doc-demo" data-demo>
+<div class="mx-accordion" data-single>
+  <details open><summary><span>Is my data private?</span><span class="mx-accordion-chevron"><icon name="chevron-down"></icon></span></summary><div class="mx-accordion-body">Yes. Munetios doesn't track you or sell your data.</div></details>
+  <details><summary><span>Can I work offline?</span><span class="mx-accordion-chevron"><icon name="chevron-down"></icon></span></summary><div class="mx-accordion-body">Your recent files stay available and sync when you reconnect.</div></details>
+  <details><summary><span>Which languages are supported?</span><span class="mx-accordion-chevron"><icon name="chevron-down"></icon></span></summary><div class="mx-accordion-body">17 languages, including right-to-left Arabic.</div></details>
+</div>
+            </div>
+        </section>
+
+        <!-- ============================================================ 40 Steps -->
+        <section class="doc-section mu-glass" id="steps" data-idx="39" data-icon="list-ordered" data-shape="cookie">
+            <p>Done steps become cookies, the current step is a slowly turning burst, and upcoming steps stay outlined.</p>
+            <div class="doc-demo" data-demo>
+<ol class="mx-steps">
+  <li class="mx-step is-done"><span class="mx-step-node"><icon name="check"></icon></span>Account</li>
+  <li class="mx-step is-done"><span class="mx-step-node"><icon name="check"></icon></span>Workspace</li>
+  <li class="mx-step is-current" aria-current="step"><span class="mx-step-node"><span>3</span></span>Invite team</li>
+  <li class="mx-step"><span class="mx-step-node">4</span>Finish</li>
+</ol>
+            </div>
+        </section>
+
+        <!-- ============================================================ 41 Breadcrumbs -->
+        <section class="doc-section mu-glass" id="breadcrumbs" data-idx="40" data-icon="chevron-right" data-shape="cookie-12">
+            <p>Pill links with Lucide chevrons that flip for right-to-left languages.</p>
+            <div class="doc-demo" data-demo>
+<nav class="mx-breadcrumbs" aria-label="Breadcrumb">
+  <ol>
+    <li><a href="#"><icon name="house"></icon><span data-mx-i18n="home">Home</span></a></li>
+    <li><a href="#">Projects</a></li>
+    <li><span aria-current="page">Quarterly plan</span></li>
+  </ol>
+</nav>
+            </div>
+        </section>
+
+        <!-- ============================================================ 42 Pagination -->
+        <section class="doc-section mu-glass" id="pagination" data-idx="41" data-icon="ellipsis" data-shape="squircle">
+            <p>Set <code>data-pages</code> and <code>data-page</code>; the script builds the buttons in the current locale. The current page is a gradient squircle.</p>
+            <div class="doc-demo" data-demo>
+<div class="mx-pagination" data-pages="12" data-page="5" aria-label="Pages"></div>
+            </div>
+        </section>
+
+        <!-- ============================================================ 43 Calendar -->
+        <section class="doc-section mu-glass" id="calendar" data-idx="42" data-icon="calendar" data-shape="sunny">
+            <p>A localized month grid: today is a cookie and the selected day is a sunny shape. v4's date and time pickers also work here; times use NM and AN.</p>
+            <div class="doc-demo is-visible-overflow" data-demo>
+<div class="mx-row" style="align-items:flex-start">
+  <div class="mx-calendar" aria-label="Calendar"></div>
+  <div class="mx-stack">
+    <button type="button" class="mu-picker-field" data-mu-picker="date" aria-label="Pick a date"></button>
+    <button type="button" class="mu-picker-field" data-mu-picker="time" data-value="09:30" aria-label="Pick a time"></button>
+  </div>
+</div>
+            </div>
+        </section>
+
+        <!-- ============================================================ 44 Carousel -->
+        <section class="doc-section mu-glass" id="carousel" data-idx="43" data-icon="gallery-horizontal" data-shape="cookie-12">
+            <p>A scroll-snapping carousel. Items scale up as they enter the view (where scroll-driven animations are supported).</p>
+            <div class="doc-demo" data-demo>
+<div class="mx-carousel">
+  <div class="mx-carousel-track" tabindex="0" aria-label="Collections">
+    <article class="mx-carousel-item"><h3>Focus</h3></article>
+    <article class="mx-carousel-item"><h3>Travel</h3></article>
+    <article class="mx-carousel-item"><h3>Recipes</h3></article>
+    <article class="mx-carousel-item"><h3>Projects</h3></article>
+    <article class="mx-carousel-item"><h3>Reading</h3></article>
+  </div>
+  <div class="mx-carousel-controls">
+    <button type="button" class="mx-icon-btn mx-icon-btn-tonal" data-mx-carousel="-1" aria-label="Previous" data-mx-i18n-label="previous"><icon name="chevron-left" class="mx-icon-flip"></icon></button>
+    <button type="button" class="mx-icon-btn mx-icon-btn-tonal" data-mx-carousel="1" aria-label="Next" data-mx-i18n-label="next"><icon name="chevron-right" class="mx-icon-flip"></icon></button>
+  </div>
+</div>
+            </div>
+        </section>
+
+        <!-- ============================================================ 45 Stat tiles -->
+        <section class="doc-section mu-glass" id="stats" data-idx="44" data-icon="chart-no-axes-column" data-shape="soft-pentagon">
+            <p>Large light numbers, a trend pill, and a gradient sparkline.</p>
+            <div class="doc-demo" data-demo>
+<div class="mx-grid">
+  <div class="mx-stat">
+    <div class="mx-stat-head"><span class="mx-shape mx-shape-cookie" aria-hidden="true"><icon name="users"></icon></span>Active people</div>
+    <div class="mx-stat-value">12,480</div>
+    <span class="mx-stat-trend"><icon name="trending-up"></icon>8.2%</span>
+    <svg class="mx-spark" viewBox="0 0 200 56" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="sparkA" x1="0" x2="1"><stop offset="0" stop-color="#9b6bff"/><stop offset="1" stop-color="#ff5cb0"/></linearGradient></defs><polyline fill="none" stroke="url(#sparkA)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" points="2,44 30,38 58,40 86,26 114,30 142,16 170,20 198,8"/></svg>
+  </div>
+  <div class="mx-stat">
+    <div class="mx-stat-head"><span class="mx-shape mx-shape-clover" aria-hidden="true"><icon name="clock"></icon></span>Response time</div>
+    <div class="mx-stat-value">184 ms</div>
+    <span class="mx-stat-trend is-down"><icon name="trending-down"></icon>3.1%</span>
+    <svg class="mx-spark" viewBox="0 0 200 56" preserveAspectRatio="none" aria-hidden="true"><polyline fill="none" stroke="url(#sparkA)" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" points="2,20 30,24 58,18 86,30 114,28 142,38 170,34 198,44"/></svg>
+  </div>
+</div>
+            </div>
+        </section>
+
+        <!-- ============================================================ 46 Alerts -->
+        <section class="doc-section mu-glass" id="alerts" data-idx="45" data-icon="triangle-alert" data-shape="soft-triangle">
+            <p>Info, success, warning, and danger, each with a shape icon. <code>data-mx-dismiss</code> animates the alert out.</p>
+            <div class="doc-demo" data-demo>
+<div class="mx-alert" role="status"><span class="mx-shape mx-shape-cookie" aria-hidden="true"><icon name="info"></icon></span><div class="mx-alert-body"><span class="mx-alert-title">New sign-in method</span><p>You can now use a passkey.</p></div><button type="button" class="mx-icon-btn mx-icon-btn-sm" data-mx-dismiss aria-label="Dismiss" data-mx-i18n-label="dismiss"><icon name="x"></icon></button></div>
+<div class="mx-alert mx-alert-success" role="status"><span class="mx-shape mx-shape-sunny" aria-hidden="true"><icon name="circle-check"></icon></span><div class="mx-alert-body"><span class="mx-alert-title">Backup complete</span><p>All 1,204 files are safe.</p></div></div>
+<div class="mx-alert mx-alert-warning" role="status"><span class="mx-shape mx-shape-soft-triangle" aria-hidden="true"><icon name="triangle-alert"></icon></span><div class="mx-alert-body"><span class="mx-alert-title">Storage almost full</span><p>92 GB of 100 GB used.</p></div></div>
+<div class="mx-alert mx-alert-danger" role="alert"><span class="mx-shape mx-shape-burst" aria-hidden="true"><icon name="circle-alert"></icon></span><div class="mx-alert-body"><span class="mx-alert-title">Couldn't sync</span><p>Check your connection and try again.</p></div></div>
+            </div>
+        </section>
+
+        <!-- ============================================================ 47 Empty state -->
+        <section class="doc-section mu-glass" id="empty-state" data-idx="46" data-icon="inbox" data-shape="clover">
+            <p>A big clover shape, a short message, and one clear action.</p>
+            <div class="doc-demo" data-demo>
+<div class="mx-empty">
+  <span class="mx-shape mx-shape-clover mx-shape-morph" tabindex="0" aria-hidden="true"><icon name="inbox"></icon></span>
+  <h3>You're all caught up</h3>
+  <p>New messages will appear here. Enjoy the quiet.</p>
+  <button type="button" class="mx-btn mx-btn-filled"><icon name="pencil"></icon>Compose</button>
+</div>
+            </div>
+        </section>
+
+        <!-- ============================================================ 48 Skeleton -->
+        <section class="doc-section mu-glass" id="skeleton" data-idx="47" data-icon="loader" data-shape="cookie">
+            <p>Purple-pink shimmer placeholders: text lines, circles, shapes, and blocks.</p>
+            <div class="doc-demo" data-demo>
+<div class="mx-row" style="flex-wrap:nowrap" aria-busy="true" aria-label="Loading">
+  <span class="mx-skeleton mx-skeleton-shape"></span>
+  <div class="mx-stack" style="flex:1;min-width:0;gap:10px"><span class="mx-skeleton mx-skeleton-title"></span><span class="mx-skeleton mx-skeleton-text"></span><span class="mx-skeleton mx-skeleton-text" style="width:80%"></span></div>
+</div>
+<span class="mx-skeleton mx-skeleton-block"></span>
+            </div>
+        </section>
+
+        <!-- ============================================================ 49 Shapes -->
+        <section class="doc-section mu-glass" id="shapes" data-idx="48" data-icon="hexagon" data-shape="flower">
+            <p>Thirteen shape tokens. Twelve are 120-point polygons, so any two of them morph smoothly; hover one to see it morph. Use <code>.mx-shape .mx-shape-&lt;name&gt;</code> or <code>clip-path: var(--mx-shape-&lt;name&gt;)</code>.</p>
+            <div class="doc-demo" data-demo>
+<div class="doc-shapes">
+  <figure><span class="mx-shape mx-shape-circle mx-shape-morph" tabindex="0"></span><figcaption>circle</figcaption></figure>
+  <figure><span class="mx-shape mx-shape-cookie mx-shape-morph" tabindex="0"></span><figcaption>cookie</figcaption></figure>
+  <figure><span class="mx-shape mx-shape-cookie-12 mx-shape-morph" tabindex="0"></span><figcaption>cookie-12</figcaption></figure>
+  <figure><span class="mx-shape mx-shape-sunny mx-shape-morph" tabindex="0"></span><figcaption>sunny</figcaption></figure>
+  <figure><span class="mx-shape mx-shape-burst mx-shape-morph" tabindex="0"></span><figcaption>burst</figcaption></figure>
+  <figure><span class="mx-shape mx-shape-flower mx-shape-morph" tabindex="0"></span><figcaption>flower</figcaption></figure>
+  <figure><span class="mx-shape mx-shape-clover mx-shape-morph" tabindex="0"></span><figcaption>clover</figcaption></figure>
+  <figure><span class="mx-shape mx-shape-soft-triangle mx-shape-morph" tabindex="0"></span><figcaption>soft-triangle</figcaption></figure>
+  <figure><span class="mx-shape mx-shape-soft-pentagon mx-shape-morph" tabindex="0"></span><figcaption>soft-pentagon</figcaption></figure>
+  <figure><span class="mx-shape mx-shape-squircle mx-shape-morph" tabindex="0"></span><figcaption>squircle</figcaption></figure>
+  <figure><span class="mx-shape mx-shape-gem mx-shape-morph" tabindex="0"></span><figcaption>gem</figcaption></figure>
+  <figure><span class="mx-shape mx-shape-pill mx-shape-morph" tabindex="0"></span><figcaption>pill</figcaption></figure>
+  <figure><span class="mx-shape mx-shape-star mx-shape-glow" tabindex="0"></span><figcaption>star</figcaption></figure>
+</div>
+            </div>
+        </section>
+
+        <!-- ============================================================ 50 Icons -->
+        <section class="doc-section mu-glass" id="icons" data-idx="49" data-icon="smile" data-shape="sunny">
+            <p>Every Lucide icon, self-hosted in <code>/expressive-ui/icons/lucide/</code>. Write <code>&lt;icon name="heart"&gt;&lt;/icon&gt;</code>; add <code>size="32"</code>, <code>label="…"</code> for a meaningful icon, or <code>lazy</code> for long lists. Click an icon to copy its tag.</p>
+            <div class="doc-demo">
+                <div class="doc-icon-tools">
+                    <label class="mu-search"><icon name="search"></icon><input type="search" id="iconFilter" placeholder="Search icons" aria-label="Search icons" data-mx-i18n-placeholder="searchIcons" data-mx-i18n-label="searchIcons" autocomplete="off"></label>
+                    <span class="mx-badge mx-badge-tonal" id="iconCount" aria-live="polite"></span>
+                </div>
+                <div class="doc-icon-grid mu-scroll" id="iconGrid"></div>
+            </div>
+            <details class="doc-code"><summary><icon name="code"></icon><span data-mx-i18n="showCode">Show code</span></summary><div class="doc-code-box"><pre>&lt;icon name="heart"&gt;&lt;/icon&gt;
+&lt;icon name="sparkles" size="32"&gt;&lt;/icon&gt;
+&lt;icon name="bell" label="Notifications"&gt;&lt;/icon&gt;
+&lt;icon name="star" lazy&gt;&lt;/icon&gt;
+
+// In code
+MunetiosExpressive.icon("heart", { size: 32, label: "Favorite" });</pre></div></details>
+        </section>
+
+        <!-- ============================================================ 51 Sidebar -->
+        <section class="doc-section mu-glass" id="sidebar" data-idx="50" data-icon="panel-left" data-shape="squircle">
+            <p>Docked navigation with gradient picks and <code>&lt;hr class="mx-sidebar-divider"&gt;</code> lines. The menu button (<code>data-mx-sidebar-toggle</code>) collapses it to icons on wide screens, remembered per viewer, with names as tooltips. Below 1000px it becomes a drawer that closes on outside click, Escape, or a pick. <code>.mx-sidebar-static</code> (used here) keeps it docked at every width.</p>
+            <div class="doc-demo" data-demo>
+<div class="mx-row" style="align-items:flex-start">
+  <button type="button" class="mx-icon-btn mx-icon-btn-tonal" data-mx-sidebar-toggle="demoSidebar" aria-label="Menu"><icon name="menu"></icon></button>
+  <nav class="mx-sidebar mx-sidebar-static" id="demoSidebar" aria-label="Main" style="position:static;max-height:none">
+    <a href="#sidebar" class="mx-sidebar-item" aria-current="page"><icon name="house"></icon><span class="mx-sidebar-text" data-mx-i18n="home">Home</span></a>
+    <a href="#sidebar" class="mx-sidebar-item"><icon name="flame"></icon><span class="mx-sidebar-text">Trending</span></a>
+    <a href="#sidebar" class="mx-sidebar-item"><icon name="users"></icon><span class="mx-sidebar-text">Followers</span></a>
+    <hr class="mx-sidebar-divider">
+    <a href="#sidebar" class="mx-sidebar-item"><icon name="history"></icon><span class="mx-sidebar-text">History</span></a>
+    <a href="#sidebar" class="mx-sidebar-item"><icon name="clock"></icon><span class="mx-sidebar-text">Watch later</span></a>
+    <hr class="mx-sidebar-divider">
+    <a href="#sidebar" class="mx-sidebar-item"><icon name="settings"></icon><span class="mx-sidebar-text" data-mx-i18n="settings">Settings</span></a>
+  </nav>
+</div>
+            </div>
+        </section>
+
+        <section class="doc-section mu-glass doc-hidden" id="docEmpty">
+            <div class="mx-empty doc-empty"><span class="mx-shape mx-shape-cookie" aria-hidden="true"><icon name="search-x"></icon></span><h3 data-mx-i18n="noResults">No components match your filter</h3></div>
+        </section>
+    </main>
+</div>
+
+<!-- Capture each demo's markup before any script enhances it -->
+<script>
+    (function () {
+        function dedent(text) {
+            var lines = text.replace(/^\n+|\s+$/g, "").split("\n");
+            var min = Infinity;
+            lines.forEach(function (l) { if (l.trim()) min = Math.min(min, l.match(/^ */)[0].length); });
+            return lines.map(function (l) { return l.slice(min === Infinity ? 0 : min); }).join("\n");
+        }
+        document.querySelectorAll("[data-demo]").forEach(function (demo) { demo._docCode = dedent(demo.innerHTML); });
+    })();
+</script>
+<script src="/munetios-ui/munetios-ui-v4.js"></script>
+<script src="expressive-ui-i18n.js"></script>
+<script src="munetios-expressive-ui-v1.js"></script>
+<script>
+(function () {
+    "use strict";
+    var X = window.MunetiosExpressive;
+    var sections = Array.prototype.slice.call(document.querySelectorAll(".doc-section[data-idx]"));
+    var navList = document.getElementById("docNavList");
+    var shell = document.getElementById("docShell");
+    var narrow = window.matchMedia("(max-width: 1000px)");
+    var english = window.MunetiosExpressiveI18n.strings["en-US"].componentNames;
+
+    function esc(s) { return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;"); }
+
+    // Section headers, code blocks, and nav are built from data attributes
+    sections.forEach(function (sec, i) {
+        var desc = sec.querySelector(":scope > p");
+        var header = document.createElement("header");
+        header.innerHTML = '<span class="mx-shape mx-shape-' + sec.getAttribute("data-shape") + '" aria-hidden="true"><icon name="' + sec.getAttribute("data-icon") + '"></icon></span><div><h2><span class="doc-num"></span><span class="doc-title"></span></h2></div>';
+        header.querySelector(".doc-num").textContent = new Intl.NumberFormat(X.locale).format(i + 1);
+        if (desc) header.lastChild.appendChild(desc);
+        sec.prepend(header);
+        var demo = sec.querySelector("[data-demo]");
+        if (demo && demo._docCode) {
+            var d = document.createElement("details");
+            d.className = "doc-code";
+            d.innerHTML = '<summary><icon name="code"></icon><span data-mx-i18n="showCode"></span></summary><div class="doc-code-box"><pre></pre><button type="button" class="mx-btn mx-btn-sm doc-copy"><icon name="copy"></icon><span data-mx-i18n="copy"></span></button></div>';
+            d.querySelector("pre").innerHTML = esc(demo._docCode);
+            d.querySelector(".doc-copy").addEventListener("click", function () {
+                var done = function () { X.toast(X.t("copied"), { icon: "clipboard-check" }); };
+                if (navigator.clipboard) navigator.clipboard.writeText(demo._docCode).then(done, function () { X.toast(X.t("couldNotCopy"), { type: "error" }); });
+            });
+            demo.after(d);
+        }
+        var a = document.createElement("a");
+        a.href = "#" + sec.id;
+        a.innerHTML = '<icon name="' + sec.getAttribute("data-icon") + '"></icon><span class="doc-nav-label"></span><span class="doc-nav-num"></span>';
+        navList.appendChild(a);
+        sec._navLink = a;
+    });
+
+    function paintLocale() {
+        var s = window.MunetiosExpressiveI18n.strings[X.locale];
+        var num = new Intl.NumberFormat(X.locale);
+        sections.forEach(function (sec, i) {
+            var name = s.componentNames[i];
+            sec.querySelector(".doc-title").textContent = name;
+            sec.querySelector(".doc-num").textContent = num.format(i + 1);
+            sec._navLink.querySelector(".doc-nav-label").textContent = name;
+            sec._navLink.querySelector(".doc-nav-num").textContent = num.format(i + 1);
+        });
+        document.getElementById("docCount").textContent = X.t("count", { n: num.format(sections.length) });
+        document.querySelectorAll("[data-mx-i18n]").forEach(function (el) { el.textContent = X.t(el.getAttribute("data-mx-i18n")); });
+        document.querySelectorAll("#docLangMenu .mx-menu-item").forEach(function (b) { b.setAttribute("aria-checked", String(b.getAttribute("data-value") === X.locale)); });
+        document.getElementById("docNav").setAttribute("aria-label", X.t("components"));
+        applyFilter();
+        updateIconCount();
+    }
+
+    // Language menu: the 17 locales by their own names
+    var langMenu = document.getElementById("docLangMenu");
+    X.locales.forEach(function (code) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "mx-menu-item";
+        b.setAttribute("role", "menuitemradio");
+        b.setAttribute("data-value", code);
+        b.setAttribute("lang", code);
+        b.textContent = X.localeName(code);
+        langMenu.appendChild(b);
+    });
+    X.enhance(langMenu);
+    langMenu.addEventListener("mx-select", function (e) { X.setLocale(e.detail.item.getAttribute("data-value")); });
+    X.onLocale(paintLocale);
+
+    // Theme
+    var themeBtns = document.querySelectorAll("#docTheme [data-theme-pref]");
+    function paintTheme() { var p = MunetiosUI.theme.get(); themeBtns.forEach(function (b) { b.setAttribute("aria-pressed", String(b.getAttribute("data-theme-pref") === p)); b.classList.toggle("mx-icon-btn-filled", b.getAttribute("data-theme-pref") === p); }); }
+    themeBtns.forEach(function (b) { b.addEventListener("click", function () { MunetiosUI.theme.set(b.getAttribute("data-theme-pref")); paintTheme(); }); });
+    document.addEventListener("mu-theme", paintTheme);
+    paintTheme();
+
+    // Nav toggle: collapses the nav on wide screens, opens it as a panel on narrow ones
+    var navToggle = document.getElementById("docNavToggle");
+    function syncNavToggle() { navToggle.setAttribute("aria-expanded", String(narrow.matches ? shell.classList.contains("nav-open") : !shell.classList.contains("nav-hidden"))); }
+    navToggle.addEventListener("click", function () {
+        if (narrow.matches) shell.classList.toggle("nav-open"); else shell.classList.toggle("nav-hidden");
+        syncNavToggle();
+    });
+    document.getElementById("docScrim").addEventListener("click", function () { shell.classList.remove("nav-open"); syncNavToggle(); });
+    navList.addEventListener("click", function (e) { if (e.target.closest("a") && narrow.matches) { shell.classList.remove("nav-open"); syncNavToggle(); } });
+    narrow.addEventListener("change", function () { shell.classList.remove("nav-open", "nav-hidden"); syncNavToggle(); });
+    if (narrow.matches) syncNavToggle();
+
+    // Current section highlight
+    if ("IntersectionObserver" in window) {
+        var io = new IntersectionObserver(function (entries) {
+            entries.forEach(function (en) {
+                if (!en.isIntersecting) return;
+                sections.forEach(function (s) { s._navLink.classList.toggle("is-current", s === en.target); });
+            });
+        }, { rootMargin: "-30% 0px -60% 0px" });
+        sections.forEach(function (s) { io.observe(s); });
+    }
+
+    // Filter by localized name, English name, or id
+    var filter = document.getElementById("docFilter");
+    function applyFilter() {
+        var q = filter.value.trim().toLocaleLowerCase(X.locale);
+        var names = window.MunetiosExpressiveI18n.strings[X.locale].componentNames;
+        var shown = 0;
+        sections.forEach(function (sec, i) {
+            var hay = (names[i] + " " + english[i] + " " + sec.id).toLocaleLowerCase(X.locale);
+            var hit = !q || hay.indexOf(q) !== -1;
+            sec.classList.toggle("doc-hidden", !hit);
+            sec._navLink.classList.toggle("doc-hidden", !hit);
+            if (hit) shown++;
+        });
+        document.getElementById("foundations").classList.toggle("doc-hidden", Boolean(q));
+        document.getElementById("docEmpty").classList.toggle("doc-hidden", shown > 0);
+    }
+    filter.addEventListener("input", applyFilter);
+    filter.addEventListener("keydown", function (e) { if (e.key === "Escape") { filter.value = ""; applyFilter(); } });
+
+    // Demo helpers
+    var now = new Date();
+    document.querySelector('[data-mu-picker="date"]').setAttribute("data-value", now.getFullYear() + "-" + String(now.getMonth() + 1).padStart(2, "0") + "-" + String(now.getDate()).padStart(2, "0"));
+    document.querySelectorAll("input[data-indeterminate]").forEach(function (i) { i.indeterminate = true; });
+    var wave = document.getElementById("demoWave");
+    document.getElementById("demoWaveBtn").addEventListener("click", function () {
+        var v = Math.round(10 + Math.random() * 85);
+        wave.style.setProperty("--value", v + "%");
+        wave.setAttribute("aria-valuenow", String(v));
+    });
+
+    // Icon browser: every icon in the manifest, painted lazily
+    var iconGrid = document.getElementById("iconGrid");
+    var iconFilter = document.getElementById("iconFilter");
+    var iconButtons = [];
+    function updateIconCount() {
+        var n = iconButtons.filter(function (b) { return !b.hidden; }).length;
+        document.getElementById("iconCount").textContent = X.t("iconsShown", { n: new Intl.NumberFormat(X.locale).format(n) });
+    }
+    fetch(X.iconBase + "manifest.json").then(function (r) { return r.json(); }).then(function (data) {
+        var frag = document.createDocumentFragment();
+        data.icons.forEach(function (name) {
+            var b = document.createElement("button");
+            b.type = "button";
+            b.className = "doc-icon";
+            b.setAttribute("data-name", name);
+            b.innerHTML = '<icon name="' + name + '" lazy></icon><span>' + name + "</span>";
+            frag.appendChild(b);
+            iconButtons.push(b);
+        });
+        iconGrid.appendChild(frag);
+        updateIconCount();
+    });
+    iconGrid.addEventListener("click", function (e) {
+        var b = e.target.closest(".doc-icon");
+        if (!b || !navigator.clipboard) return;
+        var tag = '<icon name="' + b.getAttribute("data-name") + '"></icon>';
+        navigator.clipboard.writeText(tag).then(function () { X.toast(X.t("copied") + ": " + tag, { icon: b.getAttribute("data-name") }); }, function () { X.toast(X.t("couldNotCopy"), { type: "error" }); });
+    });
+    iconFilter.addEventListener("input", function () {
+        var q = iconFilter.value.trim().toLowerCase().replace(/\s+/g, "-");
+        iconButtons.forEach(function (b) { b.hidden = q !== "" && b.getAttribute("data-name").indexOf(q) === -1; });
+        updateIconCount();
+    });
+
+    paintLocale();
+})();
+</script>
+</body>
+</html>

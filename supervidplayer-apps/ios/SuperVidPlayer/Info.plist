@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>ar</string>
+		<string>co</string>
+		<string>de</string>
+		<string>en</string>
+		<string>en-GB</string>
+		<string>es-419</string>
+		<string>es-ES</string>
+		<string>es-US</string>
+		<string>fr</string>
+		<string>fr-CA</string>
+		<string>hi</string>
+		<string>it</string>
+		<string>ko</string>
+		<string>pt-BR</string>
+		<string>pt-PT</string>
+		<string>zh-Hans</string>
+		<string>zh-Hant</string>
+	</array>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>NSCameraUsageDescription</key>
+	<string>SuperVidPlayer uses the camera when you record a video to upload.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>SuperVidPlayer uses the microphone for voice search and recording audio.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>SuperVidPlayer saves videos you download to your photo library.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>SuperVidPlayer uses speech recognition so you can search by voice.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+	</array>
+	<key>WKAppBoundDomains</key>
+	<array>
+		<string>supervidplayer.net</string>
+	</array>
+</dict>
+</plist>

@@ -1,0 +1,266 @@
+<section class="svp-ch" data-ch-root>
+  <div class="svp-ch-composer-pending" data-ch-loading>
+    <div data-ch-composer-slot></div>
+  </div>
+
+  <!-- Create your channel / sign in / not found / couldn't load -->
+  <div class="mx-empty svp-ch-state" data-ch-state hidden>
+    <span class="mx-shape mx-shape-flower mx-shape-morph" aria-hidden="true" data-ch-state-shape><icon name="square-user"></icon></span>
+    <h2 data-ch-state-title></h2>
+    <p data-ch-state-body></p>
+    <div class="svp-ch-state-actions" data-ch-state-actions></div>
+  </div>
+
+  <!-- The channel -->
+  <article class="svp-ch-page" data-ch-page hidden>
+    <div class="svp-ch-banner" data-ch-banner><img alt="" data-ch-banner-image hidden></div>
+    <header class="svp-ch-header">
+      <span class="mx-avatar mx-avatar-xl svp-ch-avatar svp-avatar" data-ch-avatar aria-hidden="true"></span>
+      <div class="svp-ch-identity">
+        <h1 class="svp-ch-name">
+          <bdi data-ch-name></bdi>
+          <span class="svp-verified" role="img" data-mx-i18n-label="svpVerified" data-ch-verified hidden><icon name="badge-check"></icon></span>
+        </h1>
+        <p class="svp-ch-facts">
+          <bdi dir="ltr" data-ch-handle></bdi>
+          <span aria-hidden="true">·</span>
+          <span data-ch-followers></span>
+          <span aria-hidden="true">·</span>
+          <span data-ch-videos></span>
+        </p>
+        <button type="button" class="svp-ch-desc" data-ch-desc-button aria-haspopup="dialog">
+          <span class="svp-ch-desc-text" dir="auto" data-ch-desc></span>
+          <icon name="chevron-right" class="mx-icon-flip"></icon>
+        </button>
+        <div class="svp-ch-actions" data-ch-actions>
+          <!-- Owner -->
+          <button type="button" class="mx-btn mx-btn-filled" data-ch-customize hidden>
+            <icon name="pencil"></icon><span data-mx-i18n="svpChCustomize">Customize channel</span>
+          </button>
+          <!-- Owners and people with Studio access -->
+          <a class="mx-btn mx-btn-glass" data-ch-studio href="/supervidplayer/studio" hidden>
+            <icon name="clapperboard"></icon><span data-mx-i18n="svpChStudio">Studio</span>
+          </a>
+          <!-- Visitors -->
+          <button type="button" class="mx-btn mx-btn-filled" data-ch-follow hidden>
+            <icon name="user-plus"></icon><span data-mx-i18n="svpChFollow">Follow</span>
+          </button>
+          <div class="mx-menu-anchor" data-ch-notify-anchor hidden>
+            <button type="button" class="mx-icon-btn mx-icon-btn-tonal" data-mx-menu="svpChNotifyMenu" aria-controls="svpChNotifyMenu" data-mx-i18n-label="svpChNotifyLevel" data-ch-notify>
+              <icon name="bell"></icon>
+            </button>
+          </div>
+          <button type="button" class="mx-btn mx-btn-glass" data-ch-view aria-haspopup="dialog">
+            <icon name="info"></icon><span data-mx-i18n="svpChViewChannel">View channel</span>
+          </button>
+          <button type="button" class="mx-icon-btn mx-icon-btn-glass" data-ch-share data-mx-i18n-label="share">
+            <icon name="share-2"></icon>
+          </button>
+          <button type="button" class="mx-icon-btn mx-icon-btn-glass" data-mx-menu="svpChMoreMenu" aria-controls="svpChMoreMenu" data-mx-i18n-label="more" data-ch-more hidden>
+            <icon name="ellipsis"></icon>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="mx-tabs svp-ch-tabs" role="tablist" data-mx-i18n-label="yourChannel" data-ch-tabs>
+      <button type="button" role="tab" id="svpChHomeTab" aria-selected="true" aria-controls="svpChHomePanel" data-tab="home"><icon name="house"></icon><span data-mx-i18n="home">Home</span></button>
+      <button type="button" role="tab" id="svpChVideosTab" aria-selected="false" aria-controls="svpChVideosPanel" data-tab="videos"><icon name="clapperboard"></icon><span data-mx-i18n="svpChVideos">Videos</span></button>
+      <button type="button" role="tab" id="svpChShortsTab" aria-selected="false" aria-controls="svpChShortsPanel" data-tab="shorts"><icon name="zap"></icon><span data-mx-i18n="shorts">Shorts</span></button>
+      <button type="button" role="tab" id="svpChPlaylistsTab" aria-selected="false" aria-controls="svpChPlaylistsPanel" data-tab="playlists"><icon name="list-video"></icon><span data-mx-i18n="playlists">Playlists</span></button>
+      <button type="button" role="tab" id="svpChPostsTab" aria-selected="false" aria-controls="svpChPostsPanel" data-tab="posts"><icon name="message-square-text"></icon><span data-mx-i18n="svpChPosts">Posts</span></button>
+      <span class="mx-tabs-indicator"></span>
+    </div>
+
+    <div class="mx-tab-panel svp-ch-panel" id="svpChHomePanel" role="tabpanel" aria-labelledby="svpChHomeTab">
+      <button type="button" class="mx-btn mx-btn-tonal" data-ch-layout hidden><icon name="layout-grid"></icon><span data-mx-i18n="channelHomeCustomize"></span></button>
+      <div class="svp-list" data-ch-home></div>
+    </div>
+    <div class="mx-tab-panel svp-ch-panel" id="svpChPlaylistsPanel" role="tabpanel" aria-labelledby="svpChPlaylistsTab" hidden>
+      <div class="svp-video-grid" data-ch-playlists></div>
+    </div>
+    <div class="mx-tab-panel svp-ch-panel" id="svpChPostsPanel" role="tabpanel" aria-labelledby="svpChPostsTab" hidden>
+      <!-- Composer: channel owners only -->
+      <form class="mx-card liquid-glass svp-composer" data-ch-composer novalidate hidden>
+        <div class="svp-composer-top">
+          <span class="mx-avatar mx-avatar-sm svp-avatar" data-composer-avatar aria-hidden="true"></span>
+          <label class="mx-field svp-composer-field">
+            <span class="mx-field-box"><span class="mx-field-control">
+              <textarea name="content" rows="3" placeholder=" " dir="auto" data-composer-text></textarea>
+              <span class="mx-field-label" data-mx-i18n="svpPostPlaceholder" data-composer-label>Share an update with your followers</span>
+            </span></span>
+          </label>
+        </div>
+
+        <div class="mx-segmented svp-composer-types" role="group" data-mx-i18n-label="createPost" data-composer-types>
+          <button type="button" value="text" aria-pressed="true" data-mx-i18n-label="svpPostText"><icon name="type"></icon><span data-mx-i18n="svpPostText">Text</span></button>
+          <button type="button" value="image" aria-pressed="false" data-mx-i18n-label="svpPostImage"><icon name="image"></icon><span data-mx-i18n="svpPostImage">Image</span></button>
+          <button type="button" value="poll" aria-pressed="false" data-mx-i18n-label="svpPostPoll"><icon name="chart-bar"></icon><span data-mx-i18n="svpPostPoll">Poll</span></button>
+          <button type="button" value="quiz" aria-pressed="false" data-mx-i18n-label="svpPostQuiz"><icon name="circle-help"></icon><span data-mx-i18n="svpPostQuiz">Quiz</span></button>
+          <button type="button" value="supanote" aria-pressed="false" data-mx-i18n-label="svpPostSupaNotes"><icon name="notebook-pen"></icon><span data-mx-i18n="svpPostSupaNotes">SupaNotes</span></button>
+        </div>
+
+        <!-- Images: up to 20 for an Image post, one for a Poll or Quiz -->
+        <div class="svp-composer-extra" data-composer-image hidden>
+          <ul class="svp-composer-gallery" data-composer-gallery hidden></ul>
+          <label class="mu-dropzone svp-composer-drop" data-composer-drop>
+            <span class="mu-icon-circle"><icon name="image-plus"></icon></span>
+            <span data-composer-drop-label data-mx-i18n="svpPostAddImages">Add images</span>
+            <span class="mu-muted" data-composer-drop-hint>PNG, JPEG, WebP, GIF</span>
+            <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple data-composer-file>
+          </label>
+        </div>
+
+        <div class="svp-composer-extra" data-composer-options hidden>
+          <p class="svp-composer-hint" data-composer-quiz-hint hidden><icon name="circle-check"></icon><span data-mx-i18n="svpPostCorrectAnswer">Correct answer</span></p>
+          <ol class="svp-composer-options" data-composer-option-list></ol>
+          <button type="button" class="mx-btn mx-btn-text" data-composer-add-option><icon name="plus"></icon><span data-mx-i18n="svpPostAddOption">Add option</span></button>
+        </div>
+
+        <div class="svp-composer-extra" data-composer-note hidden>
+          <button type="button" class="mx-btn mx-btn-glass" data-composer-pick-note disabled><icon name="notebook-pen"></icon><span data-mx-i18n="svpPostChooseNote">Choose from SupaNotes</span></button>
+          <section class="svp-post-note svp-composer-note" data-composer-note-preview hidden>
+            <span class="mx-badge mx-badge-tonal"><icon name="notebook-pen"></icon><span data-mx-i18n="svpPostFromSupaNotes">From SupaNotes</span></span>
+            <h3 dir="auto" data-composer-note-title></h3>
+            <p class="svp-post-note-text is-clamped" dir="auto" data-composer-note-text></p>
+            <div class="svp-composer-note-actions">
+              <button type="button" class="mx-btn mx-btn-text" data-composer-pick-note><icon name="repeat-2"></icon><span data-mx-i18n="svpPostChangeNote">Choose another note</span></button>
+              <button type="button" class="mx-btn mx-btn-text" data-composer-note-remove><icon name="x"></icon><span data-mx-i18n="svpPostRemoveNote">Remove note</span></button>
+            </div>
+          </section>
+        </div>
+
+        <div class="svp-composer-foot">
+          <button type="submit" class="mx-btn mx-btn-filled" data-composer-submit><icon name="send"></icon><span data-mx-i18n="svpPostPublish">Post</span></button>
+        </div>
+      </form>
+
+      <div class="svp-ch-feed" data-ch-posts></div>
+      <div class="mx-empty svp-ch-empty" data-ch-posts-empty hidden>
+        <span class="mx-shape mx-shape-clover" aria-hidden="true"><icon name="message-square-text"></icon></span>
+        <h3 data-mx-i18n="svpChNoPosts">No posts yet</h3>
+        <p data-ch-posts-empty-body></p>
+      </div>
+    </div>
+
+    <div class="mx-tab-panel svp-ch-panel" id="svpChVideosPanel" role="tabpanel" aria-labelledby="svpChVideosTab" hidden>
+      <div class="svp-ch-videos svp-video-grid" data-ch-videos-list></div>
+      <div class="mx-empty svp-ch-empty" data-ch-videos-empty hidden>
+        <span class="mx-shape mx-shape-sunny" aria-hidden="true"><icon name="clapperboard"></icon></span>
+        <h3 data-mx-i18n="svpChNoVideos">No videos yet</h3>
+      </div>
+    </div>
+
+    <!-- Shorts: vertical videos under 5 minutes (SVPShortDetect); each opens in the Shorts player -->
+    <div class="mx-tab-panel svp-ch-panel" id="svpChShortsPanel" role="tabpanel" aria-labelledby="svpChShortsTab" hidden>
+      <div class="svp-ch-shorts" data-ch-shorts-list></div>
+      <div class="mx-empty svp-ch-empty" data-ch-shorts-empty hidden>
+        <span class="mx-shape mx-shape-sunny" aria-hidden="true"><icon name="zap"></icon></span>
+        <h3 data-mx-i18n="svpChNoShorts">No Shorts yet</h3>
+      </div>
+    </div>
+  </article>
+</section>
+
+<!-- Notification level (followers) and More (visitors) -->
+<div class="mx-menu liquid-glass svp-ch-menu" id="svpChNotifyMenu" role="menu" data-svp-menu-portal data-mx-i18n-label="svpChNotifyLevel" hidden>
+  <button type="button" class="mx-menu-item" role="menuitemradio" aria-checked="false" data-value="all"><icon name="bell-ring"></icon><span data-mx-i18n="svpNotifyAll">All notifications</span></button>
+  <button type="button" class="mx-menu-item" role="menuitemradio" aria-checked="true" data-value="few"><icon name="bell"></icon><span data-mx-i18n="svpNotifyFew">Personalized notifications</span></button>
+  <button type="button" class="mx-menu-item" role="menuitemradio" aria-checked="false" data-value="none"><icon name="bell-off"></icon><span data-mx-i18n="svpNotifyNone">No notifications</span></button>
+  <hr class="mx-menu-sep">
+  <button type="button" class="mx-menu-item is-danger" role="menuitem" data-value="unfollow"><icon name="user-minus"></icon><span data-mx-i18n="svpChUnfollow">Unfollow</span></button>
+</div>
+<div class="mx-menu liquid-glass svp-ch-menu" id="svpChMoreMenu" role="menu" data-svp-menu-portal data-mx-i18n-label="more" hidden>
+  <button type="button" class="mx-menu-item" role="menuitem" data-value="report"><icon name="flag"></icon><span data-mx-i18n="svpChReport">Report channel</span></button>
+</div>
+
+<!-- View channel -->
+<div class="mu-modal" id="svpChAbout" hidden>
+  <div class="mu-dialog mu-dialog-md liquid-glass svp-ch-about" role="dialog" aria-modal="true" aria-labelledby="svpChAboutTitle">
+    <div class="svp-ch-about-hero">
+      <span class="mx-avatar mx-avatar-lg svp-avatar" data-about-avatar aria-hidden="true"></span>
+      <div>
+        <h2 id="svpChAboutTitle"><bdi data-about-name></bdi></h2>
+        <p class="svp-ch-about-handle"><bdi dir="ltr" data-about-handle></bdi></p>
+      </div>
+    </div>
+    <section class="svp-ch-about-section">
+      <h3 data-mx-i18n="svpChDescription">Description</h3>
+      <p class="svp-ch-about-desc" dir="auto" data-about-desc></p>
+    </section>
+    <section class="svp-ch-about-section" data-about-links-section hidden>
+      <h3 data-mx-i18n="svpChLinks">Links</h3>
+      <ul class="mx-list mx-list-plain" data-about-links></ul>
+    </section>
+    <section class="svp-ch-about-section">
+      <h3 data-mx-i18n="svpChAbout">About</h3>
+      <ul class="mx-list mx-list-plain" data-about-facts></ul>
+    </section>
+    <div class="mu-dialog-actions">
+      <button type="button" class="mx-btn" data-mu-close><span data-mx-i18n="close">Close</span></button>
+      <button type="button" class="mx-btn mx-btn-filled" data-about-share><icon name="share-2"></icon><span data-mx-i18n="share">Share</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- Create channel / Customize channel -->
+<div class="mu-modal" id="svpChUnfollowDialog" hidden>
+  <div class="mu-dialog liquid-glass svp-post-dialog" role="dialog" aria-modal="true" aria-labelledby="svpChUnfollowTitle" aria-describedby="svpChUnfollowBody">
+    <div class="mx-dialog-hero">
+      <span class="mx-shape mx-shape-cookie" aria-hidden="true"><icon name="user-minus"></icon></span>
+      <h2 id="svpChUnfollowTitle" dir="auto" data-mx-i18n="svpChUnfollowTitle" data-unfollow-title>Unfollow?</h2>
+      <p id="svpChUnfollowBody" class="svp-dialog-copy" data-mx-i18n="svpChUnfollowBody" data-unfollow-body></p>
+    </div>
+    <div class="mu-dialog-actions">
+      <button type="button" class="mx-btn" data-mu-close><span data-mx-i18n="cancel">Cancel</span></button>
+      <button type="button" class="mx-btn mx-btn-filled svp-btn-danger" data-unfollow-confirm><icon name="user-minus"></icon><span data-mx-i18n="svpChUnfollow">Unfollow</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- Report channel -->
+<div class="mu-modal" id="svpChReportDialog" hidden>
+  <form class="mu-dialog liquid-glass svp-post-dialog" role="dialog" aria-modal="true" aria-labelledby="svpChReportTitle" novalidate data-report-form>
+    <div class="mx-dialog-hero">
+      <span class="mx-shape mx-shape-cookie" aria-hidden="true"><icon name="flag"></icon></span>
+      <h2 id="svpChReportTitle" data-mx-i18n="svpChReport">Report channel</h2>
+    </div>
+    <label class="svp-select-label"><span data-mx-i18n="svpPostReason">Reason</span>
+      <select class="mu-select" name="reason">
+        <option value="spam" data-mx-i18n="svpReasonSpam">Spam</option>
+        <option value="impersonation" data-mx-i18n="svpReasonImpersonation">Impersonation</option>
+        <option value="harassment" data-mx-i18n="svpReasonHarassment">Harassment</option>
+        <option value="scam" data-mx-i18n="svpReasonScam">Scam</option>
+        <option value="inappropriate" data-mx-i18n="svpReasonInappropriate">Inappropriate content</option>
+        <option value="copyright" data-mx-i18n="svpReasonCopyright">Copyright violation</option>
+        <option value="guidelines" data-mx-i18n="svpReasonGuidelines">Community guideline violation</option>
+        <option value="other" data-mx-i18n="svpReasonOther">Other</option>
+      </select>
+    </label>
+    <label class="mx-field">
+      <span class="mx-field-box"><span class="mx-field-control">
+        <textarea name="explanation" rows="4" placeholder=" " dir="auto"></textarea>
+        <span class="mx-field-label" data-mx-i18n="svpPostDetails">Details (optional)</span>
+      </span></span>
+    </label>
+    <div class="mu-dialog-actions">
+      <button type="button" class="mx-btn" data-mu-close><span data-mx-i18n="cancel">Cancel</span></button>
+      <button type="submit" class="mx-btn mx-btn-filled"><icon name="flag"></icon><span data-mx-i18n="svpPostReport">Report</span></button>
+    </div>
+  </form>
+</div>
+
+<template data-composer-option-template>
+  <li class="svp-composer-option">
+    <label class="mx-radio svp-composer-correct" hidden><input type="radio" name="correct"><span class="mx-visually-hidden" data-correct-label></span></label>
+    <label class="mx-field">
+      <span class="mx-field-box"><span class="mx-field-control">
+        <input placeholder=" " dir="auto" autocomplete="off" data-option-input>
+        <span class="mx-field-label" data-option-label></span>
+      </span></span>
+    </label>
+    <button type="button" class="mx-icon-btn mx-icon-btn-sm" data-option-remove><icon name="x"></icon></button>
+  </li>
+</template>
+<script src="/supervidplayer/svp-short-detect.js"></script>
+<script src="/supervidplayer/svp-channel.js"></script>

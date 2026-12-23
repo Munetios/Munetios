@@ -1,0 +1,88 @@
+/* SuperVidPlayer Wellbeing and settings effects (loaded on every page by svp-wellbeing.js). */
+
+/* Grayscale and reduced stimulation. A filter on the root element keeps fixed positioning intact. */
+html[data-svp-grayscale] { filter: grayscale(1); }
+html[data-svp-reduce-stimulation]:not([data-svp-grayscale]) { filter: saturate(0.55) contrast(0.95); }
+[data-svp-reduce-stimulation] *, [data-svp-reduce-stimulation] *::before, [data-svp-reduce-stimulation] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+[data-svp-reduce-stimulation] video[data-svp-preview] { display: none; }
+
+/* Sleep timer countdown */
+.svp-wb-chip {
+  position: fixed;
+  inset-block-end: max(16px, env(safe-area-inset-bottom));
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  z-index: 900;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 52px;
+  padding-block: 4px;
+  padding-inline: 16px 6px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--mu-text, #fff) 18%, transparent);
+  background: color-mix(in srgb, var(--mu-bg, #110736) 50%, transparent);
+  backdrop-filter: blur(2px) saturate(1.4);
+  -webkit-backdrop-filter: blur(2px) saturate(1.4);
+  color: var(--mu-text, #fff);
+  font-size: 18px;
+  font-weight: 400;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 0.22);
+}
+.svp-wb-chip:dir(rtl) { translate: 50% 0; }
+.svp-wb-chip-icon { display: inline-flex; }
+.svp-wb-chip-text { font-variant-numeric: tabular-nums; white-space: nowrap; }
+[data-mu-theme="light"] .svp-wb-chip { background: rgb(255 255 255 / 0.5); }
+
+/* Debug mode on video */
+.svp-debug-panel {
+  position: fixed;
+  inset-block-end: max(16px, env(safe-area-inset-bottom));
+  inset-inline-start: 16px;
+  z-index: 950;
+  display: grid;
+  gap: 4px;
+  max-inline-size: min(420px, calc(100vw - 32px));
+  padding: 12px 12px 12px 18px;
+  border-radius: 28px;
+  border: 1px solid color-mix(in srgb, var(--mu-text, #fff) 18%, transparent);
+  background: rgb(8 6 15 / 0.5);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 400;
+}
+.svp-debug-panel header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.svp-debug-panel h2 { margin: 0; font-size: 20px; font-weight: 300; }
+.svp-debug-panel dl { display: grid; grid-template-columns: auto 1fr; gap: 2px 14px; margin: 0; }
+.svp-debug-panel dt { opacity: 0.8; }
+.svp-debug-panel dd { margin: 0; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.svp-debug-panel[hidden] { display: none; }
+
+/* Home video previews */
+.svp-vcard-thumb { position: relative; }
+.svp-vcard-thumb > video[data-svp-preview] {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+}
+.svp-vcard-thumb > video[data-svp-preview].is-playing { opacity: 1; }
+
+/* Like and dislike percentages */
+[data-svp-pct]::after { content: " · " attr(data-svp-pct); }
+
+@media (prefers-reduced-motion: reduce) {
+  .svp-vcard-thumb > video[data-svp-preview] { display: none; }
+}

@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>SuperVidPlayer Studio</title>
+    <link rel="icon" type="image/png" sizes="256x256" href="/supervidplayer/assets/supervidplayer-logo.png" />
+    <script>
+      // Studio uses SuperVidPlayer's Theme setting (the last one applied is kept in svp-theme), before the first paint.
+      // Munetios UI v4 also sets data-mu-theme; while SuperVidPlayer has a theme, any other value is put back.
+      (() => {
+        const root = document.documentElement;
+        let saved = null;
+        try { saved = JSON.parse(localStorage.getItem("svp-theme")); } catch { /* optional */ }
+        const light = matchMedia("(prefers-color-scheme: light)");
+        const resolve = () => {
+          const preference = saved?.preference;
+          if (preference === "dark" || preference === "light") return preference;
+          if (preference === "custom" && (saved.custom === "dark" || saved.custom === "light")) return saved.custom;
+          return light.matches ? "light" : "dark";
+        };
+        let value = resolve();
+        root.setAttribute("data-mu-theme", value);
+        new MutationObserver(() => { if (root.getAttribute("data-mu-theme") !== value) root.setAttribute("data-mu-theme", value); })
+          .observe(root, { attributes: true, attributeFilter: ["data-mu-theme"] });
+        light.addEventListener?.("change", () => { value = resolve(); root.setAttribute("data-mu-theme", value); });
+        if (matchMedia("(prefers-reduced-motion: reduce)").matches) root.setAttribute("data-st-reduce-motion", "");
+      })();
+    </script>
+    <link rel="preload" href="/supervidplayer/svp-render.js" as="script" />
+    <link rel="stylesheet" href="https://api.munetios.com/beautiful-css/beautiful.css" />
+    <link rel="stylesheet" href="/munetios-ui/munetios-ui-v4.css" />
+    <link rel="stylesheet" href="/expressive-ui/munetios-expressive-ui-v1.css" />
+    <link rel="stylesheet" href="/supervidplayer/studio/studio.css" />
+  </head>
+  <body class="mu-root mx-root">
+    <div class="st-app" component-base="/supervidplayer/studio/" data-st-app>
+      <span class="mx-flat-progress st-progress" data-st-progress role="progressbar" aria-label="Loading" data-mx-i18n-label="loading" hidden></span>
+      <a class="st-skip mx-btn mx-btn-filled" href="#studioMain" data-mx-i18n="stSkipToContent">Skip to content</a>
+
+      <!-- Floating top bar: the bar itself is transparent; each group is liquid glass -->
+      <header class="st-topbar" data-st-topbar>
+        <div class="st-group st-lead">
+          <button type="button" class="mx-icon-btn" aria-label="Menu" data-mx-i18n-label="menu" data-mx-sidebar-toggle="studioSidebar">
+            <icon name="menu"></icon>
+          </button>
+          <!-- Studio name and active channel: rendered by svp-render.js -->
+          <div class="st-render-host st-brand-host" component-render="components/brand.html"></div>
+        </div>
+
+        <form class="st-group st-search" role="search" data-st-search>
+          <button type="submit" class="mx-icon-btn mx-icon-btn-sm" aria-label="Search" data-mx-i18n-label="search">
+            <icon name="search"></icon>
+          </button>
+          <input type="search" name="q" autocomplete="off" enterkeyhint="search" placeholder="Search your channel" aria-label="Search your channel"
+            data-mx-i18n-placeholder="stSearchChannel" data-mx-i18n-label="stSearchChannel" />
+          <button type="button" class="mx-icon-btn mx-icon-btn-sm st-search-clear" aria-label="Clear" data-mx-i18n-label="clear" data-st-search-clear hidden>
+            <icon name="x"></icon>
+          </button>
+          <!-- Ask: rendered by svp-render.js -->
+          <span class="st-render-host st-ask-host" component-render="components/ask.html"></span>
+        </form>
+
+        <div class="st-group st-actions">
+          <button type="button" class="mx-icon-btn st-search-toggle" aria-label="Search your channel" data-mx-i18n-label="stSearchChannel" data-st-search-toggle aria-expanded="false">
+            <icon name="search"></icon>
+          </button>
+          <div class="mx-menu-anchor">
+            <button type="button" class="mx-icon-btn st-notify-btn" aria-label="Notifications" data-mx-i18n-label="stNotifications" data-mx-menu="studioNotifyMenu" aria-controls="studioNotifyMenu">
+              <icon name="bell"></icon>
+              <span class="mx-badge st-notify-count" data-st-notify-count hidden></span>
+            </button>
+          </div>
+          <div class="mx-menu-anchor">
+            <button type="button" class="mx-btn mx-btn-filled st-create-btn" data-mx-menu="studioCreateMenu" aria-controls="studioCreateMenu">
+              <icon name="plus"></icon><span data-mx-i18n="stCreate">Create</span>
+            </button>
+          </div>
+          <div class="mx-menu-anchor">
+            <button type="button" class="st-account-btn" data-mx-menu="studioAccountMenu" aria-controls="studioAccountMenu" aria-label="Account" data-mx-i18n-label="stAccount" data-st-account-btn>
+              <span class="mx-avatar mx-avatar-sm" data-st-account-avatar aria-hidden="true"><icon name="circle-user"></icon></span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <div class="st-body">
+        <nav class="mx-sidebar" id="studioSidebar" aria-label="Studio" data-mx-i18n-label="stStudioNav">
+          <a href="/supervidplayer/studio" class="mx-sidebar-item" data-st-nav="dashboard">
+            <icon name="layout-dashboard"></icon><span class="mx-sidebar-text" data-mx-i18n="stDashboard">Dashboard</span>
+          </a>
+          <a href="/supervidplayer/studio/content" class="mx-sidebar-item" data-st-nav="content">
+            <icon name="clapperboard"></icon><span class="mx-sidebar-text" data-mx-i18n="stContent">Content</span>
+          </a>
+          <a href="/supervidplayer/studio/analytics" class="mx-sidebar-item" data-st-nav="analytics">
+            <icon name="chart-column"></icon><span class="mx-sidebar-text" data-mx-i18n="stAnalytics">Analytics</span>
+          </a>
+          <a href="/supervidplayer/studio/community" class="mx-sidebar-item" data-st-nav="community">
+            <icon name="messages-square"></icon><span class="mx-sidebar-text" data-mx-i18n="stCommunity">Community</span>
+          </a>
+          <a href="/supervidplayer/studio/subtitles" class="mx-sidebar-item" data-st-nav="subtitles">
+            <icon name="captions"></icon><span class="mx-sidebar-text" data-mx-i18n="stSubtitles">Subtitles</span>
+          </a>
+          <a href="/supervidplayer/studio/customization" class="mx-sidebar-item" data-st-nav="customization">
+            <icon name="wand-sparkles"></icon><span class="mx-sidebar-text" data-mx-i18n="stCustomization">Customization</span>
+          </a>
+          <a href="/supervidplayer/studio/audio" class="mx-sidebar-item" data-st-nav="audio">
+            <icon name="music"></icon><span class="mx-sidebar-text" data-mx-i18n="stAudioLibrary">Audio library</span>
+          </a>
+          <a href="/supervidplayer/studio/settings" class="mx-sidebar-item" data-st-nav="settings">
+            <icon name="settings"></icon><span class="mx-sidebar-text" data-mx-i18n="stSettings">Settings</span>
+          </a>
+          <!-- Copyright: rendered by svp-render.js -->
+          <div class="st-render-host" component-render="components/copyright-link.html"></div>
+          <!-- Moderation console: platform moderators only, once svp-render.js has loaded -->
+          <a href="/supervidplayer/studio/moderation" class="mx-sidebar-item" data-st-nav="moderation" data-st-moderation-link hidden>
+            <icon name="shield-check"></icon><span class="mx-sidebar-text" data-mx-i18n="stModConsole">Moderation</span>
+          </a>
+        </nav>
+
+        <main class="st-main" id="studioMain" tabindex="-1" data-st-main aria-live="off">
+          <div class="st-view" data-st-view>
+            <div class="st-skeleton" aria-hidden="true">
+              <span class="mx-skeleton mx-skeleton-title"></span>
+              <div class="st-skeleton-grid">
+                <span class="mx-skeleton mx-skeleton-block"></span>
+                <span class="mx-skeleton mx-skeleton-block"></span>
+                <span class="mx-skeleton mx-skeleton-block"></span>
+              </div>
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+
+    <!-- Menus -->
+    <div class="mx-menu mx-menu-end st-create-menu" id="studioCreateMenu" hidden>
+      <button type="button" class="mx-menu-item" data-value="upload" data-st-needs="content"><icon name="upload"></icon><span data-mx-i18n="stUploadVideo">Upload video</span></button>
+      <button type="button" class="mx-menu-item" data-value="post" data-st-needs="publish"><icon name="square-pen"></icon><span data-mx-i18n="stCreatePost">Create post</span></button>
+      <button type="button" class="mx-menu-item" data-value="live" data-st-needs="publish"><icon name="radio-tower"></icon><span data-mx-i18n="stGoLive">Go live</span><span class="mu-badge st-soon-badge" data-mx-i18n="stComingSoon">Coming soon</span></button>
+      <hr class="mx-menu-sep" />
+      <button type="button" class="mx-menu-item" data-value="channel"><icon name="circle-plus"></icon><span data-mx-i18n="stCreateChannel">Create channel</span></button>
+    </div>
+    <div class="mx-menu mx-menu-end st-account-menu" id="studioAccountMenu" hidden></div>
+    <div class="mx-menu mx-menu-end st-notify-menu" id="studioNotifyMenu" hidden></div>
+    <div class="mx-menu st-channel-menu" id="studioChannelMenu" hidden></div>
+
+    <script src="/munetios-ui/munetios-ui-v4.js"></script>
+    <script src="/expressive-ui/expressive-ui-i18n.js"></script>
+    <script src="/expressive-ui/munetios-expressive-ui-v1.js"></script>
+    <script src="/supervidplayer/studio/studio-i18n.js"></script>
+    <script src="/supervidplayer/studio/studio-i18n-1.js"></script>
+    <script src="/supervidplayer/studio/studio-i18n-2.js"></script>
+    <script src="/supervidplayer/studio/studio-i18n-3.js"></script>
+    <script src="/supervidplayer/studio/studio-i18n-4.js"></script>
+    <script src="/supervidplayer/studio/studio-i18n-5.js"></script>
+    <script src="/supervidplayer/studio/studio-i18n-6.js"></script>
+    <script src="/supervidplayer/studio/studio-i18n-7.js"></script>
+    <script src="/supervidplayer/studio/studio-i18n-8.js"></script>
+    <script src="/supervidplayer/studio/studio-i18n-9.js"></script>
+    <script src="/supervidplayer/studio/studio-i18n-10.js"></script>
+    <script src="/supervidplayer/studio/studio-i18n-11.js"></script>
+    <script src="/supervidplayer/studio/studio-i18n-12.js"></script>
+    <script src="/supervidplayer/svp-upload-tips-i18n.js"></script>
+    <script src="/supervidplayer/svp-games-i18n.js"></script>
+    <script src="/supervidplayer/svp-games.js"></script>
+    <script src="/supervidplayer/svp-browser-process.js"></script>
+    <script src="/supervidplayer/svp-processing-i18n.js"></script>
+    <script src="/supervidplayer/studio/studio-i18n-13.js"></script>
+    <script src="/supervidplayer/studio/studio-i18n-14.js"></script>
+    <script src="/supervidplayer/studio/studio-i18n-15.js"></script>
+    <script src="/supervidplayer/studio/studio-i18n-16.js"></script>
+    <script src="/supervidplayer/studio/studio-i18n-17.js"></script>
+    <script src="/supervidplayer/svp-suggest-i18n.js"></script>
+    <script src="/supervidplayer/svp-thumbnail.js"></script>
+    <script src="/supervidplayer/studio/studio-core.js"></script>
+    <script src="/supervidplayer/svp-upload-limits.js" defer></script>
+    <script src="/supervidplayer/studio/studio-checks.js" defer></script>
+    <script src="/supervidplayer/studio/studio-upload.js" defer></script>
+    <script src="/supervidplayer/studio/studio-composer.js" defer></script>
+    <script src="/supervidplayer/studio/studio-dashboard.js" defer></script>
+    <script src="/supervidplayer/studio/studio-content.js" defer></script>
+    <script src="/supervidplayer/studio/studio-editor.js" defer></script>
+    <script src="/supervidplayer/studio/studio-video-edit.js" defer></script>
+    <script src="/supervidplayer/studio/studio-safevideo.js" defer></script>
+    <script src="/supervidplayer/studio/studio-analytics.js" defer></script>
+    <script src="/supervidplayer/studio/studio-community.js" defer></script>
+    <script src="/supervidplayer/studio/studio-subtitles.js" defer></script>
+    <script src="/supervidplayer/svp-channel-guidelines.js" defer></script>
+    <script src="/supervidplayer/studio/studio-channel.js" defer></script>
+    <script src="/supervidplayer/studio/studio-audio.js" defer></script>
+    <script src="/supervidplayer/studio/studio-settings.js" defer></script>
+    <script src="/supervidplayer/studio/studio-copyright.js" defer></script>
+    <script src="/supervidplayer/studio/studio-live.js" defer></script>
+    <script src="/supervidplayer/studio/studio-moderation.js" defer></script>
+    <script src="/supervidplayer/studio/studio-start.js" defer></script>
+    <script src="/supervidplayer/svp-render.js" async></script>
+  </body>
+</html>

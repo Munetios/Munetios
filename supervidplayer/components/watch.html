@@ -1,0 +1,159 @@
+<link rel="stylesheet" href="/supervidplayer/svp-player-extras.css" />
+<section class="svp-watch" data-watch>
+  <div class="svp-watch-stage" data-watch-stage>
+    <div class="svp-watch-player svp-player" data-watch-player aria-busy="true"><div class="svp-player-spinner" role="status" aria-label="Loading video" data-mx-i18n-label="playerLoading"><span class="mx-loader mx-loader-lg" aria-hidden="true"></span></div></div>
+  </div>
+  <div class="svp-watch-primary">
+    <div class="svp-watch-info" data-watch-info>
+      <div class="svp-watch-skeleton" data-watch-skeleton aria-hidden="true">
+        <span class="mx-skeleton mx-skeleton-title"></span>
+        <div class="svp-video-meta"><span class="mx-skeleton mx-skeleton-circle"></span><div class="svp-video-lines"><span class="mx-skeleton mx-skeleton-text"></span><span class="mx-skeleton mx-skeleton-text" style="width: 40%"></span></div></div>
+      </div>
+      <div data-watch-details hidden>
+        <div class="svp-watch-badges" data-watch-badges></div>
+        <h1 class="svp-watch-title" dir="auto" data-watch-title></h1>
+        <div class="svp-watch-bar">
+          <div class="svp-watch-channel">
+            <a class="svp-watch-avatar" data-watch-avatar tabindex="-1" aria-hidden="true"></a>
+            <div class="svp-watch-channel-text">
+              <a class="svp-watch-channel-name" data-watch-channel></a>
+              <span class="svp-watch-followers" data-watch-followers></span>
+            </div>
+            <button type="button" class="mx-btn mx-btn-filled" data-watch-follow hidden></button>
+          </div>
+          <!-- Action bar: reactions (with the like share meter), then one glass bar of actions.
+               Labels collapse to icons with tooltips when space runs out. -->
+          <div class="svp-watch-actions" role="group" data-mx-i18n-label="svpWtActions">
+            <div class="svp-watch-rating" data-watch-rating role="group" data-mx-i18n-label="svpWtRate">
+              <div class="svp-rating-buttons">
+                <button type="button" class="svp-action svp-action-like" data-watch-like aria-pressed="false"><icon name="thumbs-up"></icon><span class="svp-action-count" data-watch-like-count></span></button>
+                <span class="svp-rating-divider" aria-hidden="true"></span>
+                <button type="button" class="svp-action svp-action-dislike" data-watch-dislike aria-pressed="false"><icon name="thumbs-down"></icon><span class="svp-action-count" data-watch-dislike-count></span></button>
+              </div>
+              <span class="svp-rating-meter" data-watch-rating-meter role="img" hidden><span data-watch-rating-fill></span></span>
+            </div>
+            <div class="svp-action-group liquid-glass">
+              <button type="button" class="svp-action" data-watch-share data-mx-i18n-label="share" data-tooltip=""><icon name="share-2"></icon><span class="svp-action-label" data-mx-i18n="share">Share</span></button>
+              <div class="mx-menu-anchor" data-watch-download-anchor>
+                <button type="button" class="svp-action" data-watch-download data-mx-menu="svpWatchDownloadMenu" aria-controls="svpWatchDownloadMenu" data-mx-i18n-label="svpWtDownload" data-tooltip=""><icon name="download"></icon><span class="svp-action-label" data-mx-i18n="svpWtDownload">Download</span></button>
+                <div class="mx-menu liquid-glass mx-menu-end" id="svpWatchDownloadMenu" hidden>
+                  <button type="button" class="mx-menu-item" data-value="offline"><icon name="arrow-down-to-line"></icon><span data-mx-i18n="menuDownloadOffline">Download for offline</span></button>
+                  <button type="button" class="mx-menu-item" data-value="mp4"><icon name="file-down"></icon><span data-mx-i18n="menuDownloadMp4">Download as MP4</span></button>
+                </div>
+              </div>
+              <button type="button" class="svp-action" data-watch-save data-mx-i18n-label="watchSave" data-tooltip=""><icon name="list-plus"></icon><span class="svp-action-label" data-mx-i18n="watchSave">Save</span></button>
+              <span class="svp-action-more" data-watch-more></span>
+            </div>
+          </div>
+        </div>
+        <ul class="svp-watch-meta" data-watch-meta data-mx-i18n-label="svpWtVideoDetails"></ul>
+        <button type="button" class="mu-btn liquid-glass svp-watch-comment-preview" data-watch-comment-preview aria-controls="svpWatchPanelComments" hidden>
+          <icon name="message-square"></icon>
+          <span class="svp-watch-comment-copy">
+            <span data-mx-i18n="svpWtComments">Comments</span>
+            <span class="mu-muted svp-watch-comment-excerpt" data-watch-comment-excerpt dir="auto" hidden></span>
+          </span>
+          <icon name="chevron-down"></icon>
+        </button>
+        <div class="svp-watch-description mx-card" data-watch-description>
+          <div class="svp-watch-description-text" dir="auto" data-watch-description-text></div>
+          <div class="mu-list" data-watch-game hidden></div>
+          <div class="svp-watch-extra" data-watch-extra hidden></div>
+          <button type="button" class="mx-btn mx-btn-text svp-watch-more-toggle" data-watch-expand aria-expanded="false"><span data-mx-i18n="watchShowMore">Show more</span></button>
+        </div>
+        <section class="svp-watch-chapters mx-card" data-watch-chapters hidden aria-labelledby="svpWatchChaptersTitle">
+          <h2 id="svpWatchChaptersTitle" data-mx-i18n="watchChapters">Chapters</h2>
+          <ol class="svp-chapter-list" data-watch-chapter-list></ol>
+        </section>
+      </div>
+    </div>
+    <aside class="svp-watch-secondary" data-watch-secondary>
+      <!-- Side panel: Chat (live and premieres only), Party (while in a watch party), Videos, Transcript, Moments, Comments -->
+      <div class="mx-tabs svp-watch-tabs" data-watch-tabs data-mx-i18n-label="svpWtTabs">
+        <button type="button" role="tab" id="svpWatchTabChat" aria-controls="svpWatchPanelChat" aria-selected="false" data-watch-tab="chat" hidden><icon name="messages-square"></icon><span data-mx-i18n="svpWtChat">Chat</span></button>
+        <button type="button" role="tab" id="svpWatchTabParty" aria-controls="svpWatchPanelParty" aria-selected="false" data-watch-tab="party" hidden><icon name="party-popper"></icon><span data-mx-i18n="svpPartyTab">Party</span></button>
+        <button type="button" role="tab" id="svpWatchTabVideos" aria-controls="svpWatchPanelVideos" aria-selected="true" data-watch-tab="videos"><icon name="list-video"></icon><span data-mx-i18n="svpWatchUpNext">Up next</span></button>
+        <button type="button" role="tab" id="svpWatchTabTranscript" aria-controls="svpWatchPanelTranscript" aria-selected="false" data-watch-tab="transcript"><icon name="scroll-text"></icon><span data-mx-i18n="svpWtTranscript">Transcript</span></button>
+        <button type="button" role="tab" id="svpWatchTabMoments" aria-controls="svpWatchPanelMoments" aria-selected="false" data-watch-tab="moments"><icon name="bookmark"></icon><span data-mx-i18n="svpMoments">Moments</span></button>
+        <button type="button" role="tab" id="svpWatchTabComments" aria-controls="svpWatchPanelComments" aria-selected="false" data-watch-tab="comments"><icon name="message-square"></icon><span data-mx-i18n="svpWtComments">Comments</span></button>
+      </div>
+      <div class="mx-tab-panel svp-watch-panel svp-watch-panel-chat" id="svpWatchPanelChat" aria-labelledby="svpWatchTabChat" data-watch-panel="chat" hidden>
+        <section class="svp-live-chat" data-watch-chat aria-labelledby="svpLiveChatTitle"></section>
+      </div>
+      <div class="mx-tab-panel svp-watch-panel" id="svpWatchPanelParty" aria-labelledby="svpWatchTabParty" data-watch-panel="party" hidden>
+        <section class="svp-party" data-watch-party aria-labelledby="svpPartyTitle"></section>
+      </div>
+      <div class="mx-tab-panel svp-watch-panel" id="svpWatchPanelVideos" aria-labelledby="svpWatchTabVideos" data-watch-panel="videos">
+        <section class="svp-queue-panel mx-card" data-watch-playlist hidden aria-labelledby="svpQueueTitle">
+          <div class="svp-queue-head">
+            <div class="svp-queue-heading">
+              <h2 id="svpQueueTitle" dir="auto" data-watch-playlist-title></h2>
+              <span class="mu-muted" data-watch-playlist-position></span>
+            </div>
+            <button type="button" class="mx-icon-btn mx-icon-btn-sm" data-watch-playlist-toggle aria-expanded="true" data-mx-i18n-label="queueCollapse"><icon name="chevron-up"></icon></button>
+          </div>
+          <div class="svp-queue-tools">
+            <button type="button" class="mx-icon-btn mx-icon-btn-sm" data-watch-shuffle aria-pressed="false" data-mx-i18n-label="playlistShuffle"><icon name="shuffle"></icon></button>
+            <button type="button" class="mx-icon-btn mx-icon-btn-sm" data-watch-repeat aria-pressed="false" data-mx-i18n-label="playlistRepeat"><icon name="repeat"></icon></button>
+            <button type="button" class="mx-icon-btn mx-icon-btn-sm" data-watch-autoplay aria-pressed="true" data-mx-i18n-label="playerAutoplay"><icon name="circle-play"></icon></button>
+            <button type="button" class="mx-btn mx-btn-text" data-watch-scroll-current><span data-mx-i18n="queueScrollCurrent">Current video</span></button>
+          </div>
+          <ol class="svp-queue-list" data-watch-playlist-list></ol>
+        </section>
+        <section class="svp-queue-panel mx-card" data-watch-queue hidden aria-labelledby="svpUpNextTitle">
+          <div class="svp-queue-head">
+            <h2 id="svpUpNextTitle" data-mx-i18n="queueTitle">Queue</h2>
+            <div class="mx-chips">
+              <button type="button" class="mx-btn mx-btn-tonal" data-watch-queue-save><span data-mx-i18n="svpSaveQueue">Save queue as playlist</span></button>
+              <button type="button" class="mx-btn mx-btn-text" data-watch-queue-clear><span data-mx-i18n="clear">Clear</span></button>
+            </div>
+          </div>
+          <ol class="svp-queue-list" data-watch-queue-list></ol>
+        </section>
+        <section class="svp-related" data-watch-related-section hidden aria-labelledby="svpRelatedTitle">
+          <h2 id="svpRelatedTitle" data-mx-i18n="watchRelated">Related videos</h2>
+          <div class="svp-related-list" data-watch-related></div>
+          <p class="mu-muted" data-watch-related-status role="status"></p>
+        </section>
+      </div>
+      <div class="mx-tab-panel svp-watch-panel" id="svpWatchPanelTranscript" aria-labelledby="svpWatchTabTranscript" data-watch-panel="transcript" hidden>
+        <p class="mu-muted svp-watch-panel-empty" data-watch-transcript-none data-mx-i18n="svpWtNoTranscript" hidden>This video doesn't have a transcript yet.</p>
+        <section class="svp-watch-transcript" id="svpWatchTranscript" data-watch-transcript hidden aria-labelledby="svpTranscriptTitle">
+          <div class="svp-transcript-head">
+            <h2 id="svpTranscriptTitle" data-mx-i18n="svpTrTitle">Transcript</h2>
+            <button type="button" class="mx-icon-btn" data-transcript-copy data-mx-i18n-label="svpTrCopy"><icon name="copy"></icon></button>
+            <button type="button" class="mx-icon-btn" data-transcript-note data-mx-i18n-label="svpSaveMoment" data-tooltip=""><icon name="notebook-pen"></icon></button>
+            <button type="button" class="mx-icon-btn" data-transcript-close data-mx-i18n-label="svpTrClose"><icon name="x"></icon></button>
+          </div>
+          <div class="svp-transcript-tools">
+            <label class="svp-transcript-search">
+              <icon name="search"></icon>
+              <input type="search" data-transcript-search autocomplete="off" data-mx-i18n-placeholder="svpTrSearch" data-mx-i18n-label="svpTrSearch" />
+            </label>
+            <span data-transcript-language-wrap hidden><select class="mu-select" data-transcript-language data-mx-i18n-label="svpTrLanguage"></select></span>
+            <button type="button" class="mx-btn mx-btn-tonal" data-transcript-timestamps aria-pressed="true"><icon name="clock"></icon><span data-mx-i18n="svpTrTimestamps">Timestamps</span></button>
+          </div>
+          <p class="mu-muted svp-transcript-empty" data-transcript-empty role="status" hidden></p>
+          <ol class="svp-transcript-list" data-transcript-list></ol>
+          <button type="button" class="mx-btn mx-btn-filled svp-transcript-sync" data-transcript-sync hidden><icon name="locate-fixed"></icon><span data-mx-i18n="svpTrSync">Jump to the current line</span></button>
+        </section>
+      </div>
+      <div class="mx-tab-panel svp-watch-panel" id="svpWatchPanelMoments" aria-labelledby="svpWatchTabMoments" data-watch-panel="moments" hidden>
+        <section class="svp-moments" data-watch-moments aria-labelledby="svpMomentsTitle"></section>
+      </div>
+      <div class="mx-tab-panel svp-watch-panel" id="svpWatchPanelComments" aria-labelledby="svpWatchTabComments" data-watch-panel="comments" hidden>
+        <section class="svp-comments" data-watch-comments aria-labelledby="svpCommentsTitle"></section>
+      </div>
+    </aside>
+  </div>
+</section>
+<script src="/supervidplayer/svp-comments.js"></script>
+<script src="/supervidplayer/svp-live-chat.js"></script>
+<script src="/supervidplayer/svp-premiere-music.js"></script>
+<script src="/supervidplayer/svp-caption-style.js"></script>
+<script src="/supervidplayer/svp-short-detect.js"></script>
+<script src="/supervidplayer/svp-player-extras.js"></script>
+<script src="/supervidplayer/svp-watch-shorts.js"></script>
+<script src="/supervidplayer/svp-moments.js"></script>
+<script src="/supervidplayer/svp-watch-party.js"></script>
+<script src="/supervidplayer/svp-watch.js"></script>

@@ -1,0 +1,39 @@
+name = "munetios-supervidplayer"
+main = "video-worker.mjs"
+compatibility_date = "2026-11-20"
+workers_dev = false
+preview_urls = false
+
+[[routes]]
+pattern = "video.munetios.com/*"
+zone_name = "munetios.com"
+
+[[routes]]
+pattern = "supervidplayer.net"
+custom_domain = true
+
+[[routes]]
+pattern = "www.supervidplayer.net"
+custom_domain = true
+
+[[routes]]
+pattern = "studio.supervidplayer.net"
+custom_domain = true
+
+[observability]
+enabled = false
+
+[[services]]
+binding = "BETA_BACKEND"
+service = "munetios-developer-beta-db"
+
+[[services]]
+binding = "AI_ASSIST"
+service = "munetios-ai"
+entrypoint = "Assist"
+
+[assets]
+directory = "./assets"
+binding = "ASSETS"
+html_handling = "auto-trailing-slash"
+run_worker_first = true

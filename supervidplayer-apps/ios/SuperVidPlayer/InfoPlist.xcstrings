@@ -1,0 +1,434 @@
+{
+  "sourceLanguage": "en",
+  "version": "1.0",
+  "strings": {
+    "NSMicrophoneUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يستخدم SuperVidPlayer الميكروفون للبحث الصوتي وتسجيل الصوت."
+          }
+        },
+        "co": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer impiega u microfonu per a ricerca vucale è per arregistrà l’audio."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer verwendet das Mikrofon für die Sprachsuche und für Tonaufnahmen."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer uses the microphone for voice search and recording audio."
+          }
+        },
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer uses the microphone for voice search and recording audio."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer usa el micrófono para buscar por voz y grabar audio."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer usa el micrófono para buscar por voz y grabar audio."
+          }
+        },
+        "es-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer usa el micrófono para buscar por voz y grabar audio."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer utilise le micro pour la recherche vocale et l’enregistrement audio."
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer utilise le micro pour la recherche vocale et l’enregistrement audio."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer आवाज़ से खोजने और ऑडियो रिकॉर्ड करने के लिए माइक्रोफ़ोन का इस्तेमाल करता है।"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer usa il microfono per la ricerca vocale e per registrare l’audio."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer는 음성 검색과 오디오 녹음에 마이크를 사용합니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O SuperVidPlayer usa o microfone para pesquisa por voz e gravação de áudio."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O SuperVidPlayer utiliza o microfone para a pesquisa por voz e para gravar áudio."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer 使用麦克风进行语音搜索和录音。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer 會使用麥克風進行語音搜尋和錄音。"
+          }
+        }
+      }
+    },
+    "NSSpeechRecognitionUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يستخدم SuperVidPlayer التعرّف على الكلام لتتمكن من البحث بصوتك."
+          }
+        },
+        "co": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer impiega a ricunniscenza vucale per lasciavvi circà cù a voce."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer verwendet die Spracherkennung, damit du per Sprache suchen kannst."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer uses speech recognition so you can search by voice."
+          }
+        },
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer uses speech recognition so that you can search by voice."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer usa el reconocimiento de voz para que puedas buscar hablando."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer usa el reconocimiento de voz para que puedas buscar hablando."
+          }
+        },
+        "es-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer usa el reconocimiento de voz para que puedas buscar hablando."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer utilise la reconnaissance vocale pour vous permettre de chercher à la voix."
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer utilise la reconnaissance vocale pour vous permettre de chercher à la voix."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer बोली की पहचान का इस्तेमाल करता है, ताकि आप बोलकर खोज सकें।"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer usa il riconoscimento vocale per permetterti di cercare con la voce."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer는 음성으로 검색할 수 있도록 음성 인식을 사용합니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O SuperVidPlayer usa o reconhecimento de fala para você pesquisar por voz."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O SuperVidPlayer utiliza o reconhecimento de voz para que possa pesquisar por voz."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer 使用语音识别，让您可以用语音搜索。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer 會使用語音辨識，讓你可以用語音搜尋。"
+          }
+        }
+      }
+    },
+    "NSCameraUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يستخدم SuperVidPlayer الكاميرا عند تسجيل فيديو لتحميله."
+          }
+        },
+        "co": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer impiega a camera quandu arregistrate un video da caricà."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer verwendet die Kamera, wenn du ein Video zum Hochladen aufnimmst."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer uses the camera when you record a video to upload."
+          }
+        },
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer uses the camera when you record a video to upload."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer usa la cámara cuando grabas un video para subirlo."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer usa la cámara cuando grabas un vídeo para subirlo."
+          }
+        },
+        "es-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer usa la cámara cuando grabas un video para subirlo."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer utilise l’appareil photo lorsque vous filmez une vidéo à mettre en ligne."
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer utilise l’appareil photo lorsque vous filmez une vidéo à téléverser."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अपलोड करने के लिए वीडियो रिकॉर्ड करते समय SuperVidPlayer कैमरे का इस्तेमाल करता है।"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer usa la fotocamera quando registri un video da caricare."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer는 업로드할 동영상을 촬영할 때 카메라를 사용합니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O SuperVidPlayer usa a câmera quando você grava um vídeo para enviar."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O SuperVidPlayer utiliza a câmara quando grava um vídeo para carregar."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "录制要上传的视频时，SuperVidPlayer 会使用相机。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "錄製要上傳的影片時，SuperVidPlayer 會使用相機。"
+          }
+        }
+      }
+    },
+    "NSPhotoLibraryAddUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يحفظ SuperVidPlayer الفيديوهات التي تنزّلها في مكتبة الصور."
+          }
+        },
+        "co": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer arregistreghja in a fototeca i video chì vo scaricate."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer sichert heruntergeladene Videos in deiner Fotomediathek."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer saves videos you download to your photo library."
+          }
+        },
+        "en-GB": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer saves videos that you download to your photo library."
+          }
+        },
+        "es-419": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer guarda en tus fotos los videos que descargas."
+          }
+        },
+        "es-ES": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer guarda en tus fotos los vídeos que descargas."
+          }
+        },
+        "es-US": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer guarda en tus fotos los videos que descargas."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer enregistre les vidéos que vous téléchargez dans votre photothèque."
+          }
+        },
+        "fr-CA": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer enregistre les vidéos que vous téléchargez dans votre photothèque."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer आपके डाउनलोड किए गए वीडियो फ़ोटो लाइब्रेरी में सेव करता है।"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer salva nella libreria foto i video che scarichi."
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer는 다운로드한 동영상을 사진 보관함에 저장합니다."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O SuperVidPlayer salva na sua fototeca os vídeos que você baixa."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O SuperVidPlayer guarda na fototeca os vídeos que transferir."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer 会将您下载的视频保存到照片图库。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "SuperVidPlayer 會將你下載的影片儲存到照片圖庫。"
+          }
+        }
+      }
+    }
+  }
+}

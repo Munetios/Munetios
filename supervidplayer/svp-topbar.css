@@ -1,0 +1,171 @@
+/* Top bar pieces that only exist once this component loads */
+  .svp-topbar-start {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+  @media (width >= 768px) {
+    .mx-topbar > .svp-topbar-start {
+      justify-self: start;
+    }
+  }
+  /* Liquid glass capsule, same height and glass as the menu circle beside it */
+  .svp-logo {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 68px;
+    padding: 0 22px 0 11px;
+    border: 1px solid var(--mu-border);
+    border-radius: var(--mu-radius-pill);
+    background: var(--mu-glass);
+    box-shadow: var(--mu-shadow);
+    backdrop-filter: var(--mu-blur);
+    -webkit-backdrop-filter: var(--mu-blur);
+    color: var(--mu-text);
+    font-size: 22px;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background 0.2s ease;
+  }
+  .svp-logo:any-link:hover {
+    background: linear-gradient(var(--mu-hover), var(--mu-hover)), var(--mu-glass);
+  }
+  .svp-logo img {
+    flex: none;
+    width: 46px;
+    height: 46px;
+  }
+  .mx-topbar-actions .svp-signin {
+    min-height: 48px;
+    margin-inline-start: 4px;
+    padding: 0 20px 0 16px;
+  }
+  .mx-topbar-actions [hidden] {
+    display: none !important;
+  }
+  /* Create (signed in): gradient pill with a plus that opens the Create menu */
+  .mx-topbar-actions .svp-create {
+    min-height: 48px;
+    margin-inline: 2px 4px;
+    padding: 0 20px 0 14px;
+  }
+  /* The top bar's menus open above the sidebar and content below it */
+  header.mx-topbar {
+    z-index: 30;
+  }
+  /* The Create menu lines up with the actions capsule's edge, so it stays on screen on phones too */
+  .mx-topbar-actions > .mx-menu-anchor {
+    position: static;
+  }
+  /* Keeps its space but stays invisible until the session is known, so Sign in never flashes */
+  .svp-auth-pending {
+    visibility: hidden;
+  }
+  /* Account button: the profile picture, or the account's initial when there isn't one */
+  .mx-topbar-actions .svp-account {
+    position: relative;
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    margin-inline-start: 4px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--mx-grad);
+    box-shadow: 0 0 0 2px var(--mu-border);
+    color: var(--mx-on-grad);
+    font-size: 20px;
+    text-decoration: none;
+  }
+  @media (width < 768px) {
+    .mx-topbar-actions .svp-account {
+      width: 46px;
+      height: 46px;
+    }
+  }
+  /* Narrower screens: the wordmark gives the search room; the logo stays */
+  @media (width < 1000px) {
+    /* Logo only: the glass capsule becomes a circle like the menu button */
+    .svp-logo {
+      width: 68px;
+      padding: 0;
+    }
+    .svp-logo-text {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+  }
+  /* Phones: Sign in becomes an icon button so the top bar never wraps */
+  /* Phones: match the 56px menu circle */
+  @media (width < 768px) {
+    .svp-logo {
+      width: 56px;
+      min-height: 56px;
+    }
+    .svp-logo img {
+      width: 40px;
+      height: 40px;
+    }
+  }
+  /* The smallest phones, signed in: five actions need the logo's room */
+  @media (width < 360px) {
+    .svp-signed-in .svp-logo {
+      display: none;
+    }
+  }
+  /* The smallest phones: a smaller glass circle so the four actions still fit */
+  @media (width < 360px) {
+    .svp-topbar-start {
+      gap: 8px;
+    }
+    .svp-logo {
+      width: 44px;
+      min-height: 44px;
+    }
+    .svp-logo img {
+      width: 32px;
+      height: 32px;
+    }
+  }
+  /* Phones: Create and Sign in become icon buttons, and the actions shrink to 40px so five fit */
+  @media (width < 500px) {
+    .mx-topbar-actions .mx-icon-btn {
+      --mx-size: 40px;
+    }
+    .mx-topbar-actions .svp-signin,
+    .mx-topbar-actions .svp-create {
+      width: 40px;
+      min-height: 40px;
+      padding: 0;
+    }
+    .mx-topbar-actions .svp-create {
+      margin-inline: 0 2px;
+    }
+    .mx-topbar-actions .svp-account {
+      width: 40px;
+      height: 40px;
+    }
+    .mx-topbar-actions .svp-create icon,
+    .mx-topbar-actions .svp-signin icon {
+      font-size: 20px;
+    }
+    .svp-create-text,
+    .svp-signin-text {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+  }

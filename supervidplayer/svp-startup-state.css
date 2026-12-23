@@ -1,0 +1,17 @@
+﻿/* Reduced startup uses the same component nodes and shared controls as the ready application. */
+html:is([data-svp-before-render], [data-svp-chrome-pending]) [data-svp-startup-component=topbar] :is(.svp-logo, [data-svp-create], .svp-notif-bell, [data-svp-signin], [data-svp-account], [data-svp-ask]) { display: none !important; }
+html[data-svp-before-render] [data-svp-startup-component=topbar] .mu-topbar-search-close { display: inline-flex !important; }
+html[data-svp-before-render] [data-svp-home-view] [data-svp-feed-state],
+html[data-svp-before-render] [data-svp-search-view] :is(.svp-search-toolbar, .svp-search-heading, [data-svp-search-message], [data-svp-search-channels], [data-svp-search-more], [data-svp-search-inside], [data-svp-search-ask]) { display: none !important; }
+html[data-svp-before-render] [data-svp-channel-view] [data-ch-page][hidden] { display: block !important; }
+html[data-svp-before-render] [data-svp-channel-view] .svp-ch-banner { visibility: hidden; }
+html[data-svp-before-render] [data-svp-channel-view] .svp-ch-actions { display: none !important; }
+html[data-svp-before-render] [data-ch-name][data-svp-startup-skeleton] { display: block; inline-size: 14rem; block-size: 2rem; }
+html[data-svp-before-render] [data-svp-channel-view] [data-ch-composer]:not([hidden]) { visibility: visible; }
+html[data-svp-before-render] [data-svp-trending-view] :is(.svp-lib-head, .svp-lib-note) { display: none !important; }
+
+html[data-svp-before-render] [data-watch-tab=moments] { display: none !important; }
+html[data-svp-before-render] :is(icon, .mu-icon) { visibility: hidden !important; }
+html[data-svp-before-render] :is([data-mx-sidebar-toggle], [data-mx-menu=svpMoreMenu], .svp-search, #svpSearchBar, .svp-player, .svp-short, #svpVoiceSearch, #svpKeyboardShortcuts, #svpSuggestFeedbackDialog, #svpSearchSuggest) :is(icon, .mu-icon) { visibility: visible !important; }
+
+html[data-svp-before-render] [data-svp-mobile-nav] { display: none !important; }

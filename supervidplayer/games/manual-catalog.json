@@ -1,0 +1,20 @@
+[
+  {
+    "id": "minecraft",
+    "title": "Minecraft",
+    "aliases": [
+      "Minecraft Java Edition",
+      "Minecraft Bedrock Edition",
+      "Minecraft Java & Bedrock Edition",
+      "Minecraft: Java Edition",
+      "Minecraft: Bedrock Edition"
+    ],
+    "icon": "/supervidplayer/games/art/minecraft-icon.webp",
+    "banner": "/supervidplayer/games/art/minecraft-banner.webp",
+    "minimumAge": 7,
+    "ageSource": "https://www.minecraft.net/en-us/article/parents--guide-minecraft",
+    "source": "https://www.minecraft.net/en-us/about-minecraft",
+    "iconSource": "https://www.minecraft.net/etc.clientlibs/minecraftnet/clientlibs/clientlib-site/resources/android-icon-192x192.png",
+    "bannerSource": "https://www.minecraft.net/content/dam/minecraftnet/games/minecraft/key-art/About-Minecraft_Featured-Image-0_570x321.jpg"
+  }
+]

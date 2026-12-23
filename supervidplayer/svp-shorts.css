@@ -1,0 +1,381 @@
+/*!
+ * SuperVidPlayer Shorts (components/shorts.html): vertical snap-scrolling feed.
+ * Liquid glass (blur 2px max, glass alpha 0.01–0.50), text 18px–48px, headings 300 / everything else 400.
+ */
+.svp-page.svp-shorts {
+  --svp-shorts-ink: #ffffff;
+  --svp-shorts-glass: rgba(16, 10, 32, 0.34);
+  --svp-shorts-glass-hover: rgba(16, 10, 32, 0.48);
+  --svp-shorts-edge: rgba(255, 255, 255, 0.22);
+  position: relative;
+  display: block;
+  inline-size: 100%;
+  block-size: var(--svp-shorts-h, calc(100dvh - 120px));
+  padding: 0;
+  font-size: 18px;
+  font-weight: 400;
+}
+.svp-shorts h2, .svp-shorts h3 { font-weight: 300; margin: 0; }
+.svp-shorts p { margin: 0; }
+
+/* ------------------------------------------------------------------ feed and snapping */
+.svp-shorts-feed {
+  block-size: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scroll-snap-type: y mandatory;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  outline: none;
+}
+.svp-shorts-feed::-webkit-scrollbar { display: none; }
+.svp-short {
+  position: relative;
+  box-sizing: border-box;
+  block-size: 100%;
+  display: grid;
+  place-items: center;
+  padding-block: 8px;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  outline: none;
+}
+.svp-short-frame {
+  display: flex;
+  align-items: flex-end;
+  gap: 18px;
+  block-size: 100%;
+  max-inline-size: 100%;
+}
+
+/* ------------------------------------------------------------------ the 9:16 stage */
+.svp-short-stage {
+  position: relative;
+  container-type: size;
+  block-size: 100%;
+  aspect-ratio: 9 / 16;
+  max-inline-size: calc(100vw - 140px);
+  border-radius: 36px;
+  overflow: hidden;
+  background: #000;
+  color: var(--svp-shorts-ink);
+  isolation: isolate;
+  cursor: pointer;
+  box-shadow: var(--mx-shadow-lift, 0 18px 50px rgba(0, 0, 0, 0.28));
+}
+.svp-short-stage.mx-skeleton { background: var(--mu-field, rgba(127, 127, 127, 0.18)); box-shadow: none; cursor: default; }
+.svp-short-poster, .svp-short-video {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  display: block;
+}
+.svp-short-video { z-index: 1; background: transparent; }
+.svp-short-poster { z-index: 0; }
+.svp-short-stage::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.32), transparent 22%),
+    linear-gradient(to top, rgba(0, 0, 0, 0.5), transparent 46%);
+}
+.svp-short-captions { z-index: 3; padding-block-end: 180px; }
+
+/* Tap to pause: animated play/pause indicator */
+.svp-short-indicator {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 50%;
+  z-index: 5;
+  display: grid;
+  place-items: center;
+  inline-size: 96px;
+  block-size: 96px;
+  margin: -48px 0 0 -48px;
+  border-radius: 50%;
+  background: var(--svp-shorts-glass);
+  border: 1px solid var(--svp-shorts-edge);
+  backdrop-filter: blur(2px) saturate(160%);
+  -webkit-backdrop-filter: blur(2px) saturate(160%);
+  font-size: 44px;
+  opacity: 0;
+  transform: scale(0.6);
+  pointer-events: none;
+}
+.svp-short-indicator.is-shown { animation: svp-shorts-pop 0.7s var(--mx-spring, cubic-bezier(0.2, 0.9, 0.3, 1.2)) forwards; }
+@keyframes svp-shorts-pop {
+  0% { opacity: 0; transform: scale(0.6); }
+  25% { opacity: 1; transform: scale(1.06); }
+  60% { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.18); }
+}
+.svp-short-spinner {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+/* Error inside a Short */
+.svp-short-error {
+  position: absolute;
+  inset: 0;
+  z-index: 8;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 14px;
+  padding: 28px;
+  text-align: center;
+  background: rgba(10, 6, 20, 0.5);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  cursor: default;
+}
+.svp-short-error h3 { font-size: 26px; }
+.svp-short-error p { font-size: 18px; color: rgba(255, 255, 255, 0.88); }
+.svp-short-error-icon { font-size: 44px; }
+.svp-short-error .mx-btn:not(.mx-btn-filled) { color: var(--svp-shorts-ink); border-color: var(--svp-shorts-edge); }
+
+/* ------------------------------------------------------------------ overlays on the video */
+.svp-short-top {
+  position: absolute;
+  inset: 14px 14px auto;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.svp-short-top-gap { flex: 1; }
+.svp-short-top-btn, .svp-short-stage .svp-short-action {
+  color: var(--svp-shorts-ink);
+  background: var(--svp-shorts-glass);
+  border-color: var(--svp-shorts-edge);
+  backdrop-filter: blur(2px) saturate(160%);
+  -webkit-backdrop-filter: blur(2px) saturate(160%);
+}
+.svp-short-top-btn:hover, .svp-short-stage .svp-short-action:hover { background: var(--svp-shorts-glass-hover); }
+.svp-short-top-btn[aria-pressed="true"] { background: var(--mx-grad, #7b3fe4); color: var(--mx-on-grad, #fff); border-color: transparent; }
+.svp-short-unmute {
+  position: absolute;
+  inset-block-start: 84px;
+  inset-inline-start: 50%;
+  z-index: 6;
+  translate: -50% 0;
+  white-space: nowrap;
+  animation: svp-shorts-rise 0.4s var(--mx-spring, ease) both;
+}
+[dir="rtl"] .svp-short-unmute { translate: 50% 0; }
+@keyframes svp-shorts-rise { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+
+.svp-short-info {
+  position: absolute;
+  inset-inline: 18px 18px;
+  inset-block-end: 34px;
+  z-index: 6;
+  display: grid;
+  gap: 8px;
+  cursor: default;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+}
+.svp-short-channel { display: flex; align-items: center; gap: 10px; min-inline-size: 0; flex-wrap: wrap; }
+.svp-short-avatar { display: inline-flex; flex: none; }
+.svp-short-channel-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-inline-size: 0;
+  max-inline-size: 60%;
+  color: inherit;
+  text-decoration: none;
+  font-size: 20px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.svp-short-channel-name:hover, .svp-short-channel-name:focus-visible { text-decoration: underline; }
+.svp-short-channel-name icon { font-size: 20px; flex: none; }
+.svp-short-follow {
+  min-block-size: 40px;
+  font-size: 18px;
+  color: var(--svp-shorts-ink);
+  background: var(--svp-shorts-glass);
+  border-color: var(--svp-shorts-edge);
+  border-radius: var(--mu-radius-pill, 999px);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  text-shadow: none;
+}
+.svp-short-follow[aria-pressed="false"] { background: rgba(255, 255, 255, 0.92); color: #160f2a; border-color: transparent; }
+.svp-short-title {
+  font-size: 22px;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.svp-short-meta { font-size: 18px; color: rgba(255, 255, 255, 0.86); }
+.svp-short-skeleton .svp-short-info { text-shadow: none; }
+.svp-short-skeleton .svp-short-channel .mx-skeleton-circle { inline-size: 40px; block-size: 40px; }
+
+/* Thin progress bar with scrubbing (taller hit area for touch) */
+.svp-short-progress {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-end: 0;
+  z-index: 7;
+  block-size: 24px;
+  display: flex;
+  align-items: flex-end;
+  cursor: pointer;
+  touch-action: none;
+  outline: none;
+}
+.svp-short-progress-track {
+  position: relative;
+  inline-size: 100%;
+  block-size: 4px;
+  background: rgba(255, 255, 255, 0.3);
+  transition: block-size 0.2s ease;
+}
+.svp-short-progress-fill {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: 0;
+  background: var(--mx-grad, #ff4fa3);
+}
+.svp-short-progress-fill::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: -8px;
+  inset-block-start: 50%;
+  inline-size: 16px;
+  block-size: 16px;
+  margin-block-start: -8px;
+  border-radius: 50%;
+  background: #fff;
+  opacity: 0;
+  transform: scale(0.4);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.svp-short-progress:hover .svp-short-progress-track, .svp-short-progress:focus-visible .svp-short-progress-track, .is-scrubbing .svp-short-progress-track { block-size: 8px; }
+.svp-short-progress:hover .svp-short-progress-fill::after, .svp-short-progress:focus-visible .svp-short-progress-fill::after, .is-scrubbing .svp-short-progress-fill::after { opacity: 1; transform: none; }
+.svp-short-progress:focus-visible { box-shadow: inset 0 -3px 0 #fff; }
+.svp-short-time {
+  position: absolute;
+  inset-block-end: 30px;
+  inset-inline-end: 18px;
+  z-index: 7;
+  padding: 4px 12px;
+  border-radius: var(--mu-radius-pill, 999px);
+  background: var(--svp-shorts-glass);
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+.svp-short-stage.is-scrubbing .svp-short-time { opacity: 1; }
+.svp-short-stage.is-scrubbing .svp-short-info { opacity: 0; }
+
+/* ------------------------------------------------------------------ the action rail (Expressive UI circle buttons) */
+.svp-short-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding-block-end: 24px;
+}
+.svp-short-action-wrap { display: grid; justify-items: center; gap: 4px; }
+.svp-short-action-wrap[hidden] { display: none; }
+.svp-short-action { --mx-size: 60px; background: var(--mx-tonal, var(--mu-field)); color: var(--mx-on-tonal, var(--mu-text)); font-size: 26px; }
+.svp-short-action:hover { filter: brightness(1.06); }
+.svp-short-action[aria-pressed="true"] { background: var(--mx-grad, #7b3fe4); color: var(--mx-on-grad, #fff); border-radius: 30%; }
+.svp-short-action.is-popping { animation: svp-shorts-like 0.45s var(--mx-spring-bouncy, ease) both; }
+@keyframes svp-shorts-like { 0% { transform: scale(1); } 40% { transform: scale(1.22) rotate(-8deg); } 100% { transform: scale(1); } }
+.svp-short-count { min-block-size: 24px; font-size: 18px; line-height: 24px; color: var(--mu-text); font-variant-numeric: tabular-nums; }
+.svp-short-rail-skeleton { inline-size: 60px; block-size: 60px; }
+
+/* Previous / next buttons (pointer and keyboard; touch swipes) */
+.svp-shorts-navs {
+  position: absolute;
+  inset-inline-end: 12px;
+  inset-block-start: 50%;
+  translate: 0 -50%;
+  display: grid;
+  gap: 14px;
+  z-index: 10;
+}
+.svp-shorts-navs[hidden] { display: none; }
+.svp-shorts-nav:disabled { opacity: 0.4; cursor: default; }
+
+/* ------------------------------------------------------------------ empty and error states */
+.svp-shorts-state { place-items: center; }
+.svp-shorts-empty {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  max-inline-size: 560px;
+  padding: 32px;
+  text-align: center;
+}
+.svp-shorts-empty h2 { font-size: clamp(26px, 3vw, 36px); }
+.svp-shorts-empty p { color: var(--mu-text-muted); }
+
+/* ------------------------------------------------------------------ comments sheet */
+.svp-shorts-sheet { max-block-size: 80vh; }
+.svp-shorts-sheet[hidden] { display: none; }
+.svp-shorts-comments { display: grid; gap: 16px; font-size: 18px; }
+
+/* ------------------------------------------------------------------ narrow screens: rail over the video */
+@media (max-width: 1100px) {
+  .svp-shorts-navs { display: none; }
+}
+@media (max-width: 720px) {
+  .svp-short { padding-block: 0; }
+  .svp-short-frame { position: relative; inline-size: 100%; }
+  .svp-short-stage { inline-size: 100%; max-inline-size: none; aspect-ratio: auto; border-radius: 24px; }
+  .svp-short-rail {
+    position: absolute;
+    inset-inline-end: 10px;
+    inset-block-end: 48px;
+    z-index: 9;
+    gap: 8px;
+    padding: 0;
+  }
+  .svp-short-rail .svp-short-action {
+    --mx-size: 52px;
+    font-size: 24px;
+    color: var(--svp-shorts-ink);
+    background: var(--svp-shorts-glass);
+    border-color: var(--svp-shorts-edge);
+    backdrop-filter: blur(2px) saturate(160%);
+    -webkit-backdrop-filter: blur(2px) saturate(160%);
+  }
+  .svp-short-rail .svp-short-action[aria-pressed="true"] { background: var(--mx-grad, #7b3fe4); }
+  .svp-short-rail .svp-short-count { color: var(--svp-shorts-ink); text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }
+  .svp-short-skeleton .svp-short-rail-skeleton { inline-size: 52px; block-size: 52px; }
+  .svp-short-info { inset-inline-end: 84px; inset-block-end: 30px; }
+  .svp-short-captions { padding-block-end: 200px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .svp-short-indicator.is-shown { animation-duration: 0.01s; }
+  .svp-short-action.is-popping, .svp-short-unmute { animation: none; }
+  .svp-short-progress-track, .svp-short-progress-fill::after, .svp-short-time { transition: none; }
+}
+@media (forced-colors: active) {
+  .svp-short-progress-track { background: CanvasText; }
+  .svp-short-progress-fill { background: Highlight; }
+}

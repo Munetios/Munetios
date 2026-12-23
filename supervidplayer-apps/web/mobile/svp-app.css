@@ -1,0 +1,146 @@
+/*
+ * SuperVidPlayer for Android and iOS: the phone layout on top of the web client.
+ * Built only from Munetios Expressive UI v1 components (mx-navbar, mx-sheet, mx-list, mx-chip, mx-icon-btn).
+ * Rules: blur 2px at most, glass alpha 0.01-0.50, text 18px-48px, headings 300 and everything else 400.
+ * The native shell sets --svp-inset-* (Android); iOS uses env(safe-area-inset-*).
+ */
+html.svp-native {
+  --svp-safe-top: max(env(safe-area-inset-top, 0px), var(--svp-inset-top, 0px));
+  --svp-safe-bottom: max(env(safe-area-inset-bottom, 0px), var(--svp-inset-bottom, 0px));
+  --svp-safe-left: max(env(safe-area-inset-left, 0px), var(--svp-inset-left, 0px));
+  --svp-safe-right: max(env(safe-area-inset-right, 0px), var(--svp-inset-right, 0px));
+  --svp-nav-h: 82px;
+  --svp-page-top: #160822;
+  --svp-page-bottom: #1c0a2c;
+  -webkit-text-size-adjust: 100%;
+  overscroll-behavior-y: none;
+}
+html.svp-native[data-mu-theme="light"] { --svp-page-top: #fdf0f8; --svp-page-bottom: #f8efff; }
+html.svp-native * { -webkit-tap-highlight-color: transparent; }
+html.svp-native .mu-toast-stack { top: calc(10px + var(--svp-safe-top)); }
+/* Already installed */
+html.svp-native [data-svp-android-app] { display: none !important; }
+/* Larger text wraps instead of being cut */
+html.svp-native .svp-app-sheet :is(.mx-list-title, .mx-chip span) { white-space: normal; overflow: visible; overflow-wrap: anywhere; }
+html.svp-native .svp-app-sheet .mx-chip { height: auto; min-height: 48px; min-width: 0; }
+@media (max-width: 599px) { html.svp-native .svp-mobile-nav.mx-navbar { gap: 0; padding: 5px; inset-inline: calc(6px + var(--svp-safe-left)) calc(6px + var(--svp-safe-right)); } }
+@media (max-width: 389px) {
+  html.svp-native .svp-mobile-nav.mx-navbar { padding: 4px; }
+  html.svp-native .svp-mobile-nav .mx-navbar-item { padding-inline: 1px; }
+  html.svp-native .svp-mobile-nav .mx-navbar-item:is(:first-child, [data-svp-library-trigger]) { padding-inline: 6px; }
+  html.svp-native:not([lang|="ar"]) .svp-mobile-nav .mx-navbar-item { letter-spacing: -0.03em; }
+}
+html.svp-native .svp-app-sheet [hidden] { display: none !important; }
+html.svp-native .svp-app { padding-inline: var(--svp-safe-left) var(--svp-safe-right); }
+html.svp-native .svp-app > .mx-topbar-sticky { padding-block-start: var(--svp-safe-top); }
+html.svp-native .mu-modal { padding-block: calc(12px + var(--svp-safe-top)) calc(12px + var(--svp-safe-bottom)); }
+/* Keyboard shortcuts don't apply to a touch app */
+html.svp-native .mx-menu [data-value="shortcuts"] { display: none; }
+/* The rating stats row repeats the like and dislike buttons right above it */
+html.svp-native .mx-tabs, html.svp-native .mx-chips { scrollbar-width: none; }
+
+/* A soft page-colored fade keeps text readable under the floating glass bars */
+html.svp-native .svp-app-fade { display: none; }
+
+/* ------------------------------------------------------------------ phones, portrait */
+@media (width < 600px) {
+  /* Split top bar: logo capsule and actions. The menu and More moved into the Library sheet. */
+  html.svp-native [data-mx-sidebar-toggle="svpSidebar"],
+  html.svp-native .mx-topbar-actions [data-mx-menu="svpMoreMenu"] { display: none !important; }
+  html.svp-native .mx-topbar { padding: 8px 12px !important; }
+  html.svp-native .mx-topbar-actions .mx-icon-btn { --mx-size: 48px; }
+  html.svp-native .mx-topbar-actions :is(.svp-account, .svp-signin, .svp-create) { width: 48px; min-height: 48px; height: 48px; }
+  html.svp-native .svp-body { padding: 0 12px calc(var(--svp-nav-h) + 24px + var(--svp-safe-bottom)); }
+
+  html.svp-native .svp-app-fade {
+    display: block; position: fixed; inset-inline: 0; z-index: 900; pointer-events: none;
+    inset-block-end: 0; block-size: calc(var(--svp-nav-h) + 40px + var(--svp-safe-bottom));
+    background: linear-gradient(to top, var(--svp-page-bottom) 45%, transparent);
+  }
+  html.svp-native .svp-app > .mx-topbar-sticky::before {
+    content: ""; position: absolute; inset: 0 0 -18px; z-index: -1; pointer-events: none;
+    background: linear-gradient(to bottom, var(--svp-page-top) 60%, transparent);
+  }
+
+  /* Bottom navigation: the Expressive navbar with a symbol and a visible label on every tab, as Apple and Material ask */
+  html.svp-native .svp-mobile-nav.mx-navbar {
+    display: flex; position: fixed; z-index: 901; box-sizing: border-box; width: auto; max-width: 560px;
+    inset-inline: calc(10px + var(--svp-safe-left)) calc(10px + var(--svp-safe-right)); margin-inline: auto;
+    inset-block-end: calc(8px + var(--svp-safe-bottom));
+  }
+  html.svp-native .svp-mobile-nav .mx-navbar-item { flex: 1 1 auto; flex-direction: column; gap: 2px; min-width: 48px; min-height: 60px; padding: 5px 4px; text-decoration: none; font-size: calc(18px / var(--svp-text-scale, 1)); line-height: 1.25; }
+  html.svp-native .svp-mobile-nav .mx-navbar-item span { display: block; max-inline-size: 100%; }
+  html.svp-native .svp-mobile-nav .mx-navbar-item icon { font-size: 26px; }
+  html.svp-native .svp-mobile-nav .mx-navbar-item[aria-current="page"] { flex: 1 1 auto; }
+  html.svp-native .svp-mobile-nav .mx-navbar-item:active { background: var(--mx-tonal); }
+  html.svp-native .svp-mobile-nav .mx-navbar-item[aria-current="page"]:active { background: var(--mx-grad); }
+  html.svp-native .svp-mobile-nav > .mx-menu { display: none !important; }
+  html.svp-native.svp-keyboard-open :is(.svp-mobile-nav, .svp-app-fade) { display: none !important; }
+
+  /* Toolbars that wrapped onto several rows scroll sideways instead */
+  html.svp-native .svp-search-toolbar { display: flex; flex-wrap: nowrap; gap: 8px; overflow-x: auto; margin-inline: -12px; padding: 4px 12px; scrollbar-width: none; }
+  html.svp-native .svp-search-toolbar > * { flex: none; }
+  html.svp-native .svp-feed-buttons { scrollbar-width: none; }
+
+  /* Settings: the section list becomes one row of chips, so the section itself is on the first screen */
+  html.svp-native .svp-settings-nav { flex-wrap: nowrap; overflow-x: auto; margin-inline: -12px; padding: 4px 12px; border: 0; border-radius: 0; background: none; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; scrollbar-width: none; }
+  html.svp-native .svp-settings-nav .mx-sidebar-item { flex: none; inline-size: auto; width: auto; min-height: 48px; padding-inline: 16px; border: 1px solid var(--mu-border); background: var(--mu-field); }
+  html.svp-native .svp-settings-nav .mx-sidebar-item[aria-current] { background: var(--mx-grad); }
+  html.svp-native .svp-settings-layout > .mx-card { padding: 18px; border-radius: 28px; }
+
+  /* Watch: the player goes edge to edge under the status bar and stays there while the page scrolls */
+  html.svp-native[data-svp-view="watch"] .svp-app > .mx-topbar-sticky { display: none; }
+  html.svp-native[data-svp-view="watch"] .svp-body { padding-block-start: var(--svp-safe-top); }
+  html.svp-native[data-svp-view="watch"]::before { content: ""; position: fixed; inset: 0 0 auto; block-size: var(--svp-safe-top); z-index: 62; background: #000; }
+  html.svp-native .svp-watch-stage { position: sticky; inset-block-start: var(--svp-safe-top); z-index: 61; margin-inline: -12px; background: #000; }
+  html.svp-native .svp-watch-stage .svp-player:not(.is-miniplayer) { border-radius: 0; }
+  html.svp-native .svp-app-minimize { position: absolute; inset-block-start: 8px; inset-inline-start: 8px; z-index: 6; --mx-size: 48px; color: #fff; background: rgba(16, 10, 32, 0.42); transition: opacity 0.2s ease; }
+  html.svp-native .svp-watch-stage:has(.svp-player.is-idle:not(.is-paused)) .svp-app-minimize { opacity: 0; pointer-events: none; }
+  html.svp-native .svp-watch-stage:has(.svp-player.is-fullscreen) .svp-app-minimize { display: none; }
+
+  /* Shorts: full screen above the navigation bar */
+  html.svp-native[data-svp-view="shorts"] .svp-app > .mx-topbar-sticky { display: none; }
+  html.svp-native[data-svp-view="shorts"] .svp-body { padding: 0; }
+  html.svp-native[data-svp-view="shorts"] .svp-app-fade { background: #000; block-size: calc(var(--svp-nav-h) + 16px + var(--svp-safe-bottom)); }
+  html.svp-native[data-svp-view="shorts"], html.svp-native[data-svp-view="shorts"] body { background: #000; overflow: hidden; }
+  html.svp-native[data-svp-view="shorts"] .svp-page.svp-shorts { block-size: calc(100dvh - var(--svp-nav-h) - 16px - var(--svp-safe-bottom)); }
+  html.svp-native .svp-shorts .svp-short-stage { border-radius: 0 0 28px 28px; }
+  html.svp-native[data-svp-view="shorts"] .svp-mobile-nav.mx-navbar { background: rgba(60, 24, 92, 0.5); border-color: rgba(255, 255, 255, 0.16); }
+  html.svp-native[data-svp-view="shorts"] .svp-mobile-nav .mx-navbar-item:not([aria-current="page"]) { color: rgba(255, 255, 255, 0.86); }
+}
+
+/* ------------------------------------------------------------------ Library sheet */
+.svp-app-sheet.mx-sheet { max-block-size: calc(92dvh - var(--svp-safe-top, 0px)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding-block-end: calc(24px + var(--svp-safe-bottom, 0px)); }
+.svp-app-sheet h3 { margin: 22px 6px 10px; font-size: 22px; font-weight: 300; }
+.svp-app-sheet .mx-list-item { min-height: 64px; padding-block: 6px; }
+.svp-app-sheet .mx-list-lead { width: 46px; height: 46px; }
+.svp-app-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.svp-app-tiles .mx-chip { min-height: 56px; min-inline-size: 0; border-radius: 20px; }
+.svp-app-tiles .mx-chip span { overflow: hidden; text-overflow: ellipsis; }
+
+/* ------------------------------------------------------------------ system picture-in-picture: only the video */
+html.svp-native-pip body { background: #000 !important; overflow: hidden !important; }
+html.svp-native-pip :is(.svp-mobile-nav, .svp-app-fade, .mx-topbar-sticky, .svp-app-minimize, .mx-snackbar, .mu-toast-stack, .svp-controls, .svp-big-play, .svp-fullscreen-title) { display: none !important; }
+html.svp-native-pip .svp-player { position: fixed !important; inset: 0 !important; inline-size: 100vw !important; block-size: 100vh !important; aspect-ratio: auto !important; border-radius: 0 !important; z-index: 2147483000 !important; }
+
+/* Offline: a small bar instead of failed pages with no reason */
+.svp-app-offline { position: fixed; inset-inline: 12px; inset-block-end: calc(var(--svp-nav-h, 82px) + 18px + var(--svp-safe-bottom, 0px)); z-index: 902; display: flex; align-items: center; gap: 12px; padding: 12px 18px; border-radius: 28px; font-size: 18px; color: #fff; background: linear-gradient(rgba(90, 20, 120, 0.5), rgba(90, 20, 120, 0.5)), rgba(20, 6, 32, 0.5); border: 1px solid rgba(255, 255, 255, 0.2); }
+html[data-svp-view="downloads"] .svp-app-offline, .svp-app-offline[hidden] { display: none; }
+.svp-app-offline span { flex: 1; }
+.svp-app-offline .mx-btn { flex: none; color: #fff; }
+
+/* ------------------------------------------------------------------ search filters and dialogs on phones */
+@media (width < 600px) {
+  html.svp-native .svp-search-page > .mx-chips { flex-wrap: nowrap; overflow-x: auto; margin-inline: -12px; padding: 4px 12px; }
+  html.svp-native .svp-search-page > .mx-chips > * { flex: none; }
+  /* Dialogs rise from the bottom at their own height, within thumb reach, instead of stretching over the whole screen */
+  html.svp-native .mu-modal { align-items: flex-end; padding: calc(12px + var(--svp-safe-top, 0px)) 12px calc(12px + var(--svp-safe-bottom, 0px)); }
+  html.svp-native .mu-dialog:not(.mu-settings-dialog) { height: auto; max-block-size: 100%; inline-size: 100%; border-width: 1px; border-radius: 36px; }
+  html.svp-native .svp-app-tiles .mx-chip { padding-inline: 12px; }
+  html.svp-native .svp-app-tiles .mx-chip icon { flex: none; }
+}
+
+/* Shorts fill the screen: their top buttons start below the status bar */
+@media (width < 600px) { html.svp-native .svp-short-top { padding-block-start: calc(12px + var(--svp-safe-top, 0px)); } }
+/* Touch screens scroll by dragging, so no scrollbar tracks under rows and sheets (same as other phone apps) */
+html.svp-native *::-webkit-scrollbar { display: none; }

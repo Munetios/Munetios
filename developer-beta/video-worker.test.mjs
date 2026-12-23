@@ -1,0 +1,98 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import worker from './video-worker.mjs';
+
+const origin = 'https://video.munetios.com';
+
+test('SuperVidPlayer custom domain serves Home and www redirects to the primary domain', async () => {
+    const response = await worker.fetch(new Request('https://supervidplayer.net/'), {
+        ASSETS: { fetch(request) {
+            assert.equal(new URL(request.url).pathname, '/supervidplayer/');
+            return new Response('SuperVidPlayer', { headers: { 'Content-Type': 'text/html' } });
+        } },
+    });
+    assert.equal(response.status, 200);
+    const redirect = await worker.fetch(new Request('https://www.supervidplayer.net/supervidplayer/watch?v=7'), {});
+    assert.equal(redirect.status, 308);
+    assert.equal(redirect.headers.get('Location'), 'https://supervidplayer.net/supervidplayer/watch?v=7');
+    const studio = await worker.fetch(new Request('https://studio.supervidplayer.net/'), {
+        ASSETS: { fetch(request) {
+            assert.equal(new URL(request.url).pathname, '/supervidplayer/studio/');
+            return new Response('Studio');
+        } },
+    });
+    assert.equal(await studio.text(), 'Studio');
+    const studioLink = await worker.fetch(new Request('https://supervidplayer.net/supervidplayer/studio/content?channel=a'), {});
+    assert.equal(studioLink.headers.get('Location'), 'https://studio.supervidplayer.net/supervidplayer/studio/content?channel=a');
+    const homeLink = await worker.fetch(new Request('https://studio.supervidplayer.net/supervidplayer/home'), {});
+    assert.equal(homeLink.headers.get('Location'), 'https://supervidplayer.net/supervidplayer/home');
+});
+
+test('root and deep links serve the app while assets retain their paths', async () => {
+    const cases = new Map([
+        ['/', '/supervidplayer/'],
+        ['/index.html', '/supervidplayer/'],
+        ['/supervidplayer/home', '/supervidplayer/'],
+        ['/supervidplayer/watch?v=123', '/supervidplayer/?v=123'],
+        ['/supervidplayer/@channel', '/supervidplayer/'],
+        ['/supervidplayer/studio/content', '/supervidplayer/studio/'],
+        ['/supervidplayer/svp-sw.js', '/supervidplayer/svp-sw.js'],
+        ['/fonts/example.woff2', '/fonts/example.woff2'],
+    ]);
+    for (const [path, expected] of cases) {
+        const response = await worker.fetch(new Request(origin + path), {
+            ASSETS: { fetch(request) {
+                const target = new URL(request.url);
+                assert.equal(target.pathname + target.search, expected);
+                return new Response('SuperVidPlayer', { headers: { 'Content-Type': 'text/html' } });
+            } },
+        });
+        assert.equal(response.status, 200);
+        assert.equal(await response.text(), 'SuperVidPlayer');
+        assert.equal(response.headers.get('Cache-Control'), 'no-store, no-transform');
+    }
+});
+
+test('short page addresses redirect to canonical app URLs', async () => {
+    const response = await worker.fetch(new Request(origin + '/watch?v=123'), {});
+    assert.equal(response.status, 308);
+    assert.equal(response.headers.get('Location'), origin + '/supervidplayer/watch?v=123');
+});
+
+test('API forwarding preserves validation errors, body, browser origin and session', async () => {
+    const response = await worker.fetch(new Request(origin + '/api/supervidplayer/channels', {
+        method: 'POST', headers: { Origin: origin, Cookie: 'test-session=fixture', 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: 'channel123' }),
+    }), {
+        BETA_BACKEND: { async fetch(request) {
+            assert.equal(request.headers.get('Origin'), origin);
+            assert.equal(request.headers.get('Cookie'), 'test-session=fixture');
+            assert.deepEqual(await request.json(), { username: 'channel123' });
+            return Response.json({ error: 'invalid_username' }, { status: 422 });
+        } },
+    });
+    assert.equal(response.status, 422);
+    assert.deepEqual(await response.json(), { error: 'invalid_username' });
+    assert.equal(response.headers.get('Cache-Control'), 'private, no-store');
+});
+
+test('backend failures are unavailable and static resources reject writes', async () => {
+    const response = await worker.fetch(new Request(origin + '/api/supervidplayer/home'), {
+        BETA_BACKEND: { fetch() { throw new Error('Unavailable'); } },
+    });
+    assert.equal(response.status, 503);
+    assert.deepEqual(await response.json(), { error: 'unavailable' });
+    assert.equal((await worker.fetch(new Request(origin + '/', { method: 'POST' }), {})).status, 405);
+});
+
+test('new browser navigations use the Munetios handoff once while signed-in requests stay direct', async () => {
+    for (const host of ['supervidplayer.net', 'studio.supervidplayer.net']) {
+        const response = await worker.fetch(new Request('https://' + host + '/', { headers: { 'Sec-Fetch-Dest': 'document' } }), {});
+        assert.equal(response.status, 302);
+        assert.equal(new URL(response.headers.get('Location')).pathname, '/api/auth/svp-sso/start');
+        for (const Cookie of ['__Host-svp-sso-checked=1', '__Secure-munetios-shared-session=fixture']) {
+            const direct = await worker.fetch(new Request('https://' + host + '/', { headers: { 'Sec-Fetch-Dest': 'document', Cookie } }), { ASSETS: { fetch: () => new Response('app') } });
+            assert.equal(direct.status, 200);
+        }
+    }
+});

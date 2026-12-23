@@ -1,0 +1,210 @@
+<style>
+  .svp-home {
+    display: grid;
+    align-content: start;
+    gap: 18px;
+    min-block-size: max(24rem, calc(100svh - 115px));
+  }
+  .svp-feed-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+  }
+  .svp-feed-buttons {
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 4px;
+    scrollbar-width: thin;
+  }
+  .svp-resume { display: grid; gap: 12px; min-inline-size: 0; }
+  .svp-resume-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; }
+  .svp-resume-head h2 { margin: 0; font-size: clamp(22px, 3vw, 28px); }
+  .svp-resume-list {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: min(78%, 280px);
+    gap: 12px;
+    overflow-x: auto;
+    scroll-snap-type: inline proximity;
+    padding: 4px 4px 10px;
+    scrollbar-width: thin;
+  }
+  .svp-resume-list > * { scroll-snap-align: start; }
+  .svp-feed-buttons > .mx-btn, .svp-feed-chip {
+    flex: none;
+  }
+  .svp-feed-buttons [data-svp-custom-feeds] {
+    display: contents;
+  }
+  .svp-feed-chip {
+    max-inline-size: min(100%, 20rem);
+  }
+  .svp-home :is(h2, h3, p) {
+    overflow-wrap: anywhere;
+  }
+  .svp-feed-chip .mx-btn {
+    padding-inline: 0;
+    min-inline-size: 0;
+    color: inherit;
+    overflow: hidden;
+  }
+  .svp-feed-chip .mx-btn span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .svp-feed-chip .mx-chip-remove {
+    flex: none;
+  }
+  .svp-feed-chip:has([aria-pressed="true"]) {
+    background: var(--mx-grad);
+    color: var(--mx-on-grad);
+  }
+  .svp-feed-content, .svp-feed-form {
+    display: grid;
+    align-content: start;
+    gap: 20px;
+  }
+  .svp-home .mx-empty {
+    min-block-size: max(19rem, calc(100svh - 195px));
+    align-content: center;
+    justify-items: center;
+  }
+  .svp-feed-content h2, .svp-feed-content p {
+    margin: 0;
+  }
+  .svp-feed-content h2 {
+    font-size: 30px;
+    font-weight: 300;
+  }
+  .svp-video-thumbnail {
+    display: block;
+    inline-size: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: var(--mu-radius-lg);
+  }
+  .svp-feed-content > .mx-btn {
+    justify-self: center;
+  }
+  .svp-home [hidden] {
+    display: none;
+  }
+</style>
+
+<section class="svp-home">
+  <div class="svp-feed-toolbar">
+    <div class="mx-chips svp-feed-buttons">
+      <button type="button" class="mx-btn" data-svp-default-feed aria-pressed="true">
+        <span data-mx-i18n="home">Home</span>
+      </button>
+      <div data-svp-custom-feeds></div>
+      <button type="button" class="mx-btn mx-btn-filled" data-svp-add-feed data-mu-open="svpAddFeed" aria-haspopup="dialog">
+        <icon name="plus"></icon><span data-mx-i18n="svpAddCustomFeed">Add custom feed</span>
+      </button>
+      <button type="button" class="mx-btn" data-svp-edit-feed data-mu-open="svpAddFeed" aria-haspopup="dialog" hidden>
+        <icon name="sliders-horizontal"></icon><span data-mx-i18n="svpEditFeed">Edit feed</span>
+      </button>
+    </div>
+    <button type="button" class="mx-icon-btn mx-icon-btn-glass" data-svp-reload aria-label="Reload" data-mx-i18n-label="svpReload" data-tooltip="Reload">
+      <icon name="refresh-cw"></icon>
+    </button>
+  </div>
+
+  <section class="svp-resume" data-svp-resume hidden aria-labelledby="svpResumeTitle">
+    <div class="svp-resume-head">
+      <h2 id="svpResumeTitle" data-mx-i18n="svpContinueWatching">Continue watching</h2>
+      <a class="mu-btn mu-btn-ghost" href="/supervidplayer/history"><icon name="history"></icon><span data-mx-i18n="history">History</span></a>
+    </div>
+    <div class="svp-resume-list" data-svp-resume-list></div>
+  </section>
+
+  <div class="mx-empty" data-svp-feed-state>
+    <span class="mx-shape mx-shape-clover mx-shape-morph" aria-hidden="true"><icon name="search"></icon></span>
+    <h3 data-svp-feed-message role="status" data-mx-i18n="svpStartSearching">Try searching to get started</h3>
+    <p data-svp-empty-description hidden></p>
+    <button type="button" class="mx-btn mx-btn-glass" data-svp-focus-search>
+      <icon name="search"></icon><span data-mx-i18n="search">Search</span>
+    </button>
+  </div>
+
+  <template data-svp-skeleton>
+    <div class="svp-video-grid" data-svp-feed-loading role="status" aria-label="Loading" data-mx-i18n-label="loading"></div>
+    <div class="svp-video-skeleton" aria-hidden="true">
+      <span class="mx-skeleton svp-thumb"></span>
+      <div class="svp-video-meta">
+        <span class="mx-skeleton mx-skeleton-circle"></span>
+        <div class="svp-video-lines">
+          <span class="mx-skeleton mx-skeleton-text"></span>
+          <span class="mx-skeleton mx-skeleton-text" style="width: 60%"></span>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <div class="svp-feed-content" data-svp-feed-content hidden>
+    <h2 data-svp-feed-title hidden></h2>
+    <p data-svp-feed-description hidden></p>
+    <div class="svp-video-grid" data-svp-feed-results></div>
+    <button type="button" class="mx-btn" data-svp-next hidden><span data-mx-i18n="next">Next</span></button>
+  </div>
+
+  <div class="mu-modal" id="svpAddFeed" hidden>
+    <div class="mu-dialog liquid-glass" role="dialog" aria-labelledby="svpAddFeedTitle" aria-modal="true">
+      <div class="mx-dialog-hero">
+        <span class="mx-shape mx-shape-cookie" aria-hidden="true"><icon name="list-plus"></icon></span>
+        <h2 id="svpAddFeedTitle" data-mx-i18n="svpAddCustomFeed">Add custom feed</h2>
+      </div>
+      <form class="svp-feed-form">
+        <label class="mx-field">
+          <span class="mx-field-box"><span class="mx-field-control">
+            <input name="keywords" placeholder=" " aria-describedby="svpKeywordsHelp" />
+            <span class="mx-field-label" data-mx-i18n="svpFeedKeywords">Keywords</span>
+          </span></span>
+          <span id="svpKeywordsHelp" class="mx-field-help" data-mx-i18n="svpFeedKeywordsHelp">Separate keywords with commas.</span>
+        </label>
+        <label class="mx-field">
+          <span class="mx-field-box"><span class="mx-field-control">
+            <input name="feedName" placeholder=" " required pattern=".*\S.*" />
+            <span class="mx-field-label" data-mx-i18n="svpFeedName">Name</span>
+          </span></span>
+        </label>
+        <label class="mx-field">
+          <span class="mx-field-box"><span class="mx-field-control">
+            <textarea name="description" rows="2" placeholder=" "></textarea>
+            <span class="mx-field-label" data-mx-i18n="svpFeedDescribe">Describe</span>
+          </span></span>
+        </label>
+        <label class="mx-field">
+          <span class="mx-field-box"><span class="mx-field-control">
+            <input name="channels" placeholder=" " aria-describedby="svpFeedChannelsHelp" />
+            <span class="mx-field-label" data-mx-i18n="svpFeedChannels">Include channels</span>
+          </span></span>
+          <span id="svpFeedChannelsHelp" class="mx-field-help" data-mx-i18n="svpFeedChannelsHelp">Separate @handles with commas.</span>
+        </label>
+        <label class="mx-field">
+          <span class="mx-field-box"><span class="mx-field-control">
+            <input name="excludedKeywords" placeholder=" " aria-describedby="svpKeywordsHelp" />
+            <span class="mx-field-label" data-mx-i18n="svpFeedExcluded">Exclude keywords</span>
+          </span></span>
+        </label>
+        <label class="mx-check"><input name="hideWatched" type="checkbox"><span data-mx-i18n="svpFeedHideWatched">Hide watched videos</span></label>
+        <label class="mx-select-field">
+          <span class="mu-field-label" data-mx-i18n="svpSortBy">Sort by</span>
+          <select class="mu-select" name="sort">
+            <option value="newest" data-mx-i18n="svpNewest">Newest</option>
+            <option value="views" data-mx-i18n="svpMostViewed">Most viewed</option>
+          </select>
+        </label>
+        <div class="mu-dialog-actions">
+          <button type="button" class="mx-btn" data-mu-close><span data-mx-i18n="close">Close</span></button>
+          <button type="submit" class="mx-btn mx-btn-filled"><span data-svp-feed-submit data-mx-i18n="create">Create</span></button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+</section>
+<script src="/supervidplayer/svp-home.js"></script>

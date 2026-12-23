@@ -1,0 +1,112 @@
+/*!
+ * SuperVidPlayer sections: Music, Gaming, Live, Podcasts, Learning, News (svp-explore.js).
+ * Munetios UI v4 + Expressive UI v1 carousel: liquid glass (alpha 0.01–0.50, blur ≤ 2px), text 18px–48px,
+ * headings 300 and everything else 400.
+ */
+.svp-explore { display: grid; gap: 22px; container-type: inline-size; }
+.svp-explore-head { justify-content: flex-start; gap: 18px; }
+.svp-explore-head h1 { font-weight: 300; margin: 0; }
+.svp-explore-head p { margin: 4px 0 0; font-size: 18px; }
+.svp-explore-shape {
+  --mx-shape-size: 64px; flex: none; inline-size: 64px; block-size: 64px; display: grid; place-items: center;
+  background: var(--mx-grad, linear-gradient(135deg, #8b3dff, #ff4fa3)); color: var(--mx-on-grad, #fff);
+}
+.svp-explore-shape icon { inline-size: 30px; block-size: 30px; }
+.svp-explore-sub, .svp-feature-head h2 { font-size: 26px; font-weight: 300; margin: 0; }
+.svp-explore-featured:empty { display: none; }
+.svp-explore-more { display: flex; justify-content: center; }
+.svp-explore-more:empty { display: none; }
+.svp-explore-more .mx-btn { border-radius: 999px; min-block-size: 52px; font-size: 18px; }
+
+/* Carousel: a full-width banner, one slide at a time. The big light-weight title and details on one side, the
+   thumbnail filling the other side edge to edge and fading into the text. Dots below show which slide is on and fill
+   up until the next one (6 s). */
+.svp-feature { gap: 14px; }
+.svp-feature-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.svp-feature-head .mx-icon-btn { border-radius: 50%; inline-size: 48px; block-size: 48px; }
+.svp-feature .mx-carousel-track.svp-feature-track {
+  gap: 0; padding: 0; margin: 0; border-radius: 36px; scroll-behavior: auto; scroll-snap-type: x mandatory;
+  box-shadow: var(--mu-shadow, 0 18px 44px rgba(150, 70, 160, 0.16)); isolation: isolate;
+}
+.svp-feature .mx-carousel-item.svp-feature-slide {
+  flex: 0 0 100%; inline-size: 100%; block-size: clamp(340px, 40cqi, 520px); padding: 0; animation: none;
+  display: grid; grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr); align-items: stretch; gap: 0;
+  color: var(--mu-text); border-radius: 0; scroll-snap-align: start; scroll-snap-stop: always; overflow: hidden;
+  background: linear-gradient(120deg, rgba(255, 255, 255, 0.46), rgba(245, 225, 255, 0.3));
+  border: 0; backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px);
+}
+.svp-feature .mx-carousel-item.svp-feature-slide::before {
+  inset-inline-start: -10%; inset-inline-end: auto; top: -35%; width: 42%; opacity: 0.45;
+  background: var(--mx-tonal, rgba(139, 61, 255, 0.16));
+}
+.svp-feature-text {
+  position: relative; z-index: 1; display: grid; align-content: center; justify-items: start; gap: 16px; min-inline-size: 0;
+  padding: clamp(24px, 4.2cqi, 60px);
+}
+/* Beats Expressive UI's .mx-carousel-item h3 size */
+.svp-feature .mx-carousel-item .svp-feature-title {
+  margin: 0; font-size: clamp(32px, 4.4cqi, 48px); font-weight: 300; line-height: 1.12; letter-spacing: -0.01em; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+}
+.svp-feature-title a { color: inherit; text-decoration: none; }
+.svp-feature-title a:hover, .svp-feature-title a:focus-visible { text-decoration: underline; text-decoration-thickness: 1px; }
+.svp-feature-meta, .svp-feature-when { margin: 0; font-size: 20px; color: var(--mu-text-muted); }
+.svp-feature-clock { color: var(--mu-text); font-variant-numeric: tabular-nums; }
+.svp-feature-cta { border-radius: 999px; min-block-size: 56px; padding-inline: 26px; font-size: 20px; margin-block-start: 6px; }
+.svp-feature-badge {
+  display: inline-flex; align-items: center; gap: 8px; padding: 6px 16px; border-radius: 999px; font-size: 18px;
+  background: var(--mx-tonal, rgba(139, 61, 255, 0.16)); color: var(--mx-on-tonal, inherit);
+}
+.svp-feature-badge.is-live { background: rgba(229, 57, 83, 0.16); color: #d6264a; }
+.svp-feature-badge.is-upcoming { background: var(--mx-grad, linear-gradient(135deg, #8b3dff, #ff4fa3)); color: var(--mx-on-grad, #fff); }
+.svp-feature-dot { inline-size: 10px; block-size: 10px; border-radius: 50%; background: currentColor; animation: svp-feature-pulse 1.6s ease-in-out infinite; }
+@keyframes svp-feature-pulse { 50% { opacity: 0.35; transform: scale(0.8); } }
+/* The thumbnail fills its half of the banner and fades into the text side */
+.svp-feature-thumb {
+  position: relative; display: grid; place-items: center; block-size: 100%; min-block-size: 0; overflow: hidden;
+  background: rgba(127, 127, 127, 0.15);
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 18%); mask-image: linear-gradient(to right, transparent, #000 18%);
+}
+.svp-feature-thumb:dir(rtl) { -webkit-mask-image: linear-gradient(to left, transparent, #000 18%); mask-image: linear-gradient(to left, transparent, #000 18%); }
+.svp-feature-thumb img { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; object-fit: cover; transition: transform 0.6s var(--mx-spring, ease); }
+.svp-feature-slide:hover .svp-feature-thumb img { transform: scale(1.03); }
+.svp-feature-thumb .mx-shape { --mx-shape-size: 96px; inline-size: 96px; block-size: 96px; display: grid; place-items: center; background: var(--mx-tonal, rgba(139, 61, 255, 0.18)); }
+.svp-feature-skeleton { block-size: clamp(340px, 40cqi, 520px); border-radius: 36px; }
+/* Dots: the current one is long and fills up until the next slide */
+.svp-feature-dots { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px; }
+.svp-feature-dot-btn {
+  display: grid; align-items: center; inline-size: 36px; block-size: 32px; padding: 0 6px; border: 0; background: none; cursor: pointer;
+  transition: inline-size 0.3s var(--mx-spring, ease);
+}
+.svp-feature-dot-btn::before { content: ""; grid-area: 1 / 1; block-size: 8px; border-radius: 999px; background: rgba(127, 127, 127, 0.35); }
+.svp-feature-dot-btn.is-active { inline-size: 72px; }
+.svp-feature-progress {
+  grid-area: 1 / 1; block-size: 8px; border-radius: 999px; background: var(--mx-grad, linear-gradient(135deg, #8b3dff, #ff4fa3));
+  transform-origin: left; transform: scaleX(0);
+}
+.svp-feature-progress:dir(rtl) { transform-origin: right; }
+.svp-feature-dot-btn.is-active .svp-feature-progress {
+  animation: svp-feature-fill var(--svp-feature-ms, 6000ms) linear forwards; animation-play-state: paused;
+}
+.svp-feature.is-running .svp-feature-dot-btn.is-active .svp-feature-progress { animation-play-state: running; }
+@keyframes svp-feature-fill { from { transform: scaleX(var(--svp-feature-from, 0)); } to { transform: scaleX(1); } }
+.svp-feature-dot-btn:focus-visible { outline: 3px solid var(--mu-accent, #a724c9); outline-offset: 2px; border-radius: 999px; }
+.svp-feature-pause[aria-pressed="true"] { background: var(--mx-tonal, rgba(139, 61, 255, 0.16)); }
+
+/* Phones: the banner stays full width; the thumbnail keeps the right side, the title stays big */
+@container (width < 620px) {
+  .svp-feature .mx-carousel-item.svp-feature-slide { block-size: auto; min-block-size: 300px; grid-template-columns: minmax(0, 1fr) 42%; }
+  .svp-feature .mx-carousel-track.svp-feature-track { border-radius: 30px; }
+  .svp-feature-text { gap: 12px; padding: 22px 16px 22px 20px; }
+  .svp-feature .mx-carousel-item .svp-feature-title { font-size: 28px; }
+  .svp-feature-meta, .svp-feature-when { font-size: 18px; }
+  .svp-feature-cta { min-block-size: 48px; padding-inline: 18px; font-size: 18px; }
+  .svp-feature-skeleton { block-size: 300px; border-radius: 30px; }
+  .svp-explore-shape { --mx-shape-size: 52px; inline-size: 52px; block-size: 52px; }
+  .svp-feature-head .mx-icon-btn { inline-size: 44px; block-size: 44px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .svp-feature-dot { animation: none; }
+  .svp-feature-thumb img, .svp-feature-dot-btn { transition: none; }
+}
+html[data-svp-reduce-motion] :is(.svp-feature-dot, .svp-feature-thumb img) { animation: none; transition: none; }

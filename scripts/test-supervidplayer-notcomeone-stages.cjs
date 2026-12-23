@@ -1,0 +1,48 @@
+'use strict';
+const assert = require('node:assert/strict');
+const express = require('express');
+const path = require('node:path');
+const { chromium } = require(require.resolve('playwright', { paths: [process.env.NODE_PATH || __dirname] }));
+(async () => {
+  const app = express(); app.get('/supervidplayer/search', (_req, res) => res.sendFile(path.resolve(__dirname, '../supervidplayer/index.html')));
+  app.get('/fixture/self.html', (_req, res) => res.send('<div component-render="/fixture/self.html"></div>'));
+  app.get('/fixture/instance.html', (_req, res) => res.send('<p>One component instance</p>'));
+  app.use('/api', (_req, res) => res.json({ accountId: null, settings: { historyChoiceMade: true }, videos: [], channels: [], playlists: [], items: [], notifications: [], total: 0, nextCursor: null, user: null, account: null }));
+  app.use(express.static(path.resolve(__dirname, '..')));
+  const server = await new Promise(resolve => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
+  const browser = await chromium.launch({ channel: 'chrome', headless: true });
+  try {
+    const page = await browser.newPage({ userAgent: 'Mozilla/5.0 NotComeOne', serviceWorkers: 'block' });
+    await page.clock.install(); await page.clock.pauseAt(new Date());
+    const eventual = async expression => { for (let i = 0; i < 200; i++) { if (await page.evaluate(expression)) return; await new Promise(resolve => setTimeout(resolve, 10)); } throw new Error('Expected state did not arrive: ' + expression); };
+    await page.goto('http://127.0.0.1:' + server.address().port + '/supervidplayer/search?q=delayed-query');
+    await eventual(() => Boolean(window.SVPInitial));
+    assert.equal(await page.locator('template#svp-page-template-game').count(), 1);
+    assert.equal(await page.locator('template#svp-page-template-channel').count(), 1);
+    assert.equal(await page.locator('template[data-svp-icon-preloads]').count(), 1);
+    await page.clock.runFor(50000);
+    assert.equal(await page.evaluate(() => Boolean(window.SVPRender)), false);
+    assert.equal(await page.locator('form.svp-search input[name=q]').first().inputValue(), '');
+    await page.clock.runFor(1200); await eventual(() => Boolean(window.SVPShell));
+    assert.equal(await page.locator('form.svp-search input[name=q]').first().inputValue(), 'delayed-query');
+    assert.equal(await page.evaluate(() => document.documentElement.hasAttribute('data-svp-chrome-pending')), true);
+    assert.equal(await page.locator('#svpSidebar > *').count(), 0);
+    await page.clock.runFor(20000); await eventual(() => !document.documentElement.hasAttribute('data-svp-chrome-pending'));
+    assert.equal(await page.locator('#svpSidebar > *').count(), 0);
+    assert.equal(await page.evaluate(() => document.documentElement.hasAttribute('data-svp-delay-icons')), true);
+    await page.clock.runFor(142000); await eventual(() => document.querySelector('#svpSidebar')?.childElementCount > 0);
+    assert.equal(await page.evaluate(() => document.documentElement.hasAttribute('data-svp-delay-icons')), false);
+    console.log('PASS NotComeOne: query/pages at 51s, topbar at 71s, icons/sidebar at 213s; initial game/channel/icon templates preserved');
+    await page.evaluate(() => { const node = document.createElement('div'); node.id = 'cycle'; node.setAttribute('component-render', '/fixture/self.html'); document.body.append(node); });
+    await new Promise(resolve => setTimeout(resolve, 100)); await page.clock.runFor(1000);
+    const before = await page.locator('#cycle *').count(); await page.clock.runFor(10000);
+    assert.equal(await page.locator('#cycle *').count(), before); assert.ok(before < 15);
+    console.log('PASS recursive component input remains bounded rather than repeating DOM');
+    await page.evaluate(() => { for (let index = 0; index < 11; index++) { const node = document.createElement('div'); node.setAttribute('component-render', '/fixture/instance.html'); document.body.append(node); } });
+    await new Promise(resolve => setTimeout(resolve, 100)); await page.clock.runFor(1000);
+    assert.equal(await page.locator('[data-component-url$="/fixture/instance.html"]').count(), 10);
+    const nodes = await page.locator('body *').count(); await page.clock.runFor(10000);
+    assert.equal(await page.locator('body *').count(), nodes);
+    console.log('PASS ten-instance limit does not trigger repeated unmount/remount loops');
+  } finally { await browser.close(); server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
+})().catch(error => { console.error(error); process.exitCode = 1; });

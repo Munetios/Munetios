@@ -1,0 +1,79 @@
+.svp-account-face,
+.svp-account-avatar {
+  overflow: hidden;
+  border-radius: 50%;
+}
+
+.svp-account-face {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+}
+
+.svp-account-face img,
+.svp-account-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.svp-account-error {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--mu-bg);
+  color: var(--mu-danger);
+}
+
+.svp-account-error icon[name] {
+  font-size: 18px;
+}
+
+.mx-menu.svp-account-menu {
+  width: min(350px, calc(100vw - 16px));
+  min-width: 0;
+  max-width: none;
+  max-height: calc(100dvh - 96px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.svp-account-menu .svp-account-avatar {
+  flex: none;
+}
+
+.svp-account-menu .mx-list-text {
+  min-width: 0;
+}
+
+.svp-account-menu :is(.mx-list-title, .mx-list-sub) {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.svp-account-menu-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+}
+
+.svp-account-menu-caption {
+  padding: 6px 12px;
+  color: var(--mu-text-muted);
+}
+
+.svp-account-menu .is-danger {
+  color: var(--mu-danger);
+}
+
+[data-svp-signout-status]:empty {
+  display: none;
+}

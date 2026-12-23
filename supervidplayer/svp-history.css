@@ -1,0 +1,95 @@
+/*!
+ * SuperVidPlayer History, Liked & disliked, and Report history pages.
+ * Builds on Munetios UI v4 + Expressive UI v1 (mx-*): liquid glass with blur ≤ 2px and alpha 0.01–0.50,
+ * text 18px–48px, headings 300 and everything else 400, pills for single-line controls, circles for icon buttons.
+ */
+.svp-hist-page { gap: 20px; }
+.svp-hist-page .mx-alert p { font-size: 18px; }
+.svp-hist-page .mx-alert .svp-toolbar { margin-block-start: 10px; }
+.svp-hist-notices { display: grid; gap: 12px; }
+.svp-hist-notices:empty { display: none; }
+.svp-hist-tabs { inline-size: fit-content; max-inline-size: 100%; overflow-x: auto; }
+.svp-hist-tabs [role=tab] { display: inline-flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 400; }
+.svp-hist-tabs .mx-badge { font-size: 18px; min-inline-size: 2ch; }
+
+/* Watch history: list on the start side, controls card on the end side (stacks on narrow screens) */
+.svp-hist-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(280px, 360px); gap: 24px; align-items: start; }
+.svp-hist-controls {
+  position: sticky; inset-block-start: 88px; display: grid; gap: 14px; padding: 18px; border-radius: 28px;
+  background: var(--mu-glass); border: 1px solid var(--mu-border, rgba(255, 255, 255, 0.18));
+  backdrop-filter: blur(2px) saturate(140%); -webkit-backdrop-filter: blur(2px) saturate(140%);
+}
+.svp-hist-controls .mx-field { min-inline-size: 0; }
+.svp-hist-controls .mx-list-item { padding-inline: 4px; border-radius: 22px; }
+.svp-hist-clear { justify-self: start; border-radius: 999px; }
+@media (max-width: 1000px) {
+  .svp-hist-layout { grid-template-columns: minmax(0, 1fr); }
+  .svp-hist-controls { position: static; order: -1; }
+}
+
+.svp-hist-panel { display: grid; gap: 26px; min-inline-size: 0; }
+.svp-hist-group { display: grid; gap: 12px; }
+.svp-hist-group > .svp-section-title { font-size: 24px; font-weight: 300; }
+.svp-hist-list { counter-reset: none; }
+.svp-hist-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 8px; padding: 8px; border-radius: 26px; transition: background 0.2s ease; }
+.svp-hist-item:hover, .svp-hist-item:focus-within { background: rgba(127, 127, 127, 0.1); }
+.svp-hist-item .svp-vcard-row { grid-template-columns: minmax(150px, min(40%, 300px)) minmax(0, 1fr); }
+.svp-hist-remove { flex: none; border-radius: 50%; }
+.svp-hist-remove[aria-pressed=true] { color: var(--mu-accent, #a724c9); }
+.svp-hist-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-block-start: 6px; color: var(--mu-text-muted); font-size: 18px; }
+.svp-hist-time { display: inline-flex; align-items: center; gap: 6px; }
+.svp-hist-time icon { font-size: 18px; }
+.svp-hist-unavailable .svp-vcard-title { color: var(--mu-text-muted); }
+.svp-hist-more { justify-self: center; border-radius: 999px; }
+.svp-hist-note { display: inline-flex; align-items: center; gap: 8px; color: var(--mu-text-muted); font-size: 18px; }
+
+/* Search history rows */
+.svp-hist-searches { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.svp-hist-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px; }
+.svp-hist-search-link { border-radius: 999px; color: inherit; text-decoration: none; min-block-size: 56px; }
+.svp-hist-search-link .mx-list-title { font-size: 20px; overflow-wrap: anywhere; }
+
+/* Report history */
+.svp-rep-list { gap: 16px; }
+.svp-rep-card {
+  display: grid; gap: 14px; padding: clamp(16px, 2.4vw, 24px); border-radius: 28px;
+  background: var(--mu-glass); border: 1px solid var(--mu-border, rgba(255, 255, 255, 0.18));
+  backdrop-filter: blur(2px) saturate(140%); -webkit-backdrop-filter: blur(2px) saturate(140%);
+}
+.svp-rep-target { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: center; }
+.svp-rep-media { display: grid; place-items: center; inline-size: 72px; aspect-ratio: 1; border-radius: 22px; overflow: hidden; background: var(--mu-field, rgba(127, 127, 127, 0.16)); font-size: 28px; color: var(--mu-text-muted); }
+.svp-rep-thumb { inline-size: min(180px, 34vw); aspect-ratio: 16 / 9; border-radius: 18px; }
+.svp-rep-thumb img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+.svp-rep-avatar { background: none; border-radius: 50%; }
+.svp-rep-target-text { display: grid; gap: 4px; min-inline-size: 0; }
+.svp-rep-title { font-size: 22px; font-weight: 300; overflow-wrap: anywhere; }
+.svp-rep-title a { color: inherit; text-decoration: none; }
+.svp-rep-title a:hover, .svp-rep-title a:focus-visible { text-decoration: underline; }
+.svp-rep-quote { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.svp-rep-sub { color: var(--mu-text-muted); font-size: 18px; }
+.svp-rep-summary { color: var(--mu-text-muted); font-size: 18px; overflow-wrap: anywhere; }
+.svp-rep-details { border-block-start: 1px solid var(--mu-border, rgba(127, 127, 127, 0.24)); padding-block-start: 10px; }
+.svp-rep-details > summary { display: inline-flex; align-items: center; gap: 8px; min-block-size: 48px; padding-inline: 16px; border-radius: 999px; cursor: pointer; list-style: none; font-size: 18px; }
+.svp-rep-details > summary::-webkit-details-marker { display: none; }
+.svp-rep-details > summary:hover, .svp-rep-details > summary:focus-visible { background: rgba(127, 127, 127, 0.12); }
+.svp-rep-details > summary icon { transition: transform 0.2s ease; }
+.svp-rep-details[open] > summary icon { transform: rotate(180deg); }
+.svp-rep-dl { display: grid; grid-template-columns: minmax(8rem, max-content) minmax(0, 1fr); gap: 8px 18px; margin: 12px 0 14px; font-size: 18px; }
+.svp-rep-dl dt { color: var(--mu-text-muted); }
+.svp-rep-dl dd { margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
+.svp-rep-skeleton { block-size: 9rem; border-radius: 28px; }
+@media (max-width: 600px) {
+  .svp-rep-target { grid-template-columns: minmax(0, 1fr); }
+  .svp-rep-thumb { inline-size: 100%; }
+  .svp-rep-dl { grid-template-columns: minmax(0, 1fr); gap: 2px; }
+  .svp-rep-dl dd { margin-block-end: 10px; }
+  .svp-hist-item .svp-vcard-row { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Light and dark come from the v4 theme tokens (--mu-glass, --mu-border, --mu-text-muted) */
+@media (prefers-reduced-motion: reduce) {
+  .svp-hist-item, .svp-rep-details > summary icon { transition: none; }
+}
+@media (forced-colors: active) {
+  .svp-hist-controls, .svp-rep-card { border-color: CanvasText; }
+}

@@ -1,0 +1,4 @@
+.svp-games-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 12px; margin-block: 20px; }
+.svp-game-banner { inline-size: 100%; max-block-size: 360px; object-fit: cover; border-radius: 28px; margin-block-end: 18px; }
+[data-game-root] .svp-page-head { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; }
+[data-game-root] .svp-page-head h1 { flex: 1; }

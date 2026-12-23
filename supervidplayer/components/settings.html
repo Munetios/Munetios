@@ -1,0 +1,50 @@
+<link rel="stylesheet" href="/supervidplayer/svp-settings.css">
+
+<section class="svp-settings-page" aria-labelledby="svpSettingsTitle">
+  <h1 id="svpSettingsTitle" data-mx-i18n="settings">Settings</h1>
+  <div class="svp-settings-layout">
+    <nav class="mx-card liquid-glass svp-settings-nav" aria-labelledby="svpSettingsTitle" data-svp-settings-nav></nav>
+    <section class="mx-card liquid-glass" aria-labelledby="svpSettingsSectionTitle">
+      <h2 id="svpSettingsSectionTitle"></h2>
+      <div class="svp-settings-controls" data-svp-settings-controls></div>
+    </section>
+  </div>
+</section>
+
+<div class="mu-modal" id="svpCustomizeSidebar" hidden>
+  <div class="mu-dialog liquid-glass" role="dialog" aria-modal="true" aria-labelledby="svpCustomizeSidebarTitle">
+    <div class="mx-dialog-hero">
+      <span class="mx-shape mx-shape-cookie" aria-hidden="true"><icon name="panel-left"></icon></span>
+      <h2 id="svpCustomizeSidebarTitle" data-mx-i18n="svpCustomizeSidebar">Customize sidebar</h2>
+    </div>
+    <ul class="mx-list mx-list-plain svp-sidebar-editor" data-svp-sidebar-editor></ul>
+    <div class="mu-dialog-actions">
+      <button type="button" class="mx-btn" data-mu-close><span data-mx-i18n="close">Close</span></button>
+      <button type="button" class="mx-btn mx-btn-filled" data-svp-sidebar-save><span data-mx-i18n="svpSettingsSave">Save</span></button>
+    </div>
+  </div>
+</div>
+
+<div class="mu-modal" id="svpDeleteChannel" hidden>
+  <div class="mu-dialog liquid-glass" role="dialog" aria-modal="true" aria-labelledby="svpDeleteChannelTitle" aria-describedby="svpDeleteChannelDetails">
+    <div class="mx-dialog-hero">
+      <span class="mx-shape mx-shape-cookie" aria-hidden="true"><icon name="trash-2"></icon></span>
+      <h2 id="svpDeleteChannelTitle" data-mx-i18n="svpDeleteChannel">Delete channel</h2>
+      <p id="svpDeleteChannelDetails" data-mx-i18n="svpDeleteChannelDetails"></p>
+    </div>
+    <form class="svp-settings-form" data-svp-delete-channel>
+      <label class="mx-field"><span data-mx-i18n="svpCurrentPassword">Current password</span>
+        <input name="password" type="password" required autocomplete="current-password">
+      </label>
+      <label class="mx-field"><span class="mx-field-box"><span class="mx-field-control">
+        <input name="confirmation" placeholder=" " required autocomplete="off" aria-describedby="svpDeleteChannelConfirm">
+        <span class="mx-field-label" data-mx-i18n="svpTypeChannelName"></span>
+      </span></span><span class="mx-field-help" id="svpDeleteChannelConfirm" data-svp-delete-name dir="auto"></span></label>
+      <div class="mu-dialog-actions">
+        <button type="button" class="mx-btn" data-mu-close><span data-mx-i18n="close">Close</span></button>
+        <button type="submit" class="mu-btn mu-btn-danger" disabled><span data-mx-i18n="svpDeleteChannel"></span></button>
+      </div>
+    </form>
+  </div>
+</div>
+<script src="/supervidplayer/svp-settings.js"></script>

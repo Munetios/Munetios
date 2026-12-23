@@ -1,0 +1,24 @@
+.svp-detail {
+  width: min(100%, 1040px);
+  margin-inline: auto;
+  display: grid;
+  gap: clamp(12px, 2vw, 24px);
+  font-feature-settings: "ss01";
+}
+.svp-detail [hidden], .svp-detail[hidden] { display: none; }
+.svp-detail h1, .svp-detail p { margin: 0; overflow-wrap: anywhere; }
+.svp-detail p { white-space: pre-wrap; }
+.svp-post-image { display: block; inline-size: auto; max-inline-size: 100%; max-block-size: 32rem; object-fit: contain; }
+.svp-detail video { width: 100%; max-height: 75vh; aspect-ratio: 16 / 9; background: #100a17; border-radius: var(--mu-radius-lg); }
+.svp-detail-tools { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.svp-watch-stage { position: relative; }
+.svp-watch-stage video { display: block; }
+.svp-watch-stage img { position: absolute; inset-inline-end: 3%; bottom: 18%; width: clamp(28px, 8%, 84px); pointer-events: none; }
+.svp-detail-tools label { display: grid; gap: 4px; }
+.svp-channel-banner { width: 100%; aspect-ratio: 5 / 1; object-fit: cover; border-radius: var(--mu-radius-lg); }
+.svp-channel-avatar { width: clamp(64px, 10vw, 112px); aspect-ratio: 1; border-radius: 50%; object-fit: cover; }
+.svp-detail ul { padding: 0; list-style: none; display: grid; gap: 10px; }
+.svp-detail canvas { max-inline-size: 100%; block-size: auto; border-radius: var(--mu-radius-lg); }
+.svp-watch-avatar { inline-size: 2.25rem; block-size: 2.25rem; border-radius: 50%; object-fit: cover; }
+.svp-upload-card { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 1rem; overflow-wrap: anywhere; }
+.svp-upload-card img { inline-size: clamp(5rem,18vw,12rem); aspect-ratio: 16/9; object-fit: cover; border-radius: var(--mu-radius-lg); }

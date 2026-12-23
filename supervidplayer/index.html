@@ -1,0 +1,3270 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SuperVidPlayer</title>
+    <link rel="icon" type="image/png" sizes="256x256" href="/supervidplayer/assets/supervidplayer-logo.png" />
+    <script src="/shared/test-error.js"></script>
+    <script src="/supervidplayer/svp-storage.js"></script>
+    <script src="/supervidplayer/svp-entry.js"></script>
+    <link rel="preload" href="/supervidplayer/svp-render.js" as="script" />
+    <link rel="stylesheet" href="/supervidplayer/svp-account.css" />
+    <link
+      rel="stylesheet"
+      href="https://api.munetios.com/beautiful-css/beautiful.css"
+    />
+    <link rel="stylesheet" href="/munetios-ui/munetios-ui-v4.css" />
+    <link
+      rel="stylesheet"
+      href="/expressive-ui/munetios-expressive-ui-v1.css"
+    />
+    <link rel="stylesheet" href="/supervidplayer/svp-posts.css" />
+    <link rel="stylesheet" href="/supervidplayer/svp-embed.css" />
+    <link rel="stylesheet" href="/supervidplayer/svp-channel.css" />
+    <link rel="stylesheet" href="/supervidplayer/svp-video.css" />
+    <style>
+      /* Icons stay invisible (no placeholder) until they've loaded */
+      html[data-svp-delay-icons] :is(icon, .mu-icon) {
+        visibility: hidden !important;
+      }
+      html[data-svp-delay-icons] [data-svp-component-fallback] :is(icon, .mu-icon) {
+        visibility: visible !important;
+      }
+      /* The sidebar stays empty until components/sidebar.html loads; its slot is kept so the page doesn't jump */
+      .svp-body > [data-svp-startup-component="sidebar"]:empty {
+        flex: none;
+        inline-size: 300px;
+        min-block-size: 1px;
+      }
+      html[data-svp-sidebar-collapsed] .svp-body > [data-svp-startup-component="sidebar"]:empty {
+        inline-size: 92px;
+      }
+      @media (500px <= width < 1190px) {
+        .svp-body > [data-svp-startup-component="sidebar"]:empty { inline-size: 92px; }
+      }
+      @media (width < 500px) {
+        .svp-body > [data-svp-startup-component="sidebar"]:empty { display: none; }
+      }
+      .svp-app[data-sidebar-position="end"] .svp-body > [data-svp-startup-component="sidebar"]:empty {
+        order: 1;
+      }
+      .svp-app {
+        display: flex;
+        flex-direction: column;
+        min-height: 100vh;
+      }
+      body {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      .mx-topbar {
+        padding: 15px;
+      }
+      .svp-app > .mx-topbar-sticky {
+        top: 0;
+        z-index: 60;
+      }
+      .mu-topbar-search {
+        max-width: 900px !important;
+      }
+      .svp-search {
+        position: relative;
+      }
+      /* Search suggestions: a glass list under the search field, like voice search */
+      .svp-suggest {
+        position: absolute;
+        z-index: 1;
+        inset-block-start: calc(100% + 8px);
+        inset-inline: 0;
+        display: grid;
+        grid-template-rows: minmax(0, 1fr) auto;
+        gap: 4px;
+        padding: 8px;
+        max-block-size: min(70dvh, 560px);
+      }
+      .svp-suggest[hidden], .svp-suggest-dialog [hidden] {
+        display: none !important;
+      }
+      .svp-suggest-list {
+        display: grid;
+        align-content: start;
+        gap: 2px;
+        min-block-size: 0;
+        margin: 0;
+        padding: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        list-style: none;
+      }
+      .svp-suggest-option {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        min-block-size: 52px;
+        padding: 8px 14px;
+        border-radius: var(--mu-radius-pill);
+        color: var(--mu-text-muted);
+        font-size: 18px;
+        cursor: pointer;
+      }
+      .svp-suggest-option icon {
+        flex: none;
+        font-size: 20px;
+      }
+      .svp-suggest-option bdi {
+        min-inline-size: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .svp-suggest-option .svp-suggest-rest {
+        color: var(--mu-text);
+      }
+      .svp-suggest-option:hover,
+      .svp-suggest-option[aria-selected="true"] {
+        background: var(--mu-hover);
+      }
+      .svp-suggest-footer {
+        display: flex;
+        justify-content: flex-end;
+        padding-block-start: 4px;
+        border-block-start: 1px solid var(--mu-divider);
+      }
+      .svp-suggest-dialog form {
+        display: grid;
+        gap: 20px;
+      }
+      .svp-suggest-dialog fieldset {
+        min-inline-size: 0;
+        margin: 0;
+        padding: 0;
+        border: 0;
+      }
+      .svp-suggest-dialog legend {
+        margin-block-end: 10px;
+        padding: 0;
+        color: var(--mu-text-muted);
+      }
+      .svp-suggest-choices {
+        display: grid;
+        gap: 10px;
+        max-block-size: 260px;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding: 4px;
+      }
+      .svp-suggest-choices .mx-check bdi {
+        overflow-wrap: anywhere;
+      }
+      .svp-suggest-reasons {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+      }
+      .svp-suggest-error {
+        margin: 0;
+        color: var(--mu-danger);
+      }
+      .svp-suggest-error:empty {
+        display: none;
+      }
+      .svp-voice-search {
+        position: absolute;
+        z-index: 1;
+        inset-block-start: calc(100% + 8px);
+        inset-inline: 0;
+        padding: 16px;
+      }
+      .svp-voice-search[hidden], .svp-voice-search [hidden] {
+        display: none;
+      }
+      .svp-voice-heading {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+      }
+      .svp-voice-search p {
+        margin: 0;
+        overflow-wrap: anywhere;
+      }
+      .svp-voice-search .mx-card-actions {
+        justify-content: flex-end;
+      }
+      .mu-toast-stack:has(> .svp-voice-toast) {
+        pointer-events: none;
+      }
+      .mu-toast-stack:has(> .svp-voice-toast) > .mu-toast:not(.svp-voice-toast) {
+        pointer-events: auto;
+      }
+      .svp-more-menu {
+        inline-size: min(320px, calc(100vw - 24px));
+        min-inline-size: 0;
+        max-block-size: calc(100dvh - 105px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
+      }
+      .svp-more-menu .mx-menu-item > span {
+        flex: 1 1 auto;
+      }
+      .svp-shortcuts .mx-list-item {
+        cursor: auto;
+      }
+      :is(#svpSidebar, #svpSidebarMini)[hidden], :is(#svpSidebar, #svpSidebarMini) [hidden] {
+        display: none;
+      }
+      [data-sidebar-position="end"] #svpSidebar { order: 1; }
+      @media (width < 500px) {
+        [data-sidebar-position="end"] #svpSidebar { inset-inline: auto 12px; }
+        [data-sidebar-position="end"] #svpSidebar:not(.is-open) { transform: translateX(calc(100% + 24px)); }
+        [data-sidebar-position="end"] #svpSidebar:dir(rtl):not(.is-open) { transform: translateX(calc(-100% - 24px)); }
+      }
+      [data-svp-reduce-transparency] {
+        --svp-solid-surface: #240e4d;
+        --svp-solid-field: #34215a;
+        --svp-solid-hover: #483271;
+      }
+      [data-svp-reduce-transparency],
+      [data-svp-reduce-transparency] > .mx-root {
+        --mu-blur: none;
+        --mu-backdrop-filter: none;
+        --mu-glass: var(--svp-solid-surface);
+        --mu-tile-glass: var(--svp-solid-surface);
+        --mu-glass-flat: var(--svp-solid-surface);
+        --mu-field: var(--svp-solid-field);
+        --mu-field-hover: var(--svp-solid-hover);
+        --mu-field-focus: var(--svp-solid-hover);
+      }
+      [data-svp-reduce-transparency][data-mu-theme="light"] {
+        --svp-solid-surface: #f1edfb;
+        --svp-solid-field: #e7e0f7;
+        --svp-solid-hover: #dcd2f2;
+      }
+      [data-svp-reduce-transparency] :is(.liquid-glass, .mu-tooltip, .mx-snackbar) {
+        background: var(--svp-solid-surface) !important;
+      }
+      [data-svp-reduce-transparency] *,
+      [data-svp-reduce-transparency] *::before,
+      [data-svp-reduce-transparency] *::after {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+      }
+      [data-svp-reduce-motion] *, [data-svp-reduce-motion] *::before, [data-svp-reduce-motion] *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+      /* Desktop: menu on the left, search centered, actions on the right */
+      @media (width >= 768px) {
+        .mx-topbar {
+          display: grid;
+          /* Search grows up to 900px on big screens and shrinks to fit on smaller ones */
+          grid-template-columns:
+            minmax(max-content, 1fr) minmax(0, 900px)
+            minmax(max-content, 1fr);
+        }
+        .mx-topbar > .mx-topbar-lead {
+          justify-self: start;
+        }
+        .mx-topbar > .svp-search {
+          width: 100%;
+          max-width: none;
+        }
+        .mx-topbar > .mx-topbar-actions {
+          justify-self: end;
+        }
+      }
+      /* 767px and below: the search bar hides; a search button in the actions opens a separate search top bar */
+      @media (width < 768px) {
+        .mx-topbar > .mx-topbar-actions {
+          margin-inline-start: auto;
+        }
+      }
+      /* Sidebar + content */
+      .svp-body {
+        padding: 0 15px 15px;
+      }
+      .svp-mobile-nav { display: none; }
+      @media (width < 600px) {
+        .svp-body { padding-block-end: calc(104px + env(safe-area-inset-bottom)); }
+        .svp-mobile-nav {
+          display: grid;
+          position: fixed;
+          inset-inline: 8px;
+          inset-block-end: calc(8px + env(safe-area-inset-bottom));
+          z-index: 901;
+        }
+        /* Items size to their label (Classement, Bibliothèque...), and a label that still can't fit hyphenates at a
+           syllable instead of breaking anywhere in the word */
+        .svp-mobile-nav { grid-auto-columns: auto; }
+        .svp-mobile-nav > .mu-nav-item { overflow-wrap: normal; word-break: normal; hyphens: auto; -webkit-hyphens: auto; padding-inline: 8px; }
+        .svp-mobile-nav > .mx-menu {
+          inset: auto 0 calc(100% + 8px) auto;
+          inset-inline: auto 0;
+          max-block-size: calc(100dvh - 110px - env(safe-area-inset-bottom));
+          overflow: auto;
+        }
+      }
+      /* Settings > Appearance > Sidebar position: end puts the sidebar after the page (right in LTR, left in RTL) */
+      .svp-app[data-sidebar-position="end"] .svp-body .mx-sidebar {
+        order: 1;
+      }
+      .svp-page-content { display: contents; }
+      .svp-body > main[hidden], .svp-search-skeleton[hidden] {
+        display: none;
+      }
+      .svp-search-skeleton {
+        display: grid;
+        gap: 20px;
+        margin-block-start: 18px;
+      }
+      .svp-search-skeleton-row {
+        display: grid;
+        grid-template-columns: clamp(88px, 26vw, 250px) minmax(0, 1fr);
+        align-items: start;
+        gap: 16px;
+      }
+      .svp-search-skeleton-thumb {
+        aspect-ratio: 16 / 9;
+        border-radius: var(--mu-radius-lg);
+      }
+      /* Channel skeleton (same sizes as components/channel.html, so nothing jumps when it loads) */
+      .svp-ch-fallback {
+        --svp-ch-inset: clamp(8px, 2vw, 24px);
+        display: grid;
+        gap: 20px;
+        inline-size: min(100%, 1320px);
+        margin-inline: auto;
+        padding-block: 4px 32px;
+      }
+      .svp-ch-fallback-banner {
+        display: block;
+        aspect-ratio: 5 / 1;
+        min-block-size: 120px;
+        border-radius: clamp(20px, 3vw, 36px);
+      }
+      .svp-ch-fallback-head {
+        display: flex;
+        align-items: flex-start;
+        gap: clamp(16px, 3vw, 28px);
+        padding-inline: var(--svp-ch-inset);
+        margin-block-start: calc(clamp(88px, 14vw, 148px) * -0.32 - 20px);
+      }
+      .svp-ch-fallback .svp-ch-fallback-avatar {
+        flex: none;
+        inline-size: clamp(88px, 14vw, 148px);
+        block-size: clamp(88px, 14vw, 148px);
+      }
+      .svp-ch-fallback-lines {
+        display: grid;
+        flex: 1;
+        gap: 12px;
+        padding-block-start: calc(clamp(88px, 14vw, 148px) * 0.36);
+      }
+      .svp-ch-fallback-actions { display: flex; gap: 10px; margin-block-start: 6px; }
+      .svp-ch-fallback-pill { inline-size: 168px; block-size: 48px; border-radius: var(--mu-radius-pill); }
+      .svp-ch-fallback-tabs {
+        inline-size: 240px;
+        block-size: 60px;
+        margin-inline: var(--svp-ch-inset);
+        border-radius: var(--mu-radius-pill);
+      }
+      .svp-ch-fallback-post {
+        inline-size: min(100% - 2 * var(--svp-ch-inset), 960px);
+        margin-inline: var(--svp-ch-inset);
+        padding: clamp(16px, 3vw, 24px);
+        border: 1px solid var(--mu-border);
+        border-radius: 28px;
+        box-sizing: border-box;
+      }
+      .svp-ch-fallback-media { block-size: 180px; border-radius: var(--mu-radius-lg); }
+      @media (width < 640px) {
+        .svp-ch-fallback-banner { aspect-ratio: 3 / 1; }
+        .svp-ch-fallback-head { flex-direction: column; align-items: center; }
+        .svp-ch-fallback-lines { inline-size: 100%; justify-items: center; padding-block-start: 0; }
+      }
+      /* Skeleton loading */
+      .svp-video-grid {
+        display: grid;
+        --svp-video-column-gap: 16px;
+        grid-template-columns: repeat(
+          auto-fill,
+          minmax(min(100%, max(300px, (100% - 4 * var(--svp-video-column-gap)) / 5)), 1fr)
+        );
+        gap: 28px var(--svp-video-column-gap);
+      }
+      .svp-video-skeleton {
+        display: grid;
+        gap: 14px;
+      }
+      .svp-video-skeleton .svp-thumb {
+        aspect-ratio: 16 / 9;
+        border-radius: 28px;
+      }
+      .svp-video-meta {
+        display: flex;
+        align-items: flex-start;
+        gap: 14px;
+      }
+      .svp-video-meta .mx-skeleton-circle {
+        width: 44px;
+        height: 44px;
+      }
+      .svp-video-lines {
+        display: grid;
+        gap: 10px;
+        flex: 1;
+        min-width: 0;
+        padding-top: 4px;
+      }
+    </style>
+    <!-- BEGIN GENERATED PAGE STYLES -->
+<link rel="stylesheet" href="/supervidplayer/svp-topbar.css">
+<link rel="stylesheet" href="/supervidplayer/svp-startup-state.css">
+<link rel="stylesheet" href="/supervidplayer/svp-settings.css">
+<link rel="stylesheet" href="/supervidplayer/svp-followers.css">
+<link rel="stylesheet" href="/supervidplayer/svp-player-extras.css" />
+<link rel="stylesheet" href="/supervidplayer/svp-video.css">
+<link rel="stylesheet" href="/supervidplayer/svp-downloads.css">
+<link rel="stylesheet" href="/supervidplayer/svp-shorts.css">
+<link rel="stylesheet" href="/supervidplayer/svp-library.css">
+<link rel="stylesheet" href="/supervidplayer/svp-history.css">
+<link rel="stylesheet" href="/supervidplayer/svp-explore.css">
+<link rel="stylesheet" href="/supervidplayer/svp-games.css">
+<link rel="stylesheet" href="/supervidplayer/svp-notifications.css">
+<!-- END GENERATED PAGE STYLES -->
+  </head>
+
+  <body class="mu-root mx-root">
+    <div class="svp-app" component-base="/supervidplayer/">
+      <div class="mx-topbar-sticky" data-svp-startup-component="topbar"><!-- BEGIN GENERATED TOPBAR -->
+<style>
+  /* Top bar pieces that only exist once this component loads */
+  .svp-topbar-start {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+  }
+  @media (width >= 768px) {
+    .mx-topbar > .svp-topbar-start {
+      justify-self: start;
+    }
+  }
+  /* Liquid glass capsule, same height and glass as the menu circle beside it */
+  .svp-logo {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 68px;
+    padding: 0 22px 0 11px;
+    border: 1px solid var(--mu-border);
+    border-radius: var(--mu-radius-pill);
+    background: var(--mu-glass);
+    box-shadow: var(--mu-shadow);
+    backdrop-filter: var(--mu-blur);
+    -webkit-backdrop-filter: var(--mu-blur);
+    color: var(--mu-text);
+    font-size: 22px;
+    text-decoration: none;
+    white-space: nowrap;
+    transition: background 0.2s ease;
+  }
+  .svp-logo:any-link:hover {
+    background: linear-gradient(var(--mu-hover), var(--mu-hover)), var(--mu-glass);
+  }
+  .svp-logo img {
+    flex: none;
+    width: 46px;
+    height: 46px;
+  }
+  .mx-topbar-actions .svp-signin {
+    min-height: 48px;
+    margin-inline-start: 4px;
+    padding: 0 20px 0 16px;
+  }
+  .mx-topbar-actions [hidden] {
+    display: none !important;
+  }
+  /* Create (signed in): gradient pill with a plus that opens the Create menu */
+  .mx-topbar-actions .svp-create {
+    min-height: 48px;
+    margin-inline: 2px 4px;
+    padding: 0 20px 0 14px;
+  }
+  /* The top bar's menus open above the sidebar and content below it */
+  header.mx-topbar {
+    z-index: 30;
+  }
+  /* The Create menu lines up with the actions capsule's edge, so it stays on screen on phones too */
+  .mx-topbar-actions > .mx-menu-anchor {
+    position: static;
+  }
+  /* Keeps its space but stays invisible until the session is known, so Sign in never flashes */
+  .svp-auth-pending {
+    visibility: hidden;
+  }
+  /* Account button: the profile picture, or the account's initial when there isn't one */
+  .mx-topbar-actions .svp-account {
+    position: relative;
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    margin-inline-start: 4px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--mx-grad);
+    box-shadow: 0 0 0 2px var(--mu-border);
+    color: var(--mx-on-grad);
+    font-size: 20px;
+    text-decoration: none;
+  }
+  @media (width < 768px) {
+    .mx-topbar-actions .svp-account {
+      width: 46px;
+      height: 46px;
+    }
+  }
+  /* Narrower screens: the wordmark gives the search room; the logo stays */
+  @media (width < 1000px) {
+    /* Logo only: the glass capsule becomes a circle like the menu button */
+    .svp-logo {
+      width: 68px;
+      padding: 0;
+    }
+    .svp-logo-text {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+  }
+  /* Phones: Sign in becomes an icon button so the top bar never wraps */
+  /* Phones: match the 56px menu circle */
+  @media (width < 768px) {
+    .svp-logo {
+      width: 56px;
+      min-height: 56px;
+    }
+    .svp-logo img {
+      width: 40px;
+      height: 40px;
+    }
+  }
+  /* The smallest phones, signed in: five actions need the logo's room */
+  @media (width < 360px) {
+    .svp-signed-in .svp-logo {
+      display: none;
+    }
+  }
+  /* The smallest phones: a smaller glass circle so the four actions still fit */
+  @media (width < 360px) {
+    .svp-topbar-start {
+      gap: 8px;
+    }
+    .svp-logo {
+      width: 44px;
+      min-height: 44px;
+    }
+    .svp-logo img {
+      width: 32px;
+      height: 32px;
+    }
+  }
+  /* Phones: Create and Sign in become icon buttons, and the actions shrink to 40px so five fit */
+  @media (width < 500px) {
+    .mx-topbar-actions .mx-icon-btn {
+      --mx-size: 40px;
+    }
+    .mx-topbar-actions .svp-signin,
+    .mx-topbar-actions .svp-create {
+      width: 40px;
+      min-height: 40px;
+      padding: 0;
+    }
+    .mx-topbar-actions .svp-create {
+      margin-inline: 0 2px;
+    }
+    .mx-topbar-actions .svp-account {
+      width: 40px;
+      height: 40px;
+    }
+    .mx-topbar-actions .svp-create icon,
+    .mx-topbar-actions .svp-signin icon {
+      font-size: 20px;
+    }
+    .svp-create-text,
+    .svp-signin-text {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+  }
+</style>
+<header
+  class="mx-topbar"
+  style="--mu-topbar-pad-block: 15px; --mu-topbar-pad-inline: 15px"
+>
+  <div class="svp-topbar-start">
+    <button
+      type="button"
+      class="mx-topbar-lead"
+      aria-label="Menu"
+      data-mx-i18n-label="menu"
+      data-mx-sidebar-toggle="svpSidebar"
+    >
+      <icon name="menu"></icon>
+    </button>
+    <a class="svp-logo" data-svp-home-link role="link" aria-disabled="true">
+      <img
+        src="/supervidplayer/assets/supervidplayer-logo.png"
+        alt=""
+        width="46"
+        height="46"
+      />
+      <span class="svp-logo-text">SuperVidPlayer</span>
+    </a>
+  </div>
+
+  <form class="mu-search mu-topbar-search svp-search mx-hide-narrow" action="/supervidplayer/search" role="search">
+    <button type="submit" class="mx-icon-btn mx-icon-btn-sm" aria-label="Search" data-mx-i18n-label="search">
+      <icon name="search"></icon>
+    </button>
+    <input
+      type="search"
+      name="q"
+      required
+      placeholder="Search SuperVidPlayer"
+      aria-label="Search SuperVidPlayer"
+      data-mx-i18n-placeholder="searchIn"
+      data-mx-i18n-label="searchIn"
+      data-mx-i18n-name="SuperVidPlayer"
+      autocomplete="off"
+      enterkeyhint="search"
+    />
+    <button
+      type="button"
+      class="mx-icon-btn"
+      data-svp-voice-open
+      aria-controls="svpVoiceSearch"
+      aria-expanded="false"
+      aria-label="Voice search"
+      data-mx-i18n-label="voiceSearch"
+    >
+      <icon name="mic"></icon>
+    </button>
+    <!-- Signed in only: Ask shows the video moments that answer the question (svp-search-ask.js) -->
+    <button type="button" class="mx-btn mx-btn-filled svp-ask" data-svp-ask hidden aria-label="Ask Munetios AI" data-mx-i18n-label="svpAskAiLabel">
+      <icon name="sparkles"></icon><span class="svp-ask-text" data-mx-i18n="svpAskAi" aria-hidden="true">Ask</span>
+    </button>
+    <button
+      type="button"
+      class="mu-icon-btn mu-icon-btn-sm mu-topbar-search-close"
+      aria-label="Close"
+      data-mx-i18n-label="close"
+    >
+      <icon name="x"></icon>
+    </button>
+  </form>
+
+  <div class="mx-topbar-actions">
+    <button
+      type="button"
+      class="mx-icon-btn mx-show-narrow"
+      data-mx-search-open="svpSearchBar"
+      aria-controls="svpSearchBar"
+      aria-expanded="false"
+      aria-label="Search SuperVidPlayer"
+      data-mx-i18n-label="searchIn"
+      data-mx-i18n-name="SuperVidPlayer"
+    >
+      <icon name="search"></icon>
+    </button>
+    <!-- Signed in only -->
+    <div class="mx-menu-anchor" data-svp-create hidden>
+      <button
+        type="button"
+        class="mx-btn mx-btn-filled svp-create"
+        data-mx-menu="svpCreateMenu"
+        aria-label="Create"
+        data-mx-i18n-label="create"
+      >
+        <icon name="plus"></icon
+        ><span class="svp-create-text" data-mx-i18n="create" aria-hidden="true">Create</span>
+      </button>
+      <div class="mx-menu mx-menu-end" id="svpCreateMenu" data-svp-menu-portal hidden>
+        <button type="button" class="mx-menu-item" role="menuitem" data-svp-upload-open data-svp-requires-channel aria-haspopup="dialog" hidden>
+          <icon name="cloud-upload"></icon><span data-mx-i18n="uploadVideo">Upload video</span>
+        </button>
+        <a href="/supervidplayer/channel" class="mx-menu-item">
+          <icon name="clapperboard"></icon><span data-mx-i18n="studioYourVideos">Your videos</span>
+        </a>
+        <a href="/supervidplayer/channel?compose=1" class="mx-menu-item" data-svp-requires-channel hidden>
+          <icon name="message-square-plus"></icon><span data-mx-i18n="createPost">Create post</span>
+        </a>
+        <a href="/supervidplayer/channel?create=1" class="mx-menu-item" data-svp-create-channel aria-haspopup="dialog" hidden>
+          <icon name="user-round-plus"></icon><span data-mx-i18n="svpChCreate">Create channel</span>
+        </a>
+        <hr class="mx-menu-sep" data-svp-requires-channel hidden />
+        <a href="/supervidplayer/studio/live" class="mx-menu-item" data-svp-requires-channel hidden>
+          <icon name="radio-tower"></icon><span data-mx-i18n="goLive">Go live</span><span class="mu-badge svp-soon-badge" data-mx-i18n="svpComingSoon">Coming soon</span>
+        </a>
+      </div>
+    </div>
+    <span class="mx-badge-anchor svp-notif-bell">
+      <button
+        type="button"
+        class="mx-icon-btn"
+        aria-label="Notifications"
+        data-mx-i18n-label="notifications"
+        data-svp-notifications-open
+        aria-controls="svpNotificationPanel"
+        aria-haspopup="dialog"
+        aria-expanded="false"
+      >
+        <icon name="bell"></icon>
+      </button>
+      <span class="mx-badge svp-notif-badge" data-svp-notifications-badge aria-hidden="true" hidden></span>
+    </span>
+    <button
+      type="button"
+      class="mx-icon-btn"
+      aria-label="More options"
+      data-mx-i18n-label="more"
+      data-mx-menu="svpMoreMenu"
+      aria-controls="svpMoreMenu"
+      aria-haspopup="menu"
+      aria-expanded="false"
+    >
+      <icon name="more-vertical"></icon>
+    </button>
+    <!-- Signed out: Sign in. Signed in: the account's profile picture. Hidden until the session is known. -->
+    <a
+      href="/signin/?continue=/supervidplayer/"
+      class="mx-btn mx-btn-filled svp-signin svp-auth-pending"
+      data-svp-signin
+    >
+      <icon name="circle-user"></icon
+      ><span class="svp-signin-text" data-mx-i18n="signIn">Sign in</span>
+    </a>
+    <button
+      type="button"
+      class="svp-account mx-icon-btn"
+      data-svp-account
+      data-mx-menu="svpAccountMenu"
+      aria-controls="svpAccountMenu"
+      aria-haspopup="menu"
+      aria-expanded="false"
+      aria-label="Account"
+      hidden
+    >
+      <span class="svp-account-face" data-svp-account-face aria-hidden="true"></span>
+      <span class="svp-account-error" data-svp-account-error aria-hidden="true" hidden><icon name="circle-alert"></icon></span>
+    </button>
+  </div>
+
+  <!-- Phones: separate search top bar, opened by the search button above -->
+  <form class="mx-search-topbar" id="svpSearchBar" action="/supervidplayer/search" role="search" hidden>
+    <button
+      type="button"
+      class="mx-icon-btn"
+      data-mx-search-close
+      aria-label="Close"
+      data-mx-i18n-label="close"
+    >
+      <icon name="arrow-left" class="mx-icon-flip"></icon>
+    </button>
+    <input
+      type="search"
+      name="q"
+      required
+      placeholder="Search SuperVidPlayer"
+      aria-label="Search SuperVidPlayer"
+      data-mx-i18n-placeholder="searchIn"
+      data-mx-i18n-label="searchIn"
+      data-mx-i18n-name="SuperVidPlayer"
+      autocomplete="off"
+      enterkeyhint="search"
+    />
+    <button
+      type="button"
+      class="mx-icon-btn mx-search-clear"
+      data-mx-search-clear
+      aria-label="Clear"
+      data-mx-i18n-label="clear"
+    >
+      <icon name="x"></icon>
+    </button>
+    <button type="submit" class="mx-icon-btn" aria-label="Search" data-mx-i18n-label="search">
+      <icon name="search"></icon>
+    </button>
+    <button type="button" class="mx-icon-btn" data-svp-voice-open aria-controls="svpVoiceSearch" aria-expanded="false" aria-label="Voice search" data-mx-i18n-label="voiceSearch">
+      <icon name="mic"></icon>
+    </button>
+    <!-- Signed in only: Ask shows the video moments that answer the question (svp-search-ask.js) -->
+    <button type="button" class="mx-btn mx-btn-filled svp-ask" data-svp-ask hidden aria-label="Ask Munetios AI" data-mx-i18n-label="svpAskAiLabel">
+      <icon name="sparkles"></icon><span class="svp-ask-text" data-mx-i18n="svpAskAi" aria-hidden="true">Ask</span>
+    </button>
+  </form>
+</header>
+<!-- Notifications: an anchored liquid glass panel under the bell (a bottom sheet on narrow screens) -->
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-notifications.js"></script>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-search-ask.js"></script><!-- END GENERATED TOPBAR --></div>
+      <div class="mx-layout svp-body">
+        <div data-svp-startup-component="sidebar"><!-- BEGIN GENERATED SIDEBAR --><nav class="mx-sidebar" id="svpSidebar" aria-label="Menu" data-mx-i18n-label="menu"></nav><!-- END GENERATED SIDEBAR --></div>
+        <!-- Every page view lives in the DOM from the start, hidden and inert until its route opens.
+             svp-shell.js reveals pages immediately; data controllers start on navigation. -->
+        <main class="svp-content" data-svp-home-view hidden inert><style>
+  .svp-home {
+    display: grid;
+    align-content: start;
+    gap: 18px;
+    min-block-size: max(24rem, calc(100svh - 115px));
+  }
+  .svp-feed-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+  }
+  .svp-feed-buttons {
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 4px;
+    scrollbar-width: thin;
+  }
+  .svp-resume { display: grid; gap: 12px; min-inline-size: 0; }
+  .svp-resume-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; }
+  .svp-resume-head h2 { margin: 0; font-size: clamp(22px, 3vw, 28px); }
+  .svp-resume-list {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: min(78%, 280px);
+    gap: 12px;
+    overflow-x: auto;
+    scroll-snap-type: inline proximity;
+    padding: 4px 4px 10px;
+    scrollbar-width: thin;
+  }
+  .svp-resume-list > * { scroll-snap-align: start; }
+  .svp-feed-buttons > .mx-btn, .svp-feed-chip {
+    flex: none;
+  }
+  .svp-feed-buttons [data-svp-custom-feeds] {
+    display: contents;
+  }
+  .svp-feed-chip {
+    max-inline-size: min(100%, 20rem);
+  }
+  .svp-home :is(h2, h3, p) {
+    overflow-wrap: anywhere;
+  }
+  .svp-feed-chip .mx-btn {
+    padding-inline: 0;
+    min-inline-size: 0;
+    color: inherit;
+    overflow: hidden;
+  }
+  .svp-feed-chip .mx-btn span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .svp-feed-chip .mx-chip-remove {
+    flex: none;
+  }
+  .svp-feed-chip:has([aria-pressed="true"]) {
+    background: var(--mx-grad);
+    color: var(--mx-on-grad);
+  }
+  .svp-feed-content, .svp-feed-form {
+    display: grid;
+    align-content: start;
+    gap: 20px;
+  }
+  .svp-home .mx-empty {
+    min-block-size: max(19rem, calc(100svh - 195px));
+    align-content: center;
+    justify-items: center;
+  }
+  .svp-feed-content h2, .svp-feed-content p {
+    margin: 0;
+  }
+  .svp-feed-content h2 {
+    font-size: 30px;
+    font-weight: 300;
+  }
+  .svp-video-thumbnail {
+    display: block;
+    inline-size: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: var(--mu-radius-lg);
+  }
+  .svp-feed-content > .mx-btn {
+    justify-self: center;
+  }
+  .svp-home [hidden] {
+    display: none;
+  }
+</style>
+
+<section class="svp-home">
+  <div class="svp-feed-toolbar">
+    <div class="mx-chips svp-feed-buttons">
+      <button type="button" class="mx-btn" data-svp-default-feed aria-pressed="true">
+        <span data-mx-i18n="home">Home</span>
+      </button>
+      <div data-svp-custom-feeds></div>
+      <button type="button" class="mx-btn mx-btn-filled" data-svp-add-feed data-mu-open="svpAddFeed" aria-haspopup="dialog">
+        <icon name="plus"></icon><span data-mx-i18n="svpAddCustomFeed">Add custom feed</span>
+      </button>
+      <button type="button" class="mx-btn" data-svp-edit-feed data-mu-open="svpAddFeed" aria-haspopup="dialog" hidden>
+        <icon name="sliders-horizontal"></icon><span data-mx-i18n="svpEditFeed">Edit feed</span>
+      </button>
+    </div>
+    <button type="button" class="mx-icon-btn mx-icon-btn-glass" data-svp-reload aria-label="Reload" data-mx-i18n-label="svpReload" data-tooltip="Reload">
+      <icon name="refresh-cw"></icon>
+    </button>
+  </div>
+
+  <section class="svp-resume" data-svp-resume hidden aria-labelledby="svpResumeTitle">
+    <div class="svp-resume-head">
+      <h2 id="svpResumeTitle" data-mx-i18n="svpContinueWatching">Continue watching</h2>
+      <a class="mu-btn mu-btn-ghost" href="/supervidplayer/history"><icon name="history"></icon><span data-mx-i18n="history">History</span></a>
+    </div>
+    <div class="svp-resume-list" data-svp-resume-list></div>
+  </section>
+
+  <div class="mx-empty" data-svp-feed-state>
+    <span class="mx-shape mx-shape-clover mx-shape-morph" aria-hidden="true"><icon name="search"></icon></span>
+    <h3 data-svp-feed-message role="status" data-mx-i18n="svpStartSearching">Try searching to get started</h3>
+    <p data-svp-empty-description hidden></p>
+    <button type="button" class="mx-btn mx-btn-glass" data-svp-focus-search>
+      <icon name="search"></icon><span data-mx-i18n="search">Search</span>
+    </button>
+  </div>
+
+  <template data-svp-skeleton>
+    <div class="svp-video-grid" data-svp-feed-loading role="status" aria-label="Loading" data-mx-i18n-label="loading"></div>
+    <div class="svp-video-skeleton" aria-hidden="true">
+      <span class="mx-skeleton svp-thumb"></span>
+      <div class="svp-video-meta">
+        <span class="mx-skeleton mx-skeleton-circle"></span>
+        <div class="svp-video-lines">
+          <span class="mx-skeleton mx-skeleton-text"></span>
+          <span class="mx-skeleton mx-skeleton-text" style="width: 60%"></span>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <div class="svp-feed-content" data-svp-feed-content hidden>
+    <h2 data-svp-feed-title hidden></h2>
+    <p data-svp-feed-description hidden></p>
+    <div class="svp-video-grid" data-svp-feed-results></div>
+    <button type="button" class="mx-btn" data-svp-next hidden><span data-mx-i18n="next">Next</span></button>
+  </div>
+
+  <div class="mu-modal" id="svpAddFeed" hidden>
+    <div class="mu-dialog liquid-glass" role="dialog" aria-labelledby="svpAddFeedTitle" aria-modal="true">
+      <div class="mx-dialog-hero">
+        <span class="mx-shape mx-shape-cookie" aria-hidden="true"><icon name="list-plus"></icon></span>
+        <h2 id="svpAddFeedTitle" data-mx-i18n="svpAddCustomFeed">Add custom feed</h2>
+      </div>
+      <form class="svp-feed-form">
+        <label class="mx-field">
+          <span class="mx-field-box"><span class="mx-field-control">
+            <input name="keywords" placeholder=" " aria-describedby="svpKeywordsHelp" />
+            <span class="mx-field-label" data-mx-i18n="svpFeedKeywords">Keywords</span>
+          </span></span>
+          <span id="svpKeywordsHelp" class="mx-field-help" data-mx-i18n="svpFeedKeywordsHelp">Separate keywords with commas.</span>
+        </label>
+        <label class="mx-field">
+          <span class="mx-field-box"><span class="mx-field-control">
+            <input name="feedName" placeholder=" " required pattern=".*\S.*" />
+            <span class="mx-field-label" data-mx-i18n="svpFeedName">Name</span>
+          </span></span>
+        </label>
+        <label class="mx-field">
+          <span class="mx-field-box"><span class="mx-field-control">
+            <textarea name="description" rows="2" placeholder=" "></textarea>
+            <span class="mx-field-label" data-mx-i18n="svpFeedDescribe">Describe</span>
+          </span></span>
+        </label>
+        <label class="mx-field">
+          <span class="mx-field-box"><span class="mx-field-control">
+            <input name="channels" placeholder=" " aria-describedby="svpFeedChannelsHelp" />
+            <span class="mx-field-label" data-mx-i18n="svpFeedChannels">Include channels</span>
+          </span></span>
+          <span id="svpFeedChannelsHelp" class="mx-field-help" data-mx-i18n="svpFeedChannelsHelp">Separate @handles with commas.</span>
+        </label>
+        <label class="mx-field">
+          <span class="mx-field-box"><span class="mx-field-control">
+            <input name="excludedKeywords" placeholder=" " aria-describedby="svpKeywordsHelp" />
+            <span class="mx-field-label" data-mx-i18n="svpFeedExcluded">Exclude keywords</span>
+          </span></span>
+        </label>
+        <label class="mx-check"><input name="hideWatched" type="checkbox"><span data-mx-i18n="svpFeedHideWatched">Hide watched videos</span></label>
+        <label class="mx-select-field">
+          <span class="mu-field-label" data-mx-i18n="svpSortBy">Sort by</span>
+          <select class="mu-select" name="sort">
+            <option value="newest" data-mx-i18n="svpNewest">Newest</option>
+            <option value="views" data-mx-i18n="svpMostViewed">Most viewed</option>
+          </select>
+        </label>
+        <div class="mu-dialog-actions">
+          <button type="button" class="mx-btn" data-mu-close><span data-mx-i18n="close">Close</span></button>
+          <button type="submit" class="mx-btn mx-btn-filled"><span data-svp-feed-submit data-mx-i18n="create">Create</span></button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+</section>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-home.js"></script></main>
+        <main class="svp-content" data-svp-settings-view hidden inert>
+
+<section class="svp-settings-page" aria-labelledby="svpSettingsTitle">
+  <h1 id="svpSettingsTitle" data-mx-i18n="settings">Settings</h1>
+  <div class="svp-settings-layout">
+    <nav class="mx-card liquid-glass svp-settings-nav" aria-labelledby="svpSettingsTitle" data-svp-settings-nav></nav>
+    <section class="mx-card liquid-glass" aria-labelledby="svpSettingsSectionTitle">
+      <h2 id="svpSettingsSectionTitle"></h2>
+      <div class="svp-settings-controls" data-svp-settings-controls></div>
+    </section>
+  </div>
+</section>
+
+<div class="mu-modal" id="svpCustomizeSidebar" hidden>
+  <div class="mu-dialog liquid-glass" role="dialog" aria-modal="true" aria-labelledby="svpCustomizeSidebarTitle">
+    <div class="mx-dialog-hero">
+      <span class="mx-shape mx-shape-cookie" aria-hidden="true"><icon name="panel-left"></icon></span>
+      <h2 id="svpCustomizeSidebarTitle" data-mx-i18n="svpCustomizeSidebar">Customize sidebar</h2>
+    </div>
+    <ul class="mx-list mx-list-plain svp-sidebar-editor" data-svp-sidebar-editor></ul>
+    <div class="mu-dialog-actions">
+      <button type="button" class="mx-btn" data-mu-close><span data-mx-i18n="close">Close</span></button>
+      <button type="button" class="mx-btn mx-btn-filled" data-svp-sidebar-save><span data-mx-i18n="svpSettingsSave">Save</span></button>
+    </div>
+  </div>
+</div>
+
+<div class="mu-modal" id="svpDeleteChannel" hidden>
+  <div class="mu-dialog liquid-glass" role="dialog" aria-modal="true" aria-labelledby="svpDeleteChannelTitle" aria-describedby="svpDeleteChannelDetails">
+    <div class="mx-dialog-hero">
+      <span class="mx-shape mx-shape-cookie" aria-hidden="true"><icon name="trash-2"></icon></span>
+      <h2 id="svpDeleteChannelTitle" data-mx-i18n="svpDeleteChannel">Delete channel</h2>
+      <p id="svpDeleteChannelDetails" data-mx-i18n="svpDeleteChannelDetails"></p>
+    </div>
+    <form class="svp-settings-form" data-svp-delete-channel>
+      <label class="mx-field"><span data-mx-i18n="svpCurrentPassword">Current password</span>
+        <input name="password" type="password" required autocomplete="current-password">
+      </label>
+      <label class="mx-field"><span class="mx-field-box"><span class="mx-field-control">
+        <input name="confirmation" placeholder=" " required autocomplete="off" aria-describedby="svpDeleteChannelConfirm">
+        <span class="mx-field-label" data-mx-i18n="svpTypeChannelName"></span>
+      </span></span><span class="mx-field-help" id="svpDeleteChannelConfirm" data-svp-delete-name dir="auto"></span></label>
+      <div class="mu-dialog-actions">
+        <button type="button" class="mx-btn" data-mu-close><span data-mx-i18n="close">Close</span></button>
+        <button type="submit" class="mu-btn mu-btn-danger" disabled><span data-mx-i18n="svpDeleteChannel"></span></button>
+      </div>
+    </form>
+  </div>
+</div>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-settings.js"></script></main>
+        <main class="svp-content" data-svp-followers-view hidden inert>
+<section class="svp-flw" aria-labelledby="svpFollowersTitle">
+  <h1 class="svp-flw-title" id="svpFollowersTitle" data-mx-i18n="followers">Followers</h1>
+
+  <div class="svp-flw-skeleton" data-flw-loading role="status" aria-label="Loading" data-mx-i18n-label="loading">
+    <div class="svp-flw-channels">
+      <span class="mx-skeleton svp-flw-skeleton-card"></span>
+      <span class="mx-skeleton svp-flw-skeleton-card"></span>
+      <span class="mx-skeleton svp-flw-skeleton-card"></span>
+    </div>
+  </div>
+
+  <div class="mx-empty svp-flw-state" data-flw-state hidden>
+    <span class="mx-shape mx-shape-clover mx-shape-morph" aria-hidden="true" data-flw-state-shape><icon name="users"></icon></span>
+    <h2 data-flw-state-title></h2>
+    <p data-flw-state-body hidden></p>
+    <div class="svp-flw-state-actions" data-flw-state-actions></div>
+  </div>
+
+  <div class="svp-flw-layout" data-flw-layout hidden>
+    <!-- Guests: follows are saved on this browser -->
+    <div class="mx-alert svp-flw-guest-note" role="note" data-flw-guest-note hidden>
+      <span class="mx-shape mx-shape-cookie" aria-hidden="true"><icon name="info"></icon></span>
+      <div class="mx-alert-body"><p data-mx-i18n="svpFlwGuestNote"></p></div>
+      <a class="mx-btn mx-btn-glass" href="/signin/"><icon name="log-in"></icon><span data-mx-i18n="signIn">Sign in</span></a>
+    </div>
+    <section class="svp-flw-section" aria-labelledby="svpFlwChannelsTitle">
+      <h2 class="svp-flw-heading" id="svpFlwChannelsTitle"><icon name="users"></icon><span data-mx-i18n="svpFlwChannels">Followed channels</span><span class="mx-badge mx-badge-tonal" data-flw-count></span></h2>
+      <div class="svp-flw-channels" data-flw-channels></div>
+    </section>
+    <!-- Newest uploads from followed channels, newest first -->
+    <section class="svp-flw-section" aria-labelledby="svpFlwVideosTitle" data-flw-videos-section hidden>
+      <h2 class="svp-flw-heading" id="svpFlwVideosTitle"><icon name="clapperboard"></icon><span data-mx-i18n="svpFlwRecentVideos">Recent videos</span></h2>
+      <div class="svp-flw-videos svp-video-grid" data-flw-videos></div>
+    </section>
+    <section class="svp-flw-section" aria-labelledby="svpFlwPostsTitle" data-flw-posts-section hidden>
+      <h2 class="svp-flw-heading" id="svpFlwPostsTitle"><icon name="message-square-text"></icon><span data-mx-i18n="svpFlwRecentPosts">Recent posts</span></h2>
+      <div class="svp-flw-posts" data-flw-posts></div>
+    </section>
+  </div>
+</section>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-followers.js"></script></main>
+        <main class="svp-content" data-svp-channel-view hidden inert><section class="svp-ch" data-ch-root>
+  <div class="svp-ch-composer-pending" data-ch-loading>
+    <div data-ch-composer-slot></div>
+  </div>
+
+  <!-- Create your channel / sign in / not found / couldn't load -->
+  <div class="mx-empty svp-ch-state" data-ch-state hidden>
+    <span class="mx-shape mx-shape-flower mx-shape-morph" aria-hidden="true" data-ch-state-shape><icon name="square-user"></icon></span>
+    <h2 data-ch-state-title></h2>
+    <p data-ch-state-body></p>
+    <div class="svp-ch-state-actions" data-ch-state-actions></div>
+  </div>
+
+  <!-- The channel -->
+  <article class="svp-ch-page" data-ch-page hidden>
+    <div class="svp-ch-banner" data-ch-banner><img alt="" data-ch-banner-image hidden></div>
+    <header class="svp-ch-header">
+      <span class="mx-avatar mx-avatar-xl svp-ch-avatar svp-avatar" data-ch-avatar aria-hidden="true"></span>
+      <div class="svp-ch-identity">
+        <h1 class="svp-ch-name">
+          <bdi data-ch-name></bdi>
+          <span class="svp-verified" role="img" data-mx-i18n-label="svpVerified" data-ch-verified hidden><icon name="badge-check"></icon></span>
+        </h1>
+        <p class="svp-ch-facts">
+          <bdi dir="ltr" data-ch-handle></bdi>
+          <span aria-hidden="true">·</span>
+          <span data-ch-followers></span>
+          <span aria-hidden="true">·</span>
+          <span data-ch-videos></span>
+        </p>
+        <button type="button" class="svp-ch-desc" data-ch-desc-button aria-haspopup="dialog">
+          <span class="svp-ch-desc-text" dir="auto" data-ch-desc></span>
+          <icon name="chevron-right" class="mx-icon-flip"></icon>
+        </button>
+        <div class="svp-ch-actions" data-ch-actions>
+          <!-- Owner -->
+          <button type="button" class="mx-btn mx-btn-filled" data-ch-customize hidden>
+            <icon name="pencil"></icon><span data-mx-i18n="svpChCustomize">Customize channel</span>
+          </button>
+          <!-- Owners and people with Studio access -->
+          <a class="mx-btn mx-btn-glass" data-ch-studio href="/supervidplayer/studio" hidden>
+            <icon name="clapperboard"></icon><span data-mx-i18n="svpChStudio">Studio</span>
+          </a>
+          <!-- Visitors -->
+          <button type="button" class="mx-btn mx-btn-filled" data-ch-follow hidden>
+            <icon name="user-plus"></icon><span data-mx-i18n="svpChFollow">Follow</span>
+          </button>
+          <div class="mx-menu-anchor" data-ch-notify-anchor hidden>
+            <button type="button" class="mx-icon-btn mx-icon-btn-tonal" data-mx-menu="svpChNotifyMenu" aria-controls="svpChNotifyMenu" data-mx-i18n-label="svpChNotifyLevel" data-ch-notify>
+              <icon name="bell"></icon>
+            </button>
+          </div>
+          <button type="button" class="mx-btn mx-btn-glass" data-ch-view aria-haspopup="dialog">
+            <icon name="info"></icon><span data-mx-i18n="svpChViewChannel">View channel</span>
+          </button>
+          <button type="button" class="mx-icon-btn mx-icon-btn-glass" data-ch-share data-mx-i18n-label="share">
+            <icon name="share-2"></icon>
+          </button>
+          <button type="button" class="mx-icon-btn mx-icon-btn-glass" data-mx-menu="svpChMoreMenu" aria-controls="svpChMoreMenu" data-mx-i18n-label="more" data-ch-more hidden>
+            <icon name="ellipsis"></icon>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="mx-tabs svp-ch-tabs" role="tablist" data-mx-i18n-label="yourChannel" data-ch-tabs>
+      <button type="button" role="tab" id="svpChHomeTab" aria-selected="true" aria-controls="svpChHomePanel" data-tab="home"><icon name="house"></icon><span data-mx-i18n="home">Home</span></button>
+      <button type="button" role="tab" id="svpChVideosTab" aria-selected="false" aria-controls="svpChVideosPanel" data-tab="videos"><icon name="clapperboard"></icon><span data-mx-i18n="svpChVideos">Videos</span></button>
+      <button type="button" role="tab" id="svpChShortsTab" aria-selected="false" aria-controls="svpChShortsPanel" data-tab="shorts"><icon name="zap"></icon><span data-mx-i18n="shorts">Shorts</span></button>
+      <button type="button" role="tab" id="svpChPlaylistsTab" aria-selected="false" aria-controls="svpChPlaylistsPanel" data-tab="playlists"><icon name="list-video"></icon><span data-mx-i18n="playlists">Playlists</span></button>
+      <button type="button" role="tab" id="svpChPostsTab" aria-selected="false" aria-controls="svpChPostsPanel" data-tab="posts"><icon name="message-square-text"></icon><span data-mx-i18n="svpChPosts">Posts</span></button>
+      <span class="mx-tabs-indicator"></span>
+    </div>
+
+    <div class="mx-tab-panel svp-ch-panel" id="svpChHomePanel" role="tabpanel" aria-labelledby="svpChHomeTab">
+      <button type="button" class="mx-btn mx-btn-tonal" data-ch-layout hidden><icon name="layout-grid"></icon><span data-mx-i18n="channelHomeCustomize"></span></button>
+      <div class="svp-list" data-ch-home></div>
+    </div>
+    <div class="mx-tab-panel svp-ch-panel" id="svpChPlaylistsPanel" role="tabpanel" aria-labelledby="svpChPlaylistsTab" hidden>
+      <div class="svp-video-grid" data-ch-playlists></div>
+    </div>
+    <div class="mx-tab-panel svp-ch-panel" id="svpChPostsPanel" role="tabpanel" aria-labelledby="svpChPostsTab" hidden>
+      <!-- Composer: channel owners only -->
+      <form class="mx-card liquid-glass svp-composer" data-ch-composer novalidate hidden>
+        <div class="svp-composer-top">
+          <span class="mx-avatar mx-avatar-sm svp-avatar" data-composer-avatar aria-hidden="true"></span>
+          <label class="mx-field svp-composer-field">
+            <span class="mx-field-box"><span class="mx-field-control">
+              <textarea name="content" rows="3" placeholder=" " dir="auto" data-composer-text></textarea>
+              <span class="mx-field-label" data-mx-i18n="svpPostPlaceholder" data-composer-label>Share an update with your followers</span>
+            </span></span>
+          </label>
+        </div>
+
+        <div class="mx-segmented svp-composer-types" role="group" data-mx-i18n-label="createPost" data-composer-types>
+          <button type="button" value="text" aria-pressed="true" data-mx-i18n-label="svpPostText"><icon name="type"></icon><span data-mx-i18n="svpPostText">Text</span></button>
+          <button type="button" value="image" aria-pressed="false" data-mx-i18n-label="svpPostImage"><icon name="image"></icon><span data-mx-i18n="svpPostImage">Image</span></button>
+          <button type="button" value="poll" aria-pressed="false" data-mx-i18n-label="svpPostPoll"><icon name="chart-bar"></icon><span data-mx-i18n="svpPostPoll">Poll</span></button>
+          <button type="button" value="quiz" aria-pressed="false" data-mx-i18n-label="svpPostQuiz"><icon name="circle-help"></icon><span data-mx-i18n="svpPostQuiz">Quiz</span></button>
+          <button type="button" value="supanote" aria-pressed="false" data-mx-i18n-label="svpPostSupaNotes"><icon name="notebook-pen"></icon><span data-mx-i18n="svpPostSupaNotes">SupaNotes</span></button>
+        </div>
+
+        <!-- Images: up to 20 for an Image post, one for a Poll or Quiz -->
+        <div class="svp-composer-extra" data-composer-image hidden>
+          <ul class="svp-composer-gallery" data-composer-gallery hidden></ul>
+          <label class="mu-dropzone svp-composer-drop" data-composer-drop>
+            <span class="mu-icon-circle"><icon name="image-plus"></icon></span>
+            <span data-composer-drop-label data-mx-i18n="svpPostAddImages">Add images</span>
+            <span class="mu-muted" data-composer-drop-hint>PNG, JPEG, WebP, GIF</span>
+            <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple data-composer-file>
+          </label>
+        </div>
+
+        <div class="svp-composer-extra" data-composer-options hidden>
+          <p class="svp-composer-hint" data-composer-quiz-hint hidden><icon name="circle-check"></icon><span data-mx-i18n="svpPostCorrectAnswer">Correct answer</span></p>
+          <ol class="svp-composer-options" data-composer-option-list></ol>
+          <button type="button" class="mx-btn mx-btn-text" data-composer-add-option><icon name="plus"></icon><span data-mx-i18n="svpPostAddOption">Add option</span></button>
+        </div>
+
+        <div class="svp-composer-extra" data-composer-note hidden>
+          <button type="button" class="mx-btn mx-btn-glass" data-composer-pick-note disabled><icon name="notebook-pen"></icon><span data-mx-i18n="svpPostChooseNote">Choose from SupaNotes</span></button>
+          <section class="svp-post-note svp-composer-note" data-composer-note-preview hidden>
+            <span class="mx-badge mx-badge-tonal"><icon name="notebook-pen"></icon><span data-mx-i18n="svpPostFromSupaNotes">From SupaNotes</span></span>
+            <h3 dir="auto" data-composer-note-title></h3>
+            <p class="svp-post-note-text is-clamped" dir="auto" data-composer-note-text></p>
+            <div class="svp-composer-note-actions">
+              <button type="button" class="mx-btn mx-btn-text" data-composer-pick-note><icon name="repeat-2"></icon><span data-mx-i18n="svpPostChangeNote">Choose another note</span></button>
+              <button type="button" class="mx-btn mx-btn-text" data-composer-note-remove><icon name="x"></icon><span data-mx-i18n="svpPostRemoveNote">Remove note</span></button>
+            </div>
+          </section>
+        </div>
+
+        <div class="svp-composer-foot">
+          <button type="submit" class="mx-btn mx-btn-filled" data-composer-submit><icon name="send"></icon><span data-mx-i18n="svpPostPublish">Post</span></button>
+        </div>
+      </form>
+
+      <div class="svp-ch-feed" data-ch-posts></div>
+      <div class="mx-empty svp-ch-empty" data-ch-posts-empty hidden>
+        <span class="mx-shape mx-shape-clover" aria-hidden="true"><icon name="message-square-text"></icon></span>
+        <h3 data-mx-i18n="svpChNoPosts">No posts yet</h3>
+        <p data-ch-posts-empty-body></p>
+      </div>
+    </div>
+
+    <div class="mx-tab-panel svp-ch-panel" id="svpChVideosPanel" role="tabpanel" aria-labelledby="svpChVideosTab" hidden>
+      <div class="svp-ch-videos svp-video-grid" data-ch-videos-list></div>
+      <div class="mx-empty svp-ch-empty" data-ch-videos-empty hidden>
+        <span class="mx-shape mx-shape-sunny" aria-hidden="true"><icon name="clapperboard"></icon></span>
+        <h3 data-mx-i18n="svpChNoVideos">No videos yet</h3>
+      </div>
+    </div>
+
+    <!-- Shorts: vertical videos under 5 minutes (SVPShortDetect); each opens in the Shorts player -->
+    <div class="mx-tab-panel svp-ch-panel" id="svpChShortsPanel" role="tabpanel" aria-labelledby="svpChShortsTab" hidden>
+      <div class="svp-ch-shorts" data-ch-shorts-list></div>
+      <div class="mx-empty svp-ch-empty" data-ch-shorts-empty hidden>
+        <span class="mx-shape mx-shape-sunny" aria-hidden="true"><icon name="zap"></icon></span>
+        <h3 data-mx-i18n="svpChNoShorts">No Shorts yet</h3>
+      </div>
+    </div>
+  </article>
+</section>
+
+<!-- Notification level (followers) and More (visitors) -->
+<div class="mx-menu liquid-glass svp-ch-menu" id="svpChNotifyMenu" role="menu" data-svp-menu-portal data-mx-i18n-label="svpChNotifyLevel" hidden>
+  <button type="button" class="mx-menu-item" role="menuitemradio" aria-checked="false" data-value="all"><icon name="bell-ring"></icon><span data-mx-i18n="svpNotifyAll">All notifications</span></button>
+  <button type="button" class="mx-menu-item" role="menuitemradio" aria-checked="true" data-value="few"><icon name="bell"></icon><span data-mx-i18n="svpNotifyFew">Personalized notifications</span></button>
+  <button type="button" class="mx-menu-item" role="menuitemradio" aria-checked="false" data-value="none"><icon name="bell-off"></icon><span data-mx-i18n="svpNotifyNone">No notifications</span></button>
+  <hr class="mx-menu-sep">
+  <button type="button" class="mx-menu-item is-danger" role="menuitem" data-value="unfollow"><icon name="user-minus"></icon><span data-mx-i18n="svpChUnfollow">Unfollow</span></button>
+</div>
+<div class="mx-menu liquid-glass svp-ch-menu" id="svpChMoreMenu" role="menu" data-svp-menu-portal data-mx-i18n-label="more" hidden>
+  <button type="button" class="mx-menu-item" role="menuitem" data-value="report"><icon name="flag"></icon><span data-mx-i18n="svpChReport">Report channel</span></button>
+  <button type="button" class="mx-menu-item" role="menuitem" data-value="block"><icon name="user-x"></icon><span data-mx-i18n="svpBlock">Block</span></button>
+</div>
+
+<!-- View channel -->
+<div class="mu-modal" id="svpChAbout" hidden>
+  <div class="mu-dialog mu-dialog-md liquid-glass svp-ch-about" role="dialog" aria-modal="true" aria-labelledby="svpChAboutTitle">
+    <div class="svp-ch-about-hero">
+      <span class="mx-avatar mx-avatar-lg svp-avatar" data-about-avatar aria-hidden="true"></span>
+      <div>
+        <h2 id="svpChAboutTitle"><bdi data-about-name></bdi></h2>
+        <p class="svp-ch-about-handle"><bdi dir="ltr" data-about-handle></bdi></p>
+      </div>
+    </div>
+    <section class="svp-ch-about-section">
+      <h3 data-mx-i18n="svpChDescription">Description</h3>
+      <p class="svp-ch-about-desc" dir="auto" data-about-desc></p>
+    </section>
+    <section class="svp-ch-about-section" data-about-links-section hidden>
+      <h3 data-mx-i18n="svpChLinks">Links</h3>
+      <ul class="mx-list mx-list-plain" data-about-links></ul>
+    </section>
+    <section class="svp-ch-about-section">
+      <h3 data-mx-i18n="svpChAbout">About</h3>
+      <ul class="mx-list mx-list-plain" data-about-facts></ul>
+    </section>
+    <div class="mu-dialog-actions">
+      <button type="button" class="mx-btn" data-mu-close><span data-mx-i18n="close">Close</span></button>
+      <button type="button" class="mx-btn mx-btn-filled" data-about-share><icon name="share-2"></icon><span data-mx-i18n="share">Share</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- Create channel / Customize channel -->
+<div class="mu-modal" id="svpChUnfollowDialog" hidden>
+  <div class="mu-dialog liquid-glass svp-post-dialog" role="dialog" aria-modal="true" aria-labelledby="svpChUnfollowTitle" aria-describedby="svpChUnfollowBody">
+    <div class="mx-dialog-hero">
+      <span class="mx-shape mx-shape-cookie" aria-hidden="true"><icon name="user-minus"></icon></span>
+      <h2 id="svpChUnfollowTitle" dir="auto" data-mx-i18n="svpChUnfollowTitle" data-unfollow-title>Unfollow?</h2>
+      <p id="svpChUnfollowBody" class="svp-dialog-copy" data-mx-i18n="svpChUnfollowBody" data-unfollow-body></p>
+    </div>
+    <div class="mu-dialog-actions">
+      <button type="button" class="mx-btn" data-mu-close><span data-mx-i18n="cancel">Cancel</span></button>
+      <button type="button" class="mx-btn mx-btn-filled svp-btn-danger" data-unfollow-confirm><icon name="user-minus"></icon><span data-mx-i18n="svpChUnfollow">Unfollow</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- Report channel -->
+<div class="mu-modal" id="svpChReportDialog" hidden>
+  <form class="mu-dialog liquid-glass svp-post-dialog" role="dialog" aria-modal="true" aria-labelledby="svpChReportTitle" novalidate data-report-form>
+    <div class="mx-dialog-hero">
+      <span class="mx-shape mx-shape-cookie" aria-hidden="true"><icon name="flag"></icon></span>
+      <h2 id="svpChReportTitle" data-mx-i18n="svpChReport">Report channel</h2>
+    </div>
+    <label class="svp-select-label"><span data-mx-i18n="svpPostReason">Reason</span>
+      <select class="mu-select" name="reason">
+        <option value="spam" data-mx-i18n="svpReasonSpam">Spam</option>
+        <option value="impersonation" data-mx-i18n="svpReasonImpersonation">Impersonation</option>
+        <option value="harassment" data-mx-i18n="svpReasonHarassment">Harassment</option>
+        <option value="scam" data-mx-i18n="svpReasonScam">Scam</option>
+        <option value="inappropriate" data-mx-i18n="svpReasonInappropriate">Inappropriate content</option>
+        <option value="copyright" data-mx-i18n="svpReasonCopyright">Copyright violation</option>
+        <option value="guidelines" data-mx-i18n="svpReasonGuidelines">Community guideline violation</option>
+        <option value="other" data-mx-i18n="svpReasonOther">Other</option>
+      </select>
+    </label>
+    <label class="mx-field">
+      <span class="mx-field-box"><span class="mx-field-control">
+        <textarea name="explanation" rows="4" placeholder=" " dir="auto"></textarea>
+        <span class="mx-field-label" data-mx-i18n="svpPostDetails">Details (optional)</span>
+      </span></span>
+    </label>
+    <div class="mu-dialog-actions">
+      <button type="button" class="mx-btn" data-mu-close><span data-mx-i18n="cancel">Cancel</span></button>
+      <button type="submit" class="mx-btn mx-btn-filled"><icon name="flag"></icon><span data-mx-i18n="svpPostReport">Report</span></button>
+    </div>
+  </form>
+</div>
+
+<template data-composer-option-template>
+  <li class="svp-composer-option">
+    <label class="mx-radio svp-composer-correct" hidden><input type="radio" name="correct"><span class="mx-visually-hidden" data-correct-label></span></label>
+    <label class="mx-field">
+      <span class="mx-field-box"><span class="mx-field-control">
+        <input placeholder=" " dir="auto" autocomplete="off" data-option-input>
+        <span class="mx-field-label" data-option-label></span>
+      </span></span>
+    </label>
+    <button type="button" class="mx-icon-btn mx-icon-btn-sm" data-option-remove><icon name="x"></icon></button>
+  </li>
+</template>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-short-detect.js"></script>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-channel.js"></script></main>
+        <main class="svp-content" data-svp-watch-view hidden inert component-load-ms="0">
+<section class="svp-watch" data-watch>
+  <div class="svp-watch-stage" data-watch-stage>
+    <div class="svp-watch-player svp-player" data-watch-player aria-busy="true"><div class="svp-player-spinner" role="status" aria-label="Loading video" data-mx-i18n-label="playerLoading"><span class="mx-loader mx-loader-lg" aria-hidden="true"></span></div></div>
+  </div>
+  <div class="svp-watch-primary">
+    <div class="svp-watch-info" data-watch-info>
+      <div class="svp-watch-skeleton" data-watch-skeleton aria-hidden="true">
+        <span class="mx-skeleton mx-skeleton-title"></span>
+        <div class="svp-video-meta"><span class="mx-skeleton mx-skeleton-circle"></span><div class="svp-video-lines"><span class="mx-skeleton mx-skeleton-text"></span><span class="mx-skeleton mx-skeleton-text" style="width: 40%"></span></div></div>
+      </div>
+      <div data-watch-details hidden>
+        <div class="svp-watch-badges" data-watch-badges></div>
+        <h1 class="svp-watch-title" dir="auto" data-watch-title></h1>
+        <div class="svp-watch-bar">
+          <div class="svp-watch-channel">
+            <a class="svp-watch-avatar" data-watch-avatar tabindex="-1" aria-hidden="true"></a>
+            <div class="svp-watch-channel-text">
+              <a class="svp-watch-channel-name" data-watch-channel></a>
+              <span class="svp-watch-followers" data-watch-followers></span>
+            </div>
+            <button type="button" class="mx-btn mx-btn-filled" data-watch-follow hidden></button>
+          </div>
+          <!-- Action bar: reactions (with the like share meter), then one glass bar of actions.
+               Labels collapse to icons with tooltips when space runs out. -->
+          <div class="svp-watch-actions" role="group" data-mx-i18n-label="svpWtActions">
+            <div class="svp-watch-rating" data-watch-rating role="group" data-mx-i18n-label="svpWtRate">
+              <div class="svp-rating-buttons">
+                <button type="button" class="svp-action svp-action-like" data-watch-like aria-pressed="false"><icon name="thumbs-up"></icon><span class="svp-action-count" data-watch-like-count></span></button>
+                <span class="svp-rating-divider" aria-hidden="true"></span>
+                <button type="button" class="svp-action svp-action-dislike" data-watch-dislike aria-pressed="false"><icon name="thumbs-down"></icon><span class="svp-action-count" data-watch-dislike-count></span></button>
+              </div>
+              <span class="svp-rating-meter" data-watch-rating-meter role="img" hidden><span data-watch-rating-fill></span></span>
+            </div>
+            <div class="svp-action-group liquid-glass">
+              <button type="button" class="svp-action" data-watch-share data-mx-i18n-label="share" data-tooltip=""><icon name="share-2"></icon><span class="svp-action-label" data-mx-i18n="share">Share</span></button>
+              <div class="mx-menu-anchor" data-watch-download-anchor>
+                <button type="button" class="svp-action" data-watch-download data-mx-menu="svpWatchDownloadMenu" aria-controls="svpWatchDownloadMenu" data-mx-i18n-label="svpWtDownload" data-tooltip=""><icon name="download"></icon><span class="svp-action-label" data-mx-i18n="svpWtDownload">Download</span></button>
+                <div class="mx-menu liquid-glass mx-menu-end" id="svpWatchDownloadMenu" hidden>
+                  <button type="button" class="mx-menu-item" data-value="offline"><icon name="arrow-down-to-line"></icon><span data-mx-i18n="menuDownloadOffline">Download for offline</span></button>
+                  <button type="button" class="mx-menu-item" data-value="mp4"><icon name="file-down"></icon><span data-mx-i18n="menuDownloadMp4">Download as MP4</span></button>
+                </div>
+              </div>
+              <button type="button" class="svp-action" data-watch-save data-mx-i18n-label="watchSave" data-tooltip=""><icon name="list-plus"></icon><span class="svp-action-label" data-mx-i18n="watchSave">Save</span></button>
+              <span class="svp-action-more" data-watch-more></span>
+            </div>
+          </div>
+        </div>
+        <ul class="svp-watch-meta" data-watch-meta data-mx-i18n-label="svpWtVideoDetails"></ul>
+        <button type="button" class="mu-btn liquid-glass svp-watch-comment-preview" data-watch-comment-preview aria-controls="svpWatchPanelComments" hidden>
+          <icon name="message-square"></icon>
+          <span class="svp-watch-comment-copy">
+            <span data-mx-i18n="svpWtComments">Comments</span>
+            <span class="mu-muted svp-watch-comment-excerpt" data-watch-comment-excerpt dir="auto" hidden></span>
+          </span>
+          <icon name="chevron-down"></icon>
+        </button>
+        <div class="svp-watch-description mx-card" data-watch-description>
+          <div class="svp-watch-description-text" dir="auto" data-watch-description-text></div>
+          <div class="mu-list" data-watch-game hidden></div>
+          <div class="svp-watch-extra" data-watch-extra hidden></div>
+          <button type="button" class="mx-btn mx-btn-text svp-watch-more-toggle" data-watch-expand aria-expanded="false"><span data-mx-i18n="watchShowMore">Show more</span></button>
+        </div>
+        <section class="svp-watch-chapters mx-card" data-watch-chapters hidden aria-labelledby="svpWatchChaptersTitle">
+          <h2 id="svpWatchChaptersTitle" data-mx-i18n="watchChapters">Chapters</h2>
+          <ol class="svp-chapter-list" data-watch-chapter-list></ol>
+        </section>
+      </div>
+    </div>
+    <aside class="svp-watch-secondary" data-watch-secondary>
+      <!-- Side panel: Chat (live and premieres only), Party (while in a watch party), Videos, Transcript, Moments, Comments -->
+      <div class="mx-tabs svp-watch-tabs" data-watch-tabs data-mx-i18n-label="svpWtTabs">
+        <button type="button" role="tab" id="svpWatchTabChat" aria-controls="svpWatchPanelChat" aria-selected="false" data-watch-tab="chat" hidden><icon name="messages-square"></icon><span data-mx-i18n="svpWtChat">Chat</span></button>
+        <button type="button" role="tab" id="svpWatchTabParty" aria-controls="svpWatchPanelParty" aria-selected="false" data-watch-tab="party" hidden><icon name="party-popper"></icon><span data-mx-i18n="svpPartyTab">Party</span></button>
+        <button type="button" role="tab" id="svpWatchTabVideos" aria-controls="svpWatchPanelVideos" aria-selected="true" data-watch-tab="videos"><icon name="list-video"></icon><span data-mx-i18n="svpWatchUpNext">Up next</span></button>
+        <button type="button" role="tab" id="svpWatchTabTranscript" aria-controls="svpWatchPanelTranscript" aria-selected="false" data-watch-tab="transcript"><icon name="scroll-text"></icon><span data-mx-i18n="svpWtTranscript">Transcript</span></button>
+        <button type="button" role="tab" id="svpWatchTabMoments" aria-controls="svpWatchPanelMoments" aria-selected="false" data-watch-tab="moments"><icon name="bookmark"></icon><span data-mx-i18n="svpMoments">Moments</span></button>
+        <button type="button" role="tab" id="svpWatchTabComments" aria-controls="svpWatchPanelComments" aria-selected="false" data-watch-tab="comments"><icon name="message-square"></icon><span data-mx-i18n="svpWtComments">Comments</span></button>
+      </div>
+      <div class="mx-tab-panel svp-watch-panel svp-watch-panel-chat" id="svpWatchPanelChat" aria-labelledby="svpWatchTabChat" data-watch-panel="chat" hidden>
+        <section class="svp-live-chat" data-watch-chat aria-labelledby="svpLiveChatTitle"></section>
+      </div>
+      <div class="mx-tab-panel svp-watch-panel" id="svpWatchPanelParty" aria-labelledby="svpWatchTabParty" data-watch-panel="party" hidden>
+        <section class="svp-party" data-watch-party aria-labelledby="svpPartyTitle"></section>
+      </div>
+      <div class="mx-tab-panel svp-watch-panel" id="svpWatchPanelVideos" aria-labelledby="svpWatchTabVideos" data-watch-panel="videos">
+        <section class="svp-queue-panel mx-card" data-watch-playlist hidden aria-labelledby="svpQueueTitle">
+          <div class="svp-queue-head">
+            <div class="svp-queue-heading">
+              <h2 id="svpQueueTitle" dir="auto" data-watch-playlist-title></h2>
+              <span class="mu-muted" data-watch-playlist-position></span>
+            </div>
+            <button type="button" class="mx-icon-btn mx-icon-btn-sm" data-watch-playlist-toggle aria-expanded="true" data-mx-i18n-label="queueCollapse"><icon name="chevron-up"></icon></button>
+          </div>
+          <div class="svp-queue-tools">
+            <button type="button" class="mx-icon-btn mx-icon-btn-sm" data-watch-shuffle aria-pressed="false" data-mx-i18n-label="playlistShuffle"><icon name="shuffle"></icon></button>
+            <button type="button" class="mx-icon-btn mx-icon-btn-sm" data-watch-repeat aria-pressed="false" data-mx-i18n-label="playlistRepeat"><icon name="repeat"></icon></button>
+            <button type="button" class="mx-icon-btn mx-icon-btn-sm" data-watch-autoplay aria-pressed="true" data-mx-i18n-label="playerAutoplay"><icon name="circle-play"></icon></button>
+            <button type="button" class="mx-btn mx-btn-text" data-watch-scroll-current><span data-mx-i18n="queueScrollCurrent">Current video</span></button>
+          </div>
+          <ol class="svp-queue-list" data-watch-playlist-list></ol>
+        </section>
+        <section class="svp-queue-panel mx-card" data-watch-queue hidden aria-labelledby="svpUpNextTitle">
+          <div class="svp-queue-head">
+            <h2 id="svpUpNextTitle" data-mx-i18n="queueTitle">Queue</h2>
+            <div class="mx-chips">
+              <button type="button" class="mx-btn mx-btn-tonal" data-watch-queue-save><span data-mx-i18n="svpSaveQueue">Save queue as playlist</span></button>
+              <button type="button" class="mx-btn mx-btn-text" data-watch-queue-clear><span data-mx-i18n="clear">Clear</span></button>
+            </div>
+          </div>
+          <ol class="svp-queue-list" data-watch-queue-list></ol>
+        </section>
+        <section class="svp-related" data-watch-related-section hidden aria-labelledby="svpRelatedTitle">
+          <h2 id="svpRelatedTitle" data-mx-i18n="watchRelated">Related videos</h2>
+          <div class="svp-related-list" data-watch-related></div>
+          <p class="mu-muted" data-watch-related-status role="status"></p>
+        </section>
+      </div>
+      <div class="mx-tab-panel svp-watch-panel" id="svpWatchPanelTranscript" aria-labelledby="svpWatchTabTranscript" data-watch-panel="transcript" hidden>
+        <p class="mu-muted svp-watch-panel-empty" data-watch-transcript-none data-mx-i18n="svpWtNoTranscript" hidden>This video doesn't have a transcript yet.</p>
+        <section class="svp-watch-transcript" id="svpWatchTranscript" data-watch-transcript hidden aria-labelledby="svpTranscriptTitle">
+          <div class="svp-transcript-head">
+            <h2 id="svpTranscriptTitle" data-mx-i18n="svpTrTitle">Transcript</h2>
+            <button type="button" class="mx-icon-btn" data-transcript-copy data-mx-i18n-label="svpTrCopy"><icon name="copy"></icon></button>
+            <button type="button" class="mx-icon-btn" data-transcript-note data-mx-i18n-label="svpSaveMoment" data-tooltip=""><icon name="notebook-pen"></icon></button>
+            <button type="button" class="mx-icon-btn" data-transcript-close data-mx-i18n-label="svpTrClose"><icon name="x"></icon></button>
+          </div>
+          <div class="svp-transcript-tools">
+            <label class="svp-transcript-search">
+              <icon name="search"></icon>
+              <input type="search" data-transcript-search autocomplete="off" data-mx-i18n-placeholder="svpTrSearch" data-mx-i18n-label="svpTrSearch" />
+            </label>
+            <span data-transcript-language-wrap hidden><select class="mu-select" data-transcript-language data-mx-i18n-label="svpTrLanguage"></select></span>
+            <button type="button" class="mx-btn mx-btn-tonal" data-transcript-timestamps aria-pressed="true"><icon name="clock"></icon><span data-mx-i18n="svpTrTimestamps">Timestamps</span></button>
+          </div>
+          <p class="mu-muted svp-transcript-empty" data-transcript-empty role="status" hidden></p>
+          <ol class="svp-transcript-list" data-transcript-list></ol>
+          <button type="button" class="mx-btn mx-btn-filled svp-transcript-sync" data-transcript-sync hidden><icon name="locate-fixed"></icon><span data-mx-i18n="svpTrSync">Jump to the current line</span></button>
+        </section>
+      </div>
+      <div class="mx-tab-panel svp-watch-panel" id="svpWatchPanelMoments" aria-labelledby="svpWatchTabMoments" data-watch-panel="moments" hidden>
+        <section class="svp-moments" data-watch-moments aria-labelledby="svpMomentsTitle"></section>
+      </div>
+      <div class="mx-tab-panel svp-watch-panel" id="svpWatchPanelComments" aria-labelledby="svpWatchTabComments" data-watch-panel="comments" hidden>
+        <section class="svp-comments" data-watch-comments aria-labelledby="svpCommentsTitle"></section>
+      </div>
+    </aside>
+  </div>
+</section>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-comments.js"></script>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-live-chat.js"></script>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-premiere-music.js"></script>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-caption-style.js"></script>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-short-detect.js"></script>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-player-extras.js"></script>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-watch-shorts.js"></script>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-moments.js"></script>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-watch-party.js"></script>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-watch.js"></script></main>
+        <main class="svp-content" data-svp-playlists-view hidden inert>
+<section class="svp-page" data-playlists aria-busy="true">
+  <div class="svp-page-head"><h1 data-mx-i18n="playlists">Playlists</h1></div>
+  <div class="svp-list" aria-hidden="true">
+    <span class="mx-skeleton mx-skeleton-title"></span>
+    <span class="mx-skeleton mx-skeleton-text"></span>
+    <span class="mx-skeleton mx-skeleton-text"></span>
+  </div>
+</section>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-playlists.js"></script></main>
+        <main class="svp-content" data-svp-downloads-view hidden inert>
+
+<section class="svp-page svp-downloads" data-downloads aria-labelledby="svpDownloadsTitle">
+  <div class="svp-page-head"><h1 id="svpDownloadsTitle" data-mx-i18n="downloads">Downloads</h1></div>
+</section>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-downloads.js"></script></main>
+        <main class="svp-content" data-svp-shorts-view hidden inert>
+
+<section class="svp-page svp-shorts" data-shorts-page aria-busy="true" aria-labelledby="svpShortsHeading">
+  <h1 class="mx-visually-hidden" id="svpShortsHeading" data-mx-i18n="svpShortsTitle">Shorts</h1>
+  <div class="svp-shorts-feed" aria-hidden="true">
+    <div class="svp-short svp-short-skeleton">
+      <div class="svp-short-frame">
+        <div class="svp-short-stage mx-skeleton"></div>
+        <div class="svp-short-rail">
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-comments.js"></script>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-short-detect.js"></script>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-shorts.js"></script></main>
+        <main class="svp-content" data-svp-trending-view hidden inert>
+
+<section class="svp-page svp-lib-page" data-trending-page aria-labelledby="svpTrendTitle" aria-busy="true">
+  <div class="svp-page-head"><h1 id="svpTrendTitle" data-mx-i18n="trending">Leaderboard</h1></div>
+</section>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-trending.js"></script></main>
+        <main class="svp-content" data-svp-history-view hidden inert>
+
+<section class="svp-page svp-hist-page" data-history-page aria-labelledby="svpHistoryTitle" aria-busy="true">
+  <div class="svp-page-head">
+    <div>
+      <h1 id="svpHistoryTitle" data-mx-i18n="history">History</h1>
+      <p class="svp-page-sub" data-mx-i18n="svpHistSub"></p>
+    </div>
+  </div>
+  <div class="svp-hist-layout" aria-hidden="true">
+    <div class="svp-list">
+      <span class="mx-skeleton mx-skeleton-title"></span>
+      <span class="mx-skeleton mx-skeleton-text"></span>
+      <span class="mx-skeleton mx-skeleton-text"></span>
+    </div>
+  </div>
+</section>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-history.js"></script></main>
+        <main class="svp-content" data-svp-clips-view hidden inert>
+
+<section class="svp-page svp-lib-page" data-clips-page aria-labelledby="svpClipsTitle" aria-busy="true">
+  <div class="svp-page-head"><h1 id="svpClipsTitle" data-mx-i18n="clips">Clips</h1></div>
+</section>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-clips.js"></script></main>
+        <main class="svp-content" data-svp-liked-view hidden inert>
+
+<section class="svp-page svp-hist-page" data-liked-page aria-labelledby="svpLikedTitle" aria-busy="true">
+  <div class="svp-page-head"><h1 id="svpLikedTitle" data-mx-i18n="likedDisliked">Liked &amp; disliked</h1></div>
+  <div class="svp-list" aria-hidden="true">
+    <span class="mx-skeleton mx-skeleton-title"></span>
+    <span class="mx-skeleton mx-skeleton-text"></span>
+    <span class="mx-skeleton mx-skeleton-text"></span>
+  </div>
+</section>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-liked.js"></script></main>
+        <main class="svp-content" data-svp-report-history-view hidden inert>
+
+<section class="svp-page svp-hist-page" data-report-history-page aria-labelledby="svpRepHistTitle" aria-busy="true">
+  <div class="svp-page-head"><h1 id="svpRepHistTitle" data-mx-i18n="reportHistory">Report history</h1></div>
+  <div class="svp-list" aria-hidden="true">
+    <span class="mx-skeleton mx-skeleton-title"></span>
+    <span class="mx-skeleton mx-skeleton-text"></span>
+    <span class="mx-skeleton mx-skeleton-text"></span>
+  </div>
+</section>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-report-history.js"></script></main>
+        <main class="svp-content" data-svp-explore-view hidden inert>
+
+
+<section class="svp-page svp-lib-page svp-explore" data-explore-page aria-labelledby="svpExploreTitle" aria-busy="true">
+  <div class="svp-page-head"><h1 id="svpExploreTitle" data-svp-explore-title data-mx-i18n="music">Music</h1></div>
+</section>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-explore.js"></script></main>
+        <main class="svp-content" data-svp-search-view hidden inert><div data-svp-search-component><style>
+  .svp-search-filter-form {
+    display: grid;
+    gap: 20px;
+  }
+  .svp-filter-options {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+  .svp-search-filter-form fieldset {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .svp-search-page [hidden] { display: none !important; }
+  .svp-search-heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 20px 0 14px;
+    font-size: 26px;
+    font-weight: 300;
+  }
+  .svp-search-channels { margin-block-end: 12px; }
+  .svp-search-channel-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+    gap: 16px;
+  }
+  .svp-search-channel {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-inline-size: 0;
+    padding: 18px;
+    color: inherit;
+    text-decoration: none;
+    font-size: 18px;
+  }
+  .svp-search-channel-text { display: grid; gap: 4px; flex: 1 1 auto; min-inline-size: 0; }
+  .svp-search-channel h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 22px; font-weight: 300; min-inline-size: 0; }
+  .svp-search-channel h3 bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .svp-search-channel-sub { display: flex; flex-wrap: wrap; gap: 2px 10px; margin: 0; color: var(--mu-text-muted); }
+  .svp-search-channel-desc {
+    margin: 0;
+    color: var(--mu-text-muted);
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+  }
+  .svp-search-page .svp-search-channel { display: flex; flex-direction: row; align-items: center; text-align: start; }
+  .svp-search-page .svp-search-channel > .mx-avatar { flex: none; margin: 0; }
+  .svp-search-following { flex: none; align-self: flex-start; }
+  .svp-search-moment { margin: 6px 0 0; overflow-wrap: anywhere; }
+  .svp-search-moment time { color: var(--mu-accent); margin-inline-end: 8px; font-variant-numeric: tabular-nums; }
+  .svp-search-page .svp-search-channel, .svp-search-page .svp-vcard a { text-decoration: none; }
+  .svp-search-page [data-svp-search-more] { margin-block-start: 16px; }
+  /* Ask answer card */
+  .svp-ask-card {
+    display: grid; gap: 16px; margin-block: 6px 22px; padding: 20px;
+    border: 1px solid var(--mu-border); border-radius: var(--mu-radius-lg, 26px);
+    background: linear-gradient(135deg, rgba(139, 61, 255, 0.10), rgba(255, 79, 163, 0.08)), var(--mu-tile-glass, rgba(255, 255, 255, 0.40));
+    -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
+  }
+  .svp-ask-head { display: flex; align-items: center; gap: 14px; min-inline-size: 0; }
+  .svp-ask-shape { flex: none; inline-size: 52px; block-size: 52px; }
+  .svp-ask-heading { display: grid; gap: 2px; min-inline-size: 0; }
+  .svp-ask-heading h2 { margin: 0; font-size: 24px; font-weight: 300; }
+  .svp-ask-question { margin: 0; color: var(--mu-text-muted); overflow-wrap: anywhere; }
+  .svp-ask-loading { display: grid; gap: 12px; }
+  .svp-ask-loading .mx-skeleton { block-size: 84px; border-radius: 18px; }
+  .svp-ask-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+  .svp-ask-list:empty { display: none; }
+  .svp-ask-moment {
+    display: grid; grid-template-columns: minmax(120px, 200px) minmax(0, 1fr); gap: 14px; align-items: start;
+    padding: 10px; border-radius: 20px; color: inherit; text-decoration: none; transition: background-color 0.2s ease;
+  }
+  .svp-ask-moment:hover, .svp-ask-moment:focus-visible { background: rgba(255, 255, 255, 0.35); }
+  .svp-ask-thumb { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 14px; background: var(--mx-tonal, rgba(139, 61, 255, 0.14)); color: var(--mu-accent); }
+  .svp-ask-thumb img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+  .svp-ask-time {
+    position: absolute; inset-block-end: 6px; inset-inline-end: 6px; padding: 0 8px; border-radius: 999px;
+    background: rgba(18, 12, 28, 0.72); color: #fff; font-size: 18px; font-variant-numeric: tabular-nums;
+  }
+  .svp-ask-text { display: grid; gap: 4px; min-inline-size: 0; }
+  .svp-ask-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 20px; overflow-wrap: anywhere; }
+  .svp-ask-channel { color: var(--mu-text-muted); }
+  .svp-ask-quote { margin: 0; overflow-wrap: anywhere; }
+  .svp-ask-quote mark { padding: 0 2px; border-radius: 6px; background: rgba(167, 36, 201, 0.18); color: inherit; }
+  .svp-ask-empty { margin: 0; color: var(--mu-text-muted); }
+  .svp-ask-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .svp-ask-actions:not(:has(> :not([hidden]))) { display: none; }
+  @media (width < 560px) {
+    .svp-ask-card { padding: 14px; }
+    .svp-ask-moment { grid-template-columns: minmax(0, 1fr); }
+  }
+  .svp-search-filter-form legend {
+    margin-block-end: 8px;
+    padding: 0;
+    color: var(--mu-text-muted);
+  }
+</style>
+
+<section class="svp-search-page" aria-label="Search results" data-mx-i18n-label="svpSearchResults">
+  <div class="mx-chips">
+    <button type="button" class="mx-chip" data-svp-search-inside aria-pressed="false">
+      <icon name="scroll-text" class="mx-chip-lead"></icon>
+      <icon name="check" class="mx-chip-check"></icon>
+      <span data-mx-i18n="svpInsideVideos">Search inside videos</span>
+    </button>
+    <div class="mx-menu-anchor">
+      <button type="button" class="mx-chip" data-mx-menu="svpSortMenu" aria-controls="svpSortMenu" aria-haspopup="menu" aria-expanded="false" aria-pressed="false" data-mx-i18n-label="svpSortBy">
+        <icon name="arrow-down-wide-narrow" class="mx-chip-lead"></icon>
+        <icon name="check" class="mx-chip-check"></icon>
+        <span data-svp-sort-label data-mx-i18n="svpRelevance">Relevance</span>
+        <icon name="chevron-down"></icon>
+      </button>
+      <div class="mx-menu" id="svpSortMenu" role="menu" data-mx-i18n-label="svpSortBy" hidden>
+        <button type="button" class="mx-menu-item" role="menuitemradio" aria-checked="true" data-value="relevance"><span data-mx-i18n="svpRelevance">Relevance</span></button>
+        <button type="button" class="mx-menu-item" role="menuitemradio" aria-checked="false" data-value="newest"><span data-mx-i18n="svpNewest">Newest</span></button>
+        <button type="button" class="mx-menu-item" role="menuitemradio" aria-checked="false" data-value="views"><span data-mx-i18n="svpMostViewed">Most viewed</span></button>
+      </div>
+    </div>
+    <button type="button" class="mx-chip" data-mu-open="svpAdvancedFilters" aria-haspopup="dialog" aria-pressed="false">
+      <icon name="sliders-horizontal" class="mx-chip-lead"></icon>
+      <icon name="check" class="mx-chip-check"></icon>
+      <span data-mx-i18n="svpAdvancedFilters">Advanced filters</span>
+    </button>
+  </div>
+
+  <!-- Ask (signed in, ?ask=1): the moments in videos that answer the question, from GET /api/supervidplayer/ask -->
+  <section class="svp-ask-card" aria-labelledby="svpAskTitle" data-svp-ask-card hidden>
+    <header class="svp-ask-head">
+      <span class="mx-shape mx-shape-cookie svp-ask-shape" aria-hidden="true"><icon name="sparkles"></icon></span>
+      <div class="svp-ask-heading">
+        <h2 id="svpAskTitle" data-mx-i18n="svpAskTitle">Answers from SuperVidPlayer videos</h2>
+        <p class="svp-ask-question" dir="auto" data-svp-ask-question></p>
+      </div>
+    </header>
+    <div class="svp-ask-loading" role="status" aria-label="Finding moments" data-mx-i18n-label="svpAskLoading" data-svp-ask-loading>
+      <span class="mx-skeleton"></span><span class="mx-skeleton"></span><span class="mx-skeleton"></span>
+    </div>
+    <ol class="svp-ask-list" data-svp-ask-list></ol>
+    <p class="svp-ask-empty" data-svp-ask-empty hidden></p>
+    <div class="svp-ask-actions">
+      <button type="button" class="mx-btn mx-btn-tonal" data-svp-ask-more hidden></button>
+      <button type="button" class="mx-btn" data-svp-ask-retry data-mx-i18n="retry" hidden>Try again</button>
+    </div>
+  </section>
+
+  <p role="status" data-svp-search-message></p>
+  <section class="svp-search-channels" aria-labelledby="svpSearchChannelsTitle" data-svp-search-channels hidden>
+    <h2 class="svp-search-heading" id="svpSearchChannelsTitle"><icon name="users"></icon><span data-mx-i18n="svpSrchChannels">Channels</span></h2>
+    <div class="svp-search-channel-list" data-svp-search-channel-list></div>
+  </section>
+  <h2 class="svp-search-heading" data-svp-search-video-heading hidden><icon name="clapperboard"></icon><span data-mx-i18n="svpSrchVideos">Videos</span></h2>
+  <div class="svp-video-grid" data-svp-result-list></div>
+  <button type="button" class="mx-btn mx-btn-tonal" data-svp-search-more data-mx-i18n="watchShowMore" hidden>Show more</button>
+  <button type="button" class="mx-btn" data-svp-search-retry data-mx-i18n="retry" hidden>Try again</button>
+  <div class="mu-modal" id="svpAdvancedFilters" hidden>
+    <div class="mu-dialog liquid-glass" role="dialog" aria-labelledby="svpAdvancedFiltersTitle" aria-modal="true">
+      <div class="mx-dialog-hero">
+        <span class="mx-shape mx-shape-cookie" aria-hidden="true"><icon name="sliders-horizontal"></icon></span>
+        <h2 id="svpAdvancedFiltersTitle" data-mx-i18n="svpAdvancedFilters">Advanced filters</h2>
+      </div>
+      <form class="svp-search-filter-form">
+        <fieldset>
+          <legend data-mx-i18n="svpVideoType">Video type</legend>
+          <div class="svp-filter-options">
+            <label class="mx-radio"><input name="type" type="radio" value="" checked><span data-mx-i18n="svpAnyType">Any type</span></label>
+            <label class="mx-radio"><input name="type" type="radio" value="videos"><span data-mx-i18n="svpVideos">Videos</span></label>
+            <label class="mx-radio"><input name="type" type="radio" value="channels"><span data-mx-i18n="svpSearchChannels">Channels</span></label>
+            <label class="mx-radio"><input name="type" type="radio" value="shorts"><span data-mx-i18n="shorts">Shorts</span></label>
+            <label class="mx-radio"><input name="type" type="radio" value="live"><span data-mx-i18n="live">Live</span></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend data-mx-i18n="svpUploadDate">Upload date</legend>
+          <div class="svp-filter-options">
+            <label class="mx-radio"><input name="uploaded" type="radio" value="" checked><span data-mx-i18n="svpAnyTime">Any time</span></label>
+            <label class="mx-radio"><input name="uploaded" type="radio" value="week"><span data-mx-i18n="svpPastWeek">Past week</span></label>
+            <label class="mx-radio"><input name="uploaded" type="radio" value="month"><span data-mx-i18n="svpPastMonth">Past month</span></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend data-mx-i18n="svpDuration">Duration</legend>
+          <div class="svp-filter-options">
+            <label class="mx-radio"><input name="duration" type="radio" value="" checked><span data-mx-i18n="svpAnyDuration">Any duration</span></label>
+            <label class="mx-radio"><input name="duration" type="radio" value="short"><span data-mx-i18n="svpShortDuration">Under 4 min</span></label>
+            <label class="mx-radio"><input name="duration" type="radio" value="medium"><span data-mx-i18n="svpMediumDuration">4–20 min</span></label>
+            <label class="mx-radio"><input name="duration" type="radio" value="long"><span data-mx-i18n="svpLongDuration">Over 20 min</span></label>
+          </div>
+        </fieldset>
+        <label class="mx-check"><input name="captions" type="checkbox" value="1"><span data-mx-i18n="svpWithCaptions">With captions</span></label>
+        <div class="mu-dialog-actions">
+          <button type="button" class="mx-btn mx-btn-text" data-svp-clear-filters><span data-mx-i18n="clear">Clear</span></button>
+          <button type="button" class="mx-btn" data-mu-close><span data-mx-i18n="close">Close</span></button>
+          <button type="submit" class="mx-btn mx-btn-filled"><span data-mx-i18n="svpApplyFilters">Apply filters</span></button>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+<template data-svp-search-placeholder><div class="svp-search-skeleton" data-svp-search-loading role="status" data-mx-i18n-label="loading"></div><div class="svp-search-skeleton-row" aria-hidden="true"><span class="mx-skeleton svp-search-skeleton-thumb"></span><div class="svp-video-lines"><span class="mx-skeleton mx-skeleton-title"></span><span class="mx-skeleton mx-skeleton-text"></span></div></div></template>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-search.js"></script></div></main>
+        <!-- First-paint fallback for routes without their own skeleton (svp-entry.js shows it, svp-shell.js hides it) -->
+        <main class="svp-content" data-svp-games-view hidden inert>
+<section class="svp-page" data-games-root aria-busy="true">
+  <div class="svp-page-head"><h1 data-mx-i18n="svpGames">Games</h1></div>
+  <label class="mu-field"><span class="mu-field-label" data-mx-i18n="svpGamesSearch">Search games</span><input class="mu-input" type="search" data-games-search data-mx-i18n-placeholder="svpGamesSearch"></label>
+  <div class="svp-games-grid mu-list" data-games-list></div>
+  <p class="mu-muted" data-games-empty data-mx-i18n="svpGamesEmpty" hidden>No games found</p>
+  <button type="button" class="mx-btn mx-btn-tonal" data-games-more data-mx-i18n="svpExploreShowMore" hidden>Show more</button>
+</section>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-games-page.js"></script></main>
+        <main class="svp-content" data-svp-game-view hidden inert>
+<section class="svp-page" data-game-root aria-busy="true">
+  <img class="svp-game-banner" data-game-banner alt="" hidden>
+  <div class="svp-page-head"><img class="mu-avatar" width="96" height="96" data-game-icon alt="" hidden><h1 data-game-title data-mx-i18n="svpGame">Game</h1><button type="button" class="mx-btn mx-btn-filled" data-game-follow aria-pressed="false" data-mx-i18n="svpGameFollow">Follow</button></div>
+  <div class="mx-tabs" role="tablist"><button type="button" role="tab" data-game-tab="videos" aria-selected="true"><icon name="clapperboard"></icon><span data-mx-i18n="svpGameVideos">Videos</span></button><button type="button" role="tab" data-game-tab="shorts" aria-selected="false"><icon name="zap"></icon><span data-mx-i18n="shorts">Shorts</span></button><span class="mx-tabs-indicator"></span></div>
+  <div class="svp-video-grid" data-game-videos></div>
+  <p class="mu-muted" data-game-empty data-mx-i18n="studioEmpty" hidden>No videos yet</p>
+  <button type="button" class="mx-btn mx-btn-tonal" data-game-more data-mx-i18n="svpExploreShowMore" hidden>Show more</button>
+</section>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-games-page.js"></script></main>
+        <main class="svp-content" data-svp-route-fallback hidden inert>
+          <div class="svp-video-lines" role="status" aria-label="Loading" data-mx-i18n-label="loading">
+            <span class="mx-skeleton mx-skeleton-title"></span>
+            <span class="mx-skeleton mx-skeleton-text" style="width: 60%"></span>
+            <span class="mx-skeleton mx-skeleton-text" style="width: 40%"></span>
+          </div>
+        </main>
+      </div>
+      <nav class="mu-nav-bar liquid-glass mx-menu-anchor svp-mobile-nav" data-svp-mobile-nav data-mx-i18n-label="svpMainNavigation">
+        <a class="mu-nav-item" href="/supervidplayer/home" data-svp-home-link><span class="mu-icon" aria-hidden="true">home</span><span data-mx-i18n="home">Home</span></a>
+        <a class="mu-nav-item" href="/supervidplayer/shorts" data-svp-shorts-link><span class="mu-icon" aria-hidden="true">bolt</span><span data-mx-i18n="shorts">Shorts</span></a>
+        <a class="mu-nav-item" href="/supervidplayer/leaderboard" data-svp-trending-link><span class="mu-icon" aria-hidden="true">trophy</span><span data-mx-i18n="trending">Leaderboard</span></a>
+        <button type="button" class="mu-nav-item" data-svp-library-trigger data-mx-menu="svpMobileLibrary" aria-controls="svpMobileLibrary" aria-haspopup="menu" aria-expanded="false"><span class="mu-icon" aria-hidden="true">video_library</span><span data-mx-i18n="svpLibrary">Library</span></button>
+        <div class="mx-menu liquid-glass" id="svpMobileLibrary" role="menu" data-mx-i18n-label="svpLibrary" hidden>
+          <a class="mx-menu-item" role="menuitem" href="/supervidplayer/history" data-svp-history-link><icon name="history"></icon><span data-mx-i18n="history">History</span></a>
+          <a class="mx-menu-item" role="menuitem" href="/supervidplayer/playlist?list=WL" data-svp-watch-later-link><icon name="clock"></icon><span data-mx-i18n="watchLater">Watch later</span></a>
+          <a class="mx-menu-item" role="menuitem" href="/supervidplayer/playlists" data-svp-playlists-link><icon name="list-video"></icon><span data-mx-i18n="playlists">Playlists</span></a>
+          <a class="mx-menu-item" role="menuitem" href="/supervidplayer/downloads" data-svp-downloads-link><icon name="download"></icon><span data-mx-i18n="downloads">Downloads</span></a>
+          <a class="mx-menu-item" role="menuitem" href="/supervidplayer/clips" data-svp-clips-link><icon name="scissors"></icon><span data-mx-i18n="clips">Clips</span></a>
+          <a class="mx-menu-item" role="menuitem" href="/supervidplayer/liked" data-svp-liked-link><icon name="thumbs-up"></icon><span data-mx-i18n="likedDisliked">Liked &amp; disliked</span></a>
+          <a class="mx-menu-item" role="menuitem" href="/supervidplayer/channel" data-svp-channel-link><icon name="square-user"></icon><span data-mx-i18n="yourChannel">Your channel</span></a>
+        </div>
+      </nav>
+    </div>
+    <!-- BEGIN GENERATED PAGE TEMPLATES -->
+    <!-- Identical component DOM is reused during reduced startup and after renderer readiness. -->
+<template id="svp-page-template-home"><style>
+  .svp-home {
+    display: grid;
+    align-content: start;
+    gap: 18px;
+    min-block-size: max(24rem, calc(100svh - 115px));
+  }
+  .svp-feed-toolbar {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px;
+  }
+  .svp-feed-buttons {
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 8px;
+    overflow-x: auto;
+    padding: 4px;
+    scrollbar-width: thin;
+  }
+  .svp-resume { display: grid; gap: 12px; min-inline-size: 0; }
+  .svp-resume-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 12px; }
+  .svp-resume-head h2 { margin: 0; font-size: clamp(22px, 3vw, 28px); }
+  .svp-resume-list {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: min(78%, 280px);
+    gap: 12px;
+    overflow-x: auto;
+    scroll-snap-type: inline proximity;
+    padding: 4px 4px 10px;
+    scrollbar-width: thin;
+  }
+  .svp-resume-list > * { scroll-snap-align: start; }
+  .svp-feed-buttons > .mx-btn, .svp-feed-chip {
+    flex: none;
+  }
+  .svp-feed-buttons [data-svp-custom-feeds] {
+    display: contents;
+  }
+  .svp-feed-chip {
+    max-inline-size: min(100%, 20rem);
+  }
+  .svp-home :is(h2, h3, p) {
+    overflow-wrap: anywhere;
+  }
+  .svp-feed-chip .mx-btn {
+    padding-inline: 0;
+    min-inline-size: 0;
+    color: inherit;
+    overflow: hidden;
+  }
+  .svp-feed-chip .mx-btn span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .svp-feed-chip .mx-chip-remove {
+    flex: none;
+  }
+  .svp-feed-chip:has([aria-pressed="true"]) {
+    background: var(--mx-grad);
+    color: var(--mx-on-grad);
+  }
+  .svp-feed-content, .svp-feed-form {
+    display: grid;
+    align-content: start;
+    gap: 20px;
+  }
+  .svp-home .mx-empty {
+    min-block-size: max(19rem, calc(100svh - 195px));
+    align-content: center;
+    justify-items: center;
+  }
+  .svp-feed-content h2, .svp-feed-content p {
+    margin: 0;
+  }
+  .svp-feed-content h2 {
+    font-size: 30px;
+    font-weight: 300;
+  }
+  .svp-video-thumbnail {
+    display: block;
+    inline-size: 100%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: var(--mu-radius-lg);
+  }
+  .svp-feed-content > .mx-btn {
+    justify-self: center;
+  }
+  .svp-home [hidden] {
+    display: none;
+  }
+</style>
+
+<section class="svp-home">
+  <div class="svp-feed-toolbar">
+    <div class="mx-chips svp-feed-buttons">
+      <button type="button" class="mx-btn" data-svp-default-feed aria-pressed="true">
+        <span data-mx-i18n="home">Home</span>
+      </button>
+      <div data-svp-custom-feeds></div>
+      <button type="button" class="mx-btn mx-btn-filled" data-svp-add-feed data-mu-open="svpAddFeed" aria-haspopup="dialog">
+        <icon name="plus"></icon><span data-mx-i18n="svpAddCustomFeed">Add custom feed</span>
+      </button>
+      <button type="button" class="mx-btn" data-svp-edit-feed data-mu-open="svpAddFeed" aria-haspopup="dialog" hidden>
+        <icon name="sliders-horizontal"></icon><span data-mx-i18n="svpEditFeed">Edit feed</span>
+      </button>
+    </div>
+    <button type="button" class="mx-icon-btn mx-icon-btn-glass" data-svp-reload aria-label="Reload" data-mx-i18n-label="svpReload" data-tooltip="Reload">
+      <icon name="refresh-cw"></icon>
+    </button>
+  </div>
+
+  <section class="svp-resume" data-svp-resume hidden aria-labelledby="svpResumeTitle">
+    <div class="svp-resume-head">
+      <h2 id="svpResumeTitle" data-mx-i18n="svpContinueWatching">Continue watching</h2>
+      <a class="mu-btn mu-btn-ghost" href="/supervidplayer/history"><icon name="history"></icon><span data-mx-i18n="history">History</span></a>
+    </div>
+    <div class="svp-resume-list" data-svp-resume-list></div>
+  </section>
+
+  <div class="mx-empty" data-svp-feed-state>
+    <span class="mx-shape mx-shape-clover mx-shape-morph" aria-hidden="true"><icon name="search"></icon></span>
+    <h3 data-svp-feed-message role="status" data-mx-i18n="svpStartSearching">Try searching to get started</h3>
+    <p data-svp-empty-description hidden></p>
+    <button type="button" class="mx-btn mx-btn-glass" data-svp-focus-search>
+      <icon name="search"></icon><span data-mx-i18n="search">Search</span>
+    </button>
+  </div>
+
+  <template data-svp-skeleton>
+    <div class="svp-video-grid" data-svp-feed-loading role="status" aria-label="Loading" data-mx-i18n-label="loading"></div>
+    <div class="svp-video-skeleton" aria-hidden="true">
+      <span class="mx-skeleton svp-thumb"></span>
+      <div class="svp-video-meta">
+        <span class="mx-skeleton mx-skeleton-circle"></span>
+        <div class="svp-video-lines">
+          <span class="mx-skeleton mx-skeleton-text"></span>
+          <span class="mx-skeleton mx-skeleton-text" style="width: 60%"></span>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <div class="svp-feed-content" data-svp-feed-content hidden>
+    <h2 data-svp-feed-title hidden></h2>
+    <p data-svp-feed-description hidden></p>
+    <div class="svp-video-grid" data-svp-feed-results></div>
+    <button type="button" class="mx-btn" data-svp-next hidden><span data-mx-i18n="next">Next</span></button>
+  </div>
+
+  <div class="mu-modal" id="svpAddFeed" hidden>
+    <div class="mu-dialog liquid-glass" role="dialog" aria-labelledby="svpAddFeedTitle" aria-modal="true">
+      <div class="mx-dialog-hero">
+        <span class="mx-shape mx-shape-cookie" aria-hidden="true"><icon name="list-plus"></icon></span>
+        <h2 id="svpAddFeedTitle" data-mx-i18n="svpAddCustomFeed">Add custom feed</h2>
+      </div>
+      <form class="svp-feed-form">
+        <label class="mx-field">
+          <span class="mx-field-box"><span class="mx-field-control">
+            <input name="keywords" placeholder=" " aria-describedby="svpKeywordsHelp" />
+            <span class="mx-field-label" data-mx-i18n="svpFeedKeywords">Keywords</span>
+          </span></span>
+          <span id="svpKeywordsHelp" class="mx-field-help" data-mx-i18n="svpFeedKeywordsHelp">Separate keywords with commas.</span>
+        </label>
+        <label class="mx-field">
+          <span class="mx-field-box"><span class="mx-field-control">
+            <input name="feedName" placeholder=" " required pattern=".*\S.*" />
+            <span class="mx-field-label" data-mx-i18n="svpFeedName">Name</span>
+          </span></span>
+        </label>
+        <label class="mx-field">
+          <span class="mx-field-box"><span class="mx-field-control">
+            <textarea name="description" rows="2" placeholder=" "></textarea>
+            <span class="mx-field-label" data-mx-i18n="svpFeedDescribe">Describe</span>
+          </span></span>
+        </label>
+        <label class="mx-field">
+          <span class="mx-field-box"><span class="mx-field-control">
+            <input name="channels" placeholder=" " aria-describedby="svpFeedChannelsHelp" />
+            <span class="mx-field-label" data-mx-i18n="svpFeedChannels">Include channels</span>
+          </span></span>
+          <span id="svpFeedChannelsHelp" class="mx-field-help" data-mx-i18n="svpFeedChannelsHelp">Separate @handles with commas.</span>
+        </label>
+        <label class="mx-field">
+          <span class="mx-field-box"><span class="mx-field-control">
+            <input name="excludedKeywords" placeholder=" " aria-describedby="svpKeywordsHelp" />
+            <span class="mx-field-label" data-mx-i18n="svpFeedExcluded">Exclude keywords</span>
+          </span></span>
+        </label>
+        <label class="mx-check"><input name="hideWatched" type="checkbox"><span data-mx-i18n="svpFeedHideWatched">Hide watched videos</span></label>
+        <label class="mx-select-field">
+          <span class="mu-field-label" data-mx-i18n="svpSortBy">Sort by</span>
+          <select class="mu-select" name="sort">
+            <option value="newest" data-mx-i18n="svpNewest">Newest</option>
+            <option value="views" data-mx-i18n="svpMostViewed">Most viewed</option>
+          </select>
+        </label>
+        <div class="mu-dialog-actions">
+          <button type="button" class="mx-btn" data-mu-close><span data-mx-i18n="close">Close</span></button>
+          <button type="submit" class="mx-btn mx-btn-filled"><span data-svp-feed-submit data-mx-i18n="create">Create</span></button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+</section>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-home.js"></script></template>
+<template id="svp-page-template-settings">
+
+<section class="svp-settings-page" aria-labelledby="svpSettingsTitle">
+  <h1 id="svpSettingsTitle" data-mx-i18n="settings">Settings</h1>
+  <div class="svp-settings-layout">
+    <nav class="mx-card liquid-glass svp-settings-nav" aria-labelledby="svpSettingsTitle" data-svp-settings-nav></nav>
+    <section class="mx-card liquid-glass" aria-labelledby="svpSettingsSectionTitle">
+      <h2 id="svpSettingsSectionTitle"></h2>
+      <div class="svp-settings-controls" data-svp-settings-controls></div>
+    </section>
+  </div>
+</section>
+
+<div class="mu-modal" id="svpCustomizeSidebar" hidden>
+  <div class="mu-dialog liquid-glass" role="dialog" aria-modal="true" aria-labelledby="svpCustomizeSidebarTitle">
+    <div class="mx-dialog-hero">
+      <span class="mx-shape mx-shape-cookie" aria-hidden="true"><icon name="panel-left"></icon></span>
+      <h2 id="svpCustomizeSidebarTitle" data-mx-i18n="svpCustomizeSidebar">Customize sidebar</h2>
+    </div>
+    <ul class="mx-list mx-list-plain svp-sidebar-editor" data-svp-sidebar-editor></ul>
+    <div class="mu-dialog-actions">
+      <button type="button" class="mx-btn" data-mu-close><span data-mx-i18n="close">Close</span></button>
+      <button type="button" class="mx-btn mx-btn-filled" data-svp-sidebar-save><span data-mx-i18n="svpSettingsSave">Save</span></button>
+    </div>
+  </div>
+</div>
+
+<div class="mu-modal" id="svpDeleteChannel" hidden>
+  <div class="mu-dialog liquid-glass" role="dialog" aria-modal="true" aria-labelledby="svpDeleteChannelTitle" aria-describedby="svpDeleteChannelDetails">
+    <div class="mx-dialog-hero">
+      <span class="mx-shape mx-shape-cookie" aria-hidden="true"><icon name="trash-2"></icon></span>
+      <h2 id="svpDeleteChannelTitle" data-mx-i18n="svpDeleteChannel">Delete channel</h2>
+      <p id="svpDeleteChannelDetails" data-mx-i18n="svpDeleteChannelDetails"></p>
+    </div>
+    <form class="svp-settings-form" data-svp-delete-channel>
+      <label class="mx-field"><span data-mx-i18n="svpCurrentPassword">Current password</span>
+        <input name="password" type="password" required autocomplete="current-password">
+      </label>
+      <label class="mx-field"><span class="mx-field-box"><span class="mx-field-control">
+        <input name="confirmation" placeholder=" " required autocomplete="off" aria-describedby="svpDeleteChannelConfirm">
+        <span class="mx-field-label" data-mx-i18n="svpTypeChannelName"></span>
+      </span></span><span class="mx-field-help" id="svpDeleteChannelConfirm" data-svp-delete-name dir="auto"></span></label>
+      <div class="mu-dialog-actions">
+        <button type="button" class="mx-btn" data-mu-close><span data-mx-i18n="close">Close</span></button>
+        <button type="submit" class="mu-btn mu-btn-danger" disabled><span data-mx-i18n="svpDeleteChannel"></span></button>
+      </div>
+    </form>
+  </div>
+</div>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-settings.js"></script></template>
+<template id="svp-page-template-followers">
+<section class="svp-flw" aria-labelledby="svpFollowersTitle">
+  <h1 class="svp-flw-title" id="svpFollowersTitle" data-mx-i18n="followers">Followers</h1>
+
+  <div class="svp-flw-skeleton" data-flw-loading role="status" aria-label="Loading" data-mx-i18n-label="loading">
+    <div class="svp-flw-channels">
+      <span class="mx-skeleton svp-flw-skeleton-card"></span>
+      <span class="mx-skeleton svp-flw-skeleton-card"></span>
+      <span class="mx-skeleton svp-flw-skeleton-card"></span>
+    </div>
+  </div>
+
+  <div class="mx-empty svp-flw-state" data-flw-state hidden>
+    <span class="mx-shape mx-shape-clover mx-shape-morph" aria-hidden="true" data-flw-state-shape><icon name="users"></icon></span>
+    <h2 data-flw-state-title></h2>
+    <p data-flw-state-body hidden></p>
+    <div class="svp-flw-state-actions" data-flw-state-actions></div>
+  </div>
+
+  <div class="svp-flw-layout" data-flw-layout hidden>
+    <!-- Guests: follows are saved on this browser -->
+    <div class="mx-alert svp-flw-guest-note" role="note" data-flw-guest-note hidden>
+      <span class="mx-shape mx-shape-cookie" aria-hidden="true"><icon name="info"></icon></span>
+      <div class="mx-alert-body"><p data-mx-i18n="svpFlwGuestNote"></p></div>
+      <a class="mx-btn mx-btn-glass" href="/signin/"><icon name="log-in"></icon><span data-mx-i18n="signIn">Sign in</span></a>
+    </div>
+    <section class="svp-flw-section" aria-labelledby="svpFlwChannelsTitle">
+      <h2 class="svp-flw-heading" id="svpFlwChannelsTitle"><icon name="users"></icon><span data-mx-i18n="svpFlwChannels">Followed channels</span><span class="mx-badge mx-badge-tonal" data-flw-count></span></h2>
+      <div class="svp-flw-channels" data-flw-channels></div>
+    </section>
+    <!-- Newest uploads from followed channels, newest first -->
+    <section class="svp-flw-section" aria-labelledby="svpFlwVideosTitle" data-flw-videos-section hidden>
+      <h2 class="svp-flw-heading" id="svpFlwVideosTitle"><icon name="clapperboard"></icon><span data-mx-i18n="svpFlwRecentVideos">Recent videos</span></h2>
+      <div class="svp-flw-videos svp-video-grid" data-flw-videos></div>
+    </section>
+    <section class="svp-flw-section" aria-labelledby="svpFlwPostsTitle" data-flw-posts-section hidden>
+      <h2 class="svp-flw-heading" id="svpFlwPostsTitle"><icon name="message-square-text"></icon><span data-mx-i18n="svpFlwRecentPosts">Recent posts</span></h2>
+      <div class="svp-flw-posts" data-flw-posts></div>
+    </section>
+  </div>
+</section>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-followers.js"></script></template>
+<template id="svp-page-template-channel"><section class="svp-ch" data-ch-root>
+  <div class="svp-ch-composer-pending" data-ch-loading>
+    <div data-ch-composer-slot></div>
+  </div>
+
+  <!-- Create your channel / sign in / not found / couldn't load -->
+  <div class="mx-empty svp-ch-state" data-ch-state hidden>
+    <span class="mx-shape mx-shape-flower mx-shape-morph" aria-hidden="true" data-ch-state-shape><icon name="square-user"></icon></span>
+    <h2 data-ch-state-title></h2>
+    <p data-ch-state-body></p>
+    <div class="svp-ch-state-actions" data-ch-state-actions></div>
+  </div>
+
+  <!-- The channel -->
+  <article class="svp-ch-page" data-ch-page hidden>
+    <div class="svp-ch-banner" data-ch-banner><img alt="" data-ch-banner-image hidden></div>
+    <header class="svp-ch-header">
+      <span class="mx-avatar mx-avatar-xl svp-ch-avatar svp-avatar" data-ch-avatar aria-hidden="true"></span>
+      <div class="svp-ch-identity">
+        <h1 class="svp-ch-name">
+          <bdi data-ch-name></bdi>
+          <span class="svp-verified" role="img" data-mx-i18n-label="svpVerified" data-ch-verified hidden><icon name="badge-check"></icon></span>
+        </h1>
+        <p class="svp-ch-facts">
+          <bdi dir="ltr" data-ch-handle></bdi>
+          <span aria-hidden="true">·</span>
+          <span data-ch-followers></span>
+          <span aria-hidden="true">·</span>
+          <span data-ch-videos></span>
+        </p>
+        <button type="button" class="svp-ch-desc" data-ch-desc-button aria-haspopup="dialog">
+          <span class="svp-ch-desc-text" dir="auto" data-ch-desc></span>
+          <icon name="chevron-right" class="mx-icon-flip"></icon>
+        </button>
+        <div class="svp-ch-actions" data-ch-actions>
+          <!-- Owner -->
+          <button type="button" class="mx-btn mx-btn-filled" data-ch-customize hidden>
+            <icon name="pencil"></icon><span data-mx-i18n="svpChCustomize">Customize channel</span>
+          </button>
+          <!-- Owners and people with Studio access -->
+          <a class="mx-btn mx-btn-glass" data-ch-studio href="/supervidplayer/studio" hidden>
+            <icon name="clapperboard"></icon><span data-mx-i18n="svpChStudio">Studio</span>
+          </a>
+          <!-- Visitors -->
+          <button type="button" class="mx-btn mx-btn-filled" data-ch-follow hidden>
+            <icon name="user-plus"></icon><span data-mx-i18n="svpChFollow">Follow</span>
+          </button>
+          <div class="mx-menu-anchor" data-ch-notify-anchor hidden>
+            <button type="button" class="mx-icon-btn mx-icon-btn-tonal" data-mx-menu="svpChNotifyMenu" aria-controls="svpChNotifyMenu" data-mx-i18n-label="svpChNotifyLevel" data-ch-notify>
+              <icon name="bell"></icon>
+            </button>
+          </div>
+          <button type="button" class="mx-btn mx-btn-glass" data-ch-view aria-haspopup="dialog">
+            <icon name="info"></icon><span data-mx-i18n="svpChViewChannel">View channel</span>
+          </button>
+          <button type="button" class="mx-icon-btn mx-icon-btn-glass" data-ch-share data-mx-i18n-label="share">
+            <icon name="share-2"></icon>
+          </button>
+          <button type="button" class="mx-icon-btn mx-icon-btn-glass" data-mx-menu="svpChMoreMenu" aria-controls="svpChMoreMenu" data-mx-i18n-label="more" data-ch-more hidden>
+            <icon name="ellipsis"></icon>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <div class="mx-tabs svp-ch-tabs" role="tablist" data-mx-i18n-label="yourChannel" data-ch-tabs>
+      <button type="button" role="tab" id="svpChHomeTab" aria-selected="true" aria-controls="svpChHomePanel" data-tab="home"><icon name="house"></icon><span data-mx-i18n="home">Home</span></button>
+      <button type="button" role="tab" id="svpChVideosTab" aria-selected="false" aria-controls="svpChVideosPanel" data-tab="videos"><icon name="clapperboard"></icon><span data-mx-i18n="svpChVideos">Videos</span></button>
+      <button type="button" role="tab" id="svpChShortsTab" aria-selected="false" aria-controls="svpChShortsPanel" data-tab="shorts"><icon name="zap"></icon><span data-mx-i18n="shorts">Shorts</span></button>
+      <button type="button" role="tab" id="svpChPlaylistsTab" aria-selected="false" aria-controls="svpChPlaylistsPanel" data-tab="playlists"><icon name="list-video"></icon><span data-mx-i18n="playlists">Playlists</span></button>
+      <button type="button" role="tab" id="svpChPostsTab" aria-selected="false" aria-controls="svpChPostsPanel" data-tab="posts"><icon name="message-square-text"></icon><span data-mx-i18n="svpChPosts">Posts</span></button>
+      <span class="mx-tabs-indicator"></span>
+    </div>
+
+    <div class="mx-tab-panel svp-ch-panel" id="svpChHomePanel" role="tabpanel" aria-labelledby="svpChHomeTab">
+      <button type="button" class="mx-btn mx-btn-tonal" data-ch-layout hidden><icon name="layout-grid"></icon><span data-mx-i18n="channelHomeCustomize"></span></button>
+      <div class="svp-list" data-ch-home></div>
+    </div>
+    <div class="mx-tab-panel svp-ch-panel" id="svpChPlaylistsPanel" role="tabpanel" aria-labelledby="svpChPlaylistsTab" hidden>
+      <div class="svp-video-grid" data-ch-playlists></div>
+    </div>
+    <div class="mx-tab-panel svp-ch-panel" id="svpChPostsPanel" role="tabpanel" aria-labelledby="svpChPostsTab" hidden>
+      <!-- Composer: channel owners only -->
+      <form class="mx-card liquid-glass svp-composer" data-ch-composer novalidate hidden>
+        <div class="svp-composer-top">
+          <span class="mx-avatar mx-avatar-sm svp-avatar" data-composer-avatar aria-hidden="true"></span>
+          <label class="mx-field svp-composer-field">
+            <span class="mx-field-box"><span class="mx-field-control">
+              <textarea name="content" rows="3" placeholder=" " dir="auto" data-composer-text></textarea>
+              <span class="mx-field-label" data-mx-i18n="svpPostPlaceholder" data-composer-label>Share an update with your followers</span>
+            </span></span>
+          </label>
+        </div>
+
+        <div class="mx-segmented svp-composer-types" role="group" data-mx-i18n-label="createPost" data-composer-types>
+          <button type="button" value="text" aria-pressed="true" data-mx-i18n-label="svpPostText"><icon name="type"></icon><span data-mx-i18n="svpPostText">Text</span></button>
+          <button type="button" value="image" aria-pressed="false" data-mx-i18n-label="svpPostImage"><icon name="image"></icon><span data-mx-i18n="svpPostImage">Image</span></button>
+          <button type="button" value="poll" aria-pressed="false" data-mx-i18n-label="svpPostPoll"><icon name="chart-bar"></icon><span data-mx-i18n="svpPostPoll">Poll</span></button>
+          <button type="button" value="quiz" aria-pressed="false" data-mx-i18n-label="svpPostQuiz"><icon name="circle-help"></icon><span data-mx-i18n="svpPostQuiz">Quiz</span></button>
+          <button type="button" value="supanote" aria-pressed="false" data-mx-i18n-label="svpPostSupaNotes"><icon name="notebook-pen"></icon><span data-mx-i18n="svpPostSupaNotes">SupaNotes</span></button>
+        </div>
+
+        <!-- Images: up to 20 for an Image post, one for a Poll or Quiz -->
+        <div class="svp-composer-extra" data-composer-image hidden>
+          <ul class="svp-composer-gallery" data-composer-gallery hidden></ul>
+          <label class="mu-dropzone svp-composer-drop" data-composer-drop>
+            <span class="mu-icon-circle"><icon name="image-plus"></icon></span>
+            <span data-composer-drop-label data-mx-i18n="svpPostAddImages">Add images</span>
+            <span class="mu-muted" data-composer-drop-hint>PNG, JPEG, WebP, GIF</span>
+            <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple data-composer-file>
+          </label>
+        </div>
+
+        <div class="svp-composer-extra" data-composer-options hidden>
+          <p class="svp-composer-hint" data-composer-quiz-hint hidden><icon name="circle-check"></icon><span data-mx-i18n="svpPostCorrectAnswer">Correct answer</span></p>
+          <ol class="svp-composer-options" data-composer-option-list></ol>
+          <button type="button" class="mx-btn mx-btn-text" data-composer-add-option><icon name="plus"></icon><span data-mx-i18n="svpPostAddOption">Add option</span></button>
+        </div>
+
+        <div class="svp-composer-extra" data-composer-note hidden>
+          <button type="button" class="mx-btn mx-btn-glass" data-composer-pick-note disabled><icon name="notebook-pen"></icon><span data-mx-i18n="svpPostChooseNote">Choose from SupaNotes</span></button>
+          <section class="svp-post-note svp-composer-note" data-composer-note-preview hidden>
+            <span class="mx-badge mx-badge-tonal"><icon name="notebook-pen"></icon><span data-mx-i18n="svpPostFromSupaNotes">From SupaNotes</span></span>
+            <h3 dir="auto" data-composer-note-title></h3>
+            <p class="svp-post-note-text is-clamped" dir="auto" data-composer-note-text></p>
+            <div class="svp-composer-note-actions">
+              <button type="button" class="mx-btn mx-btn-text" data-composer-pick-note><icon name="repeat-2"></icon><span data-mx-i18n="svpPostChangeNote">Choose another note</span></button>
+              <button type="button" class="mx-btn mx-btn-text" data-composer-note-remove><icon name="x"></icon><span data-mx-i18n="svpPostRemoveNote">Remove note</span></button>
+            </div>
+          </section>
+        </div>
+
+        <div class="svp-composer-foot">
+          <button type="submit" class="mx-btn mx-btn-filled" data-composer-submit><icon name="send"></icon><span data-mx-i18n="svpPostPublish">Post</span></button>
+        </div>
+      </form>
+
+      <div class="svp-ch-feed" data-ch-posts></div>
+      <div class="mx-empty svp-ch-empty" data-ch-posts-empty hidden>
+        <span class="mx-shape mx-shape-clover" aria-hidden="true"><icon name="message-square-text"></icon></span>
+        <h3 data-mx-i18n="svpChNoPosts">No posts yet</h3>
+        <p data-ch-posts-empty-body></p>
+      </div>
+    </div>
+
+    <div class="mx-tab-panel svp-ch-panel" id="svpChVideosPanel" role="tabpanel" aria-labelledby="svpChVideosTab" hidden>
+      <div class="svp-ch-videos svp-video-grid" data-ch-videos-list></div>
+      <div class="mx-empty svp-ch-empty" data-ch-videos-empty hidden>
+        <span class="mx-shape mx-shape-sunny" aria-hidden="true"><icon name="clapperboard"></icon></span>
+        <h3 data-mx-i18n="svpChNoVideos">No videos yet</h3>
+      </div>
+    </div>
+
+    <!-- Shorts: vertical videos under 5 minutes (SVPShortDetect); each opens in the Shorts player -->
+    <div class="mx-tab-panel svp-ch-panel" id="svpChShortsPanel" role="tabpanel" aria-labelledby="svpChShortsTab" hidden>
+      <div class="svp-ch-shorts" data-ch-shorts-list></div>
+      <div class="mx-empty svp-ch-empty" data-ch-shorts-empty hidden>
+        <span class="mx-shape mx-shape-sunny" aria-hidden="true"><icon name="zap"></icon></span>
+        <h3 data-mx-i18n="svpChNoShorts">No Shorts yet</h3>
+      </div>
+    </div>
+  </article>
+</section>
+
+<!-- Notification level (followers) and More (visitors) -->
+<div class="mx-menu liquid-glass svp-ch-menu" id="svpChNotifyMenu" role="menu" data-svp-menu-portal data-mx-i18n-label="svpChNotifyLevel" hidden>
+  <button type="button" class="mx-menu-item" role="menuitemradio" aria-checked="false" data-value="all"><icon name="bell-ring"></icon><span data-mx-i18n="svpNotifyAll">All notifications</span></button>
+  <button type="button" class="mx-menu-item" role="menuitemradio" aria-checked="true" data-value="few"><icon name="bell"></icon><span data-mx-i18n="svpNotifyFew">Personalized notifications</span></button>
+  <button type="button" class="mx-menu-item" role="menuitemradio" aria-checked="false" data-value="none"><icon name="bell-off"></icon><span data-mx-i18n="svpNotifyNone">No notifications</span></button>
+  <hr class="mx-menu-sep">
+  <button type="button" class="mx-menu-item is-danger" role="menuitem" data-value="unfollow"><icon name="user-minus"></icon><span data-mx-i18n="svpChUnfollow">Unfollow</span></button>
+</div>
+<div class="mx-menu liquid-glass svp-ch-menu" id="svpChMoreMenu" role="menu" data-svp-menu-portal data-mx-i18n-label="more" hidden>
+  <button type="button" class="mx-menu-item" role="menuitem" data-value="report"><icon name="flag"></icon><span data-mx-i18n="svpChReport">Report channel</span></button>
+  <button type="button" class="mx-menu-item" role="menuitem" data-value="block"><icon name="user-x"></icon><span data-mx-i18n="svpBlock">Block</span></button>
+</div>
+
+<!-- View channel -->
+<div class="mu-modal" id="svpChAbout" hidden>
+  <div class="mu-dialog mu-dialog-md liquid-glass svp-ch-about" role="dialog" aria-modal="true" aria-labelledby="svpChAboutTitle">
+    <div class="svp-ch-about-hero">
+      <span class="mx-avatar mx-avatar-lg svp-avatar" data-about-avatar aria-hidden="true"></span>
+      <div>
+        <h2 id="svpChAboutTitle"><bdi data-about-name></bdi></h2>
+        <p class="svp-ch-about-handle"><bdi dir="ltr" data-about-handle></bdi></p>
+      </div>
+    </div>
+    <section class="svp-ch-about-section">
+      <h3 data-mx-i18n="svpChDescription">Description</h3>
+      <p class="svp-ch-about-desc" dir="auto" data-about-desc></p>
+    </section>
+    <section class="svp-ch-about-section" data-about-links-section hidden>
+      <h3 data-mx-i18n="svpChLinks">Links</h3>
+      <ul class="mx-list mx-list-plain" data-about-links></ul>
+    </section>
+    <section class="svp-ch-about-section">
+      <h3 data-mx-i18n="svpChAbout">About</h3>
+      <ul class="mx-list mx-list-plain" data-about-facts></ul>
+    </section>
+    <div class="mu-dialog-actions">
+      <button type="button" class="mx-btn" data-mu-close><span data-mx-i18n="close">Close</span></button>
+      <button type="button" class="mx-btn mx-btn-filled" data-about-share><icon name="share-2"></icon><span data-mx-i18n="share">Share</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- Create channel / Customize channel -->
+<div class="mu-modal" id="svpChUnfollowDialog" hidden>
+  <div class="mu-dialog liquid-glass svp-post-dialog" role="dialog" aria-modal="true" aria-labelledby="svpChUnfollowTitle" aria-describedby="svpChUnfollowBody">
+    <div class="mx-dialog-hero">
+      <span class="mx-shape mx-shape-cookie" aria-hidden="true"><icon name="user-minus"></icon></span>
+      <h2 id="svpChUnfollowTitle" dir="auto" data-mx-i18n="svpChUnfollowTitle" data-unfollow-title>Unfollow?</h2>
+      <p id="svpChUnfollowBody" class="svp-dialog-copy" data-mx-i18n="svpChUnfollowBody" data-unfollow-body></p>
+    </div>
+    <div class="mu-dialog-actions">
+      <button type="button" class="mx-btn" data-mu-close><span data-mx-i18n="cancel">Cancel</span></button>
+      <button type="button" class="mx-btn mx-btn-filled svp-btn-danger" data-unfollow-confirm><icon name="user-minus"></icon><span data-mx-i18n="svpChUnfollow">Unfollow</span></button>
+    </div>
+  </div>
+</div>
+
+<!-- Report channel -->
+<div class="mu-modal" id="svpChReportDialog" hidden>
+  <form class="mu-dialog liquid-glass svp-post-dialog" role="dialog" aria-modal="true" aria-labelledby="svpChReportTitle" novalidate data-report-form>
+    <div class="mx-dialog-hero">
+      <span class="mx-shape mx-shape-cookie" aria-hidden="true"><icon name="flag"></icon></span>
+      <h2 id="svpChReportTitle" data-mx-i18n="svpChReport">Report channel</h2>
+    </div>
+    <label class="svp-select-label"><span data-mx-i18n="svpPostReason">Reason</span>
+      <select class="mu-select" name="reason">
+        <option value="spam" data-mx-i18n="svpReasonSpam">Spam</option>
+        <option value="impersonation" data-mx-i18n="svpReasonImpersonation">Impersonation</option>
+        <option value="harassment" data-mx-i18n="svpReasonHarassment">Harassment</option>
+        <option value="scam" data-mx-i18n="svpReasonScam">Scam</option>
+        <option value="inappropriate" data-mx-i18n="svpReasonInappropriate">Inappropriate content</option>
+        <option value="copyright" data-mx-i18n="svpReasonCopyright">Copyright violation</option>
+        <option value="guidelines" data-mx-i18n="svpReasonGuidelines">Community guideline violation</option>
+        <option value="other" data-mx-i18n="svpReasonOther">Other</option>
+      </select>
+    </label>
+    <label class="mx-field">
+      <span class="mx-field-box"><span class="mx-field-control">
+        <textarea name="explanation" rows="4" placeholder=" " dir="auto"></textarea>
+        <span class="mx-field-label" data-mx-i18n="svpPostDetails">Details (optional)</span>
+      </span></span>
+    </label>
+    <div class="mu-dialog-actions">
+      <button type="button" class="mx-btn" data-mu-close><span data-mx-i18n="cancel">Cancel</span></button>
+      <button type="submit" class="mx-btn mx-btn-filled"><icon name="flag"></icon><span data-mx-i18n="svpPostReport">Report</span></button>
+    </div>
+  </form>
+</div>
+
+<template data-composer-option-template>
+  <li class="svp-composer-option">
+    <label class="mx-radio svp-composer-correct" hidden><input type="radio" name="correct"><span class="mx-visually-hidden" data-correct-label></span></label>
+    <label class="mx-field">
+      <span class="mx-field-box"><span class="mx-field-control">
+        <input placeholder=" " dir="auto" autocomplete="off" data-option-input>
+        <span class="mx-field-label" data-option-label></span>
+      </span></span>
+    </label>
+    <button type="button" class="mx-icon-btn mx-icon-btn-sm" data-option-remove><icon name="x"></icon></button>
+  </li>
+</template>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-short-detect.js"></script>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-channel.js"></script></template>
+<template id="svp-page-template-watch">
+<section class="svp-watch" data-watch>
+  <div class="svp-watch-stage" data-watch-stage>
+    <div class="svp-watch-player svp-player" data-watch-player aria-busy="true"><div class="svp-player-spinner" role="status" aria-label="Loading video" data-mx-i18n-label="playerLoading"><span class="mx-loader mx-loader-lg" aria-hidden="true"></span></div></div>
+  </div>
+  <div class="svp-watch-primary">
+    <div class="svp-watch-info" data-watch-info>
+      <div class="svp-watch-skeleton" data-watch-skeleton aria-hidden="true">
+        <span class="mx-skeleton mx-skeleton-title"></span>
+        <div class="svp-video-meta"><span class="mx-skeleton mx-skeleton-circle"></span><div class="svp-video-lines"><span class="mx-skeleton mx-skeleton-text"></span><span class="mx-skeleton mx-skeleton-text" style="width: 40%"></span></div></div>
+      </div>
+      <div data-watch-details hidden>
+        <div class="svp-watch-badges" data-watch-badges></div>
+        <h1 class="svp-watch-title" dir="auto" data-watch-title></h1>
+        <div class="svp-watch-bar">
+          <div class="svp-watch-channel">
+            <a class="svp-watch-avatar" data-watch-avatar tabindex="-1" aria-hidden="true"></a>
+            <div class="svp-watch-channel-text">
+              <a class="svp-watch-channel-name" data-watch-channel></a>
+              <span class="svp-watch-followers" data-watch-followers></span>
+            </div>
+            <button type="button" class="mx-btn mx-btn-filled" data-watch-follow hidden></button>
+          </div>
+          <!-- Action bar: reactions (with the like share meter), then one glass bar of actions.
+               Labels collapse to icons with tooltips when space runs out. -->
+          <div class="svp-watch-actions" role="group" data-mx-i18n-label="svpWtActions">
+            <div class="svp-watch-rating" data-watch-rating role="group" data-mx-i18n-label="svpWtRate">
+              <div class="svp-rating-buttons">
+                <button type="button" class="svp-action svp-action-like" data-watch-like aria-pressed="false"><icon name="thumbs-up"></icon><span class="svp-action-count" data-watch-like-count></span></button>
+                <span class="svp-rating-divider" aria-hidden="true"></span>
+                <button type="button" class="svp-action svp-action-dislike" data-watch-dislike aria-pressed="false"><icon name="thumbs-down"></icon><span class="svp-action-count" data-watch-dislike-count></span></button>
+              </div>
+              <span class="svp-rating-meter" data-watch-rating-meter role="img" hidden><span data-watch-rating-fill></span></span>
+            </div>
+            <div class="svp-action-group liquid-glass">
+              <button type="button" class="svp-action" data-watch-share data-mx-i18n-label="share" data-tooltip=""><icon name="share-2"></icon><span class="svp-action-label" data-mx-i18n="share">Share</span></button>
+              <div class="mx-menu-anchor" data-watch-download-anchor>
+                <button type="button" class="svp-action" data-watch-download data-mx-menu="svpWatchDownloadMenu" aria-controls="svpWatchDownloadMenu" data-mx-i18n-label="svpWtDownload" data-tooltip=""><icon name="download"></icon><span class="svp-action-label" data-mx-i18n="svpWtDownload">Download</span></button>
+                <div class="mx-menu liquid-glass mx-menu-end" id="svpWatchDownloadMenu" hidden>
+                  <button type="button" class="mx-menu-item" data-value="offline"><icon name="arrow-down-to-line"></icon><span data-mx-i18n="menuDownloadOffline">Download for offline</span></button>
+                  <button type="button" class="mx-menu-item" data-value="mp4"><icon name="file-down"></icon><span data-mx-i18n="menuDownloadMp4">Download as MP4</span></button>
+                </div>
+              </div>
+              <button type="button" class="svp-action" data-watch-save data-mx-i18n-label="watchSave" data-tooltip=""><icon name="list-plus"></icon><span class="svp-action-label" data-mx-i18n="watchSave">Save</span></button>
+              <span class="svp-action-more" data-watch-more></span>
+            </div>
+          </div>
+        </div>
+        <ul class="svp-watch-meta" data-watch-meta data-mx-i18n-label="svpWtVideoDetails"></ul>
+        <button type="button" class="mu-btn liquid-glass svp-watch-comment-preview" data-watch-comment-preview aria-controls="svpWatchPanelComments" hidden>
+          <icon name="message-square"></icon>
+          <span class="svp-watch-comment-copy">
+            <span data-mx-i18n="svpWtComments">Comments</span>
+            <span class="mu-muted svp-watch-comment-excerpt" data-watch-comment-excerpt dir="auto" hidden></span>
+          </span>
+          <icon name="chevron-down"></icon>
+        </button>
+        <div class="svp-watch-description mx-card" data-watch-description>
+          <div class="svp-watch-description-text" dir="auto" data-watch-description-text></div>
+          <div class="mu-list" data-watch-game hidden></div>
+          <div class="svp-watch-extra" data-watch-extra hidden></div>
+          <button type="button" class="mx-btn mx-btn-text svp-watch-more-toggle" data-watch-expand aria-expanded="false"><span data-mx-i18n="watchShowMore">Show more</span></button>
+        </div>
+        <section class="svp-watch-chapters mx-card" data-watch-chapters hidden aria-labelledby="svpWatchChaptersTitle">
+          <h2 id="svpWatchChaptersTitle" data-mx-i18n="watchChapters">Chapters</h2>
+          <ol class="svp-chapter-list" data-watch-chapter-list></ol>
+        </section>
+      </div>
+    </div>
+    <aside class="svp-watch-secondary" data-watch-secondary>
+      <!-- Side panel: Chat (live and premieres only), Party (while in a watch party), Videos, Transcript, Moments, Comments -->
+      <div class="mx-tabs svp-watch-tabs" data-watch-tabs data-mx-i18n-label="svpWtTabs">
+        <button type="button" role="tab" id="svpWatchTabChat" aria-controls="svpWatchPanelChat" aria-selected="false" data-watch-tab="chat" hidden><icon name="messages-square"></icon><span data-mx-i18n="svpWtChat">Chat</span></button>
+        <button type="button" role="tab" id="svpWatchTabParty" aria-controls="svpWatchPanelParty" aria-selected="false" data-watch-tab="party" hidden><icon name="party-popper"></icon><span data-mx-i18n="svpPartyTab">Party</span></button>
+        <button type="button" role="tab" id="svpWatchTabVideos" aria-controls="svpWatchPanelVideos" aria-selected="true" data-watch-tab="videos"><icon name="list-video"></icon><span data-mx-i18n="svpWatchUpNext">Up next</span></button>
+        <button type="button" role="tab" id="svpWatchTabTranscript" aria-controls="svpWatchPanelTranscript" aria-selected="false" data-watch-tab="transcript"><icon name="scroll-text"></icon><span data-mx-i18n="svpWtTranscript">Transcript</span></button>
+        <button type="button" role="tab" id="svpWatchTabMoments" aria-controls="svpWatchPanelMoments" aria-selected="false" data-watch-tab="moments"><icon name="bookmark"></icon><span data-mx-i18n="svpMoments">Moments</span></button>
+        <button type="button" role="tab" id="svpWatchTabComments" aria-controls="svpWatchPanelComments" aria-selected="false" data-watch-tab="comments"><icon name="message-square"></icon><span data-mx-i18n="svpWtComments">Comments</span></button>
+      </div>
+      <div class="mx-tab-panel svp-watch-panel svp-watch-panel-chat" id="svpWatchPanelChat" aria-labelledby="svpWatchTabChat" data-watch-panel="chat" hidden>
+        <section class="svp-live-chat" data-watch-chat aria-labelledby="svpLiveChatTitle"></section>
+      </div>
+      <div class="mx-tab-panel svp-watch-panel" id="svpWatchPanelParty" aria-labelledby="svpWatchTabParty" data-watch-panel="party" hidden>
+        <section class="svp-party" data-watch-party aria-labelledby="svpPartyTitle"></section>
+      </div>
+      <div class="mx-tab-panel svp-watch-panel" id="svpWatchPanelVideos" aria-labelledby="svpWatchTabVideos" data-watch-panel="videos">
+        <section class="svp-queue-panel mx-card" data-watch-playlist hidden aria-labelledby="svpQueueTitle">
+          <div class="svp-queue-head">
+            <div class="svp-queue-heading">
+              <h2 id="svpQueueTitle" dir="auto" data-watch-playlist-title></h2>
+              <span class="mu-muted" data-watch-playlist-position></span>
+            </div>
+            <button type="button" class="mx-icon-btn mx-icon-btn-sm" data-watch-playlist-toggle aria-expanded="true" data-mx-i18n-label="queueCollapse"><icon name="chevron-up"></icon></button>
+          </div>
+          <div class="svp-queue-tools">
+            <button type="button" class="mx-icon-btn mx-icon-btn-sm" data-watch-shuffle aria-pressed="false" data-mx-i18n-label="playlistShuffle"><icon name="shuffle"></icon></button>
+            <button type="button" class="mx-icon-btn mx-icon-btn-sm" data-watch-repeat aria-pressed="false" data-mx-i18n-label="playlistRepeat"><icon name="repeat"></icon></button>
+            <button type="button" class="mx-icon-btn mx-icon-btn-sm" data-watch-autoplay aria-pressed="true" data-mx-i18n-label="playerAutoplay"><icon name="circle-play"></icon></button>
+            <button type="button" class="mx-btn mx-btn-text" data-watch-scroll-current><span data-mx-i18n="queueScrollCurrent">Current video</span></button>
+          </div>
+          <ol class="svp-queue-list" data-watch-playlist-list></ol>
+        </section>
+        <section class="svp-queue-panel mx-card" data-watch-queue hidden aria-labelledby="svpUpNextTitle">
+          <div class="svp-queue-head">
+            <h2 id="svpUpNextTitle" data-mx-i18n="queueTitle">Queue</h2>
+            <div class="mx-chips">
+              <button type="button" class="mx-btn mx-btn-tonal" data-watch-queue-save><span data-mx-i18n="svpSaveQueue">Save queue as playlist</span></button>
+              <button type="button" class="mx-btn mx-btn-text" data-watch-queue-clear><span data-mx-i18n="clear">Clear</span></button>
+            </div>
+          </div>
+          <ol class="svp-queue-list" data-watch-queue-list></ol>
+        </section>
+        <section class="svp-related" data-watch-related-section hidden aria-labelledby="svpRelatedTitle">
+          <h2 id="svpRelatedTitle" data-mx-i18n="watchRelated">Related videos</h2>
+          <div class="svp-related-list" data-watch-related></div>
+          <p class="mu-muted" data-watch-related-status role="status"></p>
+        </section>
+      </div>
+      <div class="mx-tab-panel svp-watch-panel" id="svpWatchPanelTranscript" aria-labelledby="svpWatchTabTranscript" data-watch-panel="transcript" hidden>
+        <p class="mu-muted svp-watch-panel-empty" data-watch-transcript-none data-mx-i18n="svpWtNoTranscript" hidden>This video doesn't have a transcript yet.</p>
+        <section class="svp-watch-transcript" id="svpWatchTranscript" data-watch-transcript hidden aria-labelledby="svpTranscriptTitle">
+          <div class="svp-transcript-head">
+            <h2 id="svpTranscriptTitle" data-mx-i18n="svpTrTitle">Transcript</h2>
+            <button type="button" class="mx-icon-btn" data-transcript-copy data-mx-i18n-label="svpTrCopy"><icon name="copy"></icon></button>
+            <button type="button" class="mx-icon-btn" data-transcript-note data-mx-i18n-label="svpSaveMoment" data-tooltip=""><icon name="notebook-pen"></icon></button>
+            <button type="button" class="mx-icon-btn" data-transcript-close data-mx-i18n-label="svpTrClose"><icon name="x"></icon></button>
+          </div>
+          <div class="svp-transcript-tools">
+            <label class="svp-transcript-search">
+              <icon name="search"></icon>
+              <input type="search" data-transcript-search autocomplete="off" data-mx-i18n-placeholder="svpTrSearch" data-mx-i18n-label="svpTrSearch" />
+            </label>
+            <span data-transcript-language-wrap hidden><select class="mu-select" data-transcript-language data-mx-i18n-label="svpTrLanguage"></select></span>
+            <button type="button" class="mx-btn mx-btn-tonal" data-transcript-timestamps aria-pressed="true"><icon name="clock"></icon><span data-mx-i18n="svpTrTimestamps">Timestamps</span></button>
+          </div>
+          <p class="mu-muted svp-transcript-empty" data-transcript-empty role="status" hidden></p>
+          <ol class="svp-transcript-list" data-transcript-list></ol>
+          <button type="button" class="mx-btn mx-btn-filled svp-transcript-sync" data-transcript-sync hidden><icon name="locate-fixed"></icon><span data-mx-i18n="svpTrSync">Jump to the current line</span></button>
+        </section>
+      </div>
+      <div class="mx-tab-panel svp-watch-panel" id="svpWatchPanelMoments" aria-labelledby="svpWatchTabMoments" data-watch-panel="moments" hidden>
+        <section class="svp-moments" data-watch-moments aria-labelledby="svpMomentsTitle"></section>
+      </div>
+      <div class="mx-tab-panel svp-watch-panel" id="svpWatchPanelComments" aria-labelledby="svpWatchTabComments" data-watch-panel="comments" hidden>
+        <section class="svp-comments" data-watch-comments aria-labelledby="svpCommentsTitle"></section>
+      </div>
+    </aside>
+  </div>
+</section>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-comments.js"></script>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-live-chat.js"></script>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-premiere-music.js"></script>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-caption-style.js"></script>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-short-detect.js"></script>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-player-extras.js"></script>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-watch-shorts.js"></script>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-moments.js"></script>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-watch-party.js"></script>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-watch.js"></script></template>
+<template id="svp-page-template-playlists">
+<section class="svp-page" data-playlists aria-busy="true">
+  <div class="svp-page-head"><h1 data-mx-i18n="playlists">Playlists</h1></div>
+  <div class="svp-list" aria-hidden="true">
+    <span class="mx-skeleton mx-skeleton-title"></span>
+    <span class="mx-skeleton mx-skeleton-text"></span>
+    <span class="mx-skeleton mx-skeleton-text"></span>
+  </div>
+</section>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-playlists.js"></script></template>
+<template id="svp-page-template-downloads">
+
+<section class="svp-page svp-downloads" data-downloads aria-labelledby="svpDownloadsTitle">
+  <div class="svp-page-head"><h1 id="svpDownloadsTitle" data-mx-i18n="downloads">Downloads</h1></div>
+</section>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-downloads.js"></script></template>
+<template id="svp-page-template-shorts">
+
+<section class="svp-page svp-shorts" data-shorts-page aria-busy="true" aria-labelledby="svpShortsHeading">
+  <h1 class="mx-visually-hidden" id="svpShortsHeading" data-mx-i18n="svpShortsTitle">Shorts</h1>
+  <div class="svp-shorts-feed" aria-hidden="true">
+    <div class="svp-short svp-short-skeleton">
+      <div class="svp-short-frame">
+        <div class="svp-short-stage mx-skeleton"></div>
+        <div class="svp-short-rail">
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-comments.js"></script>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-short-detect.js"></script>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-shorts.js"></script></template>
+<template id="svp-page-template-trending">
+
+<section class="svp-page svp-lib-page" data-trending-page aria-labelledby="svpTrendTitle" aria-busy="true">
+  <div class="svp-page-head"><h1 id="svpTrendTitle" data-mx-i18n="trending">Leaderboard</h1></div>
+</section>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-trending.js"></script></template>
+<template id="svp-page-template-history">
+
+<section class="svp-page svp-hist-page" data-history-page aria-labelledby="svpHistoryTitle" aria-busy="true">
+  <div class="svp-page-head">
+    <div>
+      <h1 id="svpHistoryTitle" data-mx-i18n="history">History</h1>
+      <p class="svp-page-sub" data-mx-i18n="svpHistSub"></p>
+    </div>
+  </div>
+  <div class="svp-hist-layout" aria-hidden="true">
+    <div class="svp-list">
+      <span class="mx-skeleton mx-skeleton-title"></span>
+      <span class="mx-skeleton mx-skeleton-text"></span>
+      <span class="mx-skeleton mx-skeleton-text"></span>
+    </div>
+  </div>
+</section>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-history.js"></script></template>
+<template id="svp-page-template-clips">
+
+<section class="svp-page svp-lib-page" data-clips-page aria-labelledby="svpClipsTitle" aria-busy="true">
+  <div class="svp-page-head"><h1 id="svpClipsTitle" data-mx-i18n="clips">Clips</h1></div>
+</section>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-clips.js"></script></template>
+<template id="svp-page-template-liked">
+
+<section class="svp-page svp-hist-page" data-liked-page aria-labelledby="svpLikedTitle" aria-busy="true">
+  <div class="svp-page-head"><h1 id="svpLikedTitle" data-mx-i18n="likedDisliked">Liked &amp; disliked</h1></div>
+  <div class="svp-list" aria-hidden="true">
+    <span class="mx-skeleton mx-skeleton-title"></span>
+    <span class="mx-skeleton mx-skeleton-text"></span>
+    <span class="mx-skeleton mx-skeleton-text"></span>
+  </div>
+</section>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-liked.js"></script></template>
+<template id="svp-page-template-report-history">
+
+<section class="svp-page svp-hist-page" data-report-history-page aria-labelledby="svpRepHistTitle" aria-busy="true">
+  <div class="svp-page-head"><h1 id="svpRepHistTitle" data-mx-i18n="reportHistory">Report history</h1></div>
+  <div class="svp-list" aria-hidden="true">
+    <span class="mx-skeleton mx-skeleton-title"></span>
+    <span class="mx-skeleton mx-skeleton-text"></span>
+    <span class="mx-skeleton mx-skeleton-text"></span>
+  </div>
+</section>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-report-history.js"></script></template>
+<template id="svp-page-template-explore">
+
+
+<section class="svp-page svp-lib-page svp-explore" data-explore-page aria-labelledby="svpExploreTitle" aria-busy="true">
+  <div class="svp-page-head"><h1 id="svpExploreTitle" data-svp-explore-title data-mx-i18n="music">Music</h1></div>
+</section>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-explore.js"></script></template>
+<template id="svp-page-template-search"><style>
+  .svp-search-filter-form {
+    display: grid;
+    gap: 20px;
+  }
+  .svp-filter-options {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+  .svp-search-filter-form fieldset {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  .svp-search-page [hidden] { display: none !important; }
+  .svp-search-heading {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 20px 0 14px;
+    font-size: 26px;
+    font-weight: 300;
+  }
+  .svp-search-channels { margin-block-end: 12px; }
+  .svp-search-channel-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+    gap: 16px;
+  }
+  .svp-search-channel {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-inline-size: 0;
+    padding: 18px;
+    color: inherit;
+    text-decoration: none;
+    font-size: 18px;
+  }
+  .svp-search-channel-text { display: grid; gap: 4px; flex: 1 1 auto; min-inline-size: 0; }
+  .svp-search-channel h3 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 22px; font-weight: 300; min-inline-size: 0; }
+  .svp-search-channel h3 bdi { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .svp-search-channel-sub { display: flex; flex-wrap: wrap; gap: 2px 10px; margin: 0; color: var(--mu-text-muted); }
+  .svp-search-channel-desc {
+    margin: 0;
+    color: var(--mu-text-muted);
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+    overflow: hidden;
+  }
+  .svp-search-page .svp-search-channel { display: flex; flex-direction: row; align-items: center; text-align: start; }
+  .svp-search-page .svp-search-channel > .mx-avatar { flex: none; margin: 0; }
+  .svp-search-following { flex: none; align-self: flex-start; }
+  .svp-search-moment { margin: 6px 0 0; overflow-wrap: anywhere; }
+  .svp-search-moment time { color: var(--mu-accent); margin-inline-end: 8px; font-variant-numeric: tabular-nums; }
+  .svp-search-page .svp-search-channel, .svp-search-page .svp-vcard a { text-decoration: none; }
+  .svp-search-page [data-svp-search-more] { margin-block-start: 16px; }
+  /* Ask answer card */
+  .svp-ask-card {
+    display: grid; gap: 16px; margin-block: 6px 22px; padding: 20px;
+    border: 1px solid var(--mu-border); border-radius: var(--mu-radius-lg, 26px);
+    background: linear-gradient(135deg, rgba(139, 61, 255, 0.10), rgba(255, 79, 163, 0.08)), var(--mu-tile-glass, rgba(255, 255, 255, 0.40));
+    -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px);
+  }
+  .svp-ask-head { display: flex; align-items: center; gap: 14px; min-inline-size: 0; }
+  .svp-ask-shape { flex: none; inline-size: 52px; block-size: 52px; }
+  .svp-ask-heading { display: grid; gap: 2px; min-inline-size: 0; }
+  .svp-ask-heading h2 { margin: 0; font-size: 24px; font-weight: 300; }
+  .svp-ask-question { margin: 0; color: var(--mu-text-muted); overflow-wrap: anywhere; }
+  .svp-ask-loading { display: grid; gap: 12px; }
+  .svp-ask-loading .mx-skeleton { block-size: 84px; border-radius: 18px; }
+  .svp-ask-list { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+  .svp-ask-list:empty { display: none; }
+  .svp-ask-moment {
+    display: grid; grid-template-columns: minmax(120px, 200px) minmax(0, 1fr); gap: 14px; align-items: start;
+    padding: 10px; border-radius: 20px; color: inherit; text-decoration: none; transition: background-color 0.2s ease;
+  }
+  .svp-ask-moment:hover, .svp-ask-moment:focus-visible { background: rgba(255, 255, 255, 0.35); }
+  .svp-ask-thumb { position: relative; display: grid; place-items: center; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 14px; background: var(--mx-tonal, rgba(139, 61, 255, 0.14)); color: var(--mu-accent); }
+  .svp-ask-thumb img { inline-size: 100%; block-size: 100%; object-fit: cover; }
+  .svp-ask-time {
+    position: absolute; inset-block-end: 6px; inset-inline-end: 6px; padding: 0 8px; border-radius: 999px;
+    background: rgba(18, 12, 28, 0.72); color: #fff; font-size: 18px; font-variant-numeric: tabular-nums;
+  }
+  .svp-ask-text { display: grid; gap: 4px; min-inline-size: 0; }
+  .svp-ask-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; font-size: 20px; overflow-wrap: anywhere; }
+  .svp-ask-channel { color: var(--mu-text-muted); }
+  .svp-ask-quote { margin: 0; overflow-wrap: anywhere; }
+  .svp-ask-quote mark { padding: 0 2px; border-radius: 6px; background: rgba(167, 36, 201, 0.18); color: inherit; }
+  .svp-ask-empty { margin: 0; color: var(--mu-text-muted); }
+  .svp-ask-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .svp-ask-actions:not(:has(> :not([hidden]))) { display: none; }
+  @media (width < 560px) {
+    .svp-ask-card { padding: 14px; }
+    .svp-ask-moment { grid-template-columns: minmax(0, 1fr); }
+  }
+  .svp-search-filter-form legend {
+    margin-block-end: 8px;
+    padding: 0;
+    color: var(--mu-text-muted);
+  }
+</style>
+
+<section class="svp-search-page" aria-label="Search results" data-mx-i18n-label="svpSearchResults">
+  <div class="mx-chips">
+    <button type="button" class="mx-chip" data-svp-search-inside aria-pressed="false">
+      <icon name="scroll-text" class="mx-chip-lead"></icon>
+      <icon name="check" class="mx-chip-check"></icon>
+      <span data-mx-i18n="svpInsideVideos">Search inside videos</span>
+    </button>
+    <div class="mx-menu-anchor">
+      <button type="button" class="mx-chip" data-mx-menu="svpSortMenu" aria-controls="svpSortMenu" aria-haspopup="menu" aria-expanded="false" aria-pressed="false" data-mx-i18n-label="svpSortBy">
+        <icon name="arrow-down-wide-narrow" class="mx-chip-lead"></icon>
+        <icon name="check" class="mx-chip-check"></icon>
+        <span data-svp-sort-label data-mx-i18n="svpRelevance">Relevance</span>
+        <icon name="chevron-down"></icon>
+      </button>
+      <div class="mx-menu" id="svpSortMenu" role="menu" data-mx-i18n-label="svpSortBy" hidden>
+        <button type="button" class="mx-menu-item" role="menuitemradio" aria-checked="true" data-value="relevance"><span data-mx-i18n="svpRelevance">Relevance</span></button>
+        <button type="button" class="mx-menu-item" role="menuitemradio" aria-checked="false" data-value="newest"><span data-mx-i18n="svpNewest">Newest</span></button>
+        <button type="button" class="mx-menu-item" role="menuitemradio" aria-checked="false" data-value="views"><span data-mx-i18n="svpMostViewed">Most viewed</span></button>
+      </div>
+    </div>
+    <button type="button" class="mx-chip" data-mu-open="svpAdvancedFilters" aria-haspopup="dialog" aria-pressed="false">
+      <icon name="sliders-horizontal" class="mx-chip-lead"></icon>
+      <icon name="check" class="mx-chip-check"></icon>
+      <span data-mx-i18n="svpAdvancedFilters">Advanced filters</span>
+    </button>
+  </div>
+
+  <!-- Ask (signed in, ?ask=1): the moments in videos that answer the question, from GET /api/supervidplayer/ask -->
+  <section class="svp-ask-card" aria-labelledby="svpAskTitle" data-svp-ask-card hidden>
+    <header class="svp-ask-head">
+      <span class="mx-shape mx-shape-cookie svp-ask-shape" aria-hidden="true"><icon name="sparkles"></icon></span>
+      <div class="svp-ask-heading">
+        <h2 id="svpAskTitle" data-mx-i18n="svpAskTitle">Answers from SuperVidPlayer videos</h2>
+        <p class="svp-ask-question" dir="auto" data-svp-ask-question></p>
+      </div>
+    </header>
+    <div class="svp-ask-loading" role="status" aria-label="Finding moments" data-mx-i18n-label="svpAskLoading" data-svp-ask-loading>
+      <span class="mx-skeleton"></span><span class="mx-skeleton"></span><span class="mx-skeleton"></span>
+    </div>
+    <ol class="svp-ask-list" data-svp-ask-list></ol>
+    <p class="svp-ask-empty" data-svp-ask-empty hidden></p>
+    <div class="svp-ask-actions">
+      <button type="button" class="mx-btn mx-btn-tonal" data-svp-ask-more hidden></button>
+      <button type="button" class="mx-btn" data-svp-ask-retry data-mx-i18n="retry" hidden>Try again</button>
+    </div>
+  </section>
+
+  <p role="status" data-svp-search-message></p>
+  <section class="svp-search-channels" aria-labelledby="svpSearchChannelsTitle" data-svp-search-channels hidden>
+    <h2 class="svp-search-heading" id="svpSearchChannelsTitle"><icon name="users"></icon><span data-mx-i18n="svpSrchChannels">Channels</span></h2>
+    <div class="svp-search-channel-list" data-svp-search-channel-list></div>
+  </section>
+  <h2 class="svp-search-heading" data-svp-search-video-heading hidden><icon name="clapperboard"></icon><span data-mx-i18n="svpSrchVideos">Videos</span></h2>
+  <div class="svp-video-grid" data-svp-result-list></div>
+  <button type="button" class="mx-btn mx-btn-tonal" data-svp-search-more data-mx-i18n="watchShowMore" hidden>Show more</button>
+  <button type="button" class="mx-btn" data-svp-search-retry data-mx-i18n="retry" hidden>Try again</button>
+  <div class="mu-modal" id="svpAdvancedFilters" hidden>
+    <div class="mu-dialog liquid-glass" role="dialog" aria-labelledby="svpAdvancedFiltersTitle" aria-modal="true">
+      <div class="mx-dialog-hero">
+        <span class="mx-shape mx-shape-cookie" aria-hidden="true"><icon name="sliders-horizontal"></icon></span>
+        <h2 id="svpAdvancedFiltersTitle" data-mx-i18n="svpAdvancedFilters">Advanced filters</h2>
+      </div>
+      <form class="svp-search-filter-form">
+        <fieldset>
+          <legend data-mx-i18n="svpVideoType">Video type</legend>
+          <div class="svp-filter-options">
+            <label class="mx-radio"><input name="type" type="radio" value="" checked><span data-mx-i18n="svpAnyType">Any type</span></label>
+            <label class="mx-radio"><input name="type" type="radio" value="videos"><span data-mx-i18n="svpVideos">Videos</span></label>
+            <label class="mx-radio"><input name="type" type="radio" value="channels"><span data-mx-i18n="svpSearchChannels">Channels</span></label>
+            <label class="mx-radio"><input name="type" type="radio" value="shorts"><span data-mx-i18n="shorts">Shorts</span></label>
+            <label class="mx-radio"><input name="type" type="radio" value="live"><span data-mx-i18n="live">Live</span></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend data-mx-i18n="svpUploadDate">Upload date</legend>
+          <div class="svp-filter-options">
+            <label class="mx-radio"><input name="uploaded" type="radio" value="" checked><span data-mx-i18n="svpAnyTime">Any time</span></label>
+            <label class="mx-radio"><input name="uploaded" type="radio" value="week"><span data-mx-i18n="svpPastWeek">Past week</span></label>
+            <label class="mx-radio"><input name="uploaded" type="radio" value="month"><span data-mx-i18n="svpPastMonth">Past month</span></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend data-mx-i18n="svpDuration">Duration</legend>
+          <div class="svp-filter-options">
+            <label class="mx-radio"><input name="duration" type="radio" value="" checked><span data-mx-i18n="svpAnyDuration">Any duration</span></label>
+            <label class="mx-radio"><input name="duration" type="radio" value="short"><span data-mx-i18n="svpShortDuration">Under 4 min</span></label>
+            <label class="mx-radio"><input name="duration" type="radio" value="medium"><span data-mx-i18n="svpMediumDuration">4–20 min</span></label>
+            <label class="mx-radio"><input name="duration" type="radio" value="long"><span data-mx-i18n="svpLongDuration">Over 20 min</span></label>
+          </div>
+        </fieldset>
+        <label class="mx-check"><input name="captions" type="checkbox" value="1"><span data-mx-i18n="svpWithCaptions">With captions</span></label>
+        <div class="mu-dialog-actions">
+          <button type="button" class="mx-btn mx-btn-text" data-svp-clear-filters><span data-mx-i18n="clear">Clear</span></button>
+          <button type="button" class="mx-btn" data-mu-close><span data-mx-i18n="close">Close</span></button>
+          <button type="submit" class="mx-btn mx-btn-filled"><span data-mx-i18n="svpApplyFilters">Apply filters</span></button>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+<template data-svp-search-placeholder><div class="svp-search-skeleton" data-svp-search-loading role="status" data-mx-i18n-label="loading"></div><div class="svp-search-skeleton-row" aria-hidden="true"><span class="mx-skeleton svp-search-skeleton-thumb"></span><div class="svp-video-lines"><span class="mx-skeleton mx-skeleton-title"></span><span class="mx-skeleton mx-skeleton-text"></span></div></div></template>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-search.js"></script></template>
+<template id="svp-page-template-games">
+<section class="svp-page" data-games-root aria-busy="true">
+  <div class="svp-page-head"><h1 data-mx-i18n="svpGames">Games</h1></div>
+  <label class="mu-field"><span class="mu-field-label" data-mx-i18n="svpGamesSearch">Search games</span><input class="mu-input" type="search" data-games-search data-mx-i18n-placeholder="svpGamesSearch"></label>
+  <div class="svp-games-grid mu-list" data-games-list></div>
+  <p class="mu-muted" data-games-empty data-mx-i18n="svpGamesEmpty" hidden>No games found</p>
+  <button type="button" class="mx-btn mx-btn-tonal" data-games-more data-mx-i18n="svpExploreShowMore" hidden>Show more</button>
+</section>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-games-page.js"></script></template>
+<template id="svp-page-template-game">
+<section class="svp-page" data-game-root aria-busy="true">
+  <img class="svp-game-banner" data-game-banner alt="" hidden>
+  <div class="svp-page-head"><img class="mu-avatar" width="96" height="96" data-game-icon alt="" hidden><h1 data-game-title data-mx-i18n="svpGame">Game</h1><button type="button" class="mx-btn mx-btn-filled" data-game-follow aria-pressed="false" data-mx-i18n="svpGameFollow">Follow</button></div>
+  <div class="mx-tabs" role="tablist"><button type="button" role="tab" data-game-tab="videos" aria-selected="true"><icon name="clapperboard"></icon><span data-mx-i18n="svpGameVideos">Videos</span></button><button type="button" role="tab" data-game-tab="shorts" aria-selected="false"><icon name="zap"></icon><span data-mx-i18n="shorts">Shorts</span></button><span class="mx-tabs-indicator"></span></div>
+  <div class="svp-video-grid" data-game-videos></div>
+  <p class="mu-muted" data-game-empty data-mx-i18n="studioEmpty" hidden>No videos yet</p>
+  <button type="button" class="mx-btn mx-btn-tonal" data-game-more data-mx-i18n="svpExploreShowMore" hidden>Show more</button>
+</section>
+<script type="application/x-svp-page" data-svp-page-script="/supervidplayer/svp-games-page.js"></script></template>
+    <!-- END GENERATED PAGE TEMPLATES -->
+    <script>window.SVPEntry.mountFallback();</script>
+    <script defer src="/tone.js"></script>
+    <script defer src="/supervidplayer/tonesounds.js"></script>
+    <script defer src="/munetios-ui/munetios-ui-v4.js"></script>
+    <script defer src="/expressive-ui/expressive-ui-i18n.js"></script>
+    <script defer src="/expressive-ui/munetios-expressive-ui-v1.js"></script>
+    <script defer src="/account/account-i18n.js"></script>
+    <script defer src="/supervidplayer/svp-i18n.js"></script>
+    <script defer src="/supervidplayer/svp-discovery-i18n.js"></script>
+    <script defer src="/supervidplayer/svp-settings-i18n.js"></script>
+    <script defer src="/supervidplayer/svp-channel-i18n.js"></script>
+    <script defer src="/supervidplayer/svp-video-i18n.js"></script>
+    <script defer src="/supervidplayer/svp-games-i18n.js"></script>
+    <script defer src="/supervidplayer/svp-games.js"></script>
+    <script defer src="/supervidplayer/svp-video-i18n-2.js"></script>
+    <script defer src="/supervidplayer/svp-video-i18n-3.js"></script>
+    <script defer src="/supervidplayer/svp-suggest-i18n.js"></script>
+    <script defer src="/supervidplayer/svp-player-extra-i18n.js"></script>
+    <script defer src="/supervidplayer/svp-upload-i18n.js"></script>
+    <script defer src="/supervidplayer/svp-upload-checks-i18n.js"></script>
+    <script defer src="/supervidplayer/svp-transcript-i18n.js"></script>
+    <script defer src="/supervidplayer/svp-notifications-i18n.js"></script>
+    <script defer src="/supervidplayer/svp-settings-extra-i18n.js"></script>
+    <script defer src="/supervidplayer/svp-downloads-i18n.js"></script>
+    <script defer src="/supervidplayer/svp-shorts-i18n.js"></script>
+    <script defer src="/supervidplayer/svp-trending-clips-i18n.js"></script>
+    <script defer src="/supervidplayer/svp-history-i18n.js"></script>
+    <script defer src="/supervidplayer/svp-watch-tabs-i18n.js"></script>
+    <script defer src="/supervidplayer/svp-premiere-i18n.js"></script>
+    <script defer src="/supervidplayer/svp-upload-limits-i18n.js"></script>
+    <script defer src="/supervidplayer/svp-upload-tips-i18n.js"></script>
+    <script defer src="/supervidplayer/svp-browser-process.js"></script>
+    <script defer src="/supervidplayer/svp-processing-i18n.js"></script>
+    <script defer src="/supervidplayer/svp-moments-cast-i18n.js"></script>
+    <script defer src="/supervidplayer/svp-caption-translate-i18n.js"></script>
+    <script defer src="/supervidplayer/svp-vr-party-i18n.js"></script>
+    <script defer src="/supervidplayer/svp-live-i18n.js"></script>
+    <script defer src="/supervidplayer/svp-settings-values.js"></script>
+    <script defer src="/supervidplayer/svp-progress.js"></script>
+    <script defer src="/supervidplayer/svp-pages.js"></script>
+    <script defer src="/supervidplayer/svp-webfilter.js"></script>
+    <script defer src="/supervidplayer/svp-settings-state.js"></script>
+    <script defer src="/supervidplayer/svp-follows.js"></script>
+    <script defer src="/supervidplayer/svp-safety-i18n.js"></script>
+    <script defer src="/supervidplayer/svp-safety.js"></script>
+    <script defer src="/supervidplayer/svp-posts.js"></script>
+    <script defer src="/supervidplayer/svp-embed-i18n.js"></script>
+    <script defer src="/supervidplayer/svp-embed-share.js"></script>
+    <script defer src="/supervidplayer/svp-errors.js"></script>
+    <script defer src="/supervidplayer/svp-guest-playlists.js"></script>
+    <script defer src="/supervidplayer/svp-captions.js"></script>
+    <script defer src="/supervidplayer/svp-player.js"></script>
+    <script defer src="/supervidplayer/svp-caption-translate.js"></script>
+    <script defer src="/supervidplayer/svp-player-vr.js"></script>
+    <script defer src="/supervidplayer/svp-transcript.js"></script>
+    <script defer src="/supervidplayer/svp-video-actions.js"></script>
+    <script defer src="/supervidplayer/svp-offline.js"></script>
+<div class="mu-modal" id="svpChEditor" hidden>
+  <form class="mu-dialog mu-dialog-lg liquid-glass svp-ch-editor" role="dialog" aria-modal="true" aria-labelledby="svpChEditorTitle" novalidate data-editor-form>
+    <div class="mx-dialog-hero">
+      <span class="mx-shape mx-shape-cookie" aria-hidden="true"><icon name="user-round-plus" data-editor-icon></icon></span>
+      <h2 id="svpChEditorTitle" data-mx-i18n="svpChCreate" data-editor-title>Create channel</h2>
+    </div>
+
+    <div class="svp-ch-editor-media">
+      <div class="svp-ch-editor-banner" data-editor-banner>
+        <img alt="" data-editor-banner-image hidden>
+        <div class="svp-ch-editor-media-actions">
+          <label class="mx-btn mx-btn-glass svp-file-btn">
+            <icon name="image-plus"></icon><span data-mx-i18n="svpChBanner">Banner</span>
+            <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-editor-banner-file>
+          </label>
+          <button type="button" class="mx-icon-btn mx-icon-btn-glass" data-mx-i18n-label="svpChRemoveImage" data-editor-banner-remove hidden><icon name="trash-2"></icon></button>
+        </div>
+      </div>
+      <p class="svp-ch-editor-hint" data-mx-i18n="svpChBannerHint">Wide images work best (5:1)</p>
+      <div class="svp-ch-editor-avatar-row">
+        <span class="mx-avatar mx-avatar-xl svp-avatar svp-ch-editor-avatar" data-editor-avatar aria-hidden="true"><icon name="camera"></icon></span>
+        <div class="svp-ch-editor-avatar-actions">
+          <span data-mx-i18n="svpChProfilePicture">Profile picture</span>
+          <div>
+            <label class="mx-btn mx-btn-glass svp-file-btn">
+              <icon name="camera"></icon><span data-mx-i18n="svpChChooseImage">Choose image</span>
+              <input type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-editor-avatar-file>
+            </label>
+            <button type="button" class="mx-icon-btn mx-icon-btn-glass" data-mx-i18n-label="svpChRemoveImage" data-editor-avatar-remove hidden><icon name="trash-2"></icon></button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <label class="mx-field">
+      <span class="mx-field-box"><span class="mx-field-control">
+        <input name="name" placeholder=" " maxlength="80" required dir="auto" autocomplete="off">
+        <span class="mx-field-label" data-mx-i18n="svpChName">Channel name</span>
+      </span></span>
+    </label>
+    <label class="mx-field">
+      <span class="mx-field-box"><span class="mx-field-control">
+        <input name="username" placeholder=" " maxlength="31" pattern="@?[A-Za-z0-9._\-]{3,30}" required dir="ltr" autocapitalize="none" autocomplete="off" spellcheck="false" aria-describedby="svpChUsernameHelp">
+        <span class="mx-field-label" data-mx-i18n="svpChUsername">Username</span>
+      </span></span>
+      <span class="mx-field-help" id="svpChUsernameHelp" role="status" data-editor-username-status></span>
+    </label>
+    <label class="mx-field">
+      <span class="mx-field-box"><span class="mx-field-control">
+        <textarea name="description" rows="4" placeholder=" " dir="auto"></textarea>
+        <span class="mx-field-label" data-mx-i18n="svpChDescription">Description</span>
+      </span></span>
+    </label>
+    <label class="svp-select-label">
+      <span data-mx-i18n="svpChCountry">Country</span>
+      <select class="mu-select" name="country" data-editor-country>
+        <option value="" data-mx-i18n="svpChNoCountry">Not set</option>
+      </select>
+    </label>
+    <fieldset class="svp-ch-editor-links">
+      <legend data-mx-i18n="svpChLinks">Links</legend>
+      <ul class="svp-ch-editor-link-list" data-editor-links></ul>
+      <button type="button" class="mx-btn mx-btn-text" data-editor-add-link><icon name="plus"></icon><span data-mx-i18n="svpChAddLink">Add link</span></button>
+    </fieldset>
+
+    <p class="mu-muted" data-editor-create-guidelines data-svp-channel-guidelines>By making a channel, You agree to <a href="/supervidplayer/guidelines/" target="_blank" rel="noopener noreferrer">Community guidelines</a>.</p>
+    <div class="mu-dialog-actions">
+      <button type="button" class="mx-btn" data-mu-close><span data-mx-i18n="cancel">Cancel</span></button>
+      <button type="submit" class="mx-btn mx-btn-filled" data-editor-submit><icon name="check"></icon><span data-mx-i18n="svpChCreate" data-editor-submit-label>Create channel</span></button>
+    </div>
+  </form>
+</div>
+
+<!-- Unfollow: always confirmed -->
+<template data-editor-link-template>
+  <li class="svp-ch-editor-link">
+    <label class="mx-field">
+      <span class="mx-field-box"><span class="mx-field-control">
+        <input placeholder=" " maxlength="160" dir="auto" autocomplete="off" data-link-title>
+        <span class="mx-field-label" data-mx-i18n="svpChLinkTitle">Link title</span>
+      </span></span>
+    </label>
+    <label class="mx-field">
+      <span class="mx-field-box"><span class="mx-field-control">
+        <input type="text" placeholder=" " dir="ltr" autocomplete="off" autocapitalize="none" spellcheck="false" inputmode="url" data-link-url>
+        <span class="mx-field-label" data-mx-i18n="svpChLinkUrl">URL</span>
+      </span></span>
+    </label>
+    <button type="button" class="mx-icon-btn mx-icon-btn-sm" data-mx-i18n-label="svpChRemoveLink" data-link-remove><icon name="x"></icon></button>
+  </li>
+</template>
+    <script defer src="/supervidplayer/svp-channel-guidelines.js"></script>
+    <script defer src="/supervidplayer/svp-channel-editor.js"></script>
+    <script defer src="/supervidplayer/svp-download-settings.js"></script>
+    <script defer src="/supervidplayer/svp-wellbeing.js"></script>
+    <script defer src="/supervidplayer/svp-upload-limits.js"></script>
+    <script defer src="/supervidplayer/svp-uploads.js"></script>
+    <script defer src="/supervidplayer/svp-thumbnail.js"></script>
+    <script defer src="/supervidplayer/svp-upload-dialog.js"></script>
+    <script defer src="/supervidplayer/svp-overlays.js"></script>
+    <script defer src="/supervidplayer/svp-account.js"></script>
+    <script defer src="/supervidplayer/svp-more.js"></script>
+    <script defer src="/supervidplayer/svp-watch-load.js"></script>
+
+    <template id="svpOverlayTemplates">
+      <div data-svp-miniplayer hidden></div>
+      <div class="svp-note-frame" data-svp-note-overlay role="dialog" aria-modal="true" aria-label="SupaNotes" hidden>
+      </div>
+    <div class="mx-menu svp-more-menu" id="svpMoreMenu" role="menu" aria-label="More options" data-mx-i18n-label="more" hidden></div>
+    <div class="mx-menu liquid-glass svp-account-menu" id="svpAccountMenu" role="menu" data-mx-i18n-label="svpAccountMenu" hidden></div>
+    <div class="mu-modal" id="svpAccountSignOut" hidden>
+      <div class="mu-dialog liquid-glass" role="dialog" aria-modal="true" aria-labelledby="svpAccountSignOutTitle" aria-describedby="svpAccountSignOutBody">
+        <div class="mx-dialog-hero">
+          <span class="mx-shape mx-shape-cookie" aria-hidden="true"><icon name="log-out"></icon></span>
+          <h2 id="svpAccountSignOutTitle" data-mx-i18n="svpAccountSignOutTitle">Sign out?</h2>
+          <p id="svpAccountSignOutBody" data-mx-i18n="svpAccountSignOutBody">Sign out of this Munetios account on this browser?</p>
+        </div>
+        <p class="mu-muted" data-svp-signout-status role="status"></p>
+        <div class="mu-dialog-actions">
+          <button type="button" class="mx-btn" data-mu-close data-mx-i18n="cancel">Cancel</button>
+          <button type="button" class="mx-btn mx-btn-filled" data-svp-signout-confirm>
+            <icon name="log-out"></icon><span data-mx-i18n="svpAccountSignOut">Sign out</span>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="mu-modal" id="svpKeyboardShortcuts" hidden>
+      <div class="mu-dialog liquid-glass svp-shortcuts" role="dialog" aria-labelledby="svpKeyboardShortcutsTitle" aria-modal="true">
+        <div class="mx-dialog-hero">
+          <span class="mx-shape mx-shape-cookie" aria-hidden="true"><icon name="keyboard"></icon></span>
+          <h2 id="svpKeyboardShortcutsTitle" data-mx-i18n="svpKeyboardShortcuts">Keyboard shortcuts</h2>
+        </div>
+        <ul class="mx-list mx-list-plain">
+          <li><div class="mx-list-item"><span class="mx-list-text" data-mx-i18n="svpFocusSearch">Focus search</span><kbd class="mu-kbd" dir="ltr">/</kbd></div></li>
+          <li><div class="mx-list-item"><span class="mx-list-text" data-mx-i18n="svpSubmitSearch">Submit a search</span><kbd class="mu-kbd">Enter</kbd></div></li>
+          <li><div class="mx-list-item"><span class="mx-list-text" data-mx-i18n="svpCloseOverlay">Close a menu or dialog</span><kbd class="mu-kbd">Esc</kbd></div></li>
+          <li><div class="mx-list-item"><span class="mx-list-text" data-mx-i18n="svpKeyboardShortcuts">Keyboard shortcuts</span><kbd class="mu-kbd" dir="ltr">?</kbd></div></li>
+        </ul>
+        <div class="mu-dialog-actions"><button type="button" class="mx-btn" data-mu-close><span data-mx-i18n="close">Close</span></button></div>
+      </div>
+    </div>
+      <section class="mx-card liquid-glass svp-suggest" id="svpSearchSuggest" data-svp-suggest hidden>
+        <ul class="svp-suggest-list" id="svpSearchSuggestions" role="listbox" aria-label="Search suggestions" data-mx-i18n-label="svpSearchSuggestions" data-svp-suggest-list></ul>
+        <div class="svp-suggest-footer">
+          <button type="button" class="mx-btn mx-btn-text" data-svp-suggest-feedback aria-haspopup="dialog">
+            <icon name="message-square-warning"></icon><span data-mx-i18n="svpSuggestFeedback">Feedback</span>
+          </button>
+        </div>
+      </section>
+      <div class="mu-modal svp-suggest-dialog" id="svpSuggestFeedbackDialog" hidden>
+        <div class="mu-dialog liquid-glass" role="dialog" aria-modal="true" aria-labelledby="svpSuggestFeedbackTitle">
+          <div class="mx-dialog-hero">
+            <span class="mx-shape mx-shape-cookie" aria-hidden="true"><icon name="message-square-warning"></icon></span>
+            <h2 id="svpSuggestFeedbackTitle" data-mx-i18n="svpSuggestFeedbackTitle">Search suggestion feedback</h2>
+          </div>
+          <form novalidate data-svp-suggest-form>
+            <fieldset>
+              <legend data-mx-i18n="svpSuggestFeedbackChoose">Which suggestions?</legend>
+              <div class="svp-suggest-choices" data-svp-suggest-choices></div>
+            </fieldset>
+            <fieldset>
+              <legend data-mx-i18n="svpSuggestFeedbackReason">Why?</legend>
+              <div class="svp-suggest-reasons">
+                <label class="mx-radio"><input name="reason" type="radio" value="offensive"><span data-mx-i18n="svpSuggestReasonOffensive">Hateful or offensive</span></label>
+                <label class="mx-radio"><input name="reason" type="radio" value="sexual"><span data-mx-i18n="svpSuggestReasonSexual">Sexually explicit</span></label>
+                <label class="mx-radio"><input name="reason" type="radio" value="violent"><span data-mx-i18n="svpSuggestReasonViolent">Violent</span></label>
+                <label class="mx-radio"><input name="reason" type="radio" value="dangerous"><span data-mx-i18n="svpSuggestReasonDangerous">Dangerous or harmful</span></label>
+                <label class="mx-radio"><input name="reason" type="radio" value="misleading"><span data-mx-i18n="svpSuggestReasonMisleading">Misleading or false</span></label>
+                <label class="mx-radio"><input name="reason" type="radio" value="irrelevant"><span data-mx-i18n="svpSuggestReasonIrrelevant">Not relevant</span></label>
+                <label class="mx-radio"><input name="reason" type="radio" value="spam"><span data-mx-i18n="svpSuggestReasonSpam">Spam</span></label>
+                <label class="mx-radio"><input name="reason" type="radio" value="other"><span data-mx-i18n="svpSuggestReasonOther">Other</span></label>
+              </div>
+            </fieldset>
+            <label class="mx-field">
+              <span class="mx-field-box"><span class="mx-field-control">
+                <textarea name="details" rows="3" placeholder=" " dir="auto" maxlength="2000"></textarea>
+                <span class="mx-field-label" data-mx-i18n="svpSuggestFeedbackDetails">Details (optional)</span>
+              </span></span>
+            </label>
+            <p class="svp-suggest-error" role="alert" data-svp-suggest-error></p>
+            <div class="mu-dialog-actions">
+              <button type="button" class="mx-btn" data-mu-close><span data-mx-i18n="cancel">Cancel</span></button>
+              <button type="submit" class="mx-btn mx-btn-filled"><icon name="send"></icon><span data-mx-i18n="svpSuggestFeedbackSubmit">Submit</span></button>
+            </div>
+          </form>
+        </div>
+      </div>
+      <section class="mx-card liquid-glass svp-voice-search" id="svpVoiceSearch" aria-label="Voice search" data-mx-i18n-label="voiceSearch" hidden>
+        <div class="svp-voice-heading">
+          <p data-svp-voice-status role="status"></p>
+          <button type="button" class="mx-icon-btn mx-icon-btn-sm" data-svp-voice-close aria-label="Close" data-mx-i18n-label="close">
+            <icon name="x"></icon>
+          </button>
+        </div>
+        <span class="mx-wave mx-wave-indeterminate" data-svp-voice-wave aria-hidden="true" hidden></span>
+        <p data-svp-voice-transcript dir="auto" hidden></p>
+        <div class="mx-card-actions">
+          <button type="button" class="mx-btn mx-btn-filled" data-svp-voice-stop>
+            <icon name="square"></icon><span data-mx-i18n="svpVoiceSearchStop">Stop listening</span>
+          </button>
+        </div>
+      </section>
+<div class="svp-notif-scrim" data-svp-notifications-scrim hidden></div>
+<section class="svp-notif-panel liquid-glass" id="svpNotificationPanel" role="dialog" aria-modal="false" aria-labelledby="svpNotificationsHeading" tabindex="-1" hidden>
+  <span class="svp-notif-grip" aria-hidden="true"></span>
+  <header class="svp-notif-head">
+    <h2 id="svpNotificationsHeading" data-mx-i18n="notifications">Notifications</h2>
+    <button type="button" class="mx-icon-btn mx-icon-btn-sm" data-svp-notifications-read-all aria-label="Mark all as read" data-mx-i18n-label="svpNtfMarkAllRead" data-tooltip="Mark all as read">
+      <icon name="check-check"></icon>
+    </button>
+    <a class="mx-icon-btn mx-icon-btn-sm" href="/supervidplayer/settings#notifications" data-svp-notifications-settings aria-label="Notification settings" data-mx-i18n-label="svpNtfSettings" data-tooltip="Notification settings">
+      <icon name="settings"></icon>
+    </a>
+    <button type="button" class="mx-icon-btn mx-icon-btn-sm" data-svp-notifications-close aria-label="Close" data-mx-i18n-label="close">
+      <icon name="x"></icon>
+    </button>
+  </header>
+  <div class="mx-tabs svp-notif-tabs" aria-label="Filter notifications" data-mx-i18n-label="svpNtfFilter" data-svp-notifications-tabs>
+    <button type="button" role="tab" id="svpNtfTabAll" aria-selected="true" data-filter="all"><span data-mx-i18n="svpNtfAll">All</span></button>
+    <button type="button" role="tab" id="svpNtfTabVideos" aria-selected="false" tabindex="-1" data-filter="videos"><span data-mx-i18n="svpNtfVideos">Videos</span></button>
+    <button type="button" role="tab" id="svpNtfTabPosts" aria-selected="false" tabindex="-1" data-filter="posts"><span data-mx-i18n="svpNtfPosts">Posts</span></button>
+    <button type="button" role="tab" id="svpNtfTabMentions" aria-selected="false" tabindex="-1" data-filter="mentions"><span data-mx-i18n="svpNtfMentions">Mentions</span></button>
+  </div>
+  <p class="svp-notif-quiet" data-svp-notifications-quiet hidden><icon name="moon"></icon><span data-mx-i18n="svpNtfQuietOn">Quiet hours are on</span></p>
+  <div class="svp-notif-body" role="tabpanel" id="svpNotificationList" aria-labelledby="svpNtfTabAll" aria-busy="false">
+    <ul class="svp-notif-list" data-svp-notifications-list></ul>
+    <div class="svp-notif-state" data-svp-notifications-state role="status" aria-live="polite"></div>
+    <button type="button" class="mx-btn svp-notif-more" data-svp-notifications-more hidden>
+      <icon name="chevron-down"></icon><span data-mx-i18n="svpNtfLoadMore">Load more</span>
+    </button>
+  </div>
+</section>
+      <div class="mu-modal" id="svpWatchHistoryChoice" hidden>
+        <div class="mu-dialog liquid-glass" role="dialog" aria-modal="true" aria-labelledby="svpHistoryChoiceTitle">
+          <div class="mx-dialog-hero">
+            <span class="mx-shape mx-shape-cookie" aria-hidden="true"><span class="mu-icon">history</span></span>
+            <h2 id="svpHistoryChoiceTitle" data-mx-i18n="svpHistChoiceTitle">Choose your watch history setting</h2>
+            <p data-mx-i18n="svpHistChoiceDetail">You can change this later in History.</p>
+          </div>
+          <p role="alert" data-svp-history-error hidden></p>
+          <div class="mu-dialog-actions">
+            <button type="button" class="mu-btn" data-svp-history-choice="off" data-mx-i18n="svpHistChoiceOff">Off</button>
+            <button type="button" class="mu-btn" data-svp-history-choice="on" data-mx-i18n="svpHistChoiceOn">On</button>
+          </div>
+        </div>
+      </div>
+    </template>
+    <script defer src="/supervidplayer/svp-boot.js"></script>
+    <script defer src="/supervidplayer/svp-shell.js"></script>
+    <script defer src="/supervidplayer/svp-sidebar-followers.js"></script>
+    <script defer src="/supervidplayer/svp-impressions.js"></script>
+    <script defer src="/supervidplayer/svp-mic-sounds.js"></script>
+    <script defer src="/supervidplayer/svp-voice-search.js"></script>
+    <script defer src="/supervidplayer/svp-search-suggest.js"></script>
+    <template data-svp-icon-preloads><link rel="preload" as="image" href="/expressive-ui/icons/lucide/plus.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/sliders-horizontal.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/refresh-cw.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/history.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/search.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/list-plus.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/panel-left.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/trash-2.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/users.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/info.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/log-in.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/clapperboard.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/message-square-text.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/square-user.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/badge-check.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/chevron-right.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/pencil.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/user-plus.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/bell.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/share-2.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/ellipsis.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/house.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/zap.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/list-video.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/layout-grid.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/type.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/image.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/chart-bar.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/circle-help.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/notebook-pen.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/image-plus.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/circle-check.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/repeat-2.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/x.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/send.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/bell-ring.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/bell-off.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/user-minus.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/flag.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/thumbs-up.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/thumbs-down.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/download.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/arrow-down-to-line.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/file-down.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/message-square.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/chevron-down.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/messages-square.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/party-popper.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/scroll-text.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/bookmark.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/chevron-up.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/shuffle.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/repeat.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/circle-play.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/copy.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/clock.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/locate-fixed.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/check.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/arrow-down-wide-narrow.svg"><link rel="preload" as="image" href="/expressive-ui/icons/lucide/sparkles.svg"></template>
+    <script async src="/supervidplayer/svp-render.js"></script>
+  </body>
+</html>

@@ -1,0 +1,91 @@
+'use strict';
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const express = require('express');
+const { chromium } = require(require.resolve('playwright', { paths: [process.env.NODE_PATH || __dirname] }));
+const { createWebFilterRouter } = require('../webfilter-api/router');
+const E = require('../webfilter/webfilter-engine');
+const account = { id: 'qa', email: 'qa@example.invalid', displayName: 'QA' };
+const app = express();
+app.get('/api/auth/session', (_, res) => res.json({ account, accounts: [] }));
+app.use('/api/webfilter', createWebFilterRouter({ requireDashboardSession: (req, _res, next) => { req.account = account; next(); } }));
+app.use('/api', (_, res) => res.json({}));
+app.use(express.static(path.resolve(__dirname, '..')));
+(async () => {
+  const server = await new Promise(resolve => { const s = app.listen(0, '127.0.0.1', () => resolve(s)); });
+  const fixture = 'http://127.0.0.1:' + server.address().port;
+  const origin = process.env.WF_TEST_ORIGIN || fixture;
+  const browser = await chromium.launch({ channel: 'chrome', headless: true });
+  try {
+    const post = (url, body) => fetch(fixture + '/api/webfilter' + url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const organization = await (await post('/orgs', { name: 'QA workspace' })).json();
+    const base = '/orgs/' + organization.orgId;
+    const initial = { global: {}, classes: [{ id: 'class-a', name: 'Class A' }] };
+    const write = await fetch(fixture + '/api/webfilter' + base + '/policy', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ policy: initial, expectedVersion: 0 }) });
+    assert.equal(write.status, 200);
+    const context = await browser.newContext({ viewport: { width: 1440, height: 1000 }, serviceWorkers: 'block' });
+    const page = await context.newPage(), errors = [];
+    page.on('pageerror', error => { errors.push(error.message); console.error(error.message); });
+    await page.route('**/*', async route => {
+      const url = new URL(route.request().url());
+      if (url.origin !== origin) return route.abort();
+      if (origin !== fixture && (url.pathname.startsWith('/api/') || url.pathname === '/webfilter/')) {
+        const response = await route.fetch({ url: fixture + url.pathname + url.search });
+        return route.fulfill({ response });
+      }
+      return route.continue();
+    });
+    await page.goto(origin + '/webfilter/#/supervidplayer');
+    await page.getByRole('link', { name: /SuperVidPlayer policies/ }).waitFor();
+    const field = (scope, key) => page.locator(`[data-wf-action="svp-policy"][data-scope="${scope}"][data-key="${key}"]`);
+    for (const key of ['forceSafeComments', 'blockComments', 'blockLiveChat']) await field('global', key).check({ force: true });
+    await field('global', 'forceSafeVideo').selectOption('strict', { force: true });
+    const form = page.locator('[data-wf-form="svp-video"][data-scope="global"]');
+    await form.locator('input').fill('https://video.munetios.com/supervidplayer/watch?v=11');
+    await form.locator('[type=submit]').click();
+    await page.locator('[data-wf-action="svp-remove-video"][data-scope="global"][data-value="11"]').waitFor();
+    await page.waitForTimeout(1200);
+    const status = await (await fetch(fixture + '/api/webfilter' + base + '/status')).json();
+    assert.deepEqual(E.effectiveSuperVidPlayer(status.policy), { forceSafeComments: true, blockComments: true, blockLiveChat: true, forceSafeVideo: 'strict', blockedVideos: ['11'] });
+    assert.equal(await field('class-a', 'blockComments').isDisabled(), true);
+    const policy = await (await fetch(fixture + '/api/webfilter' + base + '/policy', { headers: { 'X-WebFilter-Enroll': organization.enrollToken } })).json();
+    assert.equal(E.effectiveSuperVidPlayer(policy.policy || policy, 'class-a').forceSafeVideo, 'strict');
+    await page.reload();
+    await field('global', 'blockComments').waitFor();
+    assert.equal(await field('global', 'blockComments').isChecked(), true);
+    await form.locator('input').fill('https://supervidplayer.net/supervidplayer/watch?v=7');
+    await form.locator('[type=submit]').click();
+    await page.locator('[data-wf-action="svp-remove-video"][data-value="7"]').waitFor();
+    console.log('PASS sidebar tab, all policy controls, both URL formats, save/reload and class inheritance');
+    await page.getByRole('link', { name: 'Switching instructions', exact: true }).click();
+    await page.locator('[data-page="switching"]').waitFor();
+    assert.equal(await page.locator('.wf-steps li').count(), 18);
+    await page.getByRole('heading', { name: 'Switch from GoGuardian', exact: true }).waitFor();
+    await page.getByRole('heading', { name: 'Switch from Securly', exact: true }).waitFor();
+    await page.getByRole('heading', { name: 'Switch from Lightspeed', exact: true }).waitFor();
+    await page.reload();
+    await page.locator('[data-page="switching"]').waitFor();
+    await page.getByRole('link', { name: 'SuperVidPlayer policies', exact: true }).click();
+    await field('global', 'blockComments').waitFor();
+    assert.equal(await field('global', 'blockComments').isChecked(), true);
+    console.log('PASS switching navigation, provider guides and reload; SuperVidPlayer policies preserved');
+    const files = await page.evaluate(async () => {
+      const files = await MunetiosWebFilterPackage.extensionFiles({ version: '1.8.0', policy: { global: {}, classes: [] }, config: {} });
+      return files.filter(file => ['manifest.json', 'background.js', 'policy-engine.js'].includes(file.name)).map(file => ({ name: file.name, data: file.data }));
+    });
+    assert.equal(JSON.parse(files.find(file => file.name === 'manifest.json').data).version, '1.8.0');
+    assert.match(files.find(file => file.name === 'background.js').data, /X-Munetios-SVP-Policy/);
+    assert.match(files.find(file => file.name === 'policy-engine.js').data, /effectiveSuperVidPlayer/);
+    await page.evaluate(async () => { await MunetiosWebFilterI18n.setLocale('fr-FR'); location.hash = '#/switching'; });
+    await page.getByRole('heading', { name: 'Configurer Munetios WebFilter', exact: true }).waitFor();
+    assert.match(await page.locator('[data-page="switching"]').innerText(), /migration manuelle/);
+    assert.doesNotMatch(await page.locator('[data-page="switching"]').innerText(), /Choose your current web filter|This guide is for a manual migration/);
+    await page.setViewportSize({ width: 390, height: 844 });
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+    assert.deepEqual(errors, []);
+    console.log('PASS generated extension 1.8.0 includes enforcement and mobile layout fits');
+    await context.close();
+  } finally {
+    await browser.close(); server.closeAllConnections(); await new Promise(resolve => server.close(resolve));
+  }
+})().catch(error => { console.error(error); process.exitCode = 1; });
