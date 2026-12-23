@@ -294,7 +294,7 @@ class MainActivity : ComponentActivity() {
                     val destination = url.getQueryParameter("continue")
                         ?.takeIf { it.startsWith("/supervidplayer/") && !it.contains('\\') } ?: BuildConfig.START
                     view.loadUrl(origin.buildUpon().path("/api/auth/svp-sso/start")
-                        .appendQueryParameter("continue", destination).build().toString())
+                        .appendQueryParameter("native", "1").appendQueryParameter("continue", destination).build().toString())
                     return true
                 }
                 if (url.scheme == "https" && url.encodedAuthority == "video.munetios.com" &&

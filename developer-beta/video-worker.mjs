@@ -7,22 +7,66 @@ export function videoAssetPath(pathname) {
     return svpPage(pathname) || pathname;
 }
 
+const appReturnPath = '/supervidplayer/android-return.html';
+const playerWebView = request => /SuperVidPlayer\/[^ ]+$/.test(request.headers.get('User-Agent') || '');
+function validReturn(params) {
+    const valid = key => params.getAll(key).length === 1 && /^[a-f0-9]{64}$/.test(params.get(key));
+    return valid('state') && (!params.has('code') || valid('code')) &&
+        [...params.keys()].every(key => key === 'state' || key === 'code');
+}
+
+function appLanding(request, url) {
+    if (url.origin !== 'https://supervidplayer.net' || url.pathname !== appReturnPath) return null;
+    if (request.method !== 'GET' || !validReturn(url.searchParams)) return new Response(null, { status: 400, headers: privateHeaders });
+    const dest = new URL('/api/auth/svp-sso/callback', url);
+    dest.search = url.search;
+    if (playerWebView(request)) return new Response(null, { status: 303, headers: {
+        ...privateHeaders, Location: dest.href, 'Referrer-Policy': 'no-referrer'
+    } });
+    return androidReturn(request, dest, new Response(null, { status: 400 })) ||
+        new Response(null, { status: 400, headers: privateHeaders });
+}
+
+// Keep a plain document in the WebView so a returning intent uses location.assign,
+// even on APKs whose bundled video router silently ignores non-video paths.
+function waitingPage(request, url, response) {
+    if (!playerWebView(request) || request.method !== 'GET' || response.status !== 303 ||
+        url.origin + url.pathname !== 'https://supervidplayer.net/api/auth/svp-sso/start' ||
+        url.searchParams.get('native') === '1') return null;
+    const auth = new URL(response.headers.get('Location') || '/', url);
+    if (auth.origin + auth.pathname !== 'https://video.munetios.com/api/auth/svp-sso/authorize' ||
+        auth.searchParams.get('target') !== url.origin || auth.username || auth.password) return null;
+    const link = new URL(auth.pathname, auth.origin);
+    for (const key of ['state', 'challenge']) {
+        const value = auth.searchParams.get(key);
+        if (!/^[a-f0-9]{64}$/.test(value || '')) return null;
+        link.searchParams.set(key, value);
+    }
+    link.searchParams.set('target', url.origin);
+    link.searchParams.set('android', 'legacy');
+    return signInPage(response, link.href.replaceAll('&', '&amp;'), true, true);
+}
+
 function androidReturn(request, url, response) {
     if (request.method !== 'GET' || request.headers.get('Sec-Fetch-Dest') !== 'document' ||
         !/Android/i.test(request.headers.get('User-Agent') || '') ||
         /; wv\)/i.test(request.headers.get('User-Agent') || '')) return null;
     const callback = 'https://supervidplayer.net/api/auth/svp-sso/callback';
     const appRequest = url.origin + url.pathname === 'https://video.munetios.com/api/auth/svp-sso/authorize' &&
-        url.searchParams.get('android') === '1' && response.status === 303;
+        ['1', 'legacy'].includes(url.searchParams.get('android')) && response.status === 303;
     if (!appRequest && !(url.origin + url.pathname === callback && response.status === 400)) return null;
     const target = appRequest ? new URL(response.headers.get('Location') || '/', url) : url;
     if (target.origin + target.pathname !== callback || target.searchParams.get('state') !== url.searchParams.get('state')) return null;
     const params = target.searchParams;
-    const valid = key => params.getAll(key).length === 1 && /^[a-f0-9]{64}$/.test(params.get(key));
-    if (!valid('state') || (params.has('code') && !valid('code')) ||
-        [...params.keys()].some(key => key !== 'state' && key !== 'code')) return null;
-    const href = 'intent://supervidplayer.net/api/auth/svp-sso/callback?' +
-        params.toString().replaceAll('&', '&amp;') + '&amp;fromBrowser=1#Intent;scheme=https;package=net.supervidplayer.app;end';
+    if (!validReturn(params)) return null;
+    const direct = appRequest && url.searchParams.get('android') === '1';
+    const route = direct ? target.pathname : appReturnPath;
+    const query = params.toString().replaceAll('&', '&amp;') + (direct ? '&amp;fromBrowser=1' : '');
+    const href = 'intent://supervidplayer.net' + route + '?' + query + '#Intent;scheme=https;package=net.supervidplayer.app;end';
+    return signInPage(response, href, appRequest, false, 'https://supervidplayer.net' + route + '?' + query);
+}
+
+function signInPage(response, href, automatic, waiting, alternate = '') {
     const nonce = crypto.randomUUID();
     const headers = new Headers(response.headers);
     for (const name of ['Location', 'Content-Length', 'Content-Encoding', 'ETag']) headers.delete(name);
@@ -56,11 +100,12 @@ a:hover{text-decoration:underline;text-underline-offset:4px}
 <main class="liquid-glass">
 <header><img width="38" height="38" alt="" src="https://supervidplayer.net/supervidplayer/assets/supervidplayer-logo.png">SuperVidPlayer</header>
 <h1>Finish signing in</h1>
-<p>Open SuperVidPlayer on this device to continue. If the link has expired, start again in the app.</p>
-<a id="app" href="${href}">Open SuperVidPlayer</a>
+<p>${waiting ? 'Continue in your browser, then return to this app.' : 'Open SuperVidPlayer on this device to continue. If the link has expired, start again in the app.'}</p>
+<a id="app" href="${href}">${waiting ? 'Continue in browser' : 'Open SuperVidPlayer'}</a>
+${alternate ? '<details><summary>App didn’t open?</summary><p>In Firefox, set Open links in apps to Ask before opening or Always. Then try the link below.</p><a href="' + alternate + '">Try Android App Link</a></details>' : ''}
 <a href="https://supervidplayer.net/api/auth/svp-sso/start?continue=/supervidplayer/home">Sign in on the web</a>
 </main>
-${appRequest ? '<script nonce="' + nonce + '">location.replace(document.getElementById("app").href)</script>' : ''}</body></html>`, { headers });
+${automatic ? '<script nonce="' + nonce + '">window.addEventListener("load",()=>location.replace(document.getElementById("app").href),{once:true})</script>' : ''}</body></html>`, { headers });
 }
 
 export default {
@@ -78,6 +123,8 @@ export default {
             url.hostname = 'supervidplayer.net';
             return Response.redirect(url.href, 308);
         }
+        const landing = appLanding(request, url);
+        if (landing) return landing;
         let pathname;
         try {
             pathname = decodeURIComponent(url.pathname).replaceAll('\\', '/').replace(/\/{2,}/g, '/');
@@ -90,7 +137,7 @@ export default {
             const upstream = /^\/api\/ai\/assist(?:\/|$)/.test(pathname) && env.AI_ASSIST ? env.AI_ASSIST : env.BETA_BACKEND;
             try {
                 const result = await upstream.fetch(new Request(target, request));
-                const handoff = androidReturn(request, url, result);
+                const handoff = waitingPage(request, url, result) || androidReturn(request, url, result);
                 if (handoff) return handoff;
                 const response = new Response(result.body, result);
                 for (const [name, value] of Object.entries(privateHeaders)) response.headers.set(name, value);

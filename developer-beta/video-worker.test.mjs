@@ -128,3 +128,29 @@ test('Android SSO returns the validated callback to the app without bypassing re
     assert.equal((await run(authorize, 303, callback.replace(state, code))).status, 303);
     assert.equal((await run(authorize.replace('android=1', 'android=0'), 303)).status, 303);
 });
+
+test('legacy app keeps verifier, opens browser and receives a network route within the installed intent filter', async () => {
+    const site = 'https://supervidplayer.net';
+    const state = 'a'.repeat(64), challenge = 'c'.repeat(64), code = 'b'.repeat(64);
+    const auth = origin + '/api/auth/svp-sso/authorize?state=' + state + '&challenge=' + challenge + '&target=' + site;
+    const callback = site + '/api/auth/svp-sso/callback?state=' + state + '&code=' + code;
+    const run = (url, app, location) => worker.fetch(new Request(url, { headers: {
+        'User-Agent': app ? 'Android; wv) SuperVidPlayer/1.0.0' : 'Android Firefox', 'Sec-Fetch-Dest': 'document'
+    } }), { BETA_BACKEND: { fetch() {
+        assert.ok(location);
+        return new Response(null, {status:303, headers:{Location:location,'Set-Cookie':'test=1; HttpOnly'}});
+    } } });
+    const start = site + '/api/auth/svp-sso/start';
+    assert.equal((await run(start + '?native=1', true, auth)).status, 303);
+    const waiting = await run(start, true, auth);
+    assert.equal(waiting.headers.get('set-cookie'), 'test=1; HttpOnly');
+    const link = html => html.match(/id="app" href="([^"]+)"/)[1].replaceAll('&amp;', '&');
+    const browser = link(await waiting.text());
+    assert.ok(browser.endsWith('android=legacy'));
+    const intent = link(await (await run(browser, false, callback)).text());
+    assert.ok(intent.startsWith('intent://supervidplayer.net/supervidplayer/android-return.html?'));
+    const route = intent.split('#')[0].replace('intent:', 'https:');
+    assert.equal((await run(route, true)).headers.get('location'), callback);
+    assert.equal((await run(route, false)).status, 200);
+    assert.equal((await run(route + '&state=bad', true)).status, 400);
+});
