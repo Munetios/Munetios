@@ -23,14 +23,14 @@ android {
     productFlavors {
         create("mobile") {
             dimension = "device"
-            versionCode = 100
+            versionCode = 102
             buildConfigField("boolean", "TV", "false")
             buildConfigField("String", "START", "\"/supervidplayer/home\"")
         }
         // Same listing in Google Play; TV devices get the higher version code
         create("tv") {
             dimension = "device"
-            versionCode = 101
+            versionCode = 103
             buildConfigField("boolean", "TV", "true")
             buildConfigField("String", "START", "\"/supervidplayer/tv/\"")
         }

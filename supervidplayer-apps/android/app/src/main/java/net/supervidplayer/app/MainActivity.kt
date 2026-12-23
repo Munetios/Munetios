@@ -111,7 +111,52 @@ class MainActivity : ComponentActivity() {
             WindowInsetsCompat.CONSUMED
         }
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) { override fun handleOnBackPressed() = goBack() })
+        if (savedInstanceState == null && handleReturn(intent)) return
         if (savedInstanceState == null || web.restoreState(savedInstanceState) == null) web.loadUrl(addressOf(intent))
+    }
+
+    private val sso by lazy { getSharedPreferences("browser_signin", MODE_PRIVATE) }
+    private val hex = Regex("[0-9a-f]{64}")
+    private val callback = "/api/auth/svp-sso/callback"
+    private var fallback: String? = null
+    private var showLoginAfterCallback = false
+
+    private fun mobileSite() = !BuildConfig.TV && origin.toString().trimEnd('/') == "https://supervidplayer.net"
+
+    private fun handleReturn(intent: Intent): Boolean {
+        val uri = intent.data ?: return false
+        if (!mobileSite() || uri.path != callback) return false
+        val state = uri.getQueryParameter("state").orEmpty()
+        val code = uri.getQueryParameter("code")
+        if (uri.scheme != "https" || uri.encodedAuthority != "supervidplayer.net" ||
+            uri.encodedPath != callback || !hex.matches(state) || state != sso.getString("state", null) ||
+            uri.getQueryParameters("state").size != 1 || uri.getQueryParameters("code").size > 1 ||
+            (code != null && !hex.matches(code))) {
+            // A regular browser SSO redirect belongs to the browser that owns its verifier.
+            if (uri.scheme == "https" && uri.encodedAuthority == "supervidplayer.net" && uri.encodedPath == callback) {
+                val browser = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_BROWSER)
+                    .resolveActivity(packageManager)?.packageName
+                if (browser != null && browser != packageName && browser != "android") {
+                    try { startActivity(Intent(Intent.ACTION_VIEW, uri).setPackage(browser)) }
+                    catch (_: ActivityNotFoundException) { }
+                }
+            }
+            if (web.url == null) web.loadUrl(addressOf(Intent()))
+            return true
+        }
+        fallback = sso.getString("fallback", null)
+        val age = System.currentTimeMillis() - sso.getLong("started", 0L)
+        sso.edit().clear().apply()
+        if (age !in 0L..120000L) {
+            web.loadUrl(fallback ?: addressOf(Intent()))
+            return true
+        }
+        // The server checks the HttpOnly verifier cookie and redeems the code once.
+        val result = origin.buildUpon().path(callback).appendQueryParameter("state", state)
+        showLoginAfterCallback = code == null
+        if (code != null) result.appendQueryParameter("code", code)
+        web.loadUrl(result.build().toString())
+        return true
     }
 
     private fun addressOf(intent: Intent): String {
@@ -122,6 +167,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        if (handleReturn(intent)) return
         if (intent.data != null && !BuildConfig.TV) {
             val url = JSONObject.quote(addressOf(intent))
             script("window.SVPApp ? window.SVPApp.open($url) : location.assign($url)")
@@ -235,6 +281,40 @@ class MainActivity : ComponentActivity() {
         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest) = bundle.respond(request)
         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
             val url = request.url
+            if (mobileSite() && request.isForMainFrame && request.method == "GET") {
+                if (showLoginAfterCallback && request.isRedirect && url.scheme == "https" && url.encodedAuthority == "supervidplayer.net") {
+                    showLoginAfterCallback = false
+                    view.loadUrl(fallback ?: addressOf(Intent()))
+                    return true
+                }
+                if (url.scheme == "https" && url.encodedAuthority == "supervidplayer.net" &&
+                    url.path in setOf("/signin", "/signin/") && !request.isRedirect &&
+                    url.queryParameterNames.all { it == "continue" } && onOwnPage()) {
+                    fallback = url.toString()
+                    val destination = url.getQueryParameter("continue")
+                        ?.takeIf { it.startsWith("/supervidplayer/") && !it.contains('\\') } ?: BuildConfig.START
+                    view.loadUrl(origin.buildUpon().path("/api/auth/svp-sso/start")
+                        .appendQueryParameter("continue", destination).build().toString())
+                    return true
+                }
+                if (url.scheme == "https" && url.encodedAuthority == "video.munetios.com" &&
+                    url.encodedPath == "/api/auth/svp-sso/authorize" && request.isRedirect &&
+                    url.getQueryParameter("target") == "https://supervidplayer.net") {
+                    val state = url.getQueryParameter("state").orEmpty()
+                    if (!hex.matches(state) || !hex.matches(url.getQueryParameter("challenge").orEmpty())) return true
+                    val login = fallback ?: "https://supervidplayer.net/signin/"
+                    sso.edit().putString("state", state).putString("fallback", login)
+                        .putLong("started", System.currentTimeMillis()).apply()
+                    CookieManager.getInstance().flush()
+                    try {
+                        startActivity(Intent(Intent.ACTION_VIEW, url).addCategory(Intent.CATEGORY_BROWSABLE))
+                    } catch (_: ActivityNotFoundException) {
+                        sso.edit().clear().apply()
+                        view.loadUrl(login)
+                    }
+                    return true
+                }
+            }
             if (!request.isForMainFrame || url.scheme == origin.scheme && url.authority == origin.authority) return false
             openOutside(url)
             return true
@@ -245,7 +325,14 @@ class MainActivity : ComponentActivity() {
                 script("{const s=document.createElement('style');s.textContent='#googleSignIn,#googleSignInDivider{display:none!important}';document.head.append(s)}")
         }
         // The app's own pages are bundled, so this is a page that needs the network (sign-in, Studio): go back to the app
+        override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, errorResponse: WebResourceResponse) {
+            if (mobileSite() && request.isForMainFrame && request.url.path == callback) {
+                showLoginAfterCallback = false
+                view.loadUrl(fallback ?: addressOf(Intent()))
+            }
+        }
         override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+            if (request.isForMainFrame) showLoginAfterCallback = false
             if (request.isForMainFrame && request.url.path != BuildConfig.START) view.loadUrl(origin.toString().trimEnd('/') + BuildConfig.START)
         }
         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean { recreate(); return true }

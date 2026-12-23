@@ -94,3 +94,12 @@ Uploads, Studio, comments, downloads, clips, posts, watch parties and dragging 3
 - Sound stops when the app is in the background, except in picture-in-picture.
 - No push notifications.
 - Apple TV has no web view, so it would need a separate native app.
+
+### Android browser sign-in check
+
+Verify the release certificate association with `adb shell pm get-app-links net.supervidplayer.app`. The status for supervidplayer.net must be verified and opening supported links must be enabled. The browser used for sign-in must permit opening app links.
+
+1. With a signed-in Munetios session at video.munetios.com in the default browser, clear only the Android app's data. Open a video and tap Sign in. Confirm that Android returns to the same video, shows the account, and retains it after restarting.
+2. Repeat without a browser session. The app should offer regular sign-in. Add account should still open its own form.
+3. Cancel the browser and retry. Check that a stale or unrelated callback cannot establish an app session. Repeat after Android reclaims the background process.
+4. Check ordinary web sign-in with the app installed. The browser must retain its own session.
