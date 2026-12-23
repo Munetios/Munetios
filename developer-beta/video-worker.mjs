@@ -27,14 +27,40 @@ function androidReturn(request, url, response) {
     const headers = new Headers(response.headers);
     for (const name of ['Location', 'Content-Length', 'Content-Encoding', 'ETag']) headers.delete(name);
     headers.set('Content-Type', 'text/html; charset=utf-8');
-    headers.set('Cache-Control', 'private, no-store');
+    headers.set('Cache-Control', 'private, no-store, no-transform');
     headers.set('Referrer-Policy', 'no-referrer');
-    headers.set('Content-Security-Policy', "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; style-src 'unsafe-inline'; script-src 'nonce-" + nonce + "'");
-    return new Response(`<!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>SuperVidPlayer sign-in</title><style>body{color-scheme:light dark;background:Canvas;color:CanvasText;font:18px/1.5 system-ui;margin:12vh auto;padding:24px;max-width:28em}h1{font-weight:300}a{color:inherit}#app{display:inline-block;background:#6626a7;color:white;padding:12px 22px;border-radius:32px;text-decoration:none}</style>
-<h1>Finish signing in</h1><p>Return to SuperVidPlayer on this device to finish signing in. If the link has expired, start again in the app.</p>
-<a id="app" href="${href}">Open SuperVidPlayer</a><p><a href="https://supervidplayer.net/api/auth/svp-sso/start?continue=/supervidplayer/home">Sign in on the web</a></p>
-${appRequest ? '<script nonce="' + nonce + '">location.replace(document.getElementById("app").href)</script>' : ''}</html>`, { headers });
+    headers.set('Content-Security-Policy', "default-src 'none'; connect-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'; img-src https://supervidplayer.net; font-src https://api.munetios.com; style-src https://api.munetios.com 'nonce-" + nonce + "'; script-src 'nonce-" + nonce + "'");
+    return new Response(`<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Finish signing in · SuperVidPlayer</title>
+<link rel="preload" href="https://api.munetios.com/fonts/google-sans-flex/munetios-ui-v4-font.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="https://api.munetios.com/beautiful-css/beautiful.css">
+<style nonce="${nonce}">
+@font-face{font-family:"Munetios UI v4 Font";src:url("https://api.munetios.com/fonts/google-sans-flex/munetios-ui-v4-font.ttf") format("truetype");font-weight:100 1000;font-display:swap}
+*{box-sizing:border-box}
+html,body,body *{font-family:"Munetios UI v4 Font",sans-serif!important;font-feature-settings:"ss01" 1}
+body{--ink:#2d1839;--soft:#58435f;--accent:#981453;--on:#fff;--base:#fbf6ff;--glow:#e6d6ff;--rose:#ffdbe9;--glass:#ffffff96;--edge:#ffffffcf;margin:0;min-height:100vh;min-height:100svh;padding:clamp(16px,4vw,40px);display:grid;place-items:center;color:var(--ink);font-size:18px;line-height:1.5;background:radial-gradient(ellipse at 10% 15%,var(--glow),transparent 60%),radial-gradient(ellipse at 90% 85%,var(--rose),transparent 60%),var(--base)}
+@media(prefers-color-scheme:dark){body{--ink:#fff3fc;--soft:#e0cfe7;--accent:#ffafd3;--on:#4b0027;--base:#140e1c;--glow:#392452;--rose:#451b35;--glass:#21182aab;--edge:#ffffff2e}}
+main.liquid-glass{width:min(100%,30rem);padding:clamp(22px,6vw,48px);border-radius:38px;text-align:center;color:var(--ink);background:linear-gradient(145deg,var(--glass),transparent),var(--glass);border:1px solid var(--edge);box-shadow:0 18px 60px #35073f14,inset 0 1px 1px var(--edge);backdrop-filter:blur(2px) saturate(180%)}
+header{display:flex;align-items:center;justify-content:center;gap:10px;font-weight:600;font-size:20px}
+h1{font-size:clamp(32px,6vw,44px);font-weight:300;letter-spacing:-.035em;line-height:1.13;margin:32px 0 16px}
+p{font-weight:400;color:var(--soft);margin:0 auto 28px;text-wrap:pretty}
+a{display:block;font-size:18px;font-weight:600;color:var(--accent);padding:13px 12px;border-radius:50px;text-decoration:none}
+#app{color:var(--on);background:var(--accent);margin-bottom:6px}
+a:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+a:hover{text-decoration:underline;text-underline-offset:4px}
+</style></head><body>
+<main class="liquid-glass">
+<header><img width="38" height="38" alt="" src="https://supervidplayer.net/supervidplayer/assets/supervidplayer-logo.png">SuperVidPlayer</header>
+<h1>Finish signing in</h1>
+<p>Open SuperVidPlayer on this device to continue. If the link has expired, start again in the app.</p>
+<a id="app" href="${href}">Open SuperVidPlayer</a>
+<a href="https://supervidplayer.net/api/auth/svp-sso/start?continue=/supervidplayer/home">Sign in on the web</a>
+</main>
+${appRequest ? '<script nonce="' + nonce + '">location.replace(document.getElementById("app").href)</script>' : ''}</body></html>`, { headers });
 }
 
 export default {

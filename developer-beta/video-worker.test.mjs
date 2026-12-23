@@ -111,6 +111,15 @@ test('Android SSO returns the validated callback to the app without bypassing re
     const html = await page.text();
     assert.ok(html.includes('code=' + code + '&amp;fromBrowser=1#Intent;scheme=https;package=net.supervidplayer.app;end'));
     assert.match(html, /location.replace/);
+    assert.ok(html.includes('https://api.munetios.com/beautiful-css/beautiful.css'));
+    assert.ok(html.includes('class="liquid-glass"'));
+    assert.ok(html.includes('munetios-ui-v4-font.ttf'));
+    assert.doesNotMatch(html, /system-ui|beacon|cloudflareinsights/i);
+    assert.match(page.headers.get('cache-control'), /no-transform/);
+    const policy = page.headers.get('content-security-policy');
+    assert.ok(policy.includes("connect-src 'none'"));
+    assert.ok(policy.includes('font-src https://api.munetios.com'));
+    assert.ok(policy.includes('style-src https://api.munetios.com'));
     assert.doesNotMatch(await (await run(callback, 400)).text(), /location.replace/);
     assert.equal((await run(callback, 400)).status, 200);
     assert.equal((await run(callback, 303)).status, 303);
