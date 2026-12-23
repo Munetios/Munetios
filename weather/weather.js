@@ -858,6 +858,8 @@
     const usAqi = inUS(loc);
     const aqiV = aq ? (usAqi ? aq.us_aqi : aq.european_aqi) : null;
     const moon = d.fallback ? { phase: 0.5, illumination: 1 } : Sun.moon(Date.now());
+    const moonKey = Sun.moonPhaseKey(moon.phase);
+    const cloudyFullMoon = !d.fallback && (c.is_day === 0 || c.is_day === false) && moonKey === "moonFull" && (c.weather_code === 3 || c.cloud_cover >= 75);
     const today = Sun.localParts(Date.now(), zoneOf(loc), loc.lon);
     const sunInfo = dayInfo(loc, today.year, today.month, today.day);
     const tiles = [
@@ -871,7 +873,7 @@
       tile("water_drop", t("precipitation"), `${num(precip24, settings.precip === "inch" ? 2 : 1)} <span class="gw-unit">${esc(precipUnit())}</span>`, esc(t("next24h"))),
       tile("aq", t("airQuality"), aqiV == null ? "—" : num(aqiV), aqiV == null ? "" : esc(t(aqiCategory(aqiV, usAqi)) + " · " + (usAqi ? t("usAqi") : t("euAqi"))) + (aq?.pm2_5 != null ? "<br>" + esc(t("pm25Value", { v: num(aq.pm2_5, 1) })) : "")),
       tile("light_mode", t("daylight"), esc(sunInfo.polarDay ? t("polarDay") : sunInfo.polarNight ? t("polarNight") : durationStr(sunInfo.daylight)), esc(t("sunshineValue", { v: durationStr((d.daily.sunshine_duration[0] || 0) * 1000) }))),
-      `<div class="gw-tile"><div class="gw-tile-head">${iconHtml("bedtime")}<span>${esc(t("moon"))}</span></div><div class="gw-tile-value gw-tile-moon">${Sun.moonSVG(moon.phase, 44, loc.lat < 0)}<span>${pct(moon.illumination * 100)}</span></div><div class="gw-tile-sub">${esc(t(Sun.moonPhaseKey(moon.phase)))}</div></div>`,
+      `<div class="gw-tile"><div class="gw-tile-head">${iconHtml("bedtime")}<span>${esc(t("moon"))}</span></div><div class="gw-tile-value gw-tile-moon">${Sun.moonSVG(moon.phase, 44, loc.lat < 0)}<span>${pct(moon.illumination * 100)}</span></div><div class="gw-tile-sub">${esc(t(moonKey))}${cloudyFullMoon ? `<div>${esc(t("moonCloudWarning"))}</div>` : ""}</div></div>`,
     ];
     $("#details").innerHTML = tiles.join("");
   }
