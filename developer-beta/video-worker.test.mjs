@@ -97,6 +97,43 @@ test('new browser navigations use the Munetios handoff once while signed-in requ
     }
 });
 
+test('blocked cookies open the requested page signed out instead of an error or a loop', async () => {
+    const hex = 'a'.repeat(64);
+    for (const site of ['https://supervidplayer.net', 'https://studio.supervidplayer.net']) for (const agent of ['Desktop', 'Android Chrome']) {
+        const page = site.includes('studio') ? '/' : '/supervidplayer/watch?v=11&t=5';
+        const env = {
+            ASSETS: { fetch: () => new Response('<!doctype html><html><head><title>x</title>', { headers: { 'Content-Type': 'text/html' } }) },
+            BETA_BACKEND: { fetch(request) {
+                const url = new URL(request.url);
+                if (url.pathname.endsWith('/start')) return new Response(null, { status: 303, headers: { Location: origin + '/api/auth/svp-sso/authorize?target=' + encodeURIComponent(site) + '&state=' + hex + '&challenge=' + hex, 'Set-Cookie': 'state=1' } });
+                if (url.pathname.endsWith('/authorize')) return new Response(null, { status: 303, headers: { Location: site + '/api/auth/svp-sso/callback?state=' + hex + '&code=' + hex } });
+                return Response.json({ error: 'invalidRequest' }, { status: 400 });
+            } },
+        };
+        let address = site + page, response, hops = 0;
+        do {
+            response = await worker.fetch(new Request(address, { headers: { 'Sec-Fetch-Dest': 'document', 'User-Agent': agent } }), env);
+            if (response.status >= 300 && response.status < 400) address = response.headers.get('Location');
+        } while (response.status >= 300 && response.status < 400 && ++hops < 10);
+        assert.equal(response.status, 200);
+        assert.equal(hops, 4);
+        const opened = new URL(address);
+        assert.equal(opened.searchParams.get('svp-signin'), 'skipped');
+        opened.searchParams.delete('svp-signin');
+        assert.equal(opened.href, site + page);
+        assert.match(await response.text(), /<head><script>.*replaceState/);
+    }
+});
+
+test('a failed sign-in check only returns to a page on the same site', async () => {
+    const site = 'https://supervidplayer.net';
+    const env = { BETA_BACKEND: { fetch: () => Response.json({ error: 'invalidRequest' }, { status: 400 }) } };
+    for (const page of ['//evil.example', 'https://evil.example', '/\\evil.example', '/api/auth/signout', '/x/../api/auth', '']) {
+        const response = await worker.fetch(new Request(site + '/api/auth/svp-sso/callback?state=x&continue=' + encodeURIComponent(page)), env);
+        assert.equal(response.status, 400, page);
+    }
+});
+
 test('the offline worker may cover the whole site, and no other file can', async () => {
     const env = { ASSETS: { fetch: () => new Response('', { headers: { 'Content-Type': 'text/javascript' } }) } };
     const allowed = async path => (await worker.fetch(new Request(origin + path), env)).headers.get('Service-Worker-Allowed');

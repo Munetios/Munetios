@@ -25,6 +25,39 @@ async function organizationBlocked(request, env, url) {
     }
 }
 
+// The sign-in check needs a short-lived cookie. When the browser blocks cookies, the check can't finish, so the page the
+// person asked for travels along in "continue" and opens signed out. "svp-signin=skipped" keeps it from checking again and
+// looping; the page removes it from the address before anything else runs.
+const signInPaths = '/api/auth/svp-sso/';
+const skipped = 'svp-signin';
+const skippedScript = '<script>(()=>{const u=new URL(location.href);u.searchParams.delete("' + skipped + '");history.replaceState(history.state,"",u.pathname+u.search+u.hash)})()</script>';
+function localPage(value, base) {
+    if (!/^\/(?!\/)[^\s\\]*$/.test(value || '')) return null;
+    const page = new URL(value, base);
+    return page.origin === new URL(base).origin && !/^\/api(?:\/|$)/i.test(page.pathname) ? page : null;
+}
+
+function signInStep(url, response) {
+    const step = url.pathname.startsWith(signInPaths) ? url.pathname.slice(signInPaths.length) : '';
+    const page = url.searchParams.get('continue');
+    if (!page) return null;
+    let location;
+    if (step === 'callback' && response.status === 400) {
+        location = localPage(page, url.origin);
+        location?.searchParams.set(skipped, 'skipped');
+    } else if (['start', 'authorize'].includes(step) && response.status === 303) {
+        location = new URL(response.headers.get('Location') || '/', url);
+        if (location.pathname !== signInPaths + (step === 'start' ? 'authorize' : 'callback')) return null;
+        location.searchParams.set('continue', page);
+    }
+    if (!location) return null;
+    const headers = new Headers(response.headers);
+    for (const name of ['Content-Type', 'Content-Length', 'Content-Encoding', 'ETag']) headers.delete(name);
+    for (const [name, value] of Object.entries(privateHeaders)) headers.set(name, value);
+    headers.set('Location', location.href);
+    return new Response(null, { status: 303, headers });
+}
+
 const appReturnPath = '/supervidplayer/android-return.html';
 const playerWebView = request => /SuperVidPlayer\/[^ ]+$/.test(request.headers.get('User-Agent') || '');
 function validReturn(params) {
@@ -157,6 +190,8 @@ export default {
                 const result = await upstream.fetch(new Request(target, request));
                 const handoff = waitingPage(request, url, result) || androidReturn(request, url, result);
                 if (handoff) return handoff;
+                const step = request.method === 'GET' && signInStep(url, result);
+                if (step) return step;
                 const response = new Response(result.body, result);
                 for (const [name, value] of Object.entries(privateHeaders)) response.headers.set(name, value);
                 return response;
@@ -175,7 +210,7 @@ export default {
         const target = new URL(request.url);
         target.pathname = url.hostname === 'studio.supervidplayer.net' && (pathname === '/' || pathname === '/index.html') ? '/supervidplayer/studio/' : videoAssetPath(pathname);
         const cookies = request.headers.get('Cookie') || '';
-        if (['supervidplayer.net', 'studio.supervidplayer.net'].includes(url.hostname) && request.headers.get('Sec-Fetch-Dest') === 'document' &&
+        if (['supervidplayer.net', 'studio.supervidplayer.net'].includes(url.hostname) && request.headers.get('Sec-Fetch-Dest') === 'document' && !url.searchParams.has(skipped) &&
             (target.pathname === '/supervidplayer/' || target.pathname === '/supervidplayer/studio/' || pathname.startsWith('/signin')) &&
             !/(?:^|;\s*)(?:__Secure-munetios-shared-session|munetios_session|__Host-svp-sso-checked)=/.test(cookies)) {
             const start = new URL('/api/auth/svp-sso/start', url);
@@ -197,6 +232,10 @@ export default {
         }
         if (response.headers.get('Content-Type')?.startsWith('text/html')) {
             response.headers.set('Cache-Control', 'no-store, no-transform');
+            if (request.method === 'GET' && response.status === 200 && url.searchParams.has(skipped)) {
+                for (const name of ['Content-Length', 'ETag']) response.headers.delete(name);
+                return new Response((await response.text()).replace(/<head[^>]*>/i, head => head + skippedScript), response);
+            }
         }
         return response;
     },
