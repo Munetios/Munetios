@@ -136,6 +136,9 @@ const RENDER = {
     spam: rerender => {
         const settings = box().settings;
         return [mailboxPicker(rerender), el("p", { class: "mu-muted", text: t("spamHelp") }), settingRow(t("spamSensitivity"), t("spamSensitivityHelp"), select(t("spamSensitivity"), ["relaxed", "standard", "strict"].map(value => ({ value, label: t("sensitivity_" + value) })), settings.spamSensitivity, value => saveSettings({ spamSensitivity: value }, "errSpamProtection"))),
+            orgOff("aiAssist") ? null : orgGroup("aiAssist", [
+                settingRow(t("aiSpam"), t("aiSpamHelp"), switchControl(t("aiSpam"), settings.aiSpamProtection === true, value => saveSettings({ aiSpamProtection: value }, "errSpamProtection"))),
+                el("p", { class: "mu-muted", text: t("aiSpamPrivacy") })]),
             sendersList("allow", t("allowedSenders"), t("allowedSendersHelp"))];
     },
     blocked: rerender => [mailboxPicker(rerender), sendersList("block", t("blockedSenders"), t("blockedSendersHelp")), subscriptionsView()],

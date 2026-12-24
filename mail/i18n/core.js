@@ -207,7 +207,7 @@
     twoFactor: "Two-factor authentication", remoteContentMode: "Remote images", remoteContentHelp: "Images from the internet can tell senders when and where you opened a message.",
     remote_block: "Block, and ask each time", remote_ask: "Load from trusted senders", remote_proxy: "Always load through the privacy proxy",
     trustedSenders: "Trusted senders", trustedSendersHelp: "Remote images from these senders load automatically through the privacy proxy.",
-    spamHelp: "Spam protection uses sender authentication, link checks, and rules.", spamSensitivity: "Spam sensitivity", spamSensitivityHelp: "Strict catches more spam but may catch real mail too.",
+    spamHelp: "Spam protection uses sender authentication, link checks, phishing checks, and rules.", spamSensitivity: "Spam sensitivity", spamSensitivityHelp: "Strict catches more spam but may catch real mail too.",
     sensitivity_relaxed: "Relaxed", sensitivity_standard: "Standard", sensitivity_strict: "Strict", allowedSenders: "Allowed senders", allowedSendersHelp: "Mail from these senders and domains never goes to Spam.",
     blockedSenders: "Blocked senders", blockedSendersHelp: "Mail from these senders and domains goes straight to Spam.", senderPatternPlaceholder: "name@example.com or example.com", listEmpty: "Nothing here yet.",
     invalidSenderPattern: "Enter an email address or a domain.", subscriptions: "Subscriptions", subscriptionsHelp: "Mailing lists that send you mail. Unsubscribing happens from the Munetios server, so no web page opens.",

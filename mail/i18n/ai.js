@@ -1,10 +1,15 @@
-// Munetios Mail: strings for Munetios AI (Help me write, AI overviews, and Settings > Munetios AI).
+// Munetios Mail: strings for Munetios AI (Help me write, AI overviews, AI spam protection, and Settings > Munetios AI)
+// and for the phishing reasons.
 // Merged into each language catalog before /mail/strings.js builds the 17 Munetios locales, which derives en-GB,
 // es-ES/es-US, fr-CA, pt-PT, and zh-TW and applies the regional wording rules.
 (() => {
   "use strict";
   const strings = {
     en: {
+      aiSpam: "AI-powered spam protection", aiSpamHelp: "Munetios AI checks new mail for spam and phishing before it reaches you. Mail may arrive with a delay, and some real messages may go to Spam by mistake.",
+      aiSpamPrivacy: "When this is on, Mail sends the sender, subject, text, links, and attachment names of new mail to Munetios AI on Cloudflare. Nothing is stored there. If the AI is unavailable, Mail uses its regular spam rules.", phishingWarning: "This looks like phishing. Don’t open links or share passwords",
+      reason_brandImpersonation: "Pretends to be a well-known company", reason_lookalikeDomain: "Look-alike web address", reason_credentialRequest: "Asks for a password, payment, or personal details", reason_urgentThreat: "Threatens you or rushes you", reason_loginOnFreeHost: "Links to a page on a free hosting site",
+      reason_passwordForm: "Contains a password form", reason_hiddenLinkAddress: "Link that hides its real address", reason_webPageAttachment: "Web page attached as a file", reason_replyToMismatch: "Replies go to a different, free email address", reason_aiPhishing: "Munetios AI: looks like phishing", reason_aiSpam: "Munetios AI: looks like spam",
       settings_ai: "Munetios AI", pref_behavior_ai: "Use Munetios AI in Mail",
       aiSettingsHelp: "Use Help me write in the composer and create AI overviews when you choose.",
       aiStatusLabel: "Model", aiModelDetail: "GPT-OSS, run by Munetios on Cloudflare Workers AI", aiStatusChecking: "Checking…", aiStatusReady: "Ready", aiStatusUnavailable: "Unavailable right now",
@@ -21,6 +26,10 @@
       aiErrBusy: "Munetios AI is busy. Try again in a moment.", aiErrUnavailable: "Munetios AI is unavailable right now. Try again later.",
     },
     es: {
+      aiSpam: "Protección contra spam con IA", aiSpamHelp: "Munetios AI revisa el correo nuevo en busca de spam y phishing antes de que te llegue. El correo puede llegar con retraso y algunos mensajes reales pueden ir a Spam por error.",
+      aiSpamPrivacy: "Cuando está activada, Mail envía el remitente, el asunto, el texto, los enlaces y los nombres de los archivos adjuntos del correo nuevo a Munetios AI en Cloudflare. Allí no se guarda nada. Si la IA no está disponible, Mail usa sus reglas habituales contra el spam.", phishingWarning: "Parece phishing. No abras enlaces ni compartas contraseñas",
+      reason_brandImpersonation: "Se hace pasar por una empresa conocida", reason_lookalikeDomain: "Dirección web que imita a otra", reason_credentialRequest: "Pide una contraseña, un pago o datos personales", reason_urgentThreat: "Contiene amenazas o te mete prisa", reason_loginOnFreeHost: "Enlaza a una página en un sitio de alojamiento gratuito",
+      reason_passwordForm: "Contiene un formulario de contraseña", reason_hiddenLinkAddress: "Enlace que oculta su dirección real", reason_webPageAttachment: "Página web adjunta como archivo", reason_replyToMismatch: "Las respuestas van a otra dirección de correo gratuita", reason_aiPhishing: "Munetios AI: parece phishing", reason_aiSpam: "Munetios AI: parece spam",
       settings_ai: "Munetios AI", pref_behavior_ai: "Usar Munetios AI en Mail",
       aiSettingsHelp: "Usa Ayúdame a escribir al redactar y crea resúmenes con IA cuando quieras.",
       aiStatusLabel: "Modelo", aiModelDetail: "GPT-OSS, ejecutado por Munetios en Cloudflare Workers AI", aiStatusChecking: "Comprobando…", aiStatusReady: "Listo", aiStatusUnavailable: "No disponible en este momento",
@@ -37,6 +46,10 @@
       aiErrBusy: "Munetios AI está ocupado. Vuelve a intentarlo en un momento.", aiErrUnavailable: "Munetios AI no está disponible en este momento. Vuelve a intentarlo más tarde.",
     },
     fr: {
+      aiSpam: "Protection contre le spam par IA", aiSpamHelp: "Munetios AI recherche le spam et l’hameçonnage dans les nouveaux messages avant leur arrivée. Les messages peuvent arriver avec du retard et certains vrais messages peuvent être placés dans le spam par erreur.",
+      aiSpamPrivacy: "Lorsque cette option est activée, Mail envoie l’expéditeur, l’objet, le texte, les liens et les noms des pièces jointes des nouveaux messages à Munetios AI sur Cloudflare. Rien n’y est conservé. Si l’IA est indisponible, Mail utilise ses règles habituelles contre le spam.", phishingWarning: "Ce message ressemble à de l’hameçonnage. N’ouvrez aucun lien et ne communiquez aucun mot de passe",
+      reason_brandImpersonation: "Se fait passer pour une entreprise connue", reason_lookalikeDomain: "Adresse web imitant une autre", reason_credentialRequest: "Demande un mot de passe, un paiement ou des informations personnelles", reason_urgentThreat: "Contient des menaces ou vous presse d’agir", reason_loginOnFreeHost: "Lien vers une page sur un hébergement gratuit",
+      reason_passwordForm: "Contient un formulaire de mot de passe", reason_hiddenLinkAddress: "Lien qui cache sa véritable adresse", reason_webPageAttachment: "Page web jointe en tant que fichier", reason_replyToMismatch: "Les réponses sont envoyées à une autre adresse e-mail gratuite", reason_aiPhishing: "Munetios AI : ressemble à de l’hameçonnage", reason_aiSpam: "Munetios AI : ressemble à du spam",
       settings_ai: "Munetios AI", pref_behavior_ai: "Utiliser Munetios AI dans Mail",
       aiSettingsHelp: "Utilisez l’aide à la rédaction et créez des synthèses IA à la demande.",
       aiStatusLabel: "Modèle", aiModelDetail: "GPT-OSS, exécuté par Munetios sur Cloudflare Workers AI", aiStatusChecking: "Vérification…", aiStatusReady: "Prêt", aiStatusUnavailable: "Indisponible pour le moment",
@@ -53,6 +66,10 @@
       aiErrBusy: "Munetios AI est occupé. Réessayez dans un instant.", aiErrUnavailable: "Munetios AI est indisponible pour le moment. Réessayez plus tard.",
     },
     de: {
+      aiSpam: "KI-gestützter Spamschutz", aiSpamHelp: "Munetios AI prüft neue E-Mails auf Spam und Phishing, bevor sie bei dir ankommen. E-Mails können verzögert eintreffen, und manche echten Nachrichten können versehentlich im Spam landen.",
+      aiSpamPrivacy: "Wenn diese Option aktiviert ist, sendet Mail Absender, Betreff, Text, Links und Anhangsnamen neuer E-Mails an Munetios AI auf Cloudflare. Dort wird nichts gespeichert. Ist die KI nicht verfügbar, verwendet Mail die üblichen Spamregeln.", phishingWarning: "Das sieht nach Phishing aus. Öffne keine Links und gib keine Passwörter weiter",
+      reason_brandImpersonation: "Gibt sich als bekanntes Unternehmen aus", reason_lookalikeDomain: "Webadresse ahmt eine andere nach", reason_credentialRequest: "Fragt nach Passwort, Zahlung oder persönlichen Daten", reason_urgentThreat: "Droht dir oder setzt dich unter Zeitdruck", reason_loginOnFreeHost: "Link zu einer Seite bei einem kostenlosen Hoster",
+      reason_passwordForm: "Enthält ein Passwortformular", reason_hiddenLinkAddress: "Link verbirgt seine echte Adresse", reason_webPageAttachment: "Webseite als Datei angehängt", reason_replyToMismatch: "Antworten gehen an eine andere, kostenlose E-Mail-Adresse", reason_aiPhishing: "Munetios AI: sieht nach Phishing aus", reason_aiSpam: "Munetios AI: sieht nach Spam aus",
       settings_ai: "Munetios AI", pref_behavior_ai: "Munetios AI in Mail verwenden",
       aiSettingsHelp: "Nutze die Schreibhilfe beim Verfassen und erstelle KI-Übersichten bei Bedarf.",
       aiStatusLabel: "Modell", aiModelDetail: "GPT-OSS, von Munetios auf Cloudflare Workers AI betrieben", aiStatusChecking: "Wird geprüft…", aiStatusReady: "Bereit", aiStatusUnavailable: "Derzeit nicht verfügbar",
@@ -69,6 +86,10 @@
       aiErrBusy: "Munetios AI ist ausgelastet. Versuche es gleich noch einmal.", aiErrUnavailable: "Munetios AI ist derzeit nicht verfügbar. Versuche es später noch einmal.",
     },
     it: {
+      aiSpam: "Protezione dallo spam con IA", aiSpamHelp: "Munetios AI controlla la nuova posta alla ricerca di spam e phishing prima che ti arrivi. La posta può arrivare in ritardo e alcuni messaggi autentici possono finire nello spam per errore.",
+      aiSpamPrivacy: "Quando è attiva, Mail invia mittente, oggetto, testo, link e nomi degli allegati della nuova posta a Munetios AI su Cloudflare. Lì non viene conservato nulla. Se l’IA non è disponibile, Mail usa le normali regole antispam.", phishingWarning: "Sembra phishing. Non aprire link e non condividere password",
+      reason_brandImpersonation: "Finge di essere un’azienda nota", reason_lookalikeDomain: "Indirizzo web che ne imita un altro", reason_credentialRequest: "Chiede una password, un pagamento o dati personali", reason_urgentThreat: "Contiene minacce o ti mette fretta", reason_loginOnFreeHost: "Link a una pagina su un hosting gratuito",
+      reason_passwordForm: "Contiene un modulo per la password", reason_hiddenLinkAddress: "Link che nasconde il suo vero indirizzo", reason_webPageAttachment: "Pagina web allegata come file", reason_replyToMismatch: "Le risposte vanno a un altro indirizzo email gratuito", reason_aiPhishing: "Munetios AI: sembra phishing", reason_aiSpam: "Munetios AI: sembra spam",
       settings_ai: "Munetios AI", pref_behavior_ai: "Usa Munetios AI in Mail",
       aiSettingsHelp: "Usa Aiutami a scrivere durante la composizione e crea riepiloghi IA su richiesta.",
       aiStatusLabel: "Modello", aiModelDetail: "GPT-OSS, eseguito da Munetios su Cloudflare Workers AI", aiStatusChecking: "Verifica in corso…", aiStatusReady: "Pronto", aiStatusUnavailable: "Non disponibile al momento",
@@ -85,6 +106,10 @@
       aiErrBusy: "Munetios AI è occupato. Riprova tra un momento.", aiErrUnavailable: "Munetios AI non è disponibile al momento. Riprova più tardi.",
     },
     pt: {
+      aiSpam: "Proteção contra spam com IA", aiSpamHelp: "O Munetios AI verifica se há spam e phishing nos novos e-mails antes que eles cheguem até você. Os e-mails podem chegar com atraso, e algumas mensagens reais podem ir para o Spam por engano.",
+      aiSpamPrivacy: "Quando esta opção está ativada, o Mail envia o remetente, o assunto, o texto, os links e os nomes dos anexos dos novos e-mails para o Munetios AI na Cloudflare. Nada fica armazenado lá. Se a IA não estiver disponível, o Mail usa as regras de spam normais.", phishingWarning: "Isto parece phishing. Não abra links nem compartilhe senhas",
+      reason_brandImpersonation: "Finge ser uma empresa conhecida", reason_lookalikeDomain: "Endereço da web que imita outro", reason_credentialRequest: "Pede senha, pagamento ou dados pessoais", reason_urgentThreat: "Faz ameaças ou apressa você", reason_loginOnFreeHost: "Link para uma página em hospedagem gratuita",
+      reason_passwordForm: "Contém um formulário de senha", reason_hiddenLinkAddress: "Link que esconde o endereço real", reason_webPageAttachment: "Página da web anexada como arquivo", reason_replyToMismatch: "As respostas vão para outro endereço de e-mail gratuito", reason_aiPhishing: "Munetios AI: parece phishing", reason_aiSpam: "Munetios AI: parece spam",
       settings_ai: "Munetios AI", pref_behavior_ai: "Usar o Munetios AI no Mail",
       aiSettingsHelp: "Use Me ajude a escrever ao redigir e crie resumos com IA quando quiser.",
       aiStatusLabel: "Modelo", aiModelDetail: "GPT-OSS, executado pela Munetios no Cloudflare Workers AI", aiStatusChecking: "Verificando…", aiStatusReady: "Pronto", aiStatusUnavailable: "Indisponível no momento",
@@ -102,6 +127,10 @@
     },
     // European Portuguese: only the strings whose grammar differs from Brazilian Portuguese (the rest is derived).
     "pt-PT": {
+      aiSpam: "Proteção contra spam com IA", aiSpamHelp: "O Munetios AI verifica se existe spam e phishing nos novos e-mails antes de chegarem até si. Os e-mails podem chegar com atraso e algumas mensagens verdadeiras podem ir para o Spam por engano.",
+      aiSpamPrivacy: "Quando esta opção está ativada, o Mail envia o remetente, o assunto, o texto, as ligações e os nomes dos anexos dos novos e-mails para o Munetios AI na Cloudflare. Nada fica guardado aí. Se a IA não estiver disponível, o Mail utiliza as regras de spam habituais.", phishingWarning: "Isto parece phishing. Não abra ligações nem partilhe palavras-passe",
+      reason_brandImpersonation: "Faz-se passar por uma empresa conhecida", reason_lookalikeDomain: "Endereço Web que imita outro", reason_credentialRequest: "Pede uma palavra-passe, um pagamento ou dados pessoais", reason_urgentThreat: "Faz ameaças ou apressa-o", reason_loginOnFreeHost: "Ligação para uma página num alojamento gratuito",
+      reason_passwordForm: "Contém um formulário de palavra-passe", reason_hiddenLinkAddress: "Ligação que esconde o endereço verdadeiro", reason_webPageAttachment: "Página Web anexada como ficheiro", reason_replyToMismatch: "As respostas vão para outro endereço de e-mail gratuito", reason_aiPhishing: "Munetios AI: parece phishing", reason_aiSpam: "Munetios AI: parece spam",
       pref_behavior_ai: "Utilizar o Munetios AI no Mail", helpMeWrite: "Ajude-me a escrever",
       aiSettingsHelp: "Utilize Ajude-me a escrever ao redigir e crie resumos com IA a pedido.",
       aiModelDetail: "GPT-OSS, executado pela Munetios no Cloudflare Workers AI", aiStatusChecking: "A verificar…", aiStatusUnavailable: "Indisponível de momento",
@@ -115,6 +144,10 @@
       aiErrBusy: "O Munetios AI está ocupado. Tente novamente daqui a pouco.", aiErrUnavailable: "O Munetios AI está indisponível de momento. Tente novamente mais tarde.",
     },
     zh: {
+      aiSpam: "AI 垃圾邮件防护", aiSpamHelp: "Munetios AI 会在新邮件送达之前检查其中是否有垃圾邮件和网络钓鱼内容。邮件可能会延迟送达，部分正常邮件也可能被误判为垃圾邮件。",
+      aiSpamPrivacy: "开启后，Mail 会将新邮件的发件人、主题、正文、链接和附件名称发送给 Cloudflare 上的 Munetios AI，且不会在那里存储任何内容。如果 AI 不可用，Mail 会使用常规的垃圾邮件规则。", phishingWarning: "此邮件疑似网络钓鱼。请勿打开链接或透露密码",
+      reason_brandImpersonation: "冒充知名公司", reason_lookalikeDomain: "仿冒的网址", reason_credentialRequest: "索要密码、付款或个人信息", reason_urgentThreat: "带有威胁或催促", reason_loginOnFreeHost: "链接到免费托管网站上的页面",
+      reason_passwordForm: "包含密码表单", reason_hiddenLinkAddress: "链接隐藏了真实地址", reason_webPageAttachment: "以文件形式附加的网页", reason_replyToMismatch: "回复会发送到另一个免费邮箱地址", reason_aiPhishing: "Munetios AI：疑似网络钓鱼", reason_aiSpam: "Munetios AI：疑似垃圾邮件",
       settings_ai: "Munetios AI", pref_behavior_ai: "在 Mail 中使用 Munetios AI",
       aiSettingsHelp: "撰写邮件时可使用“帮我写”，也可以按需生成 AI 概览。",
       aiStatusLabel: "模型", aiModelDetail: "GPT-OSS，由 Munetios 在 Cloudflare Workers AI 上运行", aiStatusChecking: "正在检查…", aiStatusReady: "已就绪", aiStatusUnavailable: "目前不可用",
@@ -131,6 +164,10 @@
       aiErrBusy: "Munetios AI 正忙。请稍后重试。", aiErrUnavailable: "Munetios AI 目前不可用。请稍后再试。",
     },
     ko: {
+      aiSpam: "AI 스팸 방지", aiSpamHelp: "Munetios AI가 새 메일이 도착하기 전에 스팸과 피싱을 검사합니다. 메일이 늦게 도착할 수 있고, 일부 정상 메일이 실수로 스팸으로 분류될 수 있습니다.",
+      aiSpamPrivacy: "이 기능을 켜면 Mail이 새 메일의 보낸 사람, 제목, 본문, 링크, 첨부파일 이름을 Cloudflare의 Munetios AI로 보냅니다. 그곳에는 아무것도 저장되지 않습니다. AI를 사용할 수 없으면 Mail은 일반 스팸 규칙을 사용합니다.", phishingWarning: "피싱으로 의심됩니다. 링크를 열거나 비밀번호를 알려주지 마세요",
+      reason_brandImpersonation: "유명 회사 사칭", reason_lookalikeDomain: "다른 주소를 흉내 낸 웹 주소", reason_credentialRequest: "비밀번호, 결제 또는 개인정보 요구", reason_urgentThreat: "위협하거나 재촉하는 내용", reason_loginOnFreeHost: "무료 호스팅 사이트의 페이지로 연결되는 링크",
+      reason_passwordForm: "비밀번호 입력 양식 포함", reason_hiddenLinkAddress: "실제 주소를 숨기는 링크", reason_webPageAttachment: "파일로 첨부된 웹페이지", reason_replyToMismatch: "답장이 다른 무료 이메일 주소로 전송됨", reason_aiPhishing: "Munetios AI: 피싱으로 의심됨", reason_aiSpam: "Munetios AI: 스팸으로 의심됨",
       settings_ai: "Munetios AI", pref_behavior_ai: "Mail에서 Munetios AI 사용",
       aiSettingsHelp: "메일을 작성할 때 글쓰기 도우미를 사용하고, 필요할 때 AI 개요를 만들 수 있습니다.",
       aiStatusLabel: "모델", aiModelDetail: "GPT-OSS, Munetios가 Cloudflare Workers AI에서 실행", aiStatusChecking: "확인 중…", aiStatusReady: "준비됨", aiStatusUnavailable: "지금은 사용할 수 없음",
@@ -147,6 +184,10 @@
       aiErrBusy: "Munetios AI가 사용 중입니다. 잠시 후 다시 시도하세요.", aiErrUnavailable: "지금은 Munetios AI를 사용할 수 없습니다. 나중에 다시 시도하세요.",
     },
     ar: {
+      aiSpam: "الحماية من البريد العشوائي بالذكاء الاصطناعي", aiSpamHelp: "يفحص Munetios AI الرسائل الجديدة بحثًا عن البريد العشوائي والتصيّد الاحتيالي قبل وصولها إليك. قد تصل الرسائل متأخرة، وقد تُنقل بعض الرسائل الحقيقية إلى البريد العشوائي عن طريق الخطأ.",
+      aiSpamPrivacy: "عند تفعيل هذا الخيار، يرسل Mail المرسل والموضوع والنص والروابط وأسماء المرفقات في الرسائل الجديدة إلى Munetios AI على Cloudflare، ولا يُخزَّن أي شيء هناك. إذا لم يكن الذكاء الاصطناعي متاحًا، يستخدم Mail قواعد البريد العشوائي المعتادة.", phishingWarning: "تبدو هذه رسالة تصيّد احتيالي. لا تفتح الروابط ولا تشارك كلمات المرور",
+      reason_brandImpersonation: "انتحال صفة شركة معروفة", reason_lookalikeDomain: "عنوان ويب يقلّد عنوانًا آخر", reason_credentialRequest: "طلب كلمة مرور أو دفعة أو بيانات شخصية", reason_urgentThreat: "تهديد أو استعجال", reason_loginOnFreeHost: "رابط إلى صفحة على استضافة مجانية",
+      reason_passwordForm: "تحتوي على نموذج لكلمة المرور", reason_hiddenLinkAddress: "رابط يخفي عنوانه الحقيقي", reason_webPageAttachment: "صفحة ويب مرفقة كملف", reason_replyToMismatch: "تُرسل الردود إلى عنوان بريد مجاني آخر", reason_aiPhishing: "Munetios AI: تبدو تصيّدًا احتياليًا", reason_aiSpam: "Munetios AI: تبدو بريدًا عشوائيًا",
       settings_ai: "Munetios AI", pref_behavior_ai: "استخدام Munetios AI في Mail",
       aiSettingsHelp: "استخدم «ساعدني في الكتابة» عند إنشاء رسالة، وأنشئ ملخّصات بالذكاء الاصطناعي عند الطلب.",
       aiStatusLabel: "النموذج", aiModelDetail: "GPT-OSS، تشغّله Munetios على Cloudflare Workers AI", aiStatusChecking: "جارٍ التحقق…", aiStatusReady: "جاهز", aiStatusUnavailable: "غير متاح حاليًا",
@@ -163,6 +204,10 @@
       aiErrBusy: "Munetios AI مشغول. حاول مرة أخرى بعد لحظة.", aiErrUnavailable: "Munetios AI غير متاح حاليًا. حاول مرة أخرى لاحقًا.",
     },
     hi: {
+      aiSpam: "AI से स्पैम सुरक्षा", aiSpamHelp: "Munetios AI नए मेल के आप तक पहुँचने से पहले उसमें स्पैम और फ़िशिंग की जाँच करता है। मेल देर से आ सकता है और कुछ असली संदेश गलती से स्पैम में जा सकते हैं।",
+      aiSpamPrivacy: "इसके चालू होने पर Mail नए मेल का प्रेषक, विषय, टेक्स्ट, लिंक और अटैचमेंट के नाम Cloudflare पर Munetios AI को भेजता है। वहाँ कुछ भी सेव नहीं किया जाता। अगर AI उपलब्ध नहीं है, तो Mail अपने सामान्य स्पैम नियमों का इस्तेमाल करता है।", phishingWarning: "यह फ़िशिंग लगता है। लिंक न खोलें और पासवर्ड साझा न करें",
+      reason_brandImpersonation: "किसी जानी-मानी कंपनी की नकल", reason_lookalikeDomain: "मिलता-जुलता नकली वेब पता", reason_credentialRequest: "पासवर्ड, भुगतान या निजी जानकारी माँगता है", reason_urgentThreat: "धमकी देता है या जल्दबाज़ी कराता है", reason_loginOnFreeHost: "मुफ़्त होस्टिंग साइट के पेज का लिंक",
+      reason_passwordForm: "पासवर्ड फ़ॉर्म शामिल है", reason_hiddenLinkAddress: "असली पता छिपाने वाला लिंक", reason_webPageAttachment: "फ़ाइल के रूप में जुड़ा वेब पेज", reason_replyToMismatch: "जवाब किसी दूसरे मुफ़्त ईमेल पते पर जाते हैं", reason_aiPhishing: "Munetios AI: फ़िशिंग लगता है", reason_aiSpam: "Munetios AI: स्पैम लगता है",
       settings_ai: "Munetios AI", pref_behavior_ai: "Mail में Munetios AI का इस्तेमाल करें",
       aiSettingsHelp: "ईमेल लिखते समय ‘लिखने में मदद करें’ का इस्तेमाल करें और ज़रूरत पड़ने पर AI सारांश बनाएँ।",
       aiStatusLabel: "मॉडल", aiModelDetail: "GPT-OSS, जिसे Munetios Cloudflare Workers AI पर चलाता है", aiStatusChecking: "जांच हो रही है…", aiStatusReady: "तैयार", aiStatusUnavailable: "अभी उपलब्ध नहीं",
@@ -179,6 +224,10 @@
       aiErrBusy: "Munetios AI व्यस्त है। थोड़ी देर में फिर से कोशिश करें।", aiErrUnavailable: "Munetios AI अभी उपलब्ध नहीं है। बाद में फिर से कोशिश करें।",
     },
     co: {
+      aiSpam: "Prutezzione contr’à u spam cù l’IA", aiSpamHelp: "Munetios AI verificheghja i novi currieri per truvà u spam è u phishing nanzu ch’elli ghjunghjinu. I currieri ponu ghjunghje in ritardu, è certi missaghji veri ponu andà in u spam per sbagliu.",
+      aiSpamPrivacy: "Quandu st’ozzione hè attivata, Mail manda u mittente, u sughjettu, u testu, i ligami è i nomi di i pezzi aghjunti di i novi currieri à Munetios AI nant’à Cloudflare. Nunda ùn hè cunservatu quallà. S’è l’IA ùn hè micca dispunibule, Mail adopra e so regule abituale contr’à u spam.", phishingWarning: "Pare un tentativu di phishing. Ùn apre micca i ligami è ùn sparte micca e parolle d’intrata",
+      reason_brandImpersonation: "Si face passà per una sucietà cunnisciuta", reason_lookalikeDomain: "Indirizzu web chì ne imiteghja un altru", reason_credentialRequest: "Dumanda una parolla d’intrata, un pagamentu o dati persunali", reason_urgentThreat: "Cuntene minacce o ti mette in fretta", reason_loginOnFreeHost: "Ligame versu una pagina nant’à un allughjamentu gratisi",
+      reason_passwordForm: "Cuntene un furmulariu di parolla d’intrata", reason_hiddenLinkAddress: "Ligame chì piatta u so veru indirizzu", reason_webPageAttachment: "Pagina web aghjunta cum’è schedariu", reason_replyToMismatch: "E risposte vanu à un altru indirizzu elettronicu gratisi", reason_aiPhishing: "Munetios AI: pare phishing", reason_aiSpam: "Munetios AI: pare spam",
       settings_ai: "Munetios AI", pref_behavior_ai: "Aduprà Munetios AI in Mail",
       aiSettingsHelp: "Aduprate «Aiutami à scrive» mentre scrivite è create sintesi IA à dumanda.",
       aiStatusLabel: "Mudellu", aiModelDetail: "GPT-OSS, fattu girà da Munetios nant’à Cloudflare Workers AI", aiStatusChecking: "Verificazione…", aiStatusReady: "Prontu", aiStatusUnavailable: "Micca dispunibule per avà",

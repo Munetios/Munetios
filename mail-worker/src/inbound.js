@@ -6,6 +6,7 @@ import { provisionAccount, mailboxSettings, resolveThread, threadStatements, fts
 import { reserve, release, storeBlob, dropRefStatements, warningLevel } from "./storage.js";
 import { parseRaw } from "./messages.js";
 import { holdForDevice } from "./device-delivery.js";
+import { checkWithAi } from "./ai-spam.js";
 import { scoreSpam, categorize, applyFilters, header, authResults, senderMatches } from "./rules.js";
 import { id, now, normalizeEmail, validEmail, isInternal, cleanHeaderText, snippetOf, htmlToText, sha256Hex, MAX_MESSAGE_BYTES, opsLog } from "./util.js";
 
@@ -69,8 +70,10 @@ export async function deliverInbound(env, envelope, execCtx, options = {}) {
         const domainSpam = !importing && senderMatches("@habanz.com", from);
         const blocked = domainSpam || lists.some(item => item.list === "block" && senderMatches(item.pattern, from));
         const contact = await env.MAIL_DB.prepare("SELECT 1 FROM contacts WHERE mailbox_id = ? AND email = ?").bind(mailbox.id, from).first();
-        const allowed = !blocked && (lists.some(item => item.list === "allow" && senderMatches(item.pattern, from)) || Boolean(contact));
-        const spam = importing ? { score: 0, reasons: [], spam: false } : scoreSpam(parsed, sender, { allowed, blocked, sensitivity: settings.spamSensitivity });
+        // A contact is trusted only while the sender check doesn't fail, so nobody can pose as someone you know.
+        const auth = authResults(parsed);
+        const allowed = !blocked && (lists.some(item => item.list === "allow" && senderMatches(item.pattern, from)) || (Boolean(contact) && auth.dmarc !== "fail"));
+        let spam = importing ? { score: 0, reasons: [], spam: false } : scoreSpam(parsed, sender, { allowed, blocked, sensitivity: settings.spamSensitivity });
         const text = typeof parsed.text === "string" ? parsed.text : htmlToText(parsed.html);
         const html = typeof parsed.html === "string" ? parsed.html : "";
         const to = addresses(parsed.to);
@@ -91,6 +94,10 @@ export async function deliverInbound(env, envelope, execCtx, options = {}) {
             from, fromName: parsed.from?.name || "", to: to.map(item => item.email), cc: cc.map(item => item.email), subject, text: text.slice(0, 50000),
             size: envelope.rawSize, attachmentCount: visibleAttachments.length, listId: header(parsed, "list-id"), filenames: attachments.map(item => item.filename),
         });
+        // Optional AI check. It's skipped when its answer couldn't change where the message goes, so less mail is sent to the AI.
+        if (!importing && settings.aiSpamProtection && !allowed && !blocked && !actions.some(action => ["trash", "spam", "notSpam"].includes(action.type))) {
+            spam = await checkWithAi(env, parsed, { spam, auth, sensitivity: settings.spamSensitivity });
+        }
         let folder = importing ? importing.folder : spam.spam ? "spam" : "inbox";
         let category = settings.categories ? categorize(parsed) : "primary";
         const flags = { read: importing?.read ? 1 : 0, starred: 0, important: 0, pinned: 0 };
@@ -136,7 +143,6 @@ export async function deliverInbound(env, envelope, execCtx, options = {}) {
         const bodyBlob = await storeBlob(env, mailbox.id, body, { reservation, contentType: "application/json" });
         const messageId = id("m_");
         const threadId = await resolveThread(env.MAIL_DB, mailbox.id, subject, date, [...headerIds(parsed.inReplyTo), ...headerIds(parsed.references)]);
-        const auth = authResults(parsed);
         const unsubscribe = header(parsed, "list-unsubscribe").slice(0, 2000);
         const xPriority = header(parsed, "x-priority").trim();
         const declared = (header(parsed, "importance") + " " + header(parsed, "priority")).toLowerCase();

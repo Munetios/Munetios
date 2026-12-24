@@ -206,7 +206,7 @@
     twoFactor: "Zwei-Faktor-Authentifizierung", remoteContentMode: "Externe Bilder", remoteContentHelp: "Bilder aus dem Internet können Absendern verraten, wann und wo du eine Nachricht geöffnet hast.",
     remote_block: "Blockieren und jedes Mal fragen", remote_ask: "Von vertrauenswürdigen Absendern laden", remote_proxy: "Immer über den Datenschutzproxy laden",
     trustedSenders: "Vertrauenswürdige Absender", trustedSendersHelp: "Externe Bilder dieser Absender werden automatisch über den Datenschutzproxy geladen.",
-    spamHelp: "Der Spamschutz nutzt Absenderprüfung, Linkprüfung und Regeln.", spamSensitivity: "Spam-Empfindlichkeit", spamSensitivityHelp: "Streng erkennt mehr Spam, kann aber auch echte E-Mails erwischen.",
+    spamHelp: "Der Spamschutz nutzt Absenderprüfung, Linkprüfung, Phishing-Erkennung und Regeln.", spamSensitivity: "Spam-Empfindlichkeit", spamSensitivityHelp: "Streng erkennt mehr Spam, kann aber auch echte E-Mails erwischen.",
     sensitivity_relaxed: "Locker", sensitivity_standard: "Standard", sensitivity_strict: "Streng", allowedSenders: "Erlaubte Absender", allowedSendersHelp: "E-Mails dieser Absender und Domains landen nie im Spam.",
     blockedSenders: "Blockierte Absender", blockedSendersHelp: "E-Mails dieser Absender und Domains landen direkt im Spam.", senderPatternPlaceholder: "name@beispiel.de oder beispiel.de", listEmpty: "Hier ist noch nichts.",
     invalidSenderPattern: "Gib eine E-Mail-Adresse oder eine Domain ein.", subscriptions: "Abonnements", subscriptionsHelp: "Mailinglisten, die dir schreiben. Die Abbestellung erfolgt über den Munetios-Server, daher öffnet sich keine Webseite.",

@@ -206,7 +206,7 @@
     twoFactor: "التحقق بخطوتين", remoteContentMode: "الصور البعيدة", remoteContentHelp: "قد تُعلم الصور القادمة من الإنترنت المرسلَ متى وأين فتحت الرسالة.",
     remote_block: "الحظر والسؤال في كل مرة", remote_ask: "تحميل الصور من المرسلين الموثوق بهم", remote_proxy: "التحميل دائمًا عبر وكيل الخصوصية",
     trustedSenders: "المرسلون الموثوق بهم", trustedSendersHelp: "يتم تحميل الصور البعيدة من هؤلاء المرسلين تلقائيًا عبر وكيل الخصوصية.",
-    spamHelp: "تستخدم الحماية من البريد العشوائي التحقق من المرسل وفحص الروابط والقواعد.", spamSensitivity: "حساسية البريد العشوائي", spamSensitivityHelp: "يلتقط الوضع الصارم مزيدًا من البريد العشوائي، لكنه قد يلتقط رسائل حقيقية أيضًا.",
+    spamHelp: "تستخدم الحماية من البريد العشوائي التحقق من المرسل وفحص الروابط وكشف التصيّد الاحتيالي والقواعد.", spamSensitivity: "حساسية البريد العشوائي", spamSensitivityHelp: "يلتقط الوضع الصارم مزيدًا من البريد العشوائي، لكنه قد يلتقط رسائل حقيقية أيضًا.",
     sensitivity_relaxed: "متساهل", sensitivity_standard: "قياسي", sensitivity_strict: "صارم", allowedSenders: "المرسلون المسموح بهم", allowedSendersHelp: "لا تذهب الرسائل من هؤلاء المرسلين والنطاقات إلى البريد العشوائي أبدًا.",
     blockedSenders: "المرسلون المحظورون", blockedSendersHelp: "تذهب الرسائل من هؤلاء المرسلين والنطاقات مباشرة إلى البريد العشوائي.", senderPatternPlaceholder: "name@example.com أو example.com", listEmpty: "لا يوجد شيء هنا بعد.",
     invalidSenderPattern: "أدخل عنوان بريد إلكتروني أو نطاقًا.", subscriptions: "الاشتراكات", subscriptionsHelp: "القوائم البريدية التي تراسلك. تتولى خوادم Munetios إلغاء الاشتراك دون فتح أي صفحة ويب.",

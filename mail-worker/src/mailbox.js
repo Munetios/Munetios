@@ -11,6 +11,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
     remoteContent: "block",
     categories: true,
     spamSensitivity: "standard",
+    aiSpamProtection: false, // sends new mail to Munetios AI, so the owner has to turn it on
     undoSendSeconds: 10,
     defaultPriority: "normal",
 });
@@ -229,6 +230,7 @@ export async function saveMailboxSettings(env, mailbox, input) {
     if (["block", "ask", "proxy", "allow"].includes(input.remoteContent)) next.remoteContent = input.remoteContent;
     if ("categories" in input) next.categories = Boolean(input.categories);
     if (["relaxed", "standard", "strict"].includes(input.spamSensitivity)) next.spamSensitivity = input.spamSensitivity;
+    if (typeof input.aiSpamProtection === "boolean") next.aiSpamProtection = input.aiSpamProtection;
     if ("undoSendSeconds" in input) next.undoSendSeconds = clampInt(input.undoSendSeconds, 0, 120, 10);
     if (["low", "normal", "high"].includes(input.defaultPriority)) next.defaultPriority = input.defaultPriority;
     await env.MAIL_DB.prepare("INSERT INTO mailbox_settings (mailbox_id, data_json, updated_at) VALUES (?, ?, ?) ON CONFLICT (mailbox_id) DO UPDATE SET data_json = excluded.data_json, updated_at = excluded.updated_at")

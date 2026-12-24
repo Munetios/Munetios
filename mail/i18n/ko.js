@@ -206,7 +206,7 @@
     twoFactor: "2단계 인증", remoteContentMode: "원격 이미지", remoteContentHelp: "인터넷의 이미지를 불러오면 보낸 사람이 사용자가 메일을 언제 어디서 열었는지 알 수 있습니다.",
     remote_block: "차단하고 매번 묻기", remote_ask: "신뢰하는 보낸 사람의 이미지 불러오기", remote_proxy: "항상 개인정보 보호 프록시로 불러오기",
     trustedSenders: "신뢰하는 보낸 사람", trustedSendersHelp: "이 보낸 사람의 원격 이미지는 개인정보 보호 프록시를 통해 자동으로 불러옵니다.",
-    spamHelp: "스팸 방지는 보낸 사람 인증, 링크 검사, 규칙을 사용합니다.", spamSensitivity: "스팸 민감도", spamSensitivityHelp: "엄격하게 설정하면 스팸을 더 많이 걸러내지만 정상 메일도 걸러질 수 있습니다.",
+    spamHelp: "스팸 방지는 보낸 사람 인증, 링크 검사, 피싱 감지, 규칙을 사용합니다.", spamSensitivity: "스팸 민감도", spamSensitivityHelp: "엄격하게 설정하면 스팸을 더 많이 걸러내지만 정상 메일도 걸러질 수 있습니다.",
     sensitivity_relaxed: "느슨하게", sensitivity_standard: "표준", sensitivity_strict: "엄격하게", allowedSenders: "허용된 보낸 사람", allowedSendersHelp: "이 보낸 사람과 도메인의 메일은 절대 스팸으로 가지 않습니다.",
     blockedSenders: "차단된 보낸 사람", blockedSendersHelp: "이 보낸 사람과 도메인의 메일은 바로 스팸으로 갑니다.", senderPatternPlaceholder: "name@example.com 또는 example.com", listEmpty: "아직 아무것도 없습니다.",
     invalidSenderPattern: "메일 주소나 도메인을 입력하세요.", subscriptions: "구독", subscriptionsHelp: "사용자에게 메일을 보내는 메일링 리스트입니다. 구독 취소는 Munetios 서버가 처리하며 웹페이지를 열지 않습니다.",

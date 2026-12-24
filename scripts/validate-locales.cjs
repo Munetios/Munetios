@@ -166,7 +166,7 @@ for (const [key, value] of Object.entries(webfilter('pt-BR'))) assert.ok(!/\b[Pp
   const ictx = { console, navigator: { language: "en-US", languages: ["en-US"] }, localStorage: { getItem: () => null, setItem() {} } }; ictx.window = ictx; vm.createContext(ictx);
   for (const file of ["shared/munetios-locales.js", "mail/i18n/core.js", "mail/i18n/fr.js", "mail/i18n/es.js", "mail/i18n/de.js", "mail/i18n/it.js", "mail/i18n/pt.js", "mail/i18n/zh.js", "mail/i18n/ko.js", "mail/i18n/ar.js", "mail/i18n/hi.js", "mail/i18n/ai.js", "mail/strings.js", "omniwrite/omni-ai-i18n.js"]) vm.runInContext(read(file), ictx);
   const codes = ictx.MunetiosLocales.CODES;
-  const aiKeys = Object.keys(ictx.MunetiosMailI18n.en).filter(key => /^(ai[A-Z]|helpMeWrite$|settings_ai$|pref_behavior_ai$)/.test(key));
+  const aiKeys = Object.keys(ictx.MunetiosMailI18n.en).filter(key => /^(ai[A-Z]|phishingWarning$|reason_(?:brandImpersonation|lookalikeDomain|credentialRequest|urgentThreat|loginOnFreeHost|passwordForm|hiddenLinkAddress|webPageAttachment|replyToMismatch|aiPhishing|aiSpam)$|helpMeWrite$|settings_ai$|pref_behavior_ai$)/.test(key));
   const mailEnglish = Object.fromEntries(aiKeys.map(key => [key, ictx.MunetiosMailTranslations["en-US"][key]]));
   for (const [label, catalog, english] of [["Mail AI", ictx.MunetiosMailTranslations, mailEnglish], ["OmniWrite AI", ictx.OmniAIStrings, ictx.OmniAIStrings["en-US"]]]) {
     assert.deepEqual(Object.keys(catalog).sort(), [...codes].sort(), `${label}: locales`);

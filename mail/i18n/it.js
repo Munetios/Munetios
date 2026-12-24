@@ -206,7 +206,7 @@
     twoFactor: "Autenticazione a due fattori", remoteContentMode: "Immagini remote", remoteContentHelp: "Le immagini da internet possono dire ai mittenti quando e dove hai aperto un messaggio.",
     remote_block: "Blocca e chiedi ogni volta", remote_ask: "Carica dai mittenti attendibili", remote_proxy: "Carica sempre tramite il proxy per la privacy",
     trustedSenders: "Mittenti attendibili", trustedSendersHelp: "Le immagini remote di questi mittenti vengono caricate automaticamente tramite il proxy per la privacy.",
-    spamHelp: "La protezione dallo spam usa la verifica del mittente, il controllo dei link e regole.", spamSensitivity: "Sensibilità allo spam", spamSensitivityHelp: "La modalità rigida blocca più spam, ma può bloccare anche posta legittima.",
+    spamHelp: "La protezione dallo spam usa la verifica del mittente, il controllo dei link, il rilevamento del phishing e regole.", spamSensitivity: "Sensibilità allo spam", spamSensitivityHelp: "La modalità rigida blocca più spam, ma può bloccare anche posta legittima.",
     sensitivity_relaxed: "Permissiva", sensitivity_standard: "Standard", sensitivity_strict: "Rigida", allowedSenders: "Mittenti consentiti", allowedSendersHelp: "La posta di questi mittenti e domini non finisce mai nello spam.",
     blockedSenders: "Mittenti bloccati", blockedSendersHelp: "La posta di questi mittenti e domini finisce direttamente nello spam.", senderPatternPlaceholder: "nome@esempio.it o esempio.it", listEmpty: "Ancora niente qui.",
     invalidSenderPattern: "Inserisci un indirizzo email o un dominio.", subscriptions: "Iscrizioni", subscriptionsHelp: "Le mailing list che ti scrivono. L’annullamento avviene dal server Munetios, quindi non si apre nessuna pagina web.",

@@ -27,6 +27,12 @@ name = "EMAIL"
 binding = "ACCOUNTS"
 service = "munetios-developer-beta-db"
 
+# New: Munetios AI spam check, used only for mailboxes that turned it on. Deploy munetios-ai first: it holds this entrypoint.
+[[services]]
+binding = "AI_SPAM"
+service = "munetios-ai"
+entrypoint = "MailFilter"
+
 # Existing: accounts database, read only here (mailbox entitlement, forwarding addresses, legacy messages).
 [[d1_databases]]
 binding = "ACCOUNTS_DB"

@@ -1,5 +1,6 @@
 // Deterministic mail classification: spam scoring, inbox categories, and user filters.
 import { domainOf, normalizeEmail } from "./util.js";
+import { phishingSigns } from "./phishing.js";
 
 const DANGEROUS = /\.(exe|scr|js|jse|vbs|vbe|bat|cmd|com|pif|jar|msi|msp|ps1|psm1|hta|lnk|iso|img|vhd|wsf|wsh|cpl|reg|dll|apk|appx)$/i;
 const SHORTENERS = new Set(["bit.ly", "tinyurl.com", "t.co", "goo.gl", "ow.ly", "is.gd", "buff.ly", "cutt.ly", "rebrand.ly", "shorturl.at", "rb.gy", "tiny.cc"]);
@@ -81,6 +82,7 @@ export function scoreSpam(parsed, envelopeFrom, { allowed = false, blocked = fal
     if (!header(parsed, "date")) add(1, "missingDate");
     if (parsed.html && !parsed.text && haystack.trim().length < 40 && links.length) add(1, "linkOnlyMessage");
     if (envelopeFrom && from && domainOf(envelopeFrom) !== domainOf(from) && auth.dmarc !== "pass" && auth.dkim !== "pass") add(0.5, "envelopeMismatch");
+    for (const sign of phishingSigns(parsed, { links, auth })) add(sign.points, sign.reason);
     if (allowed) return { score: 0, reasons: ["allowedSender"], spam: false };
     const threshold = { relaxed: 7, standard: 5, strict: 3 }[sensitivity] || 5;
     return { score: Math.round(score * 10) / 10, reasons, spam: score >= threshold };

@@ -206,7 +206,7 @@
     twoFactor: "दो-चरणीय सत्यापन", remoteContentMode: "रिमोट चित्र", remoteContentHelp: "इंटरनेट से आने वाले चित्र प्रेषक को बता सकते हैं कि आपने संदेश कब और कहाँ खोला।",
     remote_block: "ब्लॉक करें और हर बार पूछें", remote_ask: "भरोसेमंद प्रेषकों के चित्र लोड करें", remote_proxy: "हमेशा गोपनीयता प्रॉक्सी से लोड करें",
     trustedSenders: "भरोसेमंद प्रेषक", trustedSendersHelp: "इन प्रेषकों के रिमोट चित्र गोपनीयता प्रॉक्सी से अपने आप लोड होते हैं।",
-    spamHelp: "स्पैम सुरक्षा प्रेषक सत्यापन, लिंक जाँच और नियमों का उपयोग करती है।", spamSensitivity: "स्पैम संवेदनशीलता", spamSensitivityHelp: "सख़्त मोड अधिक स्पैम पकड़ता है, लेकिन असली मेल भी पकड़ सकता है।",
+    spamHelp: "स्पैम सुरक्षा प्रेषक सत्यापन, लिंक जाँच, फ़िशिंग की पहचान और नियमों का उपयोग करती है।", spamSensitivity: "स्पैम संवेदनशीलता", spamSensitivityHelp: "सख़्त मोड अधिक स्पैम पकड़ता है, लेकिन असली मेल भी पकड़ सकता है।",
     sensitivity_relaxed: "ढीला", sensitivity_standard: "मानक", sensitivity_strict: "सख़्त", allowedSenders: "अनुमत प्रेषक", allowedSendersHelp: "इन प्रेषकों और डोमेन के संदेश कभी स्पैम में नहीं जाते।",
     blockedSenders: "ब्लॉक किए गए प्रेषक", blockedSendersHelp: "इन प्रेषकों और डोमेन के संदेश सीधे स्पैम में जाते हैं।", senderPatternPlaceholder: "name@example.com या example.com", listEmpty: "यहाँ अभी कुछ नहीं है।",
     invalidSenderPattern: "ईमेल पता या डोमेन डालें।", subscriptions: "सदस्यताएँ", subscriptionsHelp: "वे मेलिंग सूचियाँ जो आपको ईमेल भेजती हैं। सदस्यता छोड़ने का काम Munetios सर्वर करते हैं, कोई वेब पेज नहीं खुलता।",

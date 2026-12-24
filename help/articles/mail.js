@@ -79,7 +79,7 @@ Choose Load images for one message, or Always for this sender. Images then load 
   { s: "mail-sender-checks", t: "Sender verification and spam scores", k: "spf dkim dmarc spam phishing verified sender",
     d: "How Mail shows whether a sender is real.",
     b: `## Sender authentication
-Each message shows its SPF, DKIM, and DMARC results, and a spam score with reasons such as a misleading sender name, shortened links, or dangerous attachments. Messages that pretend to be from Munetios are flagged.
+Each message shows its SPF, DKIM, and DMARC results, and a spam score with reasons such as a misleading sender name, shortened links, or dangerous attachments. Messages that pretend to be from Munetios or another company, use a look-alike address, or ask for passwords or payment details in a suspicious way are flagged as possible phishing and can go to Spam.
 ## Act on a sender
 Block sender, Trust this sender, or use one-click Unsubscribe for mailing lists.`,
     r: ["mail-link-warnings", "mail-spam"] },
@@ -100,7 +100,9 @@ If you weren't expecting the link, don't open it.`,
 - Mark a message as spam to move it to Spam.
 - Block sender to stop mail from that address.
 - Use one-click Unsubscribe on mailing lists.
-- Trust this sender if a message you want was flagged.`,
+- Trust this sender if a message you want was flagged.
+## AI-powered spam protection
+In Settings, open Spam protection and turn on AI-powered spam protection to have Munetios AI check new mail too. It's off by default. Mail may arrive with a short delay, and some real messages may go to Spam by mistake, so check Spam now and then. While it's on, the sender, subject, text, links, and attachment names of new mail are sent to Munetios AI on Cloudflare.`,
     r: ["mail-sender-checks", "mail-full-mailbox"] },
   { s: "mail-full-mailbox", t: "Free up space in a full mailbox", p: true, k: "full mailbox storage 50 gb cleanup on this device quota",
     d: "What happens when your mailbox is full, and how to make room.",

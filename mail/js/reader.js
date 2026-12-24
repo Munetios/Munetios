@@ -279,12 +279,16 @@ async function renderBody(message, extra, body, allowRemote = null) {
     }));
 }
 
+// Spam reasons that mean phishing (same list as mail-worker/src/phishing.js).
+const PHISHING_REASONS = new Set(["brandImpersonation", "lookalikeDomain", "credentialRequest", "passwordForm", "hiddenLinkAddress", "loginOnFreeHost", "spoofedInternalSender", "aiPhishing"]);
+
 function privacyPanel(message, report, allowed, loadRemote) {
     const auth = message.auth || {};
     const authFailed = ["fail", "softfail"].includes(auth.dmarc) || auth.spf === "fail" || auth.dkim === "fail";
     const blocked = !allowed && report.remoteImages > 0;
     const risky = report.suspicious.length > 0 || authFailed || message.spamScore >= 5;
     const parts = [];
+    if (message.folder === "spam" && message.spamReasons?.some(reason => PHISHING_REASONS.has(reason))) parts.push(t("phishingWarning"));
     if (report.trackers.length) parts.push(t("trackersBlocked", { count: report.trackers.length }));
     if (blocked) parts.push(t("remoteBlocked", { count: report.remoteImages }));
     if (report.suspicious.length) parts.push(t("suspiciousLinks", { count: report.suspicious.length }));

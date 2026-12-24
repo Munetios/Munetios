@@ -206,7 +206,7 @@
     twoFactor: "双重验证", remoteContentMode: "远程图片", remoteContentHelp: "来自互联网的图片可能会让发件人知道你在何时何地打开了邮件。",
     remote_block: "屏蔽，每次询问", remote_ask: "加载受信任发件人的图片", remote_proxy: "始终通过隐私代理加载",
     trustedSenders: "受信任的发件人", trustedSendersHelp: "这些发件人的远程图片会通过隐私代理自动加载。",
-    spamHelp: "垃圾邮件防护会使用发件人验证、链接检查和规则。", spamSensitivity: "垃圾邮件敏感度", spamSensitivityHelp: "严格模式能拦截更多垃圾邮件，但也可能误拦正常邮件。",
+    spamHelp: "垃圾邮件防护会使用发件人验证、链接检查、网络钓鱼检测和规则。", spamSensitivity: "垃圾邮件敏感度", spamSensitivityHelp: "严格模式能拦截更多垃圾邮件，但也可能误拦正常邮件。",
     sensitivity_relaxed: "宽松", sensitivity_standard: "标准", sensitivity_strict: "严格", allowedSenders: "允许的发件人", allowedSendersHelp: "来自这些发件人和域名的邮件永远不会进入垃圾邮件。",
     blockedSenders: "已屏蔽的发件人", blockedSendersHelp: "来自这些发件人和域名的邮件会直接进入垃圾邮件。", senderPatternPlaceholder: "name@example.com 或 example.com", listEmpty: "这里还没有内容。",
     invalidSenderPattern: "请输入邮件地址或域名。", subscriptions: "订阅", subscriptionsHelp: "向你发送邮件的邮件列表。退订由 Munetios 服务器完成，不会打开任何网页。",
