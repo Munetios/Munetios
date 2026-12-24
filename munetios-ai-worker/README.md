@@ -44,6 +44,10 @@ The private `Assist` entrypoint powers Help me write, the writing tools, and AI 
 - **Safety (fails closed):** local rules, then Munetios Safety Guard on the request (run at the same time as generation, with tokens held back until it passes), on the reply every 800 characters while it streams, and on the finished reply. Clients only insert text after the final `done` event.
 - **Privacy:** requests are handled in memory and nothing is stored or logged.
 
+### AI spam protection in Mail (`MailFilter` entrypoint)
+
+`spam.mjs` rates one incoming email as `safe`, `spam`, or `phishing` with a `low`, `medium`, or `high` confidence. The Mail Worker (`mail-worker/`) calls it through the `AI_SPAM` service binding, only for mailboxes that turned on AI-powered spam protection. The email is passed as untrusted data and the reply is limited to those values. Mail only uses the answer to add protection, and delivers with its own rules if the model is slow or unavailable. Deploy this Worker before the Mail Worker, because the binding needs the entrypoint to exist.
+
 ### Ask Munetios AI in Tasks and Calendar
 
 The apps `tasks` and `calendar` have one task, `plan`: it turns a request in plain words into tasks and calendar events. The instructions, the checks on the reply, and the date handling are in `../ai-server/plan.js`, shared with the Node server.

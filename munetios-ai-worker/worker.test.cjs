@@ -10,6 +10,7 @@ const source = readFileSync(path.join(__dirname, 'worker.mjs'), 'utf8')
   .replace('import { WorkerEntrypoint } from "cloudflare:workers";', 'class WorkerEntrypoint {}')
   .replace('"../ai-server/safety.js"', JSON.stringify(pathToFileURL(path.join(__dirname, '../ai-server/safety.js')).href))
   .replace('"./guard.mjs"', JSON.stringify(pathToFileURL(path.join(__dirname, 'guard.mjs')).href))
+  .replace('"./spam.mjs"', JSON.stringify(pathToFileURL(path.join(__dirname, 'spam.mjs')).href))
   .replace('"./assist.mjs"', JSON.stringify(pathToFileURL(path.join(__dirname, 'assist.mjs')).href));
 const worker = import('data:text/javascript;base64,' + Buffer.from(source).toString('base64'));
 const allowed = { violation: 0, warning: false, category: null };

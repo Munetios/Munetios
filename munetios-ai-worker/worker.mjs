@@ -1,6 +1,7 @@
 import { WorkerEntrypoint } from "cloudflare:workers";
 import safety from "../ai-server/safety.js";
 import { handleAssist } from "./assist.mjs";
+import { classifyMail } from "./spam.mjs";
 import { completionText, reviewContent } from "./guard.mjs";
 
 const { checkRules, isAllowed, WARNING_GUIDANCE, approvedRequestGuidance } = safety;
@@ -298,6 +299,13 @@ async function image(request, env) {
 export class Assist extends WorkerEntrypoint {
   fetch(request) {
     return handleAssist(request, this.env, this.ctx);
+  }
+}
+
+// Private entrypoint for the Munetios Mail Worker (service binding AI_SPAM, entrypoint "MailFilter"): the optional AI spam check.
+export class MailFilter extends WorkerEntrypoint {
+  check(mail) {
+    return classifyMail(this.env.AI, mail);
   }
 }
 
