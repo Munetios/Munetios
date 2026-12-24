@@ -13,7 +13,7 @@
     updated: "2026-11-27",
     shots: [
       { src: "search-desktop.jpg", phone: "search-phone.jpg", caption: "Munetios Search, the front door to the Munetios platform." },
-      { src: "omniwrite-desktop.jpg", phone: "omniwrite-phone.jpg", caption: "Munetios Office home with documents, spreadsheets, and folders." },
+      { src: "omniwrite-desktop.jpg", phone: "omniwrite-phone.jpg", caption: "Munetios OmniWrite home with documents, spreadsheets, and folders." },
       { src: "calendar-desktop.jpg", phone: "calendar-phone.jpg", caption: "Munetios Calendar month view with holidays." },
     ],
     facts: {
@@ -32,7 +32,7 @@
         id: "overview", title: "Overview", icon: "info",
         html: `
 <p><strong>Munetios</strong> is a privacy-focused productivity and workspace platform. It covers everyday productivity, business, education, and developer tools, and extends to operating system and phone projects. Every Munetios app is built around one idea: your work belongs to you. Personal data is encrypted on your device before it syncs, apps work offline, and nothing is tracked or profiled.</p>
-<p>The platform is made up of focused apps that share one account, one design language (Munetios UI v4), and one sync engine. You can write in ${link("omniwrite", "Office")}, plan your week in ${link("calendar", "Calendar")}, keep private photos in ${link("photos", "Photos")}, read email in ${link("mail", "Mail")}, manage school devices with ${link("webfilter", "WebFilter")}, and search the web with ${link("search", "Munetios Search")}, all with the same ${link("accounts", "Munetios Account")}.</p>
+<p>The platform is made up of focused apps that share one account, one design language (Munetios UI v4), and one sync engine. You can write in ${link("omniwrite", "OmniWrite")}, plan your week in ${link("calendar", "Calendar")}, keep private photos in ${link("photos", "Photos")}, read email in ${link("mail", "Mail")}, manage school devices with ${link("webfilter", "WebFilter")}, and search the web with ${link("search", "Munetios Search")}, all with the same ${link("accounts", "Munetios Account")}.</p>
 ${pair("search-desktop.jpg", "search-phone.jpg", "Munetios Search on desktop.")}`,
       },
       {
@@ -42,9 +42,9 @@ ${pair("search-desktop.jpg", "search-phone.jpg", "Munetios Search on desktop.")}
 ${table(["App", "What it does", "Where"], [
   [link("search", "Munetios Search"), "Private web, image, video, news, Wikipedia, and book search with Voice mode", "<code>/</code>"],
   [link("accounts", "Munetios Accounts"), "Sign-in, profile, security, two-factor authentication, workspaces, and encrypted sync", "<code>/signin/</code>, <code>/account/</code>"],
-  [link("omniwrite", "Munetios Office"), "Documents with charts, tables, code blocks, page layouts, and templates", "<code>/omniwrite/</code>"],
-  [link("sheets", "Munetios Sheets"), "Spreadsheets with formulas and live charts, part of Munetios Office", "<code>/omniwrite/sheets/</code>"],
-  [link("collaboration", "Real-time collaboration"), "Encrypted sharing, live cursors, suggestions, and comments for Munetios Office files", "<code>/api/collab</code>"],
+  [link("omniwrite", "Munetios OmniWrite"), "Documents with charts, tables, code blocks, page layouts, and templates", "<code>/omniwrite/</code>"],
+  [link("sheets", "Munetios Sheets"), "Spreadsheets with formulas and live charts, part of OmniWrite", "<code>/omniwrite/sheets/</code>"],
+  [link("collaboration", "Real-time collaboration"), "Encrypted sharing, live cursors, suggestions, and comments for OmniWrite files", "<code>/api/collab</code>"],
   [link("mail", "Munetios Mail"), "Email with tracker blocking, sender verification, scheduling, and an HTML studio", "<code>/mail/</code>"],
   [link("calendar", "Munetios Calendar"), "Encrypted scheduling with seven views, sharing, birthdays, and world clocks", "<code>/calendar/</code>"],
   [link("photos", "Munetios Photos"), "Encrypted photo and video library with editing, AI eraser, and shared albums", "<code>/photos/</code>"],
@@ -65,7 +65,7 @@ ${table(["App", "What it does", "Where"], [
 <h3>No tracking</h3>
 <p>Munetios apps don't include analytics, advertising, or profiling. Munetios Search describes itself as a way to "search the web without Google watching". Mail blocks trackers and remote images, and loads images through a privacy proxy when you allow them.</p>
 <h3>Offline and local by default</h3>
-<p>Many apps are Progressive Web Apps with service workers. Data is saved on your device first, and sync is optional. Guest modes in Tasks, SupaNotes, Munetios Office, and Photos work without an account.</p>
+<p>Many apps are Progressive Web Apps with service workers. Data is saved on your device first, and sync is optional. Guest modes in Tasks, SupaNotes, OmniWrite, and Photos work without an account.</p>
 <h3>One design language</h3>
 <p>Every app uses ${link("munetios-ui", "Munetios UI v4")}: translucent liquid glass surfaces with no more than 2px of blur, generous 18px–48px text, no bold type, rounded pill controls, and light and dark modes.</p>
 ${note("Brands", "Munetios is the productivity and workspace platform. Ganetios is a separate brand focused on Browser, Search, Maps, and Navigation. This wiki covers Munetios.")}`,
@@ -93,7 +93,7 @@ ${fig("calendar-week-desktop.jpg", "Calendar's week view labels hours with AM an
       {
         id: "faq", title: "Frequently asked questions", icon: "help",
         html: faq([
-          ["Do I need an account to use Munetios?", "No. Search, Office, Tasks, SupaNotes, Meals, Calendar, Photos, and Maps work without one. An account adds encrypted sync across devices, sharing, Munetios Cloud backup, and a Munetios Mail mailbox for @munetios.com addresses."],
+          ["Do I need an account to use Munetios?", "No. Search, OmniWrite, Tasks, SupaNotes, Meals, Calendar, Photos, and Maps work without one. An account adds encrypted sync across devices, sharing, Munetios Cloud backup, and a Munetios Mail mailbox for @munetios.com addresses."],
           ["Can Munetios read my documents?", "Munetios servers can decrypt unlocked documents to serve authorized requests. Locked OmniWrite documents and files in Drive's Locked folder use end-to-end encryption."],
           ["How much storage do I get?", "Each Munetios Account includes 50 GB of encrypted sync storage, measured as stored ciphertext. Munetios Cloud and Munetios Mail show their own usage."],
           ["Is Munetios open source?", "Yes. Munetios source code is licensed under the Apache License, Version 2.0. The Munetios UI v4 Font and Google Sans Flex use the SIL Open Font License 1.1."],

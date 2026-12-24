@@ -36,7 +36,7 @@ npm start</code></pre>
         id: "paths", title: "App paths", icon: "route",
         html: table(["Path", "App"], [
           ["<code>/</code>", link("search", "Munetios Search")], ["<code>/signin/</code>, <code>/account/</code>", link("accounts", "Sign-in and account settings")],
-          ["<code>/omniwrite/</code>, <code>/omniwrite/sheets/</code>", link("omniwrite", "Office") + " and " + link("sheets", "Sheets")], ["<code>/calendar/</code>", link("calendar", "Calendar")],
+          ["<code>/omniwrite/</code>, <code>/omniwrite/sheets/</code>", link("omniwrite", "OmniWrite") + " and " + link("sheets", "Sheets")], ["<code>/calendar/</code>", link("calendar", "Calendar")],
           ["<code>/photos/</code>", link("photos", "Photos")], ["<code>/mail/</code>", link("mail", "Mail")], ["<code>/webfilter/</code>", link("webfilter", "WebFilter")],
           ["<code>/tasks/</code>", link("tasks", "Tasks")], ["<code>/supanotes/</code>", link("supanotes", "SupaNotes")], ["<code>/meals/</code>", link("meals", "Meals")],
           ["<code>/maps/</code>", link("maps", "Maps")],["<code>/munetios-ui/</code>", link("munetios-ui", "Munetios UI v4")], ["<code>/wiki/</code>", "This wiki"],
@@ -63,7 +63,7 @@ ${note("Deploy over HTTPS", "Mutating account requests require JSON and a same-o
       {
         id: "beta", title: "Developer beta", icon: "rocket_launch",
         html: `
-<p>The <code>munetios</code> Worker serves the beta frontend on beta.munetios.com. Account and API requests go to a D1 backend Worker through a service binding; WebFilter workspaces and shared Munetios Office files use Durable Objects. Build the assets with:</p>
+<p>The <code>munetios</code> Worker serves the beta frontend on beta.munetios.com. Account and API requests go to a D1 backend Worker through a service binding; WebFilter workspaces and shared OmniWrite files use Durable Objects. Build the assets with:</p>
 <pre><code>$config = node developer-beta/build.cjs
 npx wrangler deploy --dry-run --config $config</code></pre>
 <p>Deploy and verify the backend before the frontend, and keep <code>AUTH_SECURITY_KEY</code> stable.</p>`,

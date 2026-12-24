@@ -90,7 +90,7 @@ The Account page also shows your member-since date and lets you change your emai
 3. Choose what syncs, see storage used by category, or choose Sync now.
 ## What can sync
 - Search history, appearance, search and voice settings, shortcuts, and favorites.
-- Workspaces, Munetios Office folders, documents, spreadsheets, and media.
+- Workspaces, OmniWrite folders, documents, spreadsheets, and media.
 - Data from Tasks, SupaNotes, Meals, Maps, Calendar, and Photos.
 ## Sync options
 Choose a background sync interval from 30 seconds to 15 minutes, sync when the connection returns, sync in background tabs, and sync on data-saving connections.`,
@@ -121,7 +121,7 @@ Storage is measured as stored ciphertext. Items that don't fit stay on your devi
 2. Choose Add account to sign in to another account, or Switch accounts to pick one you're already signed in to.
 Local data is kept separately for each account and for guest mode, so switching never mixes your data.`,
     r: ["accounts-sign-in", "accounts-workspaces"] },
-  { s: "accounts-workspaces", t: "Organize Munetios Office with workspaces", k: "workspaces personal school work",
+  { s: "accounts-workspaces", t: "Organize OmniWrite with workspaces", k: "workspaces personal school work",
     d: "Keep documents separate, for example Personal, School, and Work.",
     b: `## Manage workspaces
 1. Open Account settings and go to Workspaces.

@@ -2,7 +2,7 @@ importScripts("/shared/offline-shell.js");
 
 const root = new URL(self.registration.scope).pathname;
 self.installMunetiosOfflineShell({
-  cacheName: "munetios-supanotes-v8",
+  cacheName: "munetios-supanotes-v9",
   obsolete: (name) => name.startsWith("munetios-supanotes-"),
   required: [
     "./", "supanotes.css", "supanotes-features.css", "supanotes-locales.js", "supanotes-toasts-i18n.js",

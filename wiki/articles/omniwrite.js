@@ -4,17 +4,17 @@
   const { fig, pair, note, faq, table, link } = W.helpers;
   W.register({
     slug: "omniwrite",
-    title: "Munetios Office",
-    short: "Office",
+    title: "Munetios OmniWrite",
+    short: "OmniWrite",
     logo: "images/logos/omniwrite.png",
     category: "productivity",
     tagline: "Write, organize, and collaborate: documents and spreadsheets in one encrypted workspace.",
     url: "/omniwrite/",
     updated: "2026-11-27",
     shots: [
-      { src: "omniwrite-desktop.jpg", phone: "omniwrite-phone.jpg", caption: "Munetios Office home: new documents, spreadsheets, templates, and recent files." },
+      { src: "omniwrite-desktop.jpg", phone: "omniwrite-phone.jpg", caption: "OmniWrite home: new documents, spreadsheets, templates, and recent files." },
       { src: "omniwrite-editor-desktop.jpg", caption: "The OmniWrite document editor with its formatting toolbar." },
-      { src: "omniwrite-overview-desktop.jpg", phone: "omniwrite-overview-phone.jpg", caption: "The Munetios Office overview page." },
+      { src: "omniwrite-overview-desktop.jpg", phone: "omniwrite-overview-phone.jpg", caption: "The OmniWrite overview page." },
     ],
     facts: {
       developer: "Munetios",
@@ -32,8 +32,8 @@
       {
         id: "overview", title: "Overview", icon: "edit_document",
         html: `
-<p><strong>Munetios Office</strong> is a writing tool for documents and spreadsheets in one workspace. Documents can contain charts, code blocks, tables, callouts, videos, music, and page layouts. Spreadsheets live alongside them as ${link("sheets", "Munetios Sheets")}. Ordinary files sync through your Munetios Account and are encrypted at rest. When you're ready, ${link("collaboration", "share")} a file and edit it together in real time.</p>
-${pair("omniwrite-desktop.jpg", "omniwrite-phone.jpg", "The Munetios Office home screen greets you and shows your files.")}`,
+<p><strong>Munetios OmniWrite</strong> is a writing tool for documents and spreadsheets in one workspace. Documents can contain charts, code blocks, tables, callouts, videos, music, and page layouts. Spreadsheets live alongside them as ${link("sheets", "Munetios Sheets")}. Ordinary files sync through your Munetios Account and are encrypted at rest. When you're ready, ${link("collaboration", "share")} a file and edit it together in real time.</p>
+${pair("omniwrite-desktop.jpg", "omniwrite-phone.jpg", "The OmniWrite home screen greets you and shows your files.")}`,
       },
       {
         id: "home", title: "Home and organization", icon: "folder_open",
@@ -74,7 +74,7 @@ ${fig("omniwrite-editor-desktop.jpg", "Writing in OmniWrite. The toolbar groups 
       {
         id: "reading", title: "Reading, preview, and read aloud", icon: "record_voice_over",
         html: `
-<p>Munetios Office has a <strong>Reading Mode</strong> and a <strong>Preview</strong>, plus <strong>Split Screen</strong> for working on two files side by side. <strong>Read aloud</strong> plays the document with play, pause, and stop controls, your choice of voice, and speed.</p>`,
+<p>OmniWrite has a <strong>Reading Mode</strong> and a <strong>Preview</strong>, plus <strong>Split Screen</strong> for working on two files side by side. <strong>Read aloud</strong> plays the document with play, pause, and stop controls, your choice of voice, and speed.</p>`,
       },
       {
         id: "privacy", title: "Encryption, locking, and versions", icon: "lock",
@@ -86,16 +86,16 @@ ${fig("omniwrite-editor-desktop.jpg", "Writing in OmniWrite. The toolbar groups 
 <li><strong>Sync</strong> a local document to your account, or keep it local only.</li>
 <li><strong>Pin</strong> a file, see <strong>Document info</strong>, and <strong>Download</strong> it.</li>
 </ul>
-${note("Recovery flows", "If a document can't be opened, Munetios Office offers recovery choices such as restoring the last version that opened.")}`,
+${note("Recovery flows", "If a document can't be opened, OmniWrite offers recovery choices such as restoring the last version that opened.")}`,
       },
       {
         id: "settings", title: "Settings", icon: "settings",
         html: `
-<p>Settings include System, Light, Dark, and Custom themes; default font and formatting (defaults apply to new text, and existing formatting is preserved); and the interface language. Munetios Office works on phones with a dedicated mobile layout, a formatting tools sheet, and a writing tools sheet.</p>`,
+<p>Settings include System, Light, Dark, and Custom themes; default font and formatting (defaults apply to new text, and existing formatting is preserved); and the interface language. OmniWrite works on phones with a dedicated mobile layout, a formatting tools sheet, and a writing tools sheet.</p>`,
       },
       {
-        id: "compare", title: "Munetios Office at a glance", icon: "fact_check",
-        html: table(["Feature", "Munetios Office"], [
+        id: "compare", title: "OmniWrite at a glance", icon: "fact_check",
+        html: table(["Feature", "OmniWrite"], [
           ["Documents and spreadsheets in one app", true],
           ["Charts that update live from data", true],
           ["Code blocks, callouts, watermarks, table of contents", true],
@@ -110,7 +110,7 @@ ${note("Recovery flows", "If a document can't be opened, Munetios Office offers 
         id: "faq", title: "Frequently asked questions", icon: "help",
         html: faq([
           ["Where are my documents stored?", "On your device, encrypted. With sync on, an encrypted copy is stored in your Munetios Account so it appears on your other devices."],
-          ["Can I open a spreadsheet from Munetios Office?", "Yes. Select New Spreadsheet, or open one from Files. Spreadsheets open in the same window."],
+          ["Can I open a spreadsheet from OmniWrite?", "Yes. Select New Spreadsheet, or open one from Files. Spreadsheets open in the same window."],
           ["Why can't I share a file?", "Locked files can't be shared. Unlock it first. Sharing also needs a Munetios Account."],
         ]),
       },

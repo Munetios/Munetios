@@ -1,6 +1,6 @@
-// Munetios Help Center: Munetios Office (documents and Sheets).
+// Munetios Help Center: Munetios OmniWrite (documents and Sheets).
 window.MunetiosHelp.add("omniwrite", [
-  { s: "omniwrite-get-started", t: "Get started with Munetios Office", p: true, k: "documents spreadsheets home workspace templates",
+  { s: "omniwrite-get-started", t: "Get started with OmniWrite", p: true, k: "documents spreadsheets home workspace templates",
     d: "Documents and spreadsheets in one encrypted workspace.",
     b: `## The home screen
 The home screen greets you by name and shows counts of documents, pinned files, spreadsheets, and folders, plus Recent Documents and Spreadsheets.
@@ -77,7 +77,7 @@ Copies previously saved to Drive are separate files with their own encryption se
     b: `## Version history
 Open Version History to go back to an earlier version of a file.
 ## If a document won't open
-Munetios Office offers recovery choices, such as restoring the last version that opened.`,
+OmniWrite offers recovery choices, such as restoring the last version that opened.`,
     r: ["omniwrite-save-status", "troubleshooting-documents"] },
   { s: "omniwrite-save-status", t: "Saving status and sync", k: "save status saving encryption sync local only",
     d: "See whether a file is saved, synced, and how it's encrypted.",
@@ -96,7 +96,7 @@ When you open a document from a Munetios Classroom assignment, a Turn in button 
   { s: "omniwrite-sheets", t: "Get started with Munetios Sheets", p: true, k: "sheets spreadsheet formulas cells rows",
     d: "Spreadsheets with formulas, live charts, and encrypted storage.",
     b: `## Create a spreadsheet
-Choose New Spreadsheet in Munetios Office, or open one from Files. Spreadsheets live in your Munetios Office workspace next to your documents.
+Choose New Spreadsheet in OmniWrite, or open one from Files. Spreadsheets live in your OmniWrite workspace next to your documents.
 ## Work with cells
 The name box shows the selected cell (for example A1), and the formula bar edits its value or formula. Add 100 more rows at a time, add sheets, and resize columns and rows.
 ## Toolbar
@@ -117,9 +117,9 @@ Sheets autosaves encrypted snapshots in your browser, including drafts in a cell
 Saves run in order, failed saves are kept and retried, and success shows only after the save is committed. While a save is pending, the browser warns you before you leave the page.`,
     r: ["omniwrite-sheets"] },
   { s: "omniwrite-import", t: "Import files and spreadsheets", k: "import docx spreadsheet open file",
-    d: "Bring existing documents and spreadsheets into Munetios Office.",
+    d: "Bring existing documents and spreadsheets into OmniWrite.",
     b: `## Import
-Use Import Spreadsheet in Munetios Office to bring in an existing spreadsheet, or import documents from a file or from Munetios Drive.`,
+Use Import Spreadsheet in OmniWrite to bring in an existing spreadsheet, or import documents from a file or from Munetios Drive.`,
     r: ["omniwrite-sheets", "omniwrite-drive"] },
   { s: "omniwrite-defaults", t: "Themes, default font, and language", k: "settings theme default font formatting language mobile",
     d: "Set your theme, default formatting, and interface language.",
@@ -128,6 +128,6 @@ Use Import Spreadsheet in Munetios Office to bring in an existing spreadsheet, o
 - Default font and formatting apply to new text. Existing formatting is kept.
 - Interface language: any of the 17 Munetios languages.
 ## On phones
-Munetios Office has a mobile layout with a formatting tools sheet and a writing tools sheet.`,
+OmniWrite has a mobile layout with a formatting tools sheet and a writing tools sheet.`,
     r: ["omniwrite-format", "accessibility-language"] },
 ]);

@@ -20,7 +20,7 @@
   // Categories in display order. Product names stay in their original form in every language.
   const CATEGORIES = [
     ["accounts", "Munetios Accounts", "account_circle", "accounts"], ["mail", "Munetios Mail", "mail", "mail"], ["drive", "Munetios Drive", "add_to_drive", "drive"],
-    ["omniwrite", "Munetios Office", "edit_document", "omniwrite"], ["search", "Munetios Search", "search", "search"], ["maps", "Munetios Maps", "map", "maps"],
+    ["omniwrite", "Munetios OmniWrite", "edit_document", "omniwrite"], ["search", "Munetios Search", "search", "search"], ["maps", "Munetios Maps", "map", "maps"],
     ["calendar", "Munetios Calendar", "calendar_month", "calendar"], ["supanotes", "Munetios SupaNotes", "sticky_note_2", "supanotes"], ["meet", "Munetios Meet", "videocam", "meet"],
     ["tasks", "Munetios Tasks", "task_alt", "tasks"], ["photos", "Munetios Photos", "photo_library", "photos"], ["webfilter", "Munetios WebFilter", "shield_lock", "webfilter"],
     ["classroom", "Munetios Classroom", "school", "classroom"], ["weather", "Munetios Weather", "partly_cloudy_day", "weather"], ["meals", "Munetios Meals", "restaurant", "meals"],

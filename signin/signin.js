@@ -119,7 +119,7 @@
         const genderedStatus = sessionGender === 'woman' ? t('signedInWoman') : sessionGender === 'man' ? t('signedInMan') : t('signedInNeutral');
         document.getElementById('sessionTitle').textContent = genderedStatus || t('signedIn');
         paintBirthday();
-        document.title = `${t(creating ? 'createAccount' : 'signIn')} · ${omniWriteHost ? 'Munetios Office' : 'Munetios'}`;
+        document.title = `${t(creating ? 'createAccount' : 'signIn')} · ${omniWriteHost ? 'OmniWrite' : 'Munetios'}`;
         document.getElementById('signinTitle').textContent = t(verifying ? 'emailVerificationTitle' : creating ? 'createAccount' : 'signIn');
         if (resetStep) {
             document.getElementById('signinTitle').textContent = t(resetStep === 'lookup' ? 'forgotEmail' : 'resetPasswordTitle');
@@ -540,7 +540,7 @@
         if (source.origin === location.origin && source.pathname.startsWith('/omniwrite')) {
             document.getElementById('backLink').href = '/omniwrite/';
             document.getElementById('continueLink').href = '/omniwrite/';
-            document.getElementById('backBrand').textContent = 'Munetios Office';
+            document.getElementById('backBrand').textContent = 'OmniWrite';
             document.getElementById('backLogo').hidden = true;
         }
     } catch {}
@@ -557,12 +557,12 @@
             document.getElementById('backBrand').textContent = 'Munetios Mail';
             document.getElementById('backLogo').hidden = true;
         } else if (continueTo.startsWith('/omniwrite') || continueTo.startsWith('/account')) {
-            document.getElementById('backBrand').textContent = continueTo.startsWith('/omniwrite') ? 'Munetios Office' : 'Munetios';
+            document.getElementById('backBrand').textContent = continueTo.startsWith('/omniwrite') ? 'OmniWrite' : 'Munetios';
             document.getElementById('backLogo').hidden = true;
         }
     }
     if (omniWriteHost) {
-        document.getElementById('backBrand').textContent = 'Munetios Office';
+            document.getElementById('backBrand').textContent = 'OmniWrite';
         const logo = document.getElementById('backLogo');
         logo.src = '/omniwrite/favicon-32x32.png';
         logo.hidden = false;

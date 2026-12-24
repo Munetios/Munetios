@@ -8,7 +8,7 @@
     short: "Sheets",
     logo: "images/logos/sheets.png",
     category: "productivity",
-    tagline: "Spreadsheets with formulas, live charts, and encrypted storage. Part of Munetios Office.",
+    tagline: "Spreadsheets with formulas, live charts, and encrypted storage. Part of OmniWrite.",
     url: "/omniwrite/sheets/",
     updated: "2026-11-27",
     shots: [
@@ -30,8 +30,8 @@
       {
         id: "overview", title: "Overview", icon: "table_view",
         html: `
-<p><strong>Munetios Sheets</strong> brings spreadsheets with formulas, charts, and encrypted storage to ${link("omniwrite", "Office")}. A spreadsheet is a file in your Munetios Office workspace, next to your documents. Links to <code>/omniwrite/sheets/</code> open the right place: <code>#/new</code> creates a spreadsheet, and <code>#/templates</code> opens spreadsheet templates.</p>
-${fig("sheets-desktop.jpg", "Sheets inside Munetios Office: toolbar, name box, formula bar, grid, and sheet tabs.")}`,
+<p><strong>Munetios Sheets</strong> brings spreadsheets with formulas, charts, and encrypted storage to ${link("omniwrite", "OmniWrite")}. A spreadsheet is a file in your OmniWrite workspace, next to your documents. Links to <code>/omniwrite/sheets/</code> open the right place: <code>#/new</code> creates a spreadsheet, and <code>#/templates</code> opens spreadsheet templates.</p>
+${fig("sheets-desktop.jpg", "Sheets inside OmniWrite: toolbar, name box, formula bar, grid, and sheet tabs.")}`,
       },
       {
         id: "toolbar", title: "Toolbar", icon: "build",
@@ -65,8 +65,8 @@ ${note("Collaboration merges by cell", "When two people edit the same spreadshee
       {
         id: "faq", title: "Frequently asked questions", icon: "help",
         html: faq([
-          ["Can I import an existing spreadsheet?", "Yes. Use Import Spreadsheet in Munetios Office."],
-          ["Is Sheets a separate app?", "Sheets is part of Munetios Office. It has its own address and icon, but files live in your Munetios Office workspace."],
+          ["Can I import an existing spreadsheet?", "Yes. Use Import Spreadsheet in OmniWrite."],
+          ["Is Sheets a separate app?", "Sheets is part of OmniWrite. It has its own address and icon, but files live in your OmniWrite workspace."],
         ]),
       },
     ],
