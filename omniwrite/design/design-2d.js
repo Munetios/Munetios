@@ -2126,6 +2126,7 @@
             area.addEventListener('keydown', e => {
                 e.stopPropagation();
                 if (e.isComposing) return;
+                if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'b') { e.preventDefault(); toggleBold(); return; }
                 if (e.key === 'Escape') { e.preventDefault(); stopEditing(); root.focus({ preventScroll: true }); }
                 else if (e.key === 'Tab') {
                     e.preventDefault();
@@ -2172,6 +2173,19 @@
 
         // ---- changing objects
         const changed = () => { refitScope(); render(); ctx.commit(); ctx.selectionChanged(); };
+        // Bold on or off for the selected words, also while typing. Off brings back the weight they had before.
+        const plainWeights = new WeakMap();
+        function toggleBold() {
+            if (!allowed()) return;
+            const list = movable().filter(o => HAS_WORDS.includes(o.type)), bold = list.some(o => o.weight < 600);
+            if (!list.length) return;
+            for (const o of list) {
+                if (!bold) o.weight = plainWeights.get(o) || 400;
+                else if (o.weight < 600) { plainWeights.set(o, o.weight); o.weight = 700; }
+                fitContent(o);
+            }
+            changed();
+        }
         const allowed = () => page && !readOnly() && !destroyed;
         const ready = () => { if (drag) endDrag(false); stopEditing(); return allowed(); };
         function fresh(o) { const c = clone(o), visit = x => { x.id = newId(); if (x.children) x.children.forEach(visit); }; visit(c); return c; }
@@ -2590,7 +2604,7 @@
             setPage, render, resize, setActive, destroy, getSelection: () => items().map(o => o.id), select, selectAll: () => { if (page) { stopEditing(); setSelection(scopeList().filter(o => !o.locked && !o.hidden).map(o => o.id)); } },
             insert, addObjects, copySelection, deleteSelection, duplicateSelection, nudge, group, ungroup, canGroup, canUngroup, align, distribute, order,
             getProperties, setProperty, runAction, actions, setTool, getTool: () => tool, TOOLS, getZoom: () => zoom, setZoom: z => { if (page) zoomAt(z, width / 2, height / 2); }, zoomFit,
-            isEditing: () => !!editor, stopEditing, layers, setLayer, moveLayer,
+            isEditing: () => !!editor, stopEditing, toggleBold, layers, setLayer, moveLayer,
             isBusy: () => !!drag || pointers.size > 0,
             // Where objects are on the canvas, in pixels: used for other people's selections and comment marks.
             boxOf(ids) {

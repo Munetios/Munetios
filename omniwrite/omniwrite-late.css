@@ -2496,10 +2496,10 @@
 :where(body, body *):not(:where(
     :is(.editor-surface, .doc-header-bar, .doc-footer-bar, #documentText,
         .omni-preview-page, #versionPreviewContent, .omni-tpl-paper-inner,
-        .sheets-cell, .sheets-preview, .sheets-print-area, .sheets-tpl-preview),
+        .sheets-cell, .sheets-preview, .sheets-print-area, .sheets-tpl-preview, .od2-scene, .od2-edit),
     :is(.editor-surface, .doc-header-bar, .doc-footer-bar, #documentText,
         .omni-preview-page, #versionPreviewContent, .omni-tpl-paper-inner,
-        .sheets-cell, .sheets-preview, .sheets-print-area, .sheets-tpl-preview) *
+        .sheets-cell, .sheets-preview, .sheets-print-area, .sheets-tpl-preview, .od2-scene, .od2-edit) *
 )) {
     font-weight: var(--omni-ui-font-weight, 400) !important;
 }

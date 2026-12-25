@@ -1633,7 +1633,7 @@
         const onButton = event.target.closest?.('button, [role="button"], [role="tab"]');
         let run = null;
         if (mod && !event.altKey) {
-            run = { z: () => (event.shiftKey ? redo() : undo()), y: redo, a: () => s.selectAll(), d: () => !blocked() && s.duplicateSelection(), g: () => !blocked() && (event.shiftKey ? s.ungroup() : s.group()), s: () => { flush(); },
+            run = { z: () => (event.shiftKey ? redo() : undo()), y: redo, a: () => s.selectAll(), d: () => !blocked() && s.duplicateSelection(), b: s.toggleBold && !event.shiftKey ? () => !blocked() && s.toggleBold() : null, g: () => !blocked() && (event.shiftKey ? s.ungroup() : s.group()), s: () => { flush(); },
                 p: () => printDesign(), '=': () => zoomBy(1.2), '+': () => zoomBy(1.2), '-': () => zoomBy(1 / 1.2), 0: () => { s.zoomFit(); updateZoom(); }, ']': () => !blocked() && s.order('forward'), '[': () => !blocked() && s.order('backward') }[key];
         } else if (!event.altKey) {
             const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[key];

@@ -79,6 +79,7 @@ escaping/validating every value that ends up in SVG markup (data may come from i
       setTool(tool), getTool(), TOOLS,          // TOOLS: [{ id, icon, labelKey }]; always includes 'select' and 'pan'
       getZoom() -> 1 = 100%, setZoom(z), zoomFit(),
       isEditing() -> boolean, stopEditing(),    // inline text editing
+      toggleBold()                              // 2D only: bold on or off for the selected words (Ctrl+B)
       layers() -> [{ id, name, icon, locked, hidden, depth }] top-most first
       setLayer(id, { name?, locked?, hidden? }), moveLayer(id, targetId, 'before' | 'after')
     }

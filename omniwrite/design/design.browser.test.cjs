@@ -84,6 +84,41 @@ test('every insert works in 2D and 3D, and undo and redo restore each step', asy
     }
 });
 
+test('bold headings, body text, shapes, and tables look bold on the canvas and while typing', async t => {
+    const page = await open(t);
+    const drawn = () => page.evaluate(() => { const el = document.querySelector('#designStage .od2-scene text'); return [getComputedStyle(el).fontWeight, el.getBBox().width]; });
+    await page.evaluate(() => OmniDesign.stage.select([OmniDesign.stage.insert('heading')]));
+    const light = await drawn();
+    assert.equal(light[0], '300');
+    await page.evaluate(() => OmniDesign.stage.setProperty('weight', 700));
+    const bold = await drawn();
+    assert.equal(bold[0], '700');
+    assert.ok(bold[1] > light[1], 'bold words are wider');
+    // Ctrl+B turns it off (back to the weight before) and on, also while typing.
+    await page.evaluate(() => OmniDesign.stage.setProperty('weight', 300));
+    await page.locator('#designStage .omni-design-2d').focus();
+    await page.keyboard.press('Control+b');
+    assert.equal((await drawn())[0], '700');
+    await page.keyboard.press('Control+b');
+    assert.equal((await drawn())[0], '300');
+    await page.evaluate(() => OmniDesign.stage.startEditing(OmniDesign.stage.getSelection()[0]));
+    const typing = page.locator('.od2-edit textarea');
+    assert.equal(await typing.evaluate(el => getComputedStyle(el).fontWeight), '300');
+    await page.keyboard.type('Big news');
+    await page.keyboard.press('Control+b');
+    assert.equal(await typing.evaluate(el => getComputedStyle(el).fontWeight), '700');
+    await page.keyboard.type('!');
+    await page.keyboard.press('Escape');
+    assert.deepEqual(await page.evaluate(() => OmniDesign.editor.page.objects.map(o => [o.text, o.weight])), [['Big news!', 700]]);
+    assert.equal((await drawn())[0], '700');
+    for (const id of ['body', 'sticky', 'table']) {
+        await page.evaluate(id => { OmniDesign.stage.selectAll(); OmniDesign.stage.deleteSelection(); OmniDesign.stage.select([OmniDesign.stage.insert(id)]); OmniDesign.stage.toggleBold(); }, id);
+        assert.equal((await drawn())[0], '700', id);
+    }
+    // The interface itself stays regular.
+    assert.equal(await page.locator('#dsShareDocumentBtn').evaluate(el => getComputedStyle(el).fontWeight), '400');
+});
+
 test('switching to 3D asks for Replace page or New page only when the page has objects', async t => {
     const page = await open(t);
     await page.locator('#dsKind3D').click();
