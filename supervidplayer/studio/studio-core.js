@@ -44,13 +44,15 @@
   let uid = 0;
   const id = (prefix = "st") => prefix + "-" + (++uid).toString(36);
 
-  // ------------------------------------------------------------------ formatting (NM / AN instead of AM / PM)
+  // ------------------------------------------------------------------ formatting (AM / PM)
   const locale = () => ui.locale || "en-US";
-  const meridiem = (text) => String(text).replace(/\bAM\b/g, "NM").replace(/\bPM\b/g, "AN").replace(/\ba\.\s?m\./gi, "NM").replace(/\bp\.\s?m\./gi, "AN");
+  const meridiem = (text) => String(text).replace(/\ba\.\s?m\./gi, "AM").replace(/\bp\.\s?m\./gi, "PM");
   const fmt = {
     number: (n) => new Intl.NumberFormat(locale()).format(Number(n) || 0),
     compact: (n) => new Intl.NumberFormat(locale(), { notation: "compact", maximumFractionDigits: 1 }).format(Number(n) || 0),
     percent: (n) => new Intl.NumberFormat(locale(), { style: "percent", maximumFractionDigits: 1 }).format(Number(n) || 0),
+    // Always one decimal, for like ratios
+    ratio: (n) => new Intl.NumberFormat(locale(), { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Number(n) || 0),
     date: (value) => { const d = new Date(value); return Number.isFinite(d.getTime()) ? new Intl.DateTimeFormat(locale(), { dateStyle: "medium" }).format(d) : ""; },
     dateTime: (value) => { const d = new Date(value); return Number.isFinite(d.getTime()) ? meridiem(new Intl.DateTimeFormat(locale(), { dateStyle: "medium", timeStyle: "short" }).format(d)) : ""; },
     day: (iso) => { const [y, m, d] = String(iso).split("-").map(Number); return new Intl.DateTimeFormat(locale(), { month: "short", day: "numeric" }).format(new Date(y, m - 1, d)); },

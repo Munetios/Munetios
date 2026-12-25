@@ -216,6 +216,7 @@
       const short = video.kind === "short";
       const editHref = S.href(S.BASE + "/video/" + encodeURIComponent(video.id));
       const vis = video.published === false && video.visibility !== "scheduled" ? "draft" : video.visibility;
+      const likes = Number(video.likeCount) || 0, dislikes = Number(video.dislikeCount) || 0;
       const row = h("tr", {});
       const entries = [{ key: "stEdit", icon: "pencil", href: editHref }];
       if (video.published && ["public", "unlisted", "followers_only", "private"].includes(video.visibility)) entries.push({ key: "stWatchOnSvp", icon: "external-link", href: "/supervidplayer/watch?v=" + encodeURIComponent(video.id) });
@@ -233,7 +234,9 @@
         h("td", { "data-label": t("stDate"), text: video.visibility === "scheduled" ? t("stScheduledFor", { date: fmt.dateTime(video.publishAt) }) : fmt.date(dateOf(video)) }),
         h("td", { class: "st-num", "data-label": t("stViews"), text: fmt.number(video.viewCount) }),
         h("td", { class: "st-num", "data-label": t("stComments"), text: fmt.number(video.commentCount) }),
-        h("td", { class: "st-num", "data-label": t("stLikes"), text: fmt.number(video.likeCount) }),
+        h("td", { class: "st-num", "data-label": t("stLikes"), text: fmt.number(likes) }),
+        h("td", { class: "st-num", "data-label": t("stDislikes"), text: fmt.number(dislikes) }),
+        h("td", { class: "st-num", "data-label": t("stLikeRatio"), text: likes + dislikes ? fmt.ratio(likes / (likes + dislikes)) : "—" }),
         h("td", { class: "st-cell-actions" }, [h("div", { class: "st-row-actions" }, [h("a", { class: "mx-icon-btn", href: editHref, "aria-label": t("stEditTitle", { title: video.title || t("stUntitled") }) }, [icon("pencil")]), actionsMenu(video, entries)])]),
       ].filter(Boolean));
       return row;
@@ -270,7 +273,7 @@
         return;
       }
       if (!list.length) { results.replaceChildren(h("p", { class: "st-muted", style: "margin:0", i18n: "stNoMatches" }), S.actionButton("stClearFilters", "x", () => { Object.assign(filters, { q: "", status: "", visibility: "" }); setParams({ q: "", status: "", visibility: "" }); search.input.value = ""; status.box.value = ""; visibility.box.value = ""; paint(true); }, false)); return; }
-      const headers = tab === "posts" ? ["stPost", "stVisibility", "stStatus", "stDate", "stLikes", "stComments", ""] : [tab === "shorts" ? "stShort" : "stVideo", "stVisibility", "stStatus", "stDate", "stViews", "stComments", "stLikes", ""];
+      const headers = tab === "posts" ? ["stPost", "stVisibility", "stStatus", "stDate", "stLikes", "stComments", ""] : [tab === "shorts" ? "stShort" : "stVideo", "stVisibility", "stStatus", "stDate", "stViews", "stComments", "stLikes", "stDislikes", "stLikeRatio", ""];
       const table = h("table", { class: "st-table" }, [
         h("thead", {}, [h("tr", {}, headers.map((key, index) => h("th", { scope: "col", class: index >= 4 && key ? "st-num" : null }, key ? [h("span", { i18n: key })] : [h("span", { class: "mx-visually-hidden", i18n: "stActions" })])))]),
         h("tbody", {}, list.slice(0, shown).map(tab === "posts" ? postRow : videoRow)),

@@ -87,7 +87,7 @@ function installSuperVidPlayer(app, db, { resolveAccount, expectedOrigin, hasTwo
   const managedChannel = async (id, owner, permission, connection) => (await authorizeChannel(store, id, owner, permission, connection)).channel;
   installChannelPermissions(router, { store, route, requireAccount, db, accounts });
   require('./channel-layout').installChannelLayout(router, { store, route, requireAccount });
-  require('./channel-analytics').installChannelAnalytics(router, { store, route, requireAccount, db });
+  require('./channel-analytics').installChannelAnalytics(router, { store, route, requireAccount, db, followerTotal });
   require('./svp-studio').installStudio(router, { store, route, requireAccount, text });
   require('./svp-content-checks').installContentChecks(router, { store, route, requireAccount });
   require('./svp-copyright-library').installCopyrightLibrary(router, { store, route, requireAccount });

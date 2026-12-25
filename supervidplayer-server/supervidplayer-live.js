@@ -34,6 +34,12 @@ function touch(videoId, req) {
   for (const [viewer, seen] of viewers) if (now - seen > PRESENCE_MS) viewers.delete(viewer);
   return viewers.size;
 }
+// People on the watch pages of these videos in the last 45 seconds (Studio analytics); asking doesn't count as watching
+function watchingNow(videoIds) {
+  const now = Date.now(), people = new Set();
+  for (const id of videoIds) for (const [viewer, seen] of presence.get(id) || []) if (now - seen <= PRESENCE_MS) people.add(viewer);
+  return people.size;
+}
 const REACTIONS = ['❤️', '🎉', '🔥', '😂'];
 const reactions = new Map(); // videoId -> { totals: { emoji: n }, seen, last: Map(viewerKey -> time) }
 function reactionTotals(videoId) {
@@ -183,4 +189,4 @@ function installLive(router, { store, route, requireAccount, access, text, key, 
   }));
 }
 
-module.exports = { installLive, isLive };
+module.exports = { installLive, isLive, watchingNow };
