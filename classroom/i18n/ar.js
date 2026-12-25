@@ -33,7 +33,7 @@
     notify_posted: "عمل جديد في {className}: {title}", notify_announcement: "إعلان جديد في {className}", notify_returned: "تم إرجاع عملك: {title}", notify_gradeUpdated: "تم تحديث درجتك: {title}",
     notify_privateComment: "تعليق خاص جديد على {title}", notify_turnedIn: "تم تحويل {student} إلى {title}", notify_invited: "أنت مدعو إلى {className} باعتبارك {role}.",
     profile: "الملف الشخصي", manageAccount: "إدارة حساب Munetios الخاص بك", iAmA: "استخدم Classroom كـ", iAmAText: "يمكن للمعلمين إنشاء الفصول الدراسية. يمكن لأي شخص الانضمام إلى الفصول الدراسية كطالب.",
-    display: "عرض", language: "اللغة", theme: "المظهر", theme_system: "النظام", theme_light: "فاتح", theme_dark: "داكن", timeFormat: "تنسيق الوقت", timeFormatText: "12 ساعة تستخدم NM وAN.",
+    display: "عرض", language: "اللغة", theme: "المظهر", theme_system: "النظام", theme_light: "فاتح", theme_dark: "داكن", timeFormat: "تنسيق الوقت", timeFormatText: "12 ساعة تستخدم AM وPM.",
     automatic: "تلقائي", hours12: "12 ساعة", hours24: "24 ساعة", schools: "المدارس", noSchools: "أنت لست جزءا من المدرسة.", createSchool: "إنشاء مدرسة", schoolName: "اسم المدرسة", schoolCreated: "أنشأت المدرسة.",
     schoolRole_admin: "المسؤول", schoolRole_teacher: "المعلم", schoolRole_student: "طالب", schoolSettings: "إعدادات المدرسة", teachersOnly: "المعلمون فقط هم من ينشئون الفصول الدراسية",
     teachersOnlyText: "يمكن للطلاب في هذه المدرسة الانضمام إلى الفصول الدراسية، لكن لا يمكنهم إنشاؤها أو التبديل إلى ملف تعريف المعلم.", members: "الأعضاء", email: "البريد الإلكتروني", role: "الدور",

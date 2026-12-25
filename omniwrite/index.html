@@ -4631,7 +4631,7 @@ if ('serviceWorker' in navigator) {
             
             // Update status to "Saved" with timestamp
             const now = new Date();
-            const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }).replace(/\bAM\b/, 'NM').replace(/\bPM\b/, 'AN');
+            const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
             updateSavingStatus(_t('saved_at').replace('{time}', timeStr));
             omniSyncAfterSave();
 

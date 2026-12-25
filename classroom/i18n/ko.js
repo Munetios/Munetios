@@ -33,7 +33,7 @@
     notify_posted: "{className}의 새로운 작업: {title}", notify_announcement: "{className}의 새로운 발표", notify_returned: "귀하의 작업이 반환되었습니다: {title}", notify_gradeUpdated: "귀하의 성적이 업데이트되었습니다: {title}",
     notify_privateComment: "{title}에 대한 새로운 비공개 댓글", notify_turnedIn: "{student}가 {title}로 바뀌었습니다.", notify_invited: "귀하는 {role} 자격으로 {className}에 초대되었습니다.",
     profile: "프로필", manageAccount: "Munetios 계정을 관리하세요", iAmA: "클래스룸을 다음과 같이 사용하세요.", iAmAText: "교사는 수업을 만들 수 있습니다. 누구나 학생으로 수업에 참여할 수 있습니다.",
-    display: "디스플레이", language: "언어", theme: "테마", theme_system: "시스템", theme_light: "라이트", theme_dark: "다크", timeFormat: "시간 형식", timeFormatText: "12시간제는 NM과 AN을 사용합니다.",
+    display: "디스플레이", language: "언어", theme: "테마", theme_system: "시스템", theme_light: "라이트", theme_dark: "다크", timeFormat: "시간 형식", timeFormatText: "12시간제는 AM과 PM을 사용합니다.",
     automatic: "자동", hours12: "12시간", hours24: "24시간", schools: "학교", noSchools: "당신은 학교에 속해 있지 않습니다.", createSchool: "학교 만들기", schoolName: "학교 이름", schoolCreated: "학교가 만들어졌습니다.",
     schoolRole_admin: "관리자", schoolRole_teacher: "선생님", schoolRole_student: "학생", schoolSettings: "학교 설정", teachersOnly: "교사만 수업을 만듭니다.",
     teachersOnlyText: "이 학교의 학생은 수업에 참여할 수 있지만 수업을 만들거나 교사 프로필로 전환할 수는 없습니다.", members: "회원", email: "이메일", role: "역할",

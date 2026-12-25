@@ -154,7 +154,7 @@
       "Confortável", "Espaçoso", "Início", "Meu Drive", "Recentes", "Favoritos", "Visualização",
       "App Munetios", "Nome", "Tamanho", "Data de criação", "Última modificação", "Proprietário", "Tipo", "Crescente",
       "Decrescente", "Perguntar", "Manter os dois", "Substituir (nova versão)", "Pular", "Ver", "Comentar",
-      "Ativado", "Desativado", "Ao usar o teclado", "Sempre", "12 horas (NM/AN)", "24 horas"],
+      "Ativado", "Desativado", "Ao usar o teclado", "Sempre", "12 horas (AM/PM)", "24 horas"],
     security: ["Criptografia", "Seus arquivos são criptografados em repouso",
       "Cada arquivo é armazenado criptografado com uma chave própria. O Drive só descriptografa um arquivo para enviá-lo a você ou às pessoas com quem você o compartilha. A Munetios não lê, verifica nem indexa o conteúdo dos arquivos.",
       "Os arquivos bloqueados têm criptografia de ponta a ponta",

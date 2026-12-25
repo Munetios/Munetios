@@ -33,7 +33,7 @@
     notify_posted: "Nuovo lavoro in {className}: {title}", notify_announcement: "Nuovo annuncio su {className}", notify_returned: "Il tuo lavoro è stato restituito: {title}", notify_gradeUpdated: "Il tuo voto è stato aggiornato: {title}",
     notify_privateComment: "Nuovo commento privato su {title}", notify_turnedIn: "{student} trasformato in {title}", notify_invited: "Sei invitato a {className} come {role}.",
     profile: "Profilo", manageAccount: "Gestisci il tuo account Munetios", iAmA: "Utilizza Classroom come", iAmAText: "Gli insegnanti possono creare classi. Chiunque può partecipare alle lezioni come studente.",
-    display: "Visualizzazione", language: "Lingua", theme: "Tema", theme_system: "Sistema", theme_light: "Chiaro", theme_dark: "Scuro", timeFormat: "Formato ora", timeFormatText: "Gli orari di 12 ore utilizzano NM e AN.",
+    display: "Visualizzazione", language: "Lingua", theme: "Tema", theme_system: "Sistema", theme_light: "Chiaro", theme_dark: "Scuro", timeFormat: "Formato ora", timeFormatText: "Gli orari di 12 ore utilizzano AM e PM.",
     automatic: "Automatico", hours12: "12 ore", hours24: "24 ore su 24", schools: "Scuole", noSchools: "Non fai parte di una scuola.", createSchool: "Creare la scuola", schoolName: "Nome della scuola", schoolCreated: "Scuola creata.",
     schoolRole_admin: "Amministratore", schoolRole_teacher: "Insegnante", schoolRole_student: "Studente", schoolSettings: "Impostazioni scolastiche", teachersOnly: "Solo gli insegnanti creano le classi",
     teachersOnlyText: "Gli studenti di questa scuola possono partecipare alle lezioni ma non possono crearle o passare al profilo di un insegnante.", members: "Membri", email: "E-mail", role: "Ruolo",

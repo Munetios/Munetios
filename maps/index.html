@@ -9400,7 +9400,7 @@ overlay.querySelector("p").textContent =
             applyLayerUI(currentLayer);
           });
 
-        // Times show NM and AN instead of AM and PM.
+        // Times show AM and PM.
         window.formatMapsClock = (date) => {
           let text;
           try {
@@ -9409,8 +9409,8 @@ overlay.querySelector("p").textContent =
             text = date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
           }
           return String(text)
-            .replace(/\b[Aa]\.?\s?[Mm]\.?(?=$|[\s,)])/g, "NM")
-            .replace(/\b[Pp]\.?\s?[Mm]\.?(?=$|[\s,)])/g, "AN");
+            .replace(/\b[Aa]\.?\s?[Mm]\.?(?=$|[\s,)])/g, "AM")
+            .replace(/\b[Pp]\.?\s?[Mm]\.?(?=$|[\s,)])/g, "PM");
         };
         window._mapsApi = {
           getPrintMap: () => _ppMap,

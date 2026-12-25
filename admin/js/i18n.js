@@ -86,7 +86,7 @@ function parseDate(value) {
 function timeOptions() { return locale.startsWith("en") ? { hour: "numeric", minute: "2-digit", hour12: true } : { hour: "numeric", minute: "2-digit" }; }
 export function formatTime(value) {
   const date = parseDate(value);
-  return date ? new Intl.DateTimeFormat(intlLocale, timeOptions()).format(date).replace(/\bam\b/gi, "NM").replace(/\bpm\b/gi, "AN") : "";
+  return date ? new Intl.DateTimeFormat(intlLocale, timeOptions()).format(date).replace(/\bam\b/gi, "AM").replace(/\bpm\b/gi, "PM") : "";
 }
 export function formatDate(value, { year } = {}) {
   const date = parseDate(value);

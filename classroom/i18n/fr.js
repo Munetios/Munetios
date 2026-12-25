@@ -33,7 +33,7 @@
     notify_posted: "Nouveau travail dans {className} : {title}", notify_announcement: "Nouvelle annonce dans {className}", notify_returned: "Votre travail a été retourné : {title}", notify_gradeUpdated: "Votre note a été mise à jour : {title}",
     notify_privateComment: "Nouveau commentaire privé sur {title}", notify_turnedIn: "{student} transformé en {title}", notify_invited: "Vous êtes invité à {className} en tant que {role}.",
     profile: "Profil", manageAccount: "Gérez votre compte Munetios", iAmA: "Utiliser Classroom comme", iAmAText: "Les enseignants peuvent créer des classes. Tout le monde peut rejoindre les cours en tant qu'étudiant.",
-    display: "Affichage", language: "Langue", theme: "Thème", theme_system: "Système", theme_light: "Clair", theme_dark: "Sombre", timeFormat: "Format de l'heure", timeFormatText: "Les horaires de 12 heures utilisent NM et AN.",
+    display: "Affichage", language: "Langue", theme: "Thème", theme_system: "Système", theme_light: "Clair", theme_dark: "Sombre", timeFormat: "Format de l'heure", timeFormatText: "Les horaires de 12 heures utilisent AM et PM.",
     automatic: "Automatique", hours12: "12 heures", hours24: "24 heures", schools: "Écoles", noSchools: "Vous ne faites pas partie d'une école.", createSchool: "Créer une école", schoolName: "Nom de l'école", schoolCreated: "École créée.",
     schoolRole_admin: "Administrateur", schoolRole_teacher: "Enseignant", schoolRole_student: "Étudiant", schoolSettings: "Paramètres scolaires", teachersOnly: "Seuls les enseignants créent des classes",
     teachersOnlyText: "Les élèves de cette école peuvent rejoindre des cours mais ne peuvent pas en créer ni passer à un profil d'enseignant.", members: "Membres", email: "Courriel", role: "Rôle",

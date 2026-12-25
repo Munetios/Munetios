@@ -154,7 +154,7 @@
       "Cómodo", "Amplio", "Principal", "Mi unidad", "Recientes", "Favoritos", "Vista previa",
       "App de Munetios", "Nombre", "Tamaño", "Fecha de creación", "Última modificación", "Propietario", "Tipo", "Ascendente",
       "Descendente", "Preguntarme", "Conservar ambos", "Reemplazar (nueva versión)", "Omitir", "Ver", "Comentar",
-      "Activado", "Desactivado", "Al usar el teclado", "Siempre", "12 horas (NM/AN)", "24 horas"],
+      "Activado", "Desactivado", "Al usar el teclado", "Siempre", "12 horas (AM/PM)", "24 horas"],
     security: ["Cifrado", "Tus archivos están cifrados en reposo",
       "Cada archivo se guarda cifrado con su propia clave. Drive descifra un archivo solo para enviártelo a ti o a las personas con quienes lo compartes. Munetios no lee, analiza ni indexa el contenido de los archivos.",
       "Los Archivos bloqueados tienen cifrado de extremo a extremo",

@@ -190,7 +190,7 @@
       opt_comfortable: "Comfortable", opt_spacious: "Spacious", opt_home: "Home", opt_myDrive: "My Drive", opt_recent: "Recent", opt_favorites: "Favorites", opt_preview: "Preview",
       opt_app: "Munetios app", opt_name: "Name", opt_size: "Size", opt_created: "Date created", opt_modified: "Last modified", opt_owner: "Owner", opt_type: "Type", opt_asc: "Ascending",
       opt_desc: "Descending", opt_ask: "Ask me", opt_keepBoth: "Keep both", opt_replace: "Replace (new version)", opt_skip: "Skip", opt_viewer: "View", opt_commenter: "Comment",
-      opt_on: "On", opt_off: "Off", opt_keyboard: "When using the keyboard", opt_always: "Always", opt_12: "12-hour (NM/AN)", opt_24: "24-hour",
+      opt_on: "On", opt_off: "Off", opt_keyboard: "When using the keyboard", opt_always: "Always", opt_12: "12-hour (AM/PM)", opt_24: "24-hour",
     },
     security: {
       encryption: "Encryption", encryptedAtRestTitle: "Your files are encrypted at rest",

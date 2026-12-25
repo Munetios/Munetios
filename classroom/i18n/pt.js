@@ -33,7 +33,7 @@
     notify_posted: "Novo trabalho em {className}: {title}", notify_announcement: "Novo anúncio em {className}", notify_returned: "Seu trabalho foi devolvido: {title}", notify_gradeUpdated: "Sua nota foi atualizada: {title}",
     notify_privateComment: "Novo comentário privado sobre {title}", notify_turnedIn: "{student} entregou {title}", notify_invited: "Você está convidado para {className} como {role}.",
     profile: "Perfil", manageAccount: "Gerencie sua conta Munetios", iAmA: "Usar o Google Sala de Aula como", iAmAText: "Os professores podem criar turmas. Qualquer pessoa pode participar das aulas como aluno.",
-    display: "Exibição", language: "Idioma", theme: "Tema", theme_system: "Sistema", theme_light: "Claro", theme_dark: "Escuro", timeFormat: "Formato de hora", timeFormatText: "Os horários de 12 horas usam NM e AN.",
+    display: "Exibição", language: "Idioma", theme: "Tema", theme_system: "Sistema", theme_light: "Claro", theme_dark: "Escuro", timeFormat: "Formato de hora", timeFormatText: "Os horários de 12 horas usam AM e PM.",
     automatic: "Automático", hours12: "12 horas", hours24: "24 horas", schools: "Escolas", noSchools: "Você não faz parte de uma escola.", createSchool: "Criar escola", schoolName: "Nome da escola", schoolCreated: "Escola criada.",
     schoolRole_admin: "Administrador", schoolRole_teacher: "Professor", schoolRole_student: "Estudante", schoolSettings: "Configurações escolares", teachersOnly: "Somente professores criam turmas",
     teachersOnlyText: "Os alunos desta escola podem participar de turmas, mas não podem criá-las nem mudar para um perfil de professor.", members: "Membros", email: "E-mail", role: "Função",

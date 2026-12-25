@@ -135,7 +135,7 @@
   }
 
   /* ---------------------------------------------------------- formatting */
-  const MERIDIEMS = { "nm-an": ["NM", "AN"], "am-pm": ["AM", "PM"], lower: ["am", "pm"], dotted: ["a.m.", "p.m."], short: ["A", "P"] };
+  const MERIDIEMS = { "am-pm": ["AM", "PM"], lower: ["am", "pm"], dotted: ["a.m.", "p.m."], short: ["A", "P"] };
   function uses12h() {
     if (settings.timeFormat === "12") return true;
     if (settings.timeFormat === "24") return false;
@@ -1747,7 +1747,8 @@
     const opt = (value, label, selected) => `<option value="${esc(value)}"${String(selected) === String(value) ? " selected" : ""}>${esc(label)}</option>`;
     const sample = "2026-11-21";
     const dateFormats = [["locale", formatDateWith("locale", sample)], ["long", formatDateWith("long", sample)], ["MDY", "11/21/2026"], ["DMY", "21/11/2026"], ["YMD", "2026-11-21"], ["DMY.", "21.11.2026"]];
-    const meridiems = [["nm-an", "NM / AN"], ["am-pm", "AM / PM"], ["lower", "am / pm"], ["dotted", "a.m. / p.m."], ["short", "A / P"], ["locale", t("meridiemLocale")], ["custom", t("meridiemCustom")]];
+    if (settings.meridiem === "nm-an") settings.meridiem = "am-pm"; // an earlier choice that no longer exists
+    const meridiems = [["am-pm", "AM / PM"], ["lower", "am / pm"], ["dotted", "a.m. / p.m."], ["short", "A / P"], ["locale", t("meridiemLocale")], ["custom", t("meridiemCustom")]];
     // 2026-11-01 is a Sunday, so day i of that week has weekday number i.
     const weekStarts = [["auto", t("weekStartAuto")], ...[1, 2, 3, 4, 5, 6, 0].map((day) => [String(day), intl(`2026-11-0${day + 1}`, { weekday: "long" })])];
     const zoneText = (z) => (z === "auto" ? `${t("useDeviceZone")} (${zoneLabel(BROWSER_TZ).city})` : z ? `${zoneLabel(z).city} (${zoneLabel(z).offset})` : t("none"));

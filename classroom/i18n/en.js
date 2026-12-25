@@ -33,7 +33,7 @@
     notify_posted: "New work in {className}: {title}", notify_announcement: "New announcement in {className}", notify_returned: "Your work was returned: {title}", notify_gradeUpdated: "Your grade was updated: {title}",
     notify_privateComment: "New private comment on {title}", notify_turnedIn: "{student} turned in {title}", notify_invited: "You're invited to {className} as a {role}.",
     profile: "Profile", manageAccount: "Manage your Munetios account", iAmA: "Use Classroom as", iAmAText: "Teachers can create classes. Anyone can join classes as a student.",
-    display: "Display", language: "Language", theme: "Theme", theme_system: "System", theme_light: "Light", theme_dark: "Dark", timeFormat: "Time format", timeFormatText: "12-hour times use NM and AN.",
+    display: "Display", language: "Language", theme: "Theme", theme_system: "System", theme_light: "Light", theme_dark: "Dark", timeFormat: "Time format", timeFormatText: "12-hour times use AM and PM.",
     automatic: "Automatic", hours12: "12-hour", hours24: "24-hour", schools: "Schools", noSchools: "You aren't part of a school.", createSchool: "Create school", schoolName: "School name", schoolCreated: "School created.",
     schoolRole_admin: "Administrator", schoolRole_teacher: "Teacher", schoolRole_student: "Student", schoolSettings: "School settings", teachersOnly: "Only teachers create classes",
     teachersOnlyText: "Students in this school can join classes but can't create them or switch to a teacher profile.", members: "Members", email: "Email", role: "Role",

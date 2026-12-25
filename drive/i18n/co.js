@@ -154,7 +154,7 @@
       "Cunfurtevule", "Spaziosu", "Accolta", "U mo Drive", "Recenti", "Favuriti", "Antivista",
       "Appiicazione Munetios", "Nome", "Dimensione", "Data di creazione", "Ultima mudificazione", "Prupietariu", "Tipu", "Crescente",
       "Discrescente", "Dumandà mi", "Cunservà tremindui", "Rimpiazzà (versione nova)", "Saltà", "Fighjà", "Cummentà",
-      "Attivatu", "Disattivatu", "Quandu adopru a tastiera", "Sempre", "12 ore (NM/AN)", "24 ore"],
+      "Attivatu", "Disattivatu", "Quandu adopru a tastiera", "Sempre", "12 ore (AM/PM)", "24 ore"],
     security: ["Cifratura", "I vostri schedarii sò cifrati à u riposu",
       "Ogni schedariu hè almacenatu cifratu cù a so propria chjave. Drive scifra un schedariu solu per mandà vi lu, à voi o à e persone cù quale vo u sparte. Munetios ùn leghje, ùn analizeghja è ùn indicizeghja micca u cuntenutu di i schedarii.",
       "I schedarii chjosi sò cifrati da un capu à l’altru",

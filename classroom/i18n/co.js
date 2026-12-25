@@ -33,7 +33,7 @@
     notify_posted: "Novu travagliu in {className}: {title}", notify_announcement: "Novu annunziu in {className}", notify_returned: "U vostru travagliu hè statu restituitu: {title}", notify_gradeUpdated: "A vostra nota hè stata aghjurnata: {title}",
     notify_privateComment: "Novu cumentu privatu nantu à {title}", notify_turnedIn: "{student} hà vultatu in {title}", notify_invited: "Sò invitati à {className} cum'è {role}.",
     profile: "Prufilu", manageAccount: "Gestisce u vostru contu Munetios", iAmA: "Aduprà Classroom cum'è", iAmAText: "I prufessori ponu creà classi. Qualchese pò unisce à e classi cum'è studiente.",
-    display: "Mostra", language: "Lingua", theme: "Tema", theme_system: "Sistema", theme_light: "Chjaru", theme_dark: "Scuru", timeFormat: "Formatu di u tempu", timeFormatText: "I tempi di 12 ore usanu NM è AN.",
+    display: "Mostra", language: "Lingua", theme: "Tema", theme_system: "Sistema", theme_light: "Chjaru", theme_dark: "Scuru", timeFormat: "Formatu di u tempu", timeFormatText: "I tempi di 12 ore usanu AM è PM.",
     automatic: "autumàticu", hours12: "12 ore", hours24: "24 ore", schools: "Scole", noSchools: "Ùn site micca parte di una scola.", createSchool: "Crea a scola", schoolName: "Nome scola", schoolCreated: "Scola criata.",
     schoolRole_admin: "Amministratore", schoolRole_teacher: "Maestru", schoolRole_student: "Studiente", schoolSettings: "Paràmetri di a scola", teachersOnly: "Solu i prufessori creanu classi",
     teachersOnlyText: "I studienti in questa scola ponu unisce à e classi, ma ùn ponu micca creà o cambià à un prufilu di maestru.", members: "I membri", email: "E-mail", role: "Rolu",

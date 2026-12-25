@@ -154,7 +154,7 @@
       "Confortable", "Aéré", "Accueil", "Mon Drive", "Récents", "Favoris", "Aperçu",
       "Application Munetios", "Nom", "Taille", "Date de création", "Dernière modification", "Propriétaire", "Type", "Croissant",
       "Décroissant", "Me demander", "Conserver les deux", "Remplacer (nouvelle version)", "Ignorer", "Lire", "Commenter",
-      "Activé", "Désactivé", "Au clavier", "Toujours", "12 heures (NM/AN)", "24 heures"],
+      "Activé", "Désactivé", "Au clavier", "Toujours", "12 heures (AM/PM)", "24 heures"],
     security: ["Chiffrement", "Vos fichiers sont chiffrés au repos",
       "Chaque fichier est stocké chiffré avec sa propre clé. Drive ne déchiffre un fichier que pour vous l’envoyer, à vous ou aux personnes avec qui vous le partagez. Munetios ne lit, n’analyse ni n’indexe le contenu des fichiers.",
       "Les fichiers verrouillés sont chiffrés de bout en bout",

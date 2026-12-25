@@ -33,7 +33,7 @@
     notify_posted: "{className}新作：{title}", notify_announcement: "{className} 的新公告", notify_returned: "您的作品已退回：{title}", notify_gradeUpdated: "您的成绩已更新：{title}",
     notify_privateComment: "{title} 的新私人评论", notify_turnedIn: "{student} 上交 {title}", notify_invited: "您被邀请以 {role} 的身份加入 {className}。",
     profile: "公司简介", manageAccount: "管理您的 Munetios 帐户", iAmA: "使用课堂作为", iAmAText: "教师可以创建班级。任何人都可以作为学生参加课程。",
-    display: "显示", language: "语言", theme: "主题", theme_system: "跟随系统", theme_light: "浅色", theme_dark: "深色", timeFormat: "时间格式", timeFormatText: "12小时制使用NM和AN。",
+    display: "显示", language: "语言", theme: "主题", theme_system: "跟随系统", theme_light: "浅色", theme_dark: "深色", timeFormat: "时间格式", timeFormatText: "12小时制使用AM和PM。",
     automatic: "自动", hours12: "12小时", hours24: "24小时", schools: "学校", noSchools: "你不是学校的一员。", createSchool: "创建学校", schoolName: "学校名称", schoolCreated: "学校创建。",
     schoolRole_admin: "管理员", schoolRole_teacher: "老师", schoolRole_student: "学生", schoolSettings: "学校设置", teachersOnly: "只有老师创建班级",
     teachersOnlyText: "这所学校的学生可以加入课程，但无法创建课程或切换到教师个人资料。", members: "会员", email: "电子邮件", role: "角色",

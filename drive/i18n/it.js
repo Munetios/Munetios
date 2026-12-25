@@ -154,7 +154,7 @@
       "Confortevole", "Spazioso", "Home", "Il mio Drive", "Recenti", "Preferiti", "Anteprima",
       "App Munetios", "Nome", "Dimensioni", "Data di creazione", "Ultima modifica", "Proprietario", "Tipo", "Crescente",
       "Decrescente", "Chiedimelo", "Mantieni entrambi", "Sostituisci (nuova versione)", "Salta", "Visualizzare", "Commentare",
-      "Attivo", "Disattivato", "Quando uso la tastiera", "Sempre", "12 ore (NM/AN)", "24 ore"],
+      "Attivo", "Disattivato", "Quando uso la tastiera", "Sempre", "12 ore (AM/PM)", "24 ore"],
     security: ["Crittografia", "I tuoi file sono crittografati a riposo",
       "Ogni file viene archiviato crittografato con una chiave propria. Drive decrittografa un file solo per inviarlo a te o alle persone con cui lo condividi. Munetios non legge, non analizza e non indicizza il contenuto dei file.",
       "I file bloccati hanno la crittografia end-to-end",

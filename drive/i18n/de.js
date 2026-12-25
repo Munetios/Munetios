@@ -154,7 +154,7 @@
       "Komfortabel", "Großzügig", "Startseite", "Meine Ablage", "Zuletzt verwendet", "Favoriten", "Vorschau",
       "Munetios-App", "Name", "Größe", "Erstellungsdatum", "Zuletzt geändert", "Eigentümer", "Typ", "Aufsteigend",
       "Absteigend", "Nachfragen", "Beide behalten", "Ersetzen (neue Version)", "Überspringen", "Ansehen", "Kommentieren",
-      "An", "Aus", "Bei Tastaturnutzung", "Immer", "12 Stunden (NM/AN)", "24 Stunden"],
+      "An", "Aus", "Bei Tastaturnutzung", "Immer", "12 Stunden (AM/PM)", "24 Stunden"],
     security: ["Verschlüsselung", "Deine Dateien sind ruhend verschlüsselt",
       "Jede Datei wird mit einem eigenen Schlüssel verschlüsselt gespeichert. Drive entschlüsselt eine Datei nur, um sie an dich oder an Personen zu senden, für die du sie freigibst. Munetios liest, scannt und indexiert keine Dateiinhalte.",
       "Gesperrte Dateien sind Ende-zu-Ende-verschlüsselt",

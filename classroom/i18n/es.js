@@ -33,7 +33,7 @@
     notify_posted: "Nuevo trabajo en {className}: {title}", notify_announcement: "Nuevo anuncio en {className}", notify_returned: "Te devolvieron un trabajo: {title}", notify_gradeUpdated: "Se actualizó tu calificación: {title}",
     notify_privateComment: "Nuevo comentario privado en {title}", notify_turnedIn: "{student} entregó {title}", notify_invited: "Te invitaron a {className} como {role}.",
     profile: "Perfil", manageAccount: "Administrar tu cuenta de Munetios", iAmA: "Usar Classroom como", iAmAText: "Los docentes pueden crear clases. Cualquier persona puede unirse a clases como estudiante.",
-    display: "Pantalla", language: "Idioma", theme: "Tema", theme_system: "Sistema", theme_light: "Claro", theme_dark: "Oscuro", timeFormat: "Formato de hora", timeFormatText: "El formato de 12 horas usa NM y AN.",
+    display: "Pantalla", language: "Idioma", theme: "Tema", theme_system: "Sistema", theme_light: "Claro", theme_dark: "Oscuro", timeFormat: "Formato de hora", timeFormatText: "El formato de 12 horas usa AM y PM.",
     automatic: "Automático", hours12: "12 horas", hours24: "24 horas", schools: "Escuelas", noSchools: "No perteneces a ninguna escuela.", createSchool: "Crear escuela", schoolName: "Nombre de la escuela", schoolCreated: "Escuela creada.",
     schoolRole_admin: "Administrador", schoolRole_teacher: "Docente", schoolRole_student: "Estudiante", schoolSettings: "Configuración de la escuela", teachersOnly: "Solo los docentes crean clases",
     teachersOnlyText: "Los estudiantes de esta escuela pueden unirse a clases, pero no crearlas ni cambiar a un perfil de docente.", members: "Miembros", email: "Correo electrónico", role: "Rol",
