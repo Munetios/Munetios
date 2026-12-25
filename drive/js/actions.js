@@ -602,6 +602,7 @@ export function contextMenu({ anchor = null, point = null, items = [], backgroun
             "sep", { org: "drive.downloads", icon: "download", label: t("downloadToDevice"), action: () => download([single]) },
         ] } : null,
         single && isFile ? { icon: "visibility", label: t("preview"), shortcut: t("keySpace"), action: () => Preview.open(resolved) } : null,
+        single && isFile && Preview.canCopyText(resolved) ? { org: "drive.downloads", icon: "content_copy", label: t("copyAllText"), action: () => Preview.copyAllText(resolved) } : null,
         { org: "drive.downloads", icon: "download", label: items.length > 1 || folders.length ? t("downloadZip") : t("download"), action: () => download(items) },
         "sep",
         !state.guest && single && !single.locked ? { icon: "person_add", label: t("share"), action: () => openShare(single) } : null,

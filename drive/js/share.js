@@ -4,22 +4,11 @@
 import { state, emit } from "./state.js";
 import { get, post, patch, del, query } from "./api.js";
 import { t, formatDate } from "./i18n.js";
-import { el, icon, iconButton, button, dialog, select, switchControl, field, toast, errorToast, confirmDialog, avatar, menu, dateField, alertBox } from "./ui.js";
+import { el, icon, iconButton, button, dialog, select, switchControl, field, toast, errorToast, confirmDialog, avatar, menu, dateField, alertBox, copyText } from "./ui.js";
 import { scopeGrants } from "./encryption.js";
 
 const ROLES = ["viewer", "commenter", "editor"];
-export async function copyText(text) {
-    try { await navigator.clipboard.writeText(text); return true; }
-    catch {
-        const area = el("textarea", { style: "position:fixed;left:-9999px" });
-        area.value = text;
-        document.body.append(area);
-        area.select();
-        const ok = document.execCommand("copy");
-        area.remove();
-        return ok;
-    }
-}
+export { copyText };
 export const appLink = item => `${location.origin}/drive/#/${item.kind === "folder" ? "folder" : "file"}/${item.id}`;
 
 export async function openShare(item) {

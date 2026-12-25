@@ -68,6 +68,7 @@
       preparingZip: "Preparing your ZIP download", linkCopied: "Link copied", offlineRemoved: "{name} is no longer available offline",
       color_8f5cff: "Purple", color_e05cff: "Pink", color_ff5c8a: "Rose", color_ff8a3d: "Orange", color_ffcf4a: "Yellow", color_43d9a0: "Green", color_3dc7ff: "Blue",
       color_5c7cff: "Indigo", color_9aa3b5: "Gray",
+      copyAllText: "Copy all text", allTextCopied: "All text copied", errCopyText: "Couldn't copy the text. Try again",
     },
     uploads: {
       uploads: "Uploads", uploadingCount: "Uploading {count} items", uploadingCount_one: "Uploading {count} item", uploadedCount: "{count} uploads complete", uploadedCount_one: "{count} upload complete",

@@ -164,6 +164,28 @@ export function errorToast(action, error, retry = null) {
     if (code === "guestQuota" || code === "guestDeviceStorageFull") actions.push({ label: t("signIn"), onClick: () => { location.href = "/signin?continue=%2Fdrive%2F"; } });
     return toast(message, "error", { actions });
 }
+// Accepts text, or a promise for text that is still loading: the browser then keeps the click's permission to copy.
+export async function copyText(text) {
+    if (typeof text !== "string") {
+        const loading = Promise.resolve(text);
+        try {
+            const blob = loading.then(value => new Blob([value], { type: "text/plain" }));
+            blob.catch(() => {});
+            await navigator.clipboard.write([new ClipboardItem({ "text/plain": blob })]);
+            return true;
+        } catch { text = await loading; }
+    }
+    try { await navigator.clipboard.writeText(text); return true; }
+    catch {
+        const area = el("textarea", { style: "position:fixed;left:-9999px" });
+        area.value = text;
+        document.body.append(area);
+        area.select();
+        const ok = document.execCommand("copy");
+        area.remove();
+        return ok;
+    }
+}
 export function announce(text) {
     const region = document.getElementById("liveRegion");
     if (!region) return;

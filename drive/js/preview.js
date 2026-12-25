@@ -3,7 +3,7 @@
 import { state, emit } from "./state.js";
 import { contentUrl, get } from "./api.js";
 import { t, formatBytes, formatDate } from "./i18n.js";
-import { el, icon, iconButton, button, errorToast, segmented, closeAllMenus } from "./ui.js";
+import { el, icon, iconButton, button, errorToast, segmented, closeAllMenus, copyText, toast } from "./ui.js";
 import * as Formats from "./formats.js";
 import * as Offline from "./offline.js";
 import * as Vault from "./vault.js";
@@ -41,6 +41,17 @@ async function fileBlob(item, { version = null, signal } = {}) {
     return item.locked ? Vault.decryptFile(response, item.lockMeta) : response.blob();
 }
 const needsBlob = item => item.local || item.locked || item.encryption || (!navigator.onLine) || Offline.isOffline(item.id);
+
+// "Copy all text" for JavaScript, HTML, and CSS files. Files whose owner turned downloads off can't be copied whole either.
+export const canCopyText = item => /\.(?:js|mjs|cjs|html?|css)$/i.test(item?.name || "") && item.canDownload !== false;
+export async function copyAllText(item) {
+    try {
+        if (item.locked && !Vault.unlocked()) { await handlers.unlockVault?.(); if (!Vault.unlocked()) return; }
+        const text = item.publicUrl ? fetchOk(item.publicUrl).then(response => response.text()) : fileBlob(item).then(blob => blob.text());
+        if (!await copyText(text)) throw new Error("copy");
+        toast(t("allTextCopied"), "success");
+    } catch (error) { errorToast("errCopyText", error, () => copyAllText(item)); }
+}
 
 export async function open(item, items = null) {
     if (item.kind === "shortcut") { if (!item.target) return; item = { ...item.target, id: item.targetId, kind: item.target.kind }; }
@@ -109,6 +120,7 @@ async function show(item) {
             zoomable ? zoomLabel : null,
             zoomable ? iconButton("zoom_in", t("zoomIn"), () => setZoom(zoom * 1.25), { "data-preview": "zoomIn" }) : null,
             iconButton("fullscreen", t("fullscreen"), () => (document.fullscreenElement ? document.exitFullscreen() : overlay.requestFullscreen?.())?.catch?.(() => {}), { "data-preview": "fullscreen" }),
+            canCopyText(item) ? iconButton("content_copy", t("copyAllText"), () => copyAllText(item), { "data-preview": "copyText", "data-org-policy": "drive.downloads" }) : null,
             handlers.openWith?.(item) ? iconButton("open_in_new", t("openWith"), event => handlers.openWithMenu?.(event.currentTarget, item), { "aria-haspopup": "menu", "aria-expanded": "false" }) : null,
             !item.local && !item.locked && handlers.share ? iconButton("person_add", t("share"), () => handlers.share(item)) : null,
             handlers.download && item.canDownload !== false ? iconButton("download", t("download"), () => handlers.download(item), { "data-org-policy": "drive.downloads" }) : null,
