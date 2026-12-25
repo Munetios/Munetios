@@ -43,7 +43,7 @@ async function start() {
 }
 function showFile(item) {
     view.replaceChildren(el("div", { class: "drive-public-file" },
-        el("span", { class: "mu-icon-circle drive-public-icon" }, icon(Types.ICONS[item.category] || "draft")),
+        el("span", { class: "mu-icon-circle drive-public-icon" }, icon(Types.iconOf(item.name, item.category))),
         el("h1", { class: "mu-h-title", id: "viewHeading", text: item.name }),
         el("p", { class: "mu-muted", text: `${formatBytes(item.size)} · ${formatRelative(item.modifiedAt)}` }),
         el("div", { class: "drive-button-row" },
@@ -65,7 +65,7 @@ async function openFolder(folderId, cursor = null, previous = []) {
     const openItem = item => (item.kind === "folder" ? openFolder(item.id) : Preview.open(asItem(item), items.filter(entry => entry.kind === "file").map(asItem)));
     const list = el("ul", { class: "drive-public-list", role: "list" }, items.map(item => el("li", { class: "drive-public-item" },
         el("button", { type: "button", class: "drive-row drive-public-row", onclick: () => openItem(item) },
-            el("span", { class: "drive-row-name" }, el("span", { class: "drive-thumb", "data-category": item.kind === "folder" ? "folder" : item.category }, item.thumbnail ? el("img", { src: item.thumbnail, alt: "", loading: "lazy" }) : icon(item.kind === "folder" ? "folder" : Types.ICONS[item.category] || "draft", item.kind === "folder")),
+            el("span", { class: "drive-row-name" }, el("span", { class: "drive-thumb", "data-category": item.kind === "folder" ? "folder" : item.category }, item.thumbnail ? el("img", { src: item.thumbnail, alt: "", loading: "lazy" }) : icon(item.kind === "folder" ? "folder" : Types.iconOf(item.name, item.category), item.kind === "folder")),
                 el("span", { class: "drive-row-title", text: item.name })),
             el("span", { class: "drive-row-date mu-muted", text: formatRelative(item.modifiedAt) }),
             el("span", { class: "drive-row-size mu-muted", text: item.kind === "folder" ? "—" : formatBytes(item.size) })),

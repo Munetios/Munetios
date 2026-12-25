@@ -1880,6 +1880,7 @@
   "design_tpl_mushroom": "ਖੁੰਬ",
   "design_tpl_cactus": "ਕੈਕਟਸ",
   "design_tpl_planet": "ਗ੍ਰਹਿ",
+  "design_change_edited": "ਬਦਲਿਆ ਗਿਆ: {name}",
   "design_designs": "ਡਿਜ਼ਾਈਨ",
   "design_new": "ਨਵਾਂ ਡਿਜ਼ਾਈਨ",
   "design_untitled": "ਬਿਨਾਂ ਸਿਰਲੇਖ ਡਿਜ਼ਾਈਨ",

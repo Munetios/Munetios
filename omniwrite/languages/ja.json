@@ -1876,6 +1876,7 @@
   "design_tpl_mushroom": "きのこ",
   "design_tpl_cactus": "サボテン",
   "design_tpl_planet": "惑星",
+  "design_change_edited": "変更: {name}",
   "design_designs": "デザイン",
   "design_new": "新しいデザイン",
   "design_untitled": "無題のデザイン",

@@ -1,11 +1,11 @@
--- Munetios real-time collaboration for OmniWrite documents and spreadsheets.
+-- Munetios real-time collaboration for OmniWrite documents, spreadsheets, and designs.
 -- The browser encrypts content with AES-GCM. The server retains a key only
 -- when the owner enables link access and provides the key.
 
 CREATE TABLE IF NOT EXISTS munetios_collab_documents (
   id CHAR(22) CHARACTER SET ascii COLLATE ascii_bin NOT NULL PRIMARY KEY,
   owner_id BIGINT UNSIGNED NOT NULL,
-  kind ENUM('document', 'spreadsheet') NOT NULL,
+  kind ENUM('document', 'spreadsheet', 'design') NOT NULL,
   link_access ENUM('off', 'view', 'suggest', 'edit') NOT NULL DEFAULT 'off',
   locked TINYINT(1) NOT NULL DEFAULT 0,
   version BIGINT UNSIGNED NOT NULL DEFAULT 1,
@@ -72,7 +72,7 @@ CREATE TABLE IF NOT EXISTS munetios_collab_parts (
 CREATE TABLE IF NOT EXISTS munetios_collab_reports (
   id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
   document_id CHAR(22) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
-  document_kind ENUM('document', 'spreadsheet') NOT NULL,
+  document_kind ENUM('document', 'spreadsheet', 'design') NOT NULL,
   owner_id BIGINT UNSIGNED NOT NULL,
   reporter_id BIGINT UNSIGNED NULL,
   reporter_ip_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,

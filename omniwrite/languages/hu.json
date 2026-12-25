@@ -1880,6 +1880,7 @@
   "design_tpl_mushroom": "Gomba",
   "design_tpl_cactus": "Kaktusz",
   "design_tpl_planet": "Bolygó",
+  "design_change_edited": "Módosítva: {name}",
   "design_designs": "Tervek",
   "design_new": "Új terv",
   "design_untitled": "Névtelen terv",

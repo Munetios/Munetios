@@ -29,6 +29,13 @@ function createMysqlStore({ database, env = process.env }) {
                 const statements = readFileSync(path.join(__dirname, 'schema.sql'), 'utf8')
                     .split(';').map(sql => sql.replace(/^\s*--.*$/gm, '').trim()).filter(Boolean);
                 for (const sql of statements) await connection.query(sql);
+                // Installations from before designs could be shared.
+                for (const [table, column] of [['munetios_collab_documents', 'kind'], ['munetios_collab_reports', 'document_kind']]) {
+                    const [[kind]] = await connection.query(`SHOW COLUMNS FROM ${table} LIKE '${column}'`);
+                    if (kind && !kind.Type.includes("'design'")) {
+                        await connection.query(`ALTER TABLE ${table} MODIFY COLUMN ${column} ENUM('document', 'spreadsheet', 'design') NOT NULL`);
+                    }
+                }
                 const [guestColumns] = await connection.query("SHOW COLUMNS FROM munetios_collab_suggestions LIKE 'token_hash'");
                 if (!guestColumns.length) {
                     try {

@@ -3,7 +3,8 @@
 
     const formats = {
         mwrite: 'application/vnd.munetios.mwrite+json',
-        msheet: 'application/vnd.munetios.msheet+json'
+        msheet: 'application/vnd.munetios.msheet+json',
+        mdesign: 'application/vnd.munetios.mdesign+json'
     };
     const isRecord = value => !!value && typeof value === 'object' && !Array.isArray(value);
     function encode(format, data) {

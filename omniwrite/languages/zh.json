@@ -1876,6 +1876,7 @@
   "design_tpl_mushroom": "蘑菇",
   "design_tpl_cactus": "仙人掌",
   "design_tpl_planet": "行星",
+  "design_change_edited": "已更改：{name}",
   "design_designs": "设计",
   "design_new": "新建设计",
   "design_untitled": "无标题设计",

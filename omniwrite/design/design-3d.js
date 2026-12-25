@@ -2765,6 +2765,7 @@ function createStage(host, ctx) {
         if (software) drawSoftware(scene);
         drawOverlay(scene);
         placeReadout();
+        ctx.drawn?.();
     }
     const luminance = hex => { const c = parseColor(hex); return c[0] * 0.299 + c[1] * 0.587 + c[2] * 0.114; };
     // A segment in front of the camera, in pixels, or null.
@@ -3100,7 +3101,12 @@ function createStage(host, ctx) {
         }
         d.hit = pick(x, y);
         if (d.button === 0 && d.hit && !d.add && tool !== 'pan' && !selection.includes(d.hit.object.id)) { setSelection([d.hit.object.id]); d.fresh = true; }
-        if (e.pointerType !== 'mouse' && d.button === 0) longPress = win.setTimeout(() => { if (drag !== d || d.mode !== 'press') return; endDrag(true); pointers.clear(); openMenu(d); }, 550);
+        if (e.pointerType !== 'mouse' && d.button === 0) longPress = win.setTimeout(() => {
+            // On a slow device a movement can still be waiting for a frame. It counts as a drag, not a long press.
+            const held = () => drag === d && d.mode === 'press';
+            const next = win.requestAnimationFrame.bind(win);
+            if (held()) next(() => next(() => win.setTimeout(() => { if (!held()) return; endDrag(true); pointers.clear(); openMenu(d); })));
+        }, 550);
     }
     function openMenu(d) {
         if (d.hit) { if (!selection.includes(d.hit.object.id)) setSelection([d.hit.object.id]); } else setSelection([]);
@@ -3482,9 +3488,8 @@ function createStage(host, ctx) {
         slide(list, (dx * c - dy * s) * k, (dx * s + dy * c) * k);
         commit();
     }
-    const layerName = o => o.name || (o.type === 'text' && o.text ? o.text.replace(/\s+/g, ' ').trim() : '') || t(TYPES[o.type].label);
     function layers() {
-        const out = [], walk = (list, depth) => { for (let i = list.length - 1; i >= 0; i--) { const o = list[i]; out.push({ id: o.id, name: layerName(o), icon: TYPES[o.type].icon, locked: !!o.locked, hidden: !!o.hidden, depth }); if (o.children) walk(o.children, depth + 1); } };
+        const out = [], walk = (list, depth) => { for (let i = list.length - 1; i >= 0; i--) { const o = list[i]; out.push({ id: o.id, name: layerName(o, t), icon: TYPES[o.type].icon, locked: !!o.locked, hidden: !!o.hidden, depth }); if (o.children) walk(o.children, depth + 1); } };
         walk(page.objects, 0);
         return out;
     }
@@ -3548,12 +3553,24 @@ function createStage(host, ctx) {
         getZoom: () => { ready(); return (goal || cam) ? fullDistance() / (goal || cam).dist : 1; },
         setZoom(z) { if (!ready() || !(z > 0)) return; stopTween(); moveCamera({ ...cam, dist: clamp(fullDistance() / z, 3, 20000) }, false); },
         zoomFit() { if (!ready()) return; const list = selected().filter(o => !o.hidden), b = list.length ? boundsOfAll(list, get) : contentBounds() || plateBounds(); moveCamera(fitCamera(goal || cam, b, W, H, 0.8), true); },
-        isEditing: () => false, stopEditing() {}, layers, setLayer, moveLayer
+        isEditing: () => false, stopEditing() {}, layers, setLayer, moveLayer,
+        isBusy: () => !!drag || pointers.size > 0,
+        // Where objects are on the canvas, in pixels: used for other people's selections and comment marks.
+        boxOf(ids) {
+            const list = ids.map(rootIdOf).map(byId).filter(Boolean);
+            if (!view || !list.length) return null;
+            const points = cornersOf(boundsOfAll(list, get)).map(p => view.project(p)).filter(p => view.ortho || p[2] > view.near);
+            if (!points.length) return null;
+            const xs = points.map(p => p[0]), ys = points.map(p => p[1]), x = Math.min(...xs), y = Math.min(...ys);
+            return { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
+        }
     };
 }
 
+const layerName = (o, t) => o.name || (o.type === 'text' && o.text ? o.text.replace(/\s+/g, ' ').trim() : '') || t(TYPES[o.type].label);
+
 const API = {
-    STRINGS, INSERTS, TEMPLATES, EXPORTS, ACTIONS, TOOLS, FONTS, PLATES,
+    layerName, STRINGS, INSERTS, TEMPLATES, EXPORTS, ACTIONS, TOOLS, FONTS, PLATES,
     createPage, normalizePage, exportPage, thumbnail, createStage, printCheck, stats, importModel, fromOutline, fromImage, pictureInfo, pictureLongSide,
     kit: { builder }, // used by design-templates.js
     // Building blocks, also used by the tests.

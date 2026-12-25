@@ -1,6 +1,6 @@
 # Real-time collaboration
 
-Collaboration for OmniWrite documents and spreadsheets. The local server and beta Worker mount it at `/api/collab` and use the account database and sessions from `auth/`. Beta stores each shared file in its own SQLite-backed Durable Object, with D1 used for accounts and profiles.
+Collaboration for OmniWrite documents, spreadsheets, and designs. The local server and beta Worker mount it at `/api/collab` and use the account database and sessions from `auth/`. Beta stores each shared file in its own SQLite-backed Durable Object, with D1 used for accounts and profiles.
 
 ## Privacy
 The browser encrypts shared content with AES-GCM, and existing URLs keep the key in the `#fragment` (`/omniwrite/#/shared/{id}/{key}`). When an owner enables **Anyone with the link** or invites collaborators by email, they supply the key to Munetios. The invitation key is available through Shared to signed-in accounts with an active invitation. Switching to **Restricted** removes the public-sharing key and keeps invitees' access. Removing the last invitation deletes the invitation key. Access changes cannot undo earlier access or copies. For older restricted invitations, the owner's browser supplies the key the next time the owner opens the file.
@@ -9,7 +9,7 @@ The browser encrypts shared content with AES-GCM, and existing URLs keep the key
 - Sharing needs a Munetios account. Only the owner can add people, change roles, change general access, or stop sharing.
 - Roles: **Editor** (`edit`), **Suggester** (`suggest`), **Viewer** (`view`).
 - General access: **Restricted** (only people added by email) or **Anyone with the link**. The current link role applies to signed-in and signed-out visitors.
-- Locked documents and spreadsheets cannot collaborate. While a file is locked, only its owner can reach it (to unlock it), and content updates are refused.
+- Locked files cannot collaborate. While a file is locked, only its owner can reach it (to unlock it), and content updates are refused.
 
 ## Live updates
 Server-Sent Events (`GET /documents/:id/events`) carry content, presence, role, and settings changes. Concurrent edits are merged in the browser (`omniwrite/collab.js`). Documents merge by block and then by character. Spreadsheets merge by cell. Presence is kept in memory. Beta routes every request for the same file to its Durable Object. Local deployments with multiple server processes need sticky sessions or a shared broker.
@@ -36,6 +36,17 @@ ALTER TABLE munetios_collab_suggestions
   MODIFY COLUMN account_id BIGINT UNSIGNED NULL,
   ADD COLUMN token_hash CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NULL;
 ```
+
+Installations from before designs could be shared also need this, once:
+
+```sql
+ALTER TABLE munetios_collab_documents MODIFY COLUMN kind ENUM('document', 'spreadsheet', 'design') NOT NULL;
+ALTER TABLE munetios_collab_reports MODIFY COLUMN document_kind ENUM('document', 'spreadsheet', 'design') NOT NULL;
+```
+
+## Designs
+
+A design is shared as `{ title, pages, assets }`, and concurrent edits are merged by object and property (`omniwrite/design/design-merge.js`). Pictures and 3D models are uploaded once through `/documents/:id/media`, compressed and encrypted with the file key, and the shared content only refers to them (`omni-shared:<asset>`).
 
 ## Comments and live cursors
 - Comments on private files stay with the file on the device. Comments on shared files are stored here, encrypted with the link key. That covers the text, the anchor (quoted text or cell), and a guest's name.

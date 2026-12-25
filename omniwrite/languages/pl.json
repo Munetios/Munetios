@@ -1880,6 +1880,7 @@
   "design_tpl_mushroom": "Grzyb",
   "design_tpl_cactus": "Kaktus",
   "design_tpl_planet": "Planeta",
+  "design_change_edited": "Zmieniono: {name}",
   "design_designs": "Projekty",
   "design_new": "Nowy projekt graficzny",
   "design_untitled": "Projekt bez tytułu",

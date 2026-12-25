@@ -510,6 +510,7 @@ body .mu-radio input:checked { border-color: var(--mu-accent) !important; }
 .omni-collab-modal .omni-select-label, .omni-collab-select-menu .omni-select-option-label { font-weight: 400 !important; }
 .omni-select-menu.omni-collab-select-menu { scrollbar-width: none; }
 .omni-collab-modal .mu-row { gap: 16px; }
+.omni-collab-modal .mu-row-info { flex: 1 1 0; }
 .omni-collab-modal .mu-row-title, .omni-collab-modal .mu-row-subtitle { overflow-wrap: anywhere; }
 .omni-collab-here { display: flex; flex-wrap: wrap; gap: 10px 18px; padding: 4px; }
 .omni-collab-here-person { display: inline-flex; align-items: center; gap: 10px; }
@@ -555,7 +556,7 @@ body .mu-radio input:checked { border-color: var(--mu-accent) !important; }
 .omni-shared-file .mu-file-info { width: 100%; }
 .omni-shared-file h2 { margin: 0; font: inherit; }
 .omni-shared-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-:is(#editorContent, #sheetEditorApp) .navbar__right > .omni-collab-chrome[hidden] { display: none; }
+:is(#editorContent, #sheetEditorApp, #designEditorApp) .navbar__right > .omni-collab-chrome[hidden] { display: none; }
 @media (width < 1190px) {
     .omni-collab-role[data-role="view"] > span {
         position: absolute;
@@ -567,13 +568,13 @@ body .mu-radio input:checked { border-color: var(--mu-accent) !important; }
     }
 }
 @media (max-width: 760px) {
-    :is(#editorContent, #sheetEditorApp) .navbar__right > .omni-collab-chrome:not(:has(.omni-collab-presence:not([hidden]), .omni-collab-role[data-role="view"]:not([hidden]))) { display: none; }
+    :is(#editorContent, #sheetEditorApp, #designEditorApp) .navbar__right > .omni-collab-chrome:not(:has(.omni-collab-presence:not([hidden]), .omni-collab-role[data-role="view"]:not([hidden]))) { display: none; }
     .omni-collab-chrome .omni-collab-role:not([data-role="view"]) { display: none; }
     .omni-collab-presence .mu-avatar { width: 30px; height: 30px; }
     .omni-comments-btn[data-count]::after { display: none; }
 }
 @media (max-width: 440px) {
-    :is(#editorContent, #sheetEditorApp) .navbar__right .account-sign-in {
+    :is(#editorContent, #sheetEditorApp, #designEditorApp) .navbar__right .account-sign-in {
         min-height: 40px;
         padding-inline: 10px;
     }
@@ -591,11 +592,11 @@ body .mu-radio input:checked { border-color: var(--mu-accent) !important; }
         width: var(--omni-comments-width);
         max-height: calc(100dvh - 112px);
     }
-    body.omni-comments-open :is(#editorContent, #sheetEditorApp) .editor-content-editor {
+    body.omni-comments-open :is(#editorContent, #sheetEditorApp, #designEditorApp) .editor-content-editor {
         position: relative;
         margin-right: calc(var(--omni-comments-width) + 40px);
     }
-    body.omni-comments-open :is(#editorContent, #sheetEditorApp) .omni-toolbar-shell > .toolbar {
+    body.omni-comments-open :is(#editorContent, #sheetEditorApp, #designEditorApp) .omni-toolbar-shell > .toolbar {
         box-sizing: border-box;
         max-width: 100%;
         margin-inline: 0;

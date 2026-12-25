@@ -1880,6 +1880,7 @@
   "design_tpl_mushroom": "Huba",
   "design_tpl_cactus": "Kaktus",
   "design_tpl_planet": "Planéta",
+  "design_change_edited": "Zmenené: {name}",
   "design_designs": "Návrhy",
   "design_new": "Nový návrh",
   "design_untitled": "Návrh bez názvu",

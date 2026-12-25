@@ -1880,6 +1880,7 @@
   "design_tpl_mushroom": "Paddenstoel",
   "design_tpl_cactus": "Cactus",
   "design_tpl_planet": "Planeet",
+  "design_change_edited": "Gewijzigd: {name}",
   "design_designs": "Ontwerpen",
   "design_new": "Nieuw ontwerp",
   "design_untitled": "Naamloos ontwerp",

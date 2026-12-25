@@ -1880,6 +1880,7 @@
   "design_tpl_mushroom": "قارچ",
   "design_tpl_cactus": "کاکتوس",
   "design_tpl_planet": "سیاره",
+  "design_change_edited": "تغییر کرد: {name}",
   "design_designs": "طرح‌ها",
   "design_new": "طرح جدید",
   "design_untitled": "طرح بدون عنوان",

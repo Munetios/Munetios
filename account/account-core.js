@@ -1097,7 +1097,7 @@
   }
 
   function readOmniWriteLibrary(kind, { signal } = {}) {
-    const prefix = { documents: "omniwrite:doc:", spreadsheets: "omniwrite-sheets:book:" }[kind];
+    const prefix = { documents: "omniwrite:doc:", spreadsheets: "omniwrite-sheets:book:", designs: "omniwrite-designs:design:" }[kind];
     if (!prefix || typeof prefix !== "string") throw new Error("libraryUnavailable");
     return readLibraryItems(prefix, { signal, allowUnreadable: true });
   }

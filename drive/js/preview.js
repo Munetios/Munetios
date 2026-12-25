@@ -7,6 +7,7 @@ import { el, icon, iconButton, button, errorToast, segmented, closeAllMenus, cop
 import * as Formats from "./formats.js";
 import * as Offline from "./offline.js";
 import * as Vault from "./vault.js";
+import { designPreview } from "./design-preview.js";
 import * as Encryption from "./encryption.js";
 import { localBlob } from "./guest.js";
 import { mediaPlayer } from "./media-player.js";
@@ -55,7 +56,7 @@ export async function copyAllText(item) {
 
 export async function open(item, items = null) {
     if (item.kind === "shortcut") { if (!item.target) return; item = { ...item.target, id: item.targetId, kind: item.target.kind }; }
-    if (!item.local && !item.publicToken && navigator.onLine && ["msheet", "mwrite"].includes(item.ext)) {
+    if (!item.local && !item.publicToken && navigator.onLine && ["msheet", "mwrite", "mdesign"].includes(item.ext)) {
         const accountId = state.account?.id;
         try { ({ item } = await get(`/items/${item.id}`, { retry: false })); } catch { /* The available offline version can still be previewed. */ }
         if (state.account?.id !== accountId) return;
@@ -105,7 +106,7 @@ async function show(item) {
     zoom = 1;
     const index = list.findIndex(entry => entry.id === item.id);
     const kind = item.locked ? Types.previewKind(item.name, JSON.parse(item.lockMeta || "{}").mime) : Types.previewKind(item.name, item.mime);
-    const zoomable = ["image", "svg", "text", "code", "markdown", "document", "mwrite", "table", "spreadsheet", "msheet", "presentation", "zip", "html", "font"].includes(kind);
+    const zoomable = ["image", "svg", "text", "code", "markdown", "document", "mwrite", "mdesign", "model", "table", "spreadsheet", "msheet", "presentation", "zip", "html", "font"].includes(kind);
     const body = el("div", { class: "drive-preview-body", "data-kind": kind });
     const stage = el("div", { class: "drive-preview-stage" });
     body.append(stage);
@@ -113,7 +114,7 @@ async function show(item) {
     const setZoom = value => { zoom = Math.min(5, Math.max(0.25, value)); stage.style.setProperty("--zoom", zoom); zoomLabel.textContent = Math.round(zoom * 100) + "%"; };
     const toolbar = el("header", { class: "drive-preview-bar mu-glass" },
         iconButton("arrow_back", t("closePreview"), close),
-        el("span", { class: "drive-preview-icon" }, icon(item.locked || item.encryption ? "lock" : Types.ICONS[item.category] || "draft")),
+        el("span", { class: "drive-preview-icon" }, icon(item.locked || item.encryption ? "lock" : Types.iconOf(item.name, item.category))),
         el("div", { class: "drive-preview-title" }, el("h2", { id: "previewTitle", text: item.name }), el("span", { class: "mu-muted", text: `${formatBytes(item.size)} · ${formatDate(item.modifiedAt, { withTime: true })}` })),
         el("div", { class: "drive-preview-tools" },
             zoomable ? iconButton("zoom_out", t("zoomOut"), () => setZoom(zoom / 1.25), { "data-preview": "zoomOut" }) : null,
@@ -206,6 +207,10 @@ async function render(item, kind, signal) {
         }
         case "mwrite": return Formats.mwrite(JSON.parse(await text()), item.name);
         case "msheet": return Formats.msheet(JSON.parse(await text()), signal);
+        case "mdesign": case "model": {
+            const blob = item.publicUrl ? await (await fetchOk(item.publicUrl, { signal })).blob() : await readBlob();
+            return designPreview(blob, kind, item.name, signal);
+        }
         case "document": case "spreadsheet": case "presentation": {
             const blob = item.publicUrl ? await (await fetchOk(item.publicUrl, { signal })).blob() : await readBlob();
             const content = await Formats.office(blob, item.ext, { signal, createUrl });

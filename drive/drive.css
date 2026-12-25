@@ -450,6 +450,8 @@ body.drive-preview-open { overflow: hidden; }
 .drive-preview-native-doc { height: 100%; min-height: 150px; }
 .drive-preview-doc, .drive-preview-html { width: min(1000px, 100%); align-self: start; }
 .drive-preview-doc { padding: 28px 36px; border-radius: var(--mu-radius-md); background: var(--mu-tile-glass); box-shadow: var(--mu-shadow); }
+.drive-preview-design { display: grid; justify-items: center; gap: 24px; width: min(1200px, 100%); }
+.drive-preview-design canvas { max-width: 100%; max-height: calc(100dvh - 190px); height: auto; border-radius: var(--mu-radius-md); box-shadow: var(--mu-shadow); }
 .drive-preview-html { display: grid; gap: 12px; height: calc(100dvh - 170px); grid-template-rows: auto minmax(0, 1fr); }
 .drive-preview-html-body { min-height: 0; display: grid; }
 .drive-preview-html-body .drive-preview-frame { height: 100%; }

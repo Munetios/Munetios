@@ -114,6 +114,7 @@
         design_restored: 'Design restored.',
         design_share: 'Share design',
         design_not_found: "This design doesn't exist or was deleted.",
+        design_change_edited: 'Changed: {name}',
         design_delete_forever: 'Delete this design forever? This cannot be undone.',
         design_save_failed: "Couldn't save this design.",
         design_lock_desc: 'A locked design is view-only. It cannot be edited, shared, exported, or printed until it is unlocked.',
@@ -359,6 +360,16 @@
         page.id = makeId(12);
         return page;
     }
+    function safePages(list) {
+        const used = new Set(), pages = (Array.isArray(list) ? list : []).filter(isRecord).map(page => {
+            const safe = engineOf(page).normalizePage(page);
+            safe.kind = page.kind === '3d' ? '3d' : '2d';
+            safe.id = typeof page.id === 'string' && page.id && !used.has(page.id) ? page.id : makeId(12);
+            used.add(safe.id);
+            return safe;
+        });
+        return pages.length ? pages : [createPage('2d')];
+    }
     function normalizeDesign(input) {
         const d = Object.assign({}, isRecord(input) ? input : {});
         if (!SYNC_ID.test(d.id || '')) d.id = makeId();
@@ -371,15 +382,7 @@
         const assets = {};
         if (isRecord(d.assets)) for (const [id, value] of Object.entries(d.assets)) if (/^[A-Za-z0-9_-]{1,64}$/.test(id) && typeof value === 'string') assets[id] = value;
         d.assets = assets;
-        const used = new Set();
-        d.pages = (Array.isArray(d.pages) ? d.pages : []).filter(isRecord).map(page => {
-            const safe = engineOf(page).normalizePage(page);
-            safe.kind = page.kind === '3d' ? '3d' : '2d';
-            safe.id = typeof page.id === 'string' && page.id && !used.has(page.id) ? page.id : makeId(12);
-            used.add(safe.id);
-            return safe;
-        });
-        if (!d.pages.length) d.pages = [createPage('2d')];
+        d.pages = safePages(d.pages);
         if (!d.pages.some(page => page.id === d.activePage)) d.activePage = d.pages[0].id;
         return d;
     }
@@ -394,7 +397,10 @@
         const active = activeWorkspace().id, known = new Set(allWorkspaces().map(ws => ws.id));
         return designs.filter(d => (d.workspaceId || PERSONAL) === active || (active === PERSONAL && !known.has(d.workspaceId)));
     };
-    const liveDesigns = () => visibleDesigns().filter(d => !d.trashed).sort((a, b) => b.updatedAt - a.updatedAt);
+    // Shared designs stay out of the library until they're added to it, and when their access ended or belongs to another account.
+    const inLibrary = d => !d.collab || (d.collab.savedToDocuments !== false && !d.collab.inaccessible &&
+        (d.collab.viewerAccountId === undefined || d.collab.viewerAccountId === String(window.MunetiosAccount?.state?.account?.id || '')));
+    const liveDesigns = () => visibleDesigns().filter(d => !d.trashed && inLibrary(d)).sort((a, b) => b.updatedAt - a.updatedAt);
     const trashedDesigns = () => visibleDesigns().filter(d => d.trashed).sort((a, b) => (b.trashedAt || 0) - (a.trashedAt || 0));
     function addDesign(fields) {
         const design = normalizeDesign({ workspaceId: activeWorkspace().id, ...fields });
@@ -416,6 +422,7 @@
         clearTimeout(saveTimer);
         if (ed.design === design) setStatus(t('saving'), 'sync');
         saveTimer = setTimeout(flush, 500);
+        window.dispatchEvent(new CustomEvent('omni-design-changed', { detail: [design.id] })); // ../collab.js
     }
     function flush() {
         clearTimeout(saveTimer);
@@ -431,6 +438,7 @@
                     try {
                         await persist(copy);
                         if (revisions.get(id) === revision) dirty.delete(id);
+                        window.dispatchEvent(new CustomEvent('omni-design-saved', { detail: [id] })); // ../drive-bridge.js
                         saveVersion(copy).catch(error => console.warn('Design: version not saved', error));
                     } catch (error) { failed = true; console.error('Design: save failed', error); }
                 }
@@ -463,9 +471,17 @@
         status = [text, icon];
         if (window.MunetiosAccount?.state.revocation && icon !== 'error') { text = syncFailure(); icon = 'cloud_off'; }
         if (navigator.onLine === false && icon !== 'error') { text = t('you_are_offline'); icon = 'cloud_off'; }
+        const offline = navigator.onLine === false, drive = window.OmniDriveSavingStatus?.('design');
+        $('savingStatusPill').classList.toggle('omni-is-drive', !!drive);
+        if (drive && !offline && icon !== 'error') {
+            const pending = dirty.has(ed.design?.id) || drive.icon === 'sync';
+            text = pending ? t('saving') : drive.text || t('design_save_failed');
+            icon = pending ? 'sync' : drive.icon;
+        }
         $('savingStatus').textContent = text || protection();
         $('savingStatusIcon').textContent = icon || 'lock';
     }
+    addEventListener('omni-drive-status', () => setStatus(...status));
     addEventListener('beforeunload', event => { if (idle()) return; flush(); event.preventDefault(); event.returnValue = ''; });
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { finishEditing(); flush(); } });
     addEventListener('online', () => { if (dirty.size) flush(); else setStatus(); });
@@ -563,11 +579,21 @@
     const sessions = new WeakMap();
     const stage = () => (ed.page ? stages[ed.page.kind] : null);
     const isLocked = design => !!(design?.locked && (typeof window.isEffectivelyLocked === 'function' ? window.isEffectivelyLocked(design) : true));
+    // Designs shared with this person as View only, and designs that are locked, can't be edited.
+    const viewOnly = new Set();
+    const isViewOnly = design => !!design && (viewOnly.has(design.id) || (design.collab?.localId === design.id && design.collab.role === 'view'));
+    const cannotEdit = design => isLocked(design) || isViewOnly(design);
     const isHidden = design => !!(design?.lockPreventViewing && isLocked(design));
     let lockToastAt = 0;
-    function blocked() {
+    function lockedNow() {
         if (!isLocked(ed.design)) return false;
         if (Date.now() - lockToastAt > 2000) { lockToastAt = Date.now(); toast(t('design_locked_toast'), 'warning'); }
+        return true;
+    }
+    function blocked() {
+        if (lockedNow()) return true;
+        if (!isViewOnly(ed.design)) return false;
+        if (Date.now() - lockToastAt > 2000) { lockToastAt = Date.now(); toast(t('collab_view_only_toast')); }
         return true;
     }
     const finishEditing = () => { const s = stage(); if (s?.isEditing()) s.stopEditing(); };
@@ -581,7 +607,8 @@
                 t, locale,
                 asset: id => ed.design?.assets[id],
                 addAsset(value) { const id = 'a' + makeId(15); ed.design.assets[id] = value; return id; },
-                readOnly: () => !ed.design || isLocked(ed.design),
+                readOnly: () => !ed.design || cannotEdit(ed.design),
+                drawn: () => window.dispatchEvent(new Event('omni-design-drawn')), // keeps shared selections in place
                 commit,
                 selectionChanged: () => refresh(),
                 viewChanged: updateZoom,
@@ -611,10 +638,39 @@
         refresh();
         queueThumbnails();
     }
+    // Undo only takes back this person's changes. A change that arrives from someone else is kept in both
+    // histories as { from, to }, and the steps below it are brought up to date when they are reached.
+    const hasSteps = list => list.some(entry => entry.pages);
+    function noteShared(list, from, to) {
+        if (!hasSteps(list)) return;
+        const last = list[list.length - 1];
+        if (last.to === from) list[list.length - 1] = { from: last.from, to }; else list.push({ from, to });
+    }
+    function takeStep(list) {
+        const shared = [];
+        while (!list[list.length - 1].pages) shared.unshift(list.pop());
+        let step = list.pop();
+        for (const { from, to } of shared) step = {
+            active: step.active,
+            pages: window.OmniDesignMerge.mergeList(from.pages, step.pages, to.pages, (before, mine, theirs) => {
+                if (!before || mine === before || mine.text === before.text) return theirs;
+                if (theirs === before || theirs.text === before.text || theirs.text === mine.text) return mine;
+                return { id: mine.id, text: JSON.stringify(window.OmniDesignMerge.mergePage(JSON.parse(before.text), JSON.parse(mine.text), JSON.parse(theirs.text))) };
+            })
+        };
+        if (hasSteps(list)) list.push(...shared); else list.length = 0;
+        const now = new Map(ed.committed.pages.map(p => [p.id, p]));
+        step.pages = step.pages.map(p => (now.get(p.id)?.text === p.text ? now.get(p.id) : p));
+        return step.pages.length ? step : ed.committed;
+    }
     function travel(from, to) {
         finishEditing();
-        if (!from.length || blocked()) return;
-        const selected = stage().getSelection(), target = from.pop();
+        if (!hasSteps(from) || blocked()) return;
+        let target;
+        // Skip steps that other people's changes left with nothing to do.
+        do target = takeStep(from); while (sameSnapshot(target, ed.committed) && hasSteps(from));
+        if (sameSnapshot(target, ed.committed)) { refresh(); return; }
+        const selected = stage().getSelection();
         to.push(ed.committed);
         const current = new Map(ed.design.pages.map(page => [page.id, page])), known = new Map(ed.committed.pages.map(p => [p.id, p]));
         ed.design.pages = target.pages.map(p => {
@@ -759,7 +815,7 @@
         renderPages();
     }
     function openPageMenu(page, anchor, point) {
-        const index = ed.design.pages.indexOf(page), locked = isLocked(ed.design);
+        const index = ed.design.pages.indexOf(page), locked = cannotEdit(ed.design);
         openMenu(anchor, [
             { icon: 'edit', label: t('sheets_rename_sheet'), disabled: locked, action: () => pageAction('rename', page) },
             { icon: 'content_copy', label: t('sheets_duplicate_sheet'), disabled: locked, action: () => pageAction('duplicate', page) },
@@ -836,7 +892,7 @@
     const insert = (id, props) => { if (blocked()) return; finishEditing(); stage().insert(id, props); if (ed.page.kind === '3d' && ed.page.objects.length === 1) stage().setZoom(Math.max(stage().getZoom(), 1.6)); byId('designStage').focus({ preventScroll: true }); };
     function buildToolbar() {
         if (!ed.page) return;
-        const kind = ed.page.kind, engine = engineOf(ed.page), locked = () => isLocked(ed.design);
+        const kind = ed.page.kind, engine = engineOf(ed.page), locked = () => cannotEdit(ed.design);
         if (toolbarKind === kind + currentLang() && tools.length) { updateToolbar(); return; }
         toolbarKind = kind + currentLang();
         tools = [];
@@ -875,8 +931,8 @@
             item({ id: 'Duplicate', icon: 'content_copy', label: t('sheets_duplicate_sheet'), disabled: many, action: () => stage().duplicateSelection() }),
             item({ id: 'Delete', icon: 'delete', label: t('delete'), disabled: many, action: () => stage().deleteSelection() }),
             divider(),
-            item({ id: 'Undo', icon: 'undo', label: t('Undo'), disabled: () => locked() || !ed.undo.length, action: undo }),
-            item({ id: 'Redo', icon: 'redo', label: t('Redo'), disabled: () => locked() || !ed.redo.length, action: redo }),
+            item({ id: 'Undo', icon: 'undo', label: t('Undo'), disabled: () => locked() || !hasSteps(ed.undo), action: undo }),
+            item({ id: 'Redo', icon: 'redo', label: t('Redo'), disabled: () => locked() || !hasSteps(ed.redo), action: redo }),
             divider(),
             item({ id: 'Show', icon: 'slideshow', label: t('design_show'), popup: 'dialog', disabled: () => isHidden(ed.design), action: () => openShow(ed.page) }),
             item({ id: 'Export', icon: 'download', label: t('design_export'), popup: 'dialog', disabled: locked, action: openExport }),
@@ -942,7 +998,7 @@
         return true;
     }
     function openObjectMenu(x, y) {
-        const s = stage(), any = s.getSelection().length > 0, locked = isLocked(ed.design), off = locked || !any;
+        const s = stage(), any = s.getSelection().length > 0, locked = cannotEdit(ed.design), off = locked || !any;
         openMenu(null, [
             { icon: 'content_cut', label: t('ctx_cut'), hint: 'Ctrl+X', disabled: off, action: () => { copyObjects(); s.deleteSelection(); } },
             { icon: 'content_copy', label: t('ctx_copy'), hint: 'Ctrl+C', disabled: !any, action: copyObjects },
@@ -954,6 +1010,7 @@
             { icon: 'group_work', label: t('design_group'), hint: 'Ctrl+G', disabled: locked || !s.canGroup(), action: () => s.group() },
             { icon: 'workspaces', label: t('design_ungroup'), disabled: locked || !s.canUngroup(), action: () => s.ungroup() },
             { icon: 'select_all', label: t('ctx_select_all'), hint: 'Ctrl+A', action: () => s.selectAll() },
+            any && window.OmniCollab && { icon: 'add_comment', label: t('comment_add'), hint: 'Ctrl+Alt+M', action: () => window.OmniCollab.openComments('design', { compose: true }) },
             { sep: true },
             { icon: 'delete', label: t('delete'), danger: true, disabled: off, action: () => s.deleteSelection() }
         ], { x, y });
@@ -1154,7 +1211,7 @@
     let refreshFrame = 0;
     function refresh() {
         if (refreshFrame) return;
-        refreshFrame = requestAnimationFrame(() => { refreshFrame = 0; if (!ed.page) return; updateToolbar(); renderPanel(); renderQuick(); });
+        refreshFrame = requestAnimationFrame(() => { refreshFrame = 0; if (!ed.page) return; updateToolbar(); renderPanel(); renderQuick(); $('editableTitle').contentEditable = String(!isViewOnly(ed.design)); });
     }
     function renderPanel() {
         if (!panelOpen || !ed.page || !stage()) return;
@@ -1166,7 +1223,7 @@
     function setProp(key, value, live = false) {
         const s = stage();
         if (!s) return;
-        if (isLocked(ed.design)) { blocked(); refreshHard(); return; }
+        if (blocked()) { refreshHard(); return; }
         s.setProperty(key, value, { live });
         if (live) refresh();
     }
@@ -1296,7 +1353,7 @@
     byId('designStage').addEventListener('pointerdown', event => { if (!quick.contains(event.target)) quick.classList.add('is-dragging'); });
     for (const type of ['pointerup', 'pointercancel', 'blur']) window.addEventListener(type, () => quick.classList.remove('is-dragging'));
     function renderQuick() {
-        const s = stage(), kind = ed.page.kind, selection = s.getSelection(), locked = isLocked(ed.design), tool = s.getTool();
+        const s = stage(), kind = ed.page.kind, selection = s.getSelection(), locked = cannotEdit(ed.design), tool = s.getTool();
         const mode = locked || s.isEditing() ? '' : selection.length ? 'object' : !ed.page.objects.length && ['select', 'move', 'rotate', 'scale'].includes(tool) ? 'start' : '';
         const descriptors = mode === 'object' ? s.getProperties() : [];
         const colors = descriptors.filter(d => d.type === 'color'), color = ['fillColor', 'chartColor'].map(key => colors.find(d => d.key === key)).find(Boolean) || colors[0], sizes = SIZE_LABELS.map(key => descriptors.find(d => d.type === 'number' && d.labelKey === key)).filter(Boolean), keep = descriptors.find(d => d.key === 'keep' && d.type === 'toggle');
@@ -1385,7 +1442,7 @@
     }
     function renderProperties() {
         const s = stage(), selection = s.getSelection(), descriptors = s.getProperties().filter(d => FIELDS[d.type]), actions = selection.length ? s.actions() : [];
-        const signature = JSON.stringify([ed.page.id, ed.page.kind, selection, currentLang(), isLocked(ed.design),
+        const signature = JSON.stringify([ed.page.id, ed.page.kind, selection, currentLang(), cannotEdit(ed.design),
             descriptors.map(d => [d.key, d.type, d.section, d.labelKey, d.options, d.type === 'select' && d.value === undefined]), actions.map(a => a.id)]);
         if (signature !== panelSignature) {
             const top = panelBody.scrollTop, sameTarget = panelSignature && JSON.stringify(JSON.parse(panelSignature)[2]) === JSON.stringify(selection);
@@ -1474,7 +1531,7 @@
                 { icon: 'arrow_downward', label: t('move_down'), disabled: !sibling(1), action: () => move(1) },
                 { sep: true },
                 { icon: 'delete', label: t('delete'), danger: true, action: () => { stage().select([layer.id]); stage().deleteSelection(); } }
-            ].map(entry => (entry.sep ? entry : { ...entry, disabled: entry.disabled || isLocked(ed.design) })), point || { align: 'end' });
+            ].map(entry => (entry.sep ? entry : { ...entry, disabled: entry.disabled || cannotEdit(ed.design) })), point || { align: 'end' });
             row.addEventListener('click', event => {
                 const which = event.target.closest('[data-act]')?.dataset.act;
                 if (which === 'select') {
@@ -1702,7 +1759,7 @@
         return `<div class="mu-group ds-check"><h3>${esc(t('design_print_check'))}</h3><p class="mu-muted">${['w', 'd', 'h'].map(axis => num(stats.size[axis] || 0, 1)).join(' × ')} mm · ${num(stats.volume, 1)} cm³</p><ul>${results.map(r => `<li data-level="${esc(r.level)}">${icon(icons[r.level] || 'info')}<span>${esc(t(r.key, r.vars))}</span></li>`).join('')}</ul></div>`;
     }
     async function openExport() {
-        if (!ed.design || blocked()) return;
+        if (!ed.design || lockedNow()) return;
         finishEditing();
         const formats = engineOf(ed.page).EXPORTS, selected = stage().getSelection().length > 0;
         const saved = store.get('omniwrite-design-export-' + ed.page.kind);
@@ -1755,8 +1812,10 @@
             toast(t('design_exported'), 'success');
         } catch (error) { console.error('Design: export failed', error); toast(error?.key ? t(error.key) : t('design_export_failed'), 'error'); }
     }
+    // "Share" is live collaboration (../collab.js). This is its "More ways to share".
+    const shareDesign = () => { finishEditing(); if (window.OmniCollab) window.OmniCollab.openShare('design'); else openShare(); };
     async function openShare() {
-        if (!ed.design || blocked()) return;
+        if (!ed.design || lockedNow()) return;
         finishEditing();
         const design = ed.design, page = ed.page;
         const file = new File([designFile(design)], fileName(design.title) + '.mdesign', { type: 'application/json' });
@@ -1950,7 +2009,7 @@
         wake();
     }
     async function printDesign() {
-        if (!ed.design || blocked()) return;
+        if (!ed.design || lockedNow()) return;
         finishEditing();
         try {
             const area = byId('designPrintArea');
@@ -1971,18 +2030,19 @@
                 const asset = 'a' + makeId(15);
                 design.assets[asset] = model.assetString;
                 stage().insert('mesh', { asset, name: title, w: model.size.w, d: model.size.d, h: model.size.h });
-                return;
+                return design;
             }
             const parsed = JSON.parse(await file.text());
             if (!isRecord(parsed) || parsed.format !== 'mdesign' || parsed.version !== 1 || !isRecord(parsed.data) || !Array.isArray(parsed.data.pages)) throw new Error('Not a design file');
             const { pages, assets, activePage } = parsed.data;
-            addDesign({ title: parsed.data.title || title, pages, assets, activePage });
+            return addDesign({ title: parsed.data.title || title, pages, assets, activePage });
         } catch (error) { console.warn('Design: import failed', error); toast(error?.key ? t(error.key) : t('failed_import_file'), 'error'); }
     }
 
     /* ================================================================ design actions (sidebar, topbar) */
     function togglePin(design) { design.pinned = !design.pinned; touch(design); renderLists(); }
     async function rename(design) {
+        if (isViewOnly(design)) { toast(t('collab_view_only_toast')); return; }
         const name = await promptText(t('sheets_rename_sheet'), design.title);
         if (!name || !designs.includes(design)) return;
         design.title = name.slice(0, 200);
@@ -1993,7 +2053,8 @@
     }
     function duplicate(design) {
         const copy = clone(PERSISTED(design));
-        for (const key of ['id', 'locked', 'lockPassphraseHash', 'lockPreventViewing', 'pinned', 'created', 'updatedAt']) delete copy[key];
+        // A copy is a new private design, not the shared one.
+        for (const key of ['id', 'collab', 'locked', 'lockPassphraseHash', 'lockPreventViewing', 'pinned', 'created', 'updatedAt']) delete copy[key];
         copy.title = t('sheets_copy_of', { name: design.title });
         const fresh = normalizeDesign(copy);
         designs.unshift(fresh);
@@ -2058,7 +2119,7 @@
         el.tabIndex = 0;
         el.setAttribute('role', 'button');
         const pin = t(design.pinned ? 'design_unpin' : 'design_pin'), more = t('more_options');
-        el.innerHTML = `<div class="document-item-main"><icon aria-hidden="true">design_services</icon><div class="menu-text"></div></div><div class="document-item-actions"><button class="document-action-btn document-pin-action${design.pinned ? ' is-active' : ''}" type="button" data-act="pin" aria-label="${esc(pin)}" data-tooltip="${esc(pin)}"><icon>${design.pinned ? 'keep_off' : 'push_pin'}</icon></button><button class="document-action-btn document-more-action" type="button" data-act="more" aria-haspopup="menu" aria-label="${esc(more)}" data-tooltip="${esc(more)}"><icon>more_horiz</icon></button></div>`;
+        el.innerHTML = `<div class="document-item-main"><icon aria-hidden="true">${design.collab?.id ? 'share' : 'design_services'}</icon><div class="menu-text"></div></div><div class="document-item-actions"><button class="document-action-btn document-pin-action${design.pinned ? ' is-active' : ''}" type="button" data-act="pin" aria-label="${esc(pin)}" data-tooltip="${esc(pin)}"><icon>${design.pinned ? 'keep_off' : 'push_pin'}</icon></button><button class="document-action-btn document-more-action" type="button" data-act="more" aria-haspopup="menu" aria-label="${esc(more)}" data-tooltip="${esc(more)}"><icon>more_horiz</icon></button></div>`;
         el.querySelector('.menu-text').textContent = design.title;
         el.setAttribute('aria-label', design.title + ', ' + t('design_designs'));
         el.addEventListener('click', event => {
@@ -2192,14 +2253,14 @@
     press('versionHistoryBtn', openVersions);
     press('documentInfoBtn', openInfo);
     press('downloadDocumentBtn', openExport);
-    press('shareDocumentBtn', openShare);
+    press('shareDocumentBtn', shareDesign);
     press('savingStatusPill', () => window.showSavingStatusModal?.({ status: $('savingStatus').textContent, protection: protection(), icon: $('savingStatusIcon').textContent, countLabelKey: 'design_objects', count: num(countObjects(ed.design)), queue: saving ? t('saving') : dirty.size ? t('queued') : t('clear') }));
     press('moreEditorBtn', anchor => {
         const d = ed.design, locked = isLocked(d);
         openMenu(anchor, [
             topbarMore.includes('previewBtn') && { icon: 'visibility', label: t('Preview'), action: openPreview },
             { icon: 'info', label: t('design_info'), action: openInfo },
-            { icon: 'drive_file_rename_outline', label: t('sheets_rename_sheet'), disabled: locked, action: () => rename(d) },
+            { icon: 'drive_file_rename_outline', label: t('sheets_rename_sheet'), disabled: cannotEdit(d), action: () => rename(d) },
             { icon: d.pinned ? 'keep_off' : 'push_pin', label: t(d.pinned ? 'design_unpin' : 'design_pin'), action: () => togglePin(d) },
             { icon: 'content_copy', label: t('Make a Copy'), disabled: locked, action: () => duplicate(d) },
             { icon: 'history', label: t('version_history'), action: openVersions },
@@ -2207,7 +2268,8 @@
             { icon: 'drive_file_move', label: t('move_to_folder'), action: () => window.moveOmniDesignToFolder?.(d) },
             { icon: 'workspaces', label: t('move_to_workspace'), action: () => openMoveToWorkspace(d, anchor, { align: 'end' }) },
             { icon: 'download', label: t('design_export'), disabled: locked, action: openExport },
-            { icon: 'share', label: t('Share'), disabled: locked, action: openShare },
+            { icon: 'share', label: t('Share'), disabled: locked, action: shareDesign },
+            window.OmniCollab?.canReport('design', d) && { icon: 'flag', label: t('collab_report'), action: () => window.OmniCollab.openReport('design') },
             { icon: 'print', label: t('print'), hint: 'Ctrl+P', disabled: locked, action: printDesign },
             { sep: true },
             { icon: 'delete', label: t('delete'), danger: true, action: () => trash(d) }
@@ -2256,6 +2318,154 @@
         addEventListener('storage', event => { if (event.key === 'omniwrite-active-workspace' || event.key === 'omniwrite-workspaces') renderLists(); if (/topbar/i.test(event.key || '')) { topbarSignature = ''; applyTopbar(); } });
     }
 
+    /* ================================================================ live collaboration (../collab.js) */
+    const collabLayer = document.createElement('div');
+    collabLayer.className = 'ds-collab-layer';
+    byId('designStage').insertBefore(collabLayer, quick);
+    // Changes from other people wait while a drag, a slider, or typing is in progress.
+    let controlHeld = false;
+    for (const el of [panel, quick]) el.addEventListener('pointerdown', () => { controlHeld = true; });
+    for (const type of ['pointerup', 'pointercancel']) addEventListener(type, () => { setTimeout(() => { controlHeld = false; }); }, true);
+    addEventListener('blur', () => { controlHeld = false; });
+    const isBusy = design => ed.design === design && (controlHeld || !!stage()?.isBusy() || !!stage()?.isEditing());
+    const parsedPages = new WeakMap();
+    const parsedPage = entry => { if (!parsedPages.has(entry)) parsedPages.set(entry, JSON.parse(entry.text)); return parsedPages.get(entry); };
+    // What is shared: the title, the pages as last committed (not a half-finished drag), and the pictures and
+    // models they use. Uploaded ones are shared as references. The camera and the open page stay personal.
+    function sharedState(design) {
+        const texts = ed.design === design ? ed.committed.pages : design.pages.map(page => ({ id: page.id, text: pageText(page) }));
+        const refs = design.collab?.assets || {}, used = texts.map(entry => entry.text).join();
+        const assets = {};
+        for (const id of [...new Set([...Object.keys(refs), ...Object.keys(design.assets)])].sort()) if (used.includes(id)) assets[id] = refs[id] || design.assets[id];
+        return { title: design.title, pages: texts.map(parsedPage), assets };
+    }
+    function applyShared(design, next) {
+        if (isBusy(design)) return false;
+        for (const [id, value] of Object.entries(isRecord(next.assets) ? next.assets : {})) {
+            if (!/^[A-Za-z0-9_-]{1,64}$/.test(id) || typeof value !== 'string') continue;
+            if (!window.OmniDesignMerge.isReference(value)) design.assets[id] ??= value;
+            else if (design.collab) (design.collab.assets ||= {})[id] = value;
+        }
+        const open = ed.design === design, before = open ? ed.committed : null, activeId = open ? ed.page.id : design.activePage, index = design.pages.findIndex(page => page.id === activeId);
+        const current = new Map(design.pages.map(page => [page.id, page])), wasKind = open && ed.page.kind;
+        let changed = false;
+        const incoming = clone(Array.isArray(next.pages) ? next.pages : []);
+        design.pages = (incoming.length ? safePages(incoming) : design.pages).map(fresh => {
+            const page = current.get(fresh.id);
+            if (!page) return fresh;
+            const camera = page.camera;
+            if (pageText(page) === pageText(fresh)) return page;
+            // The page stays the same object, so an open dialog or menu keeps working on it.
+            for (const key of Object.keys(page)) delete page[key];
+            Object.assign(page, fresh);
+            delete page.camera;
+            if (camera && page.kind === '3d') page.camera = camera;
+            if (page.id === activeId) changed = true;
+            return page;
+        });
+        design.title = String(next.title || t('design_untitled')).slice(0, 200);
+        if (!design.pages.some(page => page.id === design.activePage)) design.activePage = design.pages[Math.min(Math.max(index, 0), design.pages.length - 1)].id;
+        if (open) {
+            if (!design.pages.includes(ed.page) || ed.page.kind !== wasKind) showPage(design.activePage);
+            else if (changed) stage().setPage(ed.page);
+            ed.committed = snapshot(before);
+            if (!sameSnapshot(before, ed.committed)) {
+                noteShared(ed.undo, before, ed.committed);
+                noteShared(ed.redo, before, ed.committed);
+                renderPages();
+                queueThumbnails();
+            }
+            const titleEl = $('editableTitle');
+            if (document.activeElement !== titleEl && titleEl.textContent !== design.title) titleEl.textContent = design.title;
+            updateTitle();
+            refresh();
+        }
+        touch(design);
+        renderLists();
+        return true;
+    }
+    const layerOf = (pageId, id) => (ed.page?.id === pageId ? stage().layers().find(layer => layer.id === id) : null);
+    const collab = {
+        current: () => (isActive() && ed.design ? ed.design : null),
+        all: () => designs,
+        isLocked, isEditing: isBusy, snapshot: sharedState, apply: applyShared,
+        setReadOnly(design, readOnly) {
+            if (!design || viewOnly.has(design.id) === !!readOnly) return;
+            if (readOnly) viewOnly.add(design.id); else viewOnly.delete(design.id);
+            if (ed.design !== design) return;
+            if (readOnly) finishEditing();
+            stage().setTool('select');
+            stage().render();
+            refreshHard();
+        },
+        async create({ title, pages, assets, collab: meta, open = true }) {
+            await ready;
+            if (!canWrite()) return null;
+            const refs = Object.fromEntries(Object.entries(assets || {}).filter(([, value]) => window.OmniDesignMerge.isReference(value)));
+            const design = normalizeDesign({ title, pages, assets: Object.fromEntries(Object.entries(assets || {}).filter(([id]) => !refs[id])), workspaceId: activeWorkspace().id });
+            design.collab = Object.assign({}, meta, { localId: design.id, assets: refs });
+            designs.unshift(design);
+            touch(design);
+            flush();
+            renderLists();
+            if (open) openRoute(design.id);
+            return design;
+        },
+        open: openRoute,
+        save(design) { touch(design); if (ed.design === design) refresh(); },
+        refreshLibrary: renderLists,
+        addToLibrary(design) {
+            if (!canWrite()) return false;
+            if (design.collab.savedToDocuments === false) design.workspaceId = activeWorkspace().id;
+            design.collab.savedToDocuments = true;
+            return true;
+        },
+        // Pictures and models that are shared but not on this device yet: [[id, reference]].
+        missingAssets: design => { const used = design.pages.map(pageText).join(); return Object.entries(design.collab?.assets || {}).filter(([id]) => design.assets[id] === undefined && used.includes(id)); },
+        addAssets(design, entries) {
+            for (const [id, value] of entries) if (typeof value === 'string') design.assets[id] ??= value;
+            touch(design);
+            if (ed.design !== design) return;
+            thumbs.clear();
+            queueThumbnails();
+            const show = () => { if (ed.design !== design) return; if (isBusy(design)) setTimeout(show, 300); else stage().setPage(ed.page); };
+            show();
+        },
+        // Comments and other people's selections
+        selection() { const ids = ed.page ? stage().getSelection() : []; return ids.length ? { pageId: ed.page.id, ids } : null; },
+        activePageId: () => ed.page?.id || null,
+        hasObject: (design, pageId, id) => { const inside = list => list.some(o => o.id === id || (Array.isArray(o.children) && inside(o.children))); return design.pages.some(page => page.id === pageId && inside(page.objects)); },
+        layerName: (pageId, id) => layerOf(pageId, id)?.name || '',
+        objectName: (object, kind) => engineOf({ kind }).layerName(object, t), // also for objects that aren't open (suggestions)
+        pageName(design, pageId) { const index = design.pages.findIndex(page => page.id === pageId); return index < 0 ? '' : pageLabel(design.pages[index], index); },
+        pageLabel,
+        overlayLayer: () => collabLayer,
+        boxOf: (pageId, ids) => (ed.page?.id === pageId ? stage().boxOf(ids) : null),
+        select(pageId, id) {
+            if (!ed.design?.pages.some(page => page.id === pageId)) return;
+            if (ed.page.id !== pageId) showPage(pageId);
+            if (id) stage().select([id]);
+            refresh();
+        }
+    };
+
+    /* ================================================================ Munetios Drive (../drive-bridge.js) */
+    // Only the owner's unlocked designs are saved to Drive. Returns null for the others.
+    function driveTitle(id, accountId) {
+        const design = findDesign(id), owner = window.MunetiosAccount.cloudOwner('omniwrite-designs'), meta = design?.collab;
+        if (!design || design.trashed || design.locked || (owner && owner !== accountId) ||
+            (meta && (meta.role !== 'owner' || meta.inaccessible || (meta.viewerAccountId !== undefined && meta.viewerAccountId !== accountId)))) return null;
+        return allWorkspaces().find(ws => ws.id === design.workspaceId)?.locked ? null : design.title;
+    }
+    function exportDriveDesign(id) {
+        const design = findDesign(id);
+        if (!design || design.trashed || design.locked) return null;
+        const { title, pages } = sharedState(design), used = JSON.stringify(pages);
+        if (collab.missingAssets(design).length) return null; // still loading from a shared design
+        // Turning a 3D view or switching pages isn't an edit, so neither makes a new version in Drive.
+        return window.OmniNativeFiles.encode('mdesign', { title, pages, assets: Object.fromEntries(Object.entries(design.assets).filter(([key]) => used.includes(key))) });
+    }
+
     /* ================================================================ API used by OmniWrite */
     window.OmniDesign = {
         ready, t,
@@ -2270,7 +2480,8 @@
         open: openRoute,
         create: kind => { if (canWrite()) return addDesign({ pages: [createPage(kind === '3d' ? '3d' : '2d')] }); },
         templates, fillTemplatePreview, createFromTemplate,
-        canImport, importFile,
+        canImport, importFile, collab, driveTitle, exportDriveDesign,
+        legacyShare: openShare,
         applyTopbar: () => { topbarSignature = ''; applyTopbar(); },
         restoreAll() { trashedDesigns().forEach(d => restore(d, true)); renderLists(); },
         async deleteAllTrashed() { for (const d of trashedDesigns()) await deleteForever(d, true); renderLists(); syncSoon(); },

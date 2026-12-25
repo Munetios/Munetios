@@ -1876,6 +1876,7 @@
   "design_tpl_mushroom": "Champignon",
   "design_tpl_cactus": "Cactus",
   "design_tpl_planet": "Planète",
+  "design_change_edited": "Modifié : {name}",
   "design_designs": "Créations",
   "design_new": "Nouvelle création",
   "design_untitled": "Création sans titre",

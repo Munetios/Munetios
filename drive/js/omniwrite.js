@@ -8,8 +8,10 @@ const account = window.MunetiosAccount;
 const personal = "workspace-personal";
 const workspace = window.MunetiosWorkspaceScope?.id || personal;
 const mediaStores = { image: "images", audio: "audios", video: "videos" };
-const documents = { db: "omniwrite-db", store: "documents", keys: "cryptoKey", provider: "omniwrite", kind: "documents" };
-const spreadsheets = { db: "omniwrite-sheets", store: "books", keys: "keys", provider: "omniwrite-sheets", kind: "spreadsheets" };
+// "sheet" is what editor links have always stored: false for documents, true for spreadsheets, and "design" for designs.
+const documents = { sheet: false, ext: "mwrite", icon: "edit_document", untitled: "untitledDocument", db: "omniwrite-db", store: "documents", keys: "cryptoKey", provider: "omniwrite", kind: "documents" };
+const spreadsheets = { sheet: true, ext: "msheet", icon: "table_chart", untitled: "untitledSpreadsheet", db: "omniwrite-sheets", store: "books", keys: "keys", provider: "omniwrite-sheets", kind: "spreadsheets" };
+const designs = { sheet: "design", ext: "mdesign", icon: "design_services", untitled: "untitledDesign", db: "omniwrite-designs", store: "designs", keys: "keys", provider: "omniwrite-designs", kind: "designs" };
 const modifiedAt = item => Number(item.updatedAt || item.timestamp || item.created) || 0;
 const sourceFor = new WeakMap();
 
@@ -70,8 +72,8 @@ async function sourceItems(source, accountId, signal) {
     return { items, issue };
 }
 
-async function driveItems(sheet, accountId, signal) {
-    const ext = sheet ? "msheet" : "mwrite";
+async function driveItems(source, accountId, signal) {
+    const { ext, icon } = source;
     const headers = { "x-munetios-drive-account": accountId };
     const items = [];
     let cursor;
@@ -80,7 +82,7 @@ async function driveItems(sheet, accountId, signal) {
         for (const item of page.items) {
             if (item.locked || item.encryption) continue;
             items.push({
-                driveItem: item, sheet, icon: sheet ? "table_chart" : "edit_document",
+                driveItem: item, source, icon,
                 date: item.modifiedAt, name: item.name,
             });
         }
@@ -116,7 +118,7 @@ export function pickOmniWrite() {
         signal.throwIfAborted();
         if (account.state.account?.id !== accountId || account.state.revocation) throw new Error("accountChanged");
     };
-    const enabled = [state.prefs?.apps.omniwrite !== false ? documents : null, state.prefs?.apps.sheets !== false ? spreadsheets : null].filter(Boolean);
+    const enabled = [state.prefs?.apps.omniwrite !== false ? documents : null, state.prefs?.apps.sheets !== false ? spreadsheets : null, state.prefs?.apps.omniwrite !== false ? designs : null].filter(Boolean);
     let libraryLocked = false;
     return pickSourceFiles({
         title: t("importFromOmniWrite"), iconName: "docs", label: t("importFromOmniWrite"),
@@ -129,15 +131,14 @@ export function pickOmniWrite() {
         async load(signal) {
             libraryLocked = false;
             const results = await Promise.allSettled(enabled.map(async source => {
-                const sheet = source === spreadsheets;
                 const { items, issue } = await sourceItems(source, accountId, signal);
                 if (issue?.message === "libraryLocked") libraryLocked = true;
                 const entries = items.map(item => ({
-                    item, sheet, icon: sheet ? "table_chart" : "edit_document", date: modifiedAt(item) || null,
-                    name: item.title || t(sheet ? "untitledSpreadsheet" : "untitledDocument"),
+                    item, source, icon: source.icon, date: modifiedAt(item) || null,
+                    name: item.title || t(source.untitled),
                 }));
                 if (!entries.length && accountId && !account.state.offline) {
-                    const saved = await driveItems(sheet, accountId, signal);
+                    const saved = await driveItems(source, accountId, signal);
                     if (saved.length) return saved;
                 }
                 if (!entries.length && issue && issue.message !== "libraryLocked") throw issue;
@@ -160,11 +161,16 @@ export function pickOmniWrite() {
                 return new File([blob], record.name, { type: mime, lastModified: record.date || Date.now() });
             }
             const native = window.OmniNativeFiles;
-            const format = record.sheet ? "msheet" : "mwrite";
-            const { item } = record;
+            const { item, source } = record;
+            const format = source.ext;
             let data;
-            if (record.sheet) {
+            if (source === spreadsheets) {
                 data = { title: record.name, activeSheet: item.activeSheet, sheets: item.sheets };
+            } else if (source === designs) {
+                const missing = Object.keys(item.collab?.assets || {}).some(id => item.assets?.[id] === undefined && JSON.stringify(item.pages).includes(id));
+                if (missing) throw new Error("unavailable"); // a shared design whose pictures aren't on this device yet
+                // The same content OmniWrite saves to Drive: a 3D view or the open page isn't part of the file.
+                data = { title: record.name, pages: item.pages.map(page => ({ ...page, camera: undefined })), assets: item.assets || {} };
             } else {
                 const db = await openSourceDatabase(documents.db);
                 try {
@@ -176,9 +182,9 @@ export function pickOmniWrite() {
             }
             checkAccount(signal);
             const blob = native.encode(format, data);
-            const title = window.MunetiosDriveTypes.cleanName(record.name) || t(record.sheet ? "untitledSpreadsheet" : "untitledDocument");
+            const title = window.MunetiosDriveTypes.cleanName(record.name) || t(source.untitled);
             const file = new File([blob], `${Array.from(title).slice(0, 235).join("")}.${format}`, { type: blob.type, lastModified: record.date || Date.now() });
-            sourceFor.set(file, { editorId: item.id, sheet: record.sheet });
+            sourceFor.set(file, { editorId: item.id, sheet: source.sheet });
             return file;
         },
         readError: record => t("omniWriteUnavailable", { name: record.name }),

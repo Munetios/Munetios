@@ -1880,6 +1880,7 @@
   "design_tpl_mushroom": "Seen",
   "design_tpl_cactus": "Kaktus",
   "design_tpl_planet": "Planeet",
+  "design_change_edited": "Muudetud: {name}",
   "design_designs": "Kujundused",
   "design_new": "Uus kujundus",
   "design_untitled": "Pealkirjata kujundus",

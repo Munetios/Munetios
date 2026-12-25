@@ -1880,6 +1880,7 @@
   "design_tpl_mushroom": "کھمبی",
   "design_tpl_cactus": "کیکٹس",
   "design_tpl_planet": "سیارہ",
+  "design_change_edited": "تبدیل ہوا: {name}",
   "design_designs": "ڈیزائن",
   "design_new": "نیا ڈیزائن",
   "design_untitled": "بلا عنوان ڈیزائن",

@@ -1880,6 +1880,7 @@
   "design_tpl_mushroom": "Gljiva",
   "design_tpl_cactus": "Kaktus",
   "design_tpl_planet": "Planet",
+  "design_change_edited": "Promijenjeno: {name}",
   "design_designs": "Dizajni",
   "design_new": "Novi dizajn",
   "design_untitled": "Dizajn bez naslova",

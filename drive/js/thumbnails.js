@@ -2,11 +2,13 @@ import { contentUrl } from "./api.js";
 import { fileBlob } from "./preview.js";
 import { extractFileText } from "./content-search.js";
 import { parseDelimited } from "./formats.js";
+import { designThumbnail } from "./design-preview.js";
 import { state, on } from "./state.js";
 import { el } from "./ui.js";
 
 const Types = window.MunetiosDriveTypes;
 const mediaKinds = new Set(["image", "svg", "video"]);
+const designKinds = new Set(["mdesign", "model"]);
 const paperKinds = new Set(["mwrite", "msheet", "html", "markdown", "text", "code", "table", "document", "spreadsheet", "presentation"]);
 const pending = new Map();
 const cache = new Map();
@@ -60,8 +62,8 @@ export function mountThumbnail(holder, item, generate = true) {
     if (!generate) return;
     const kind = Types.previewKind(item.name, item.mime);
     const streamedVideo = kind === "video" && !item.local && !item.encryption && navigator.onLine;
-    if (!mediaKinds.has(kind) && !paperKinds.has(kind)) return;
-    if (!streamedVideo && item.size > (mediaKinds.has(kind) ? 32 : 8) * 1024 * 1024) return;
+    if (!mediaKinds.has(kind) && !paperKinds.has(kind) && !designKinds.has(kind)) return;
+    if (!streamedVideo && item.size > (paperKinds.has(kind) ? 8 : 32) * 1024 * 1024) return;
 
     const accountId = state.account?.id;
     const key = JSON.stringify([accountId, item.id, item.currentVersionId, item.modifiedAt]);
@@ -77,7 +79,7 @@ export function mountThumbnail(holder, item, generate = true) {
             work = (async () => {
                 const version = navigator.onLine && !item.local ? item.currentVersionId : null;
                 const source = streamedVideo ? contentUrl(item.id, { version }) : await fileBlob(item, { version });
-                const canvas = mediaKinds.has(kind) ? await mediaThumbnail(source, kind) : await paperThumbnail(source, item, kind);
+                const canvas = mediaKinds.has(kind) ? await mediaThumbnail(source, kind) : designKinds.has(kind) ? await designThumbnail(source, kind, item.name) : await paperThumbnail(source, item, kind);
                 return canvas?.toDataURL("image/webp", 0.78);
             })();
             cache.set(key, work);

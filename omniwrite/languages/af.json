@@ -1880,6 +1880,7 @@
   "design_tpl_mushroom": "Sampioen",
   "design_tpl_cactus": "Kaktus",
   "design_tpl_planet": "Planeet",
+  "design_change_edited": "Verander: {name}",
   "design_designs": "Ontwerpe",
   "design_new": "Nuwe ontwerp",
   "design_untitled": "Ontwerp sonder titel",

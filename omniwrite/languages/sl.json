@@ -1880,6 +1880,7 @@
   "design_tpl_mushroom": "Goba",
   "design_tpl_cactus": "Kaktus",
   "design_tpl_planet": "Planet",
+  "design_change_edited": "Spremenjeno: {name}",
   "design_designs": "Oblikovanja",
   "design_new": "Novo oblikovanje",
   "design_untitled": "Oblikovanje brez naslova",

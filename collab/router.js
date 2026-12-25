@@ -1,6 +1,6 @@
 'use strict';
 /*
- * Munetios real-time collaboration API for OmniWrite documents and spreadsheets.
+ * Munetios real-time collaboration API for OmniWrite documents, spreadsheets, and designs.
  *
  *  - The browser encrypts content. Owners provide the key when enabling
  *    link access so the server can read those files.
@@ -19,7 +19,9 @@ const { checkMediaProofHash, mediaCorsHeaders, requestMediaProof } = require('./
 
 const ROLES = ['edit', 'suggest', 'view'];
 const LINK_ACCESS = ['off', 'view', 'suggest', 'edit'];
-const KINDS = ['document', 'spreadsheet'];
+const KINDS = ['document', 'spreadsheet', 'design'];
+// Documents keep their images, and designs their pictures and 3D models, in encrypted file storage.
+const MEDIA_KINDS = ['document', 'design'];
 const REASONS = ['spam', 'harassment', 'hate', 'violence', 'sexual', 'illegal', 'phishing', 'privacy', 'copyright', 'other'];
 const RANK = { view: 1, suggest: 2, edit: 3, owner: 4 };
 const DOC_ID = /^[A-Za-z0-9_-]{22}$/;
@@ -241,7 +243,7 @@ function createCollabRouter({ store, media, resolveAccount, lookupAccountByEmail
             const proof = requestMediaProof(req.get('authorization'));
             if (!proof || !DOC_ID.test(req.params.id)) return fail(res, 404, 'notFound');
             const doc = await store.getDocument(req.params.id);
-            if (!doc || doc.kind !== 'document' || doc.locked || !await roleFor(doc, await account(req, res))) {
+            if (!doc || !MEDIA_KINDS.includes(doc.kind) || doc.locked || !await roleFor(doc, await account(req, res))) {
                 return fail(res, 404, 'notFound');
             }
             const bytes = await media.read(doc.id, req.params.asset, proof);
@@ -253,7 +255,7 @@ function createCollabRouter({ store, media, resolveAccount, lookupAccountByEmail
             const access = await load(req, res, 'suggest');
             if (!access) return;
             const { doc, viewer, role } = access;
-            if (doc.locked || doc.kind !== 'document') return fail(res, 404, 'notFound');
+            if (doc.locked || !MEDIA_KINDS.includes(doc.kind)) return fail(res, 404, 'notFound');
             const memberRole = viewer && await store.getMemberRole(doc.id, viewer.id);
             if (role !== 'owner' && (RANK[memberRole] || 0) < RANK.suggest) {
                 const key = await store.getLinkContentKey?.(doc.id);

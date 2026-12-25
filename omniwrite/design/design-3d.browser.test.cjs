@@ -279,7 +279,7 @@ test('touch: tap selects, one finger moves, two fingers pan and zoom, long press
     await touch('touchMove', [[a[0] + 40, a[1] - 20], [80, 640]]); await touch('touchMove', [[a[0] + 60, a[1] - 40], [60, 670]]); await touch('touchEnd', []); await frame(page);
     assert.equal((await object(page)).x, 20); assert.ok((await camera(page)).dist < before.dist); assert.equal(await counted(page, 'commit'), 1);
     const c = await at(page, [20, 0, 30]);
-    await touch('touchStart', [c]); await page.waitForTimeout(700); assert.equal(await counted(page, 'menu'), 1); await touch('touchMove', [[c[0] + 50, c[1]]]); await touch('touchEnd', []); await frame(page);
+    await touch('touchStart', [c]); await page.waitForFunction(() => count('menu') === 1); assert.equal(await counted(page, 'menu'), 1); await touch('touchMove', [[c[0] + 50, c[1]]]); await touch('touchEnd', []); await frame(page);
     assert.equal((await object(page)).x, 20); assert.equal(await counted(page, 'commit'), 1);
 });
 

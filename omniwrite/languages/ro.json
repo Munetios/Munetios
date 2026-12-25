@@ -1880,6 +1880,7 @@
   "design_tpl_mushroom": "Ciupercă",
   "design_tpl_cactus": "Cactus",
   "design_tpl_planet": "Planetă",
+  "design_change_edited": "Modificat: {name}",
   "design_designs": "Designuri",
   "design_new": "Design nou",
   "design_untitled": "Design fără titlu",

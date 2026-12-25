@@ -658,6 +658,32 @@ test('home, recent, favorites, search filters, storage breakdown, and computers 
         const native = JSON.parse((await t.call('GET', `/items/${created.body.item.id}/content`, { as: 'alice' })).body.toString());
         assert.equal(native.format, 'mwrite');
         assert.equal(native.data.title, 'Ideas');
+        const design = await t.call('POST', '/documents', { as: 'alice', body: { parentId: rootId, type: 'design', name: 'Poster' } });
+        assert.equal(design.status, 201);
+        assert.equal(design.body.item.name, 'Poster.mdesign');
+        const drawn = JSON.parse((await t.call('GET', `/items/${design.body.item.id}/content`, { as: 'alice' })).body.toString());
+        assert.equal(drawn.format, 'mdesign');
+        assert.deepEqual(drawn.data, { title: 'Poster', pages: [{ kind: '2d', objects: [] }], assets: {} });
+        assert.equal((await t.call('POST', '/documents', { as: 'alice', body: { parentId: rootId, type: 'constructor', name: 'No' } })).status, 400);
+    } finally { await t.close(); }
+});
+
+test('OmniWrite designs autosave to their own file, separate from documents with the same ID', async () => {
+    const t = await setup();
+    try {
+        const { rootId } = await t.boot('alice');
+        const save = async (type, name) => {
+            const bytes = Buffer.from(JSON.stringify({ format: type, name }));
+            const upload = await t.upload('alice', rootId, name, bytes, { finish: false });
+            return t.call('POST', `/uploads/${upload.body.id}/complete`, { as: 'alice', body: { editor: { type, id: 'same-id' }, sha256: compositeHash([sha(bytes)]) } });
+        };
+        const design = await save('design', 'Poster.mdesign'), documentFile = await save('document', 'Notes.mwrite');
+        assert.equal(design.status, 200);
+        assert.notEqual(design.body.item.id, documentFile.body.item.id);
+        assert.equal((await t.call('GET', '/editor-files/design/same-id', { as: 'alice' })).body.item.name, 'Poster.mdesign');
+        assert.equal((await t.call('GET', '/editor-files/design/same-id', { as: 'bob' })).status, 404);
+        assert.equal((await save('design', 'Wrong.mwrite')).status, 400);
+        assert.equal((await t.call('GET', '/editor-files/constructor/same-id', { as: 'alice' })).status, 400);
     } finally { await t.close(); }
 });
 

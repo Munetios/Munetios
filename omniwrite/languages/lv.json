@@ -1880,6 +1880,7 @@
   "design_tpl_mushroom": "Sēne",
   "design_tpl_cactus": "Kaktuss",
   "design_tpl_planet": "Planēta",
+  "design_change_edited": "Mainīts: {name}",
   "design_designs": "Dizaini",
   "design_new": "Jauns dizains",
   "design_untitled": "Dizains bez nosaukuma",

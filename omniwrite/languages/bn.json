@@ -1880,6 +1880,7 @@
   "design_tpl_mushroom": "মাশরুম",
   "design_tpl_cactus": "ক্যাকটাস",
   "design_tpl_planet": "গ্রহ",
+  "design_change_edited": "পরিবর্তিত: {name}",
   "design_designs": "ডিজাইন",
   "design_new": "নতুন ডিজাইন",
   "design_untitled": "শিরোনামহীন ডিজাইন",

@@ -277,7 +277,7 @@ test('touch: tap, drag, pinch, long press, and big handles', async t => {
     await touch('touchStart', q); await touch('touchMove', [q[0] + 30, q[1]]); await touch('touchStart', [q[0] + 30, q[1]], [q[0] - 60, q[1] + 60]); await touch('touchMove', [q[0] + 60, q[1] - 20], [q[0] - 110, q[1] + 120]); await touch('touchMove', [q[0] + 80, q[1] - 30], [q[0] - 130, q[1] + 140]); await touch('touchEnd');
     assert.equal((await get(page)).x, before.x); assert.equal(await commits(page), count); assert.ok(await page.evaluate(() => stage.getZoom()) > z * 1.5);
     await page.evaluate(() => { stage.zoomFit(); stage.select([]); log.length = 0; }); const o = await get(page), r = await spot(page, o.x + 60, o.y + 60);
-    await touch('touchStart', r); await page.waitForTimeout(650); await touch('touchEnd'); assert.deepEqual((await page.evaluate(() => log)).map(x => x.split(' ')[0]), ['menu']); assert.equal(await page.evaluate(() => stage.getSelection().length), 1);
+    await touch('touchStart', r); await page.waitForFunction(() => log.some(x => x.startsWith('menu'))); await touch('touchEnd'); assert.deepEqual((await page.evaluate(() => log)).map(x => x.split(' ')[0]), ['menu']); assert.equal(await page.evaluate(() => stage.getSelection().length), 1);
     // Works again right after the long press.
     await touch('touchStart', r); for (let i = 1; i < 6; i++) await touch('touchMove', [r[0] - i * 8, r[1]]); await touch('touchEnd'); assert.ok((await get(page)).x < o.x - 40);
 });

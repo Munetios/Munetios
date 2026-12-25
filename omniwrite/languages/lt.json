@@ -1880,6 +1880,7 @@
   "design_tpl_mushroom": "Grybas",
   "design_tpl_cactus": "Kaktusas",
   "design_tpl_planet": "Planeta",
+  "design_change_edited": "Pakeista: {name}",
   "design_designs": "Dizainai",
   "design_new": "Naujas dizainas",
   "design_untitled": "Dizainas be pavadinimo",

@@ -88,6 +88,7 @@ export async function show() {
             button(t("folderUpload"), () => handlers.uploadFolder?.(), { iconName: "drive_folder_upload", "data-org-policy": "drive.uploads" }),
             state.prefs?.apps.omniwrite !== false ? button(t("newDocument"), () => handlers.newDocument?.("document"), { iconName: "edit_document" }) : null,
             state.prefs?.apps.sheets !== false ? button(t("newSpreadsheet"), () => handlers.newDocument?.("spreadsheet"), { iconName: "table_chart" }) : null,
+            state.prefs?.apps.omniwrite !== false ? button(t("newDesign"), () => handlers.newDocument?.("design"), { iconName: "design_services" }) : null,
             state.prefs?.apps.supanotes !== false ? button(t("newNote"), () => handlers.newNote?.(), { iconName: "sticky_note_2" }) : null,
             state.prefs?.apps.photos !== false ? button(t("importFromPhotos"), () => handlers.importFiles?.("photos"), { iconName: "photo_library" }) : null,
             state.prefs?.apps.omniwrite !== false || state.prefs?.apps.sheets !== false ? button(t("importFromOmniWrite"), () => handlers.importFiles?.("omniwrite"), { iconName: "docs" }) : null));

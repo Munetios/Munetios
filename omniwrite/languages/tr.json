@@ -1880,6 +1880,7 @@
   "design_tpl_mushroom": "Mantar",
   "design_tpl_cactus": "Kaktüs",
   "design_tpl_planet": "Gezegen",
+  "design_change_edited": "Değiştirildi: {name}",
   "design_designs": "Tasarımlar",
   "design_new": "Yeni tasarım",
   "design_untitled": "Adsız tasarım",

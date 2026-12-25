@@ -1880,6 +1880,7 @@
   "design_tpl_mushroom": "मशरूम",
   "design_tpl_cactus": "निवडुंग",
   "design_tpl_planet": "ग्रह",
+  "design_change_edited": "बदलले: {name}",
   "design_designs": "डिझाइन",
   "design_new": "नवीन डिझाइन",
   "design_untitled": "शीर्षक नसलेले डिझाइन",

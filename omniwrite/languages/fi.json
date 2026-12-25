@@ -1880,6 +1880,7 @@
   "design_tpl_mushroom": "Sieni",
   "design_tpl_cactus": "Kaktus",
   "design_tpl_planet": "Planeetta",
+  "design_change_edited": "Muutettu: {name}",
   "design_designs": "Suunnitelmat",
   "design_new": "Uusi suunnitelma",
   "design_untitled": "Nimetön suunnitelma",

@@ -1880,6 +1880,7 @@
   "design_tpl_mushroom": "Nấm",
   "design_tpl_cactus": "Xương rồng",
   "design_tpl_planet": "Hành tinh",
+  "design_change_edited": "Đã thay đổi: {name}",
   "design_designs": "Thiết kế",
   "design_new": "Thiết kế mới",
   "design_untitled": "Thiết kế chưa có tên",

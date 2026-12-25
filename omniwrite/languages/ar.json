@@ -1876,6 +1876,7 @@
   "design_tpl_mushroom": "فطر",
   "design_tpl_cactus": "صبار",
   "design_tpl_planet": "كوكب",
+  "design_change_edited": "تم التغيير: {name}",
   "design_designs": "التصاميم",
   "design_new": "تصميم جديد",
   "design_untitled": "تصميم بلا عنوان",

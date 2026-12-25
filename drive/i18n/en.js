@@ -69,6 +69,7 @@
       color_8f5cff: "Purple", color_e05cff: "Pink", color_ff5c8a: "Rose", color_ff8a3d: "Orange", color_ffcf4a: "Yellow", color_43d9a0: "Green", color_3dc7ff: "Blue",
       color_5c7cff: "Indigo", color_9aa3b5: "Gray",
       copyAllText: "Copy all text", allTextCopied: "All text copied", errCopyText: "Couldn't copy the text. Try again",
+      newDesign: "New design", untitledDesign: "Untitled design",
     },
     uploads: {
       uploads: "Uploads", uploadingCount: "Uploading {count} items", uploadingCount_one: "Uploading {count} item", uploadedCount: "{count} uploads complete", uploadedCount_one: "{count} upload complete",
@@ -249,7 +250,7 @@
       selectFile: "Select {name}",
       importFromOmniWrite: "Import from OmniWrite",
       omniWriteEmpty: "No OmniWrite files",
-      omniWriteEmptyDetail: "Create or sync a document or spreadsheet in OmniWrite.",
+      omniWriteEmptyDetail: "Create or sync a document, spreadsheet, or design in OmniWrite.",
       omniWriteImportNote: "Copies are uploaded to this folder. Your OmniWrite files stay in place.",
       openOmniWrite: "Open OmniWrite",
       omniWriteUnavailable: "Couldn't read {name} from OmniWrite.",

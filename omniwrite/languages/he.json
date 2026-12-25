@@ -1880,6 +1880,7 @@
   "design_tpl_mushroom": "פטרייה",
   "design_tpl_cactus": "קקטוס",
   "design_tpl_planet": "כוכב לכת",
+  "design_change_edited": "השתנה: {name}",
   "design_designs": "עיצובים",
   "design_new": "עיצוב חדש",
   "design_untitled": "עיצוב ללא שם",

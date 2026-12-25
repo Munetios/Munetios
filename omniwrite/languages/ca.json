@@ -1880,6 +1880,7 @@
   "design_tpl_mushroom": "Bolet",
   "design_tpl_cactus": "Cactus",
   "design_tpl_planet": "Planeta",
+  "design_change_edited": "S'ha canviat: {name}",
   "design_designs": "Dissenys",
   "design_new": "Disseny nou",
   "design_untitled": "Disseny sense títol",

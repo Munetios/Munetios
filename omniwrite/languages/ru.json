@@ -1876,6 +1876,7 @@
   "design_tpl_mushroom": "Гриб",
   "design_tpl_cactus": "Кактус",
   "design_tpl_planet": "Планета",
+  "design_change_edited": "Изменено: {name}",
   "design_designs": "Дизайны",
   "design_new": "Новый дизайн",
   "design_untitled": "Дизайн без названия",

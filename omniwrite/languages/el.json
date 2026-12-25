@@ -1880,6 +1880,7 @@
   "design_tpl_mushroom": "Μανιτάρι",
   "design_tpl_cactus": "Κάκτος",
   "design_tpl_planet": "Πλανήτης",
+  "design_change_edited": "Άλλαξε: {name}",
   "design_designs": "Σχέδια",
   "design_new": "Νέο σχέδιο",
   "design_untitled": "Σχέδιο χωρίς τίτλο",

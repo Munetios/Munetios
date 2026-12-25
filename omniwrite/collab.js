@@ -1,15 +1,17 @@
 /*
- * Munetios real-time collaboration for OmniWrite documents and spreadsheets.
+ * Munetios real-time collaboration for OmniWrite documents, spreadsheets, and designs.
  *
  *  - Share opens this dialog (Munetios UI v4). "More ways to share" opens the previous dialog.
  *  - Sharing needs a Munetios account. The owner's link role applies to everyone with the link.
  *  - Content is encrypted with AES-GCM. The owner supplies the key to the server
  *    while anyone-with-the-link sharing is enabled.
- *  - Locked documents and spreadsheets cannot be used for collaboration.
+ *  - Locked files cannot be used for collaboration.
+ *  - Pictures and 3D models in a design are uploaded once, encrypted, so edits stay small.
  *  - Link-shared files get a Report item in More.
  *
- * Talks to OmniWrite through window.OmniCollabHost (index.html) and to Sheets through
- * window.OmniSheets.collab (sheets/sheets.js). Server: /api/collab (collab/router.js).
+ * Talks to OmniWrite through window.OmniCollabHost (index.html), to Sheets through
+ * window.OmniSheets.collab (sheets/sheets.js), and to Design through window.OmniDesign.collab
+ * (design/design.js, design/design-merge.js). Server: /api/collab (collab/router.js).
  */
 (() => {
     'use strict';
@@ -266,8 +268,9 @@
     const shareLink = (id, key) => location.origin + location.pathname.replace(/index\.html$/, '') + '#/shared/' + id + '/' + key;
     const pictureUrl = (docId, accountId) => `${API}/documents/${encodeURIComponent(docId)}/people/${encodeURIComponent(accountId)}/picture?v=2`;
 
-    /* ================================================================ adapters: documents and spreadsheets */
+    /* ================================================================ adapters: documents, spreadsheets, and designs */
     const sheetsBridge = () => (window.OmniSheets && window.OmniSheets.collab) || null;
+    const designBridge = () => (window.OmniDesign && window.OmniDesign.collab) || null;
     const adapters = {
         document: {
             current: () => (window.OmniCollabHost ? window.OmniCollabHost.current() : null),
@@ -303,8 +306,26 @@
             legacyShare: () => window.OmniSheets && window.OmniSheets.legacyShare(),
             navbar: () => document.querySelector('#sheetEditorApp .navbar__right'),
             shareButton: () => document.getElementById('shShareDocumentBtn')
+        },
+        design: {
+            current: () => designBridge()?.current() || null,
+            all: () => designBridge()?.all() || [],
+            isLocked: item => designBridge().isLocked(item),
+            isEditing: item => designBridge().isEditing(item),
+            snapshot: item => designBridge().snapshot(item),
+            apply: (item, snap) => designBridge().apply(item, snap),
+            setReadOnly: (item, readOnly) => designBridge().setReadOnly(item, readOnly),
+            create: data => designBridge().create(data),
+            open: item => designBridge().open(item.id),
+            save: item => designBridge().save(item),
+            refreshLibrary: () => designBridge()?.refreshLibrary(),
+            addToLibrary: item => designBridge().addToLibrary(item),
+            legacyShare: () => window.OmniDesign && window.OmniDesign.legacyShare(),
+            navbar: () => document.querySelector('#designEditorApp .navbar__right'),
+            shareButton: () => document.getElementById('dsShareDocumentBtn')
         }
     };
+    const EDITOR = { document: '#editorContent', spreadsheet: '#sheetEditorApp', design: '#designEditorApp' };
     document.addEventListener('compositionstart', () => { window.__omniComposing = true; }, true);
     document.addEventListener('compositionend', () => { window.__omniComposing = false; }, true);
     const titleOf = item => String(item?.title || '');
@@ -315,7 +336,7 @@
         return ['view', 'suggest', 'edit'].includes(access);
     };
     function activeItem() {
-        for (const kind of ['document', 'spreadsheet']) {
+        for (const kind of Object.keys(adapters)) {
             const item = adapters[kind].current();
             if (item) return { kind, item };
         }
@@ -325,7 +346,8 @@
     /* ================================================================ merging
        Concurrent edits are combined with a three-way merge against the last synced version.
        Documents merge by block, then by character inside a block both people changed.
-       Spreadsheets merge by cell and by sheet setting. On a true conflict, the local edit wins
+       Spreadsheets merge by cell and by sheet setting. Designs merge by object and property
+       (design/design-merge.js). On a true conflict, the local edit wins
        for this person; the merged result is pushed, so everyone converges. */
     function matches(base, other) {
         // LCS index pairs after trimming the common prefix and suffix.
@@ -485,7 +507,8 @@
         if (!sheets.length) sheets.push(...(theirs.sheets || []));
         return { title: pickValue(base ? base.title : theirs.title, mine.title, theirs.title), sheets };
     }
-    const merge = (kind, base, mine, theirs) => (kind === 'document' ? mergeDocuments(base, mine, theirs) : mergeSpreadsheets(base, mine, theirs));
+    const merge = (kind, base, mine, theirs) => (kind === 'document' ? mergeDocuments(base, mine, theirs)
+        : kind === 'design' ? window.OmniDesignMerge.merge(base, mine, theirs, { text: mergeText }) : mergeSpreadsheets(base, mine, theirs));
 
     // Readable list of what a suggestion changes, for the Suggestions section.
     function describeChanges(kind, base, proposed) {
@@ -500,6 +523,16 @@
             const added = p.filter((token, j) => !keptProposed.has(j) && token !== PAGE_BREAK).map(text).filter(Boolean);
             removed.forEach(value => changes.push({ removed: value }));
             added.forEach(value => changes.push({ added: value }));
+        } else if (kind === 'design') {
+            const { objectName, pageLabel } = designBridge();
+            window.OmniDesignMerge.changes(base, proposed).forEach(({ page, index, object, was, change }) => {
+                const label = pageLabel(page, index), name = object ? objectName(object, page.kind) : label;
+                const place = object ? { label } : {};
+                if (change === 'added') changes.push({ ...place, added: name });
+                else if (change === 'removed') changes.push({ ...place, removed: name });
+                else if (object && typeof object.text === 'string' && object.text !== was.text) changes.push({ label, removed: was.text, added: object.text });
+                else changes.push({ ...place, note: window.OmniDesign.t('design_change_edited', { name }) });
+            });
         } else {
             const baseSheets = new Map((base.sheets || []).map(sheet => [sheet.id, sheet]));
             (proposed.sheets || []).forEach(sheet => {
@@ -545,6 +578,87 @@
         return { ...snap, content: window.OmniCollabHost.sharedImageDraft(snap.content, false, true) };
     }
 
+    // This person's version, including a change from someone else that is waiting for them to finish a drag or typing.
+    function localState(s) {
+        const now = collaborationSnapshot(s);
+        return s.deferred ? merge(s.kind, s.deferred.mine, now, s.deferred.target) : now;
+    }
+
+    /* Pictures and 3D models in a design: uploaded once to the shared file's encrypted storage. The shared content
+       then only holds "omni-shared:<asset>", and other people's browsers load the asset when they need it. */
+    const SHARED_ASSET_MIN = 8192;
+    const designUploads = new Map(); // "<file>/<asset id>" -> Promise of a reference, or null when it can't be uploaded
+    const assetAad = meta => aad('asset:' + meta.id);
+    async function squeeze(bytes, Stream) {
+        return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new Stream('gzip'))).arrayBuffer());
+    }
+    async function uploadDesignAsset(meta, value) {
+        const packed = 'CompressionStream' in window;
+        const bytes = packed ? await squeeze(encoder.encode(value), CompressionStream) : encoder.encode(value);
+        const iv = crypto.getRandomValues(new Uint8Array(12));
+        const cipher = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: assetAad(meta) }, await cryptoKey(meta.key), bytes));
+        const sealed = new Uint8Array(iv.length + cipher.length);
+        sealed.set(iv);
+        sealed.set(cipher, iv.length);
+        const { asset } = await api('POST', `/documents/${meta.id}/media`, {
+            extension: packed ? 'gz' : 'bin', proofHash: await digest(encoder.encode(await mediaProof(meta))), ciphertext: toBase64(sealed)
+        });
+        const reference = 'omni-shared:' + asset;
+        if (!window.OmniDesignMerge.isReference(reference)) throw new Error('Invalid shared asset');
+        return reference;
+    }
+    async function readDesignAsset(meta, reference) {
+        const asset = window.OmniDesignMerge.REFERENCE.exec(reference)[1];
+        const response = await fetch(`${API}/documents/${meta.id}/media/${asset}`, {
+            headers: { Authorization: 'Bearer ' + await mediaProof(meta) }, credentials: 'same-origin', cache: 'no-store'
+        });
+        if (!response.ok) throw Object.assign(new Error('Shared asset unavailable'), { status: response.status });
+        const bytes = new Uint8Array(await response.arrayBuffer());
+        const plain = new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytes.subarray(0, 12), additionalData: assetAad(meta) }, await cryptoKey(meta.key), bytes.subarray(12)));
+        return decoder.decode(asset.endsWith('.gz') ? await squeeze(plain, DecompressionStream) : plain);
+    }
+    async function prepareDesignAssets(item, snap) {
+        const meta = item.collab, assets = { ...snap.assets };
+        for (const [id, value] of Object.entries(assets)) {
+            if (value.length < SHARED_ASSET_MIN || window.OmniDesignMerge.isReference(value)) continue;
+            const key = meta.id + '/' + id;
+            if (!designUploads.has(key)) designUploads.set(key, uploadDesignAsset(meta, value).catch(error => {
+                console.warn('[collab] The picture or model stays inside the design:', error.message);
+                setTimeout(() => designUploads.delete(key), RETRY_MS);
+                return null;
+            }));
+            const reference = await designUploads.get(key);
+            if (!reference) continue;
+            assets[id] = reference;
+            (meta.assets ||= {})[id] = reference;
+        }
+        return { ...snap, assets };
+    }
+    // Loads pictures and models that other people added. Resolves to true when nothing is missing.
+    const assetLoads = new WeakMap();
+    function loadDesignAssets(item) {
+        const meta = collabOf(item);
+        if (!meta || !designBridge().missingAssets(item).length) return Promise.resolve(true);
+        const running = assetLoads.get(item);
+        if (running?.busy) return running.done.then(() => loadDesignAssets(item));
+        const job = { busy: true, retryAt: Date.now() + RETRY_MS };
+        job.done = (async () => {
+            const loaded = await Promise.all(designBridge().missingAssets(item).map(async ([id, reference]) => {
+                try { return [id, await readDesignAsset(meta, reference)]; } catch { return null; }
+            }));
+            job.busy = false;
+            const ready = loaded.filter(Boolean);
+            if (ready.length) designBridge().addAssets(item, ready);
+            return ready.length === loaded.length;
+        })();
+        assetLoads.set(item, job);
+        return job.done;
+    }
+    // Before a design stops being shared, everything in it has to be on this device.
+    async function keepDesignAssets(item) {
+        if (!(await loadDesignAssets(item))) throw new Error('unavailable');
+    }
+
     function applyRemote(s, snap) {
         const adapter = adapters[s.kind];
         const mine = collaborationSnapshot(s);
@@ -553,6 +667,7 @@
             return false;
         }
         s.deferred = null;
+        if (s.kind === 'design') loadDesignAssets(s.item);
         return true;
     }
     function retryDeferred(s) {
@@ -588,7 +703,10 @@
                 if (applyRemote(s, remote)) setBase(s, collaborationSnapshot(s));
             } else if (remoteChanged && localChanged) {
                 applyRemote(s, merge(kind, null, local, remote));
+            } else if (kind === 'design' && !localChanged) {
+                setBase(s, local);
             }
+            if (kind === 'design') loadDesignAssets(item);
             s.ready = true;
             s.status = 'live';
             adapter.setReadOnly(item, s.role === 'view');
@@ -625,7 +743,7 @@
     function forget(item) {
         if (item && item.collab) {
             delete item.collab;
-            const kind = adapters.spreadsheet.all().includes(item) ? 'spreadsheet' : 'document';
+            const kind = Object.keys(adapters).find(name => adapters[name].all().includes(item)) || 'document';
             adapters[kind].save(item);
         }
     }
@@ -796,7 +914,7 @@
         if (session !== s || event.version <= s.version) return;
         const theirs = await unseal(s.key, s.kind, event.iv, event.ciphertext);
         if (session !== s) return;
-        const mine = collaborationSnapshot(s);
+        const mine = localState(s);
         const unchanged = JSON.stringify(mine) === s.baseJson;
         const next = unchanged || s.role === 'view' ? theirs : merge(s.kind, s.base, mine, theirs);
         s.version = event.version;
@@ -815,10 +933,10 @@
         if (!s.ready || session !== s) return;
         const item = s.item;
         if (s.kind === 'document' && !force && item.content === s.lastContent && item.title === s.lastTitle) return;
-        if (s.kind === 'spreadsheet' && !force && !s.dirty) return;
+        if (s.kind !== 'document' && !force && !s.dirty) return;
         s.dirty = false;
         s.lastContent = item.content; s.lastTitle = item.title;
-        const current = JSON.stringify(adapters[s.kind].snapshot(item));
+        const current = JSON.stringify(s.deferred ? localState(s) : adapters[s.kind].snapshot(item));
         if (current === s.baseJson) return;
         if (canEdit(s)) schedulePush(s);
         else if (s.role === 'suggest') scheduleSuggest(s);
@@ -841,8 +959,9 @@
         if (session !== s || !canEdit(s)) return;
         const adapter = adapters[s.kind];
         try {
-            const original = adapter.snapshot(s.item);
-            const { snap, urls, retryAt } = s.kind === 'document' ? await prepareSharedImages(s, s.item, original) : { snap: original };
+            const original = s.deferred ? localState(s) : adapter.snapshot(s.item);
+            const { snap, urls, retryAt } = s.kind === 'document' ? await prepareSharedImages(s, s.item, original)
+                : { snap: s.kind === 'design' ? await prepareDesignAssets(s.item, original) : original };
             retrySharedImages(s, retryAt);
             if (JSON.stringify(snap) === s.baseJson) return;
             const sealed = await seal(s.key, s.kind, snap);
@@ -858,7 +977,7 @@
             if (session !== s) return;
             if (error.status === 409 && error.data) {
                 const theirs = await unseal(s.key, s.kind, error.data.iv, error.data.ciphertext);
-                const mine = collaborationSnapshot(s);
+                const mine = localState(s);
                 const merged = merge(s.kind, s.base, mine, theirs);
                 s.version = error.data.version;
                 setBase(s, theirs);
@@ -884,10 +1003,11 @@
     }
     async function suggest(s) {
         if (session !== s || s.role !== 'suggest') return;
-        const original = adapters[s.kind].snapshot(s.item);
+        const original = s.deferred ? localState(s) : adapters[s.kind].snapshot(s.item);
         if (JSON.stringify(original) === s.baseJson) return;
         try {
-            const { snap: proposed, urls, retryAt } = s.kind === 'document' ? await prepareSharedImages(s, s.item, original) : { snap: original };
+            const { snap: proposed, urls, retryAt } = s.kind === 'document' ? await prepareSharedImages(s, s.item, original)
+                : { snap: s.kind === 'design' ? await prepareDesignAssets(s.item, original) : original };
             retrySharedImages(s, retryAt);
             const proposedJson = JSON.stringify(proposed);
             if (proposedJson === s.baseJson || proposedJson === s.lastSuggestionJson) return;
@@ -914,6 +1034,7 @@
         renderChrome();
     }
     window.addEventListener('omni-sheets-changed', () => { if (session && session.kind === 'spreadsheet') session.dirty = true; });
+    window.addEventListener('omni-design-changed', event => { if (session?.kind === 'design' && event.detail.includes(session.item.id)) session.dirty = true; });
     document.addEventListener('input', () => setTimeout(() => session && detectLocal(session), 30), true);
 
     // Locking: locked files stop collaborating; owners also lock the shared copy on the server.
@@ -954,6 +1075,7 @@
             adapters[session.kind].setReadOnly(session.item, session.role === 'view');
             retryDeferred(session);
             detectLocal(session);
+            if (session.kind === 'design' && (assetLoads.get(session.item)?.retryAt || 0) < Date.now()) loadDesignAssets(session.item);
         }
         renderChrome();
     }
@@ -1145,7 +1267,7 @@
     /* ---------- Share dialog ---------- */
     let shareState = null; // { kind, item, people, suggestions, open: Set of expanded suggestion ids }
     const SHARE_ID = 'omniCollabShareModal';
-    // Settings the organization turned off for documents (omniwrite) or spreadsheets (sheets)
+    // Settings the organization turned off for documents and designs (omniwrite) or spreadsheets (sheets)
     const orgOff = (kind, field) => Boolean(window.MunetiosOrgPolicies?.off((kind === 'spreadsheet' ? 'sheets.' : 'omniwrite.') + field));
     function roleOptions(selected, includeOwner = false) {
         const roles = ROLES.filter(role => role !== 'suggest' || role === selected || !orgOff(shareState?.kind, 'suggestions'));
@@ -1304,7 +1426,7 @@
             const payload = await suggestionPayload(collabOf(shareState.item), id);
             const changes = describeChanges(shareState.kind, payload.base, payload.proposed);
             box.innerHTML = changes.map(change => `<div class="omni-collab-change">${change.label ? `<span class="mu-badge">${esc(change.label)}</span>` : ''}
-                ${change.removed ? `<del>${esc(change.removed)}</del>` : ''}${change.added ? `<ins>${esc(change.added)}</ins>` : ''}</div>`).join('') || `<p class="mu-muted">${esc(t('collab_no_suggestions'))}</p>`;
+                ${change.note ? `<span>${esc(change.note)}</span>` : ''}${change.removed ? `<del>${esc(change.removed)}</del>` : ''}${change.added ? `<ins>${esc(change.added)}</ins>` : ''}</div>`).join('') || `<p class="mu-muted">${esc(t('collab_no_suggestions'))}</p>`;
         } catch {
             delete box.dataset.filled;
             box.innerHTML = `<p class="mu-muted">${esc(t('collab_changes_failed'))}</p>`;
@@ -1319,18 +1441,19 @@
         const key = randomId(32);
         const snap = adapter.snapshot(item);
         const host = window.OmniCollabHost;
-        const draft = kind === 'document' ? { ...snap, content: host.sharedImageDraft(snap.content) } : snap;
+        const draft = kind === 'document' ? { ...snap, content: host.sharedImageDraft(snap.content) }
+            : kind === 'design' ? { ...snap, assets: Object.fromEntries(Object.entries(snap.assets).filter(([, value]) => value.length < SHARED_ASSET_MIN)) } : snap;
         const created = await api('POST', '/documents', { kind, ...(await seal(key, kind, draft)) });
         item.collab = { id: created.id, key, role: 'owner', version: created.version, linkAccess: created.linkAccess, localId: item.id, syncedHash: hash(JSON.stringify(draft)) };
         adapter.save(item);
-        if (kind === 'document') {
-            const { snap: ready, urls } = await prepareSharedImages(item.collab, item, snap);
+        if (kind === 'document' || kind === 'design') {
+            const { snap: ready, urls } = kind === 'document' ? await prepareSharedImages(item.collab, item, snap) : { snap: await prepareDesignAssets(item, snap) };
             if (JSON.stringify(ready) !== JSON.stringify(draft)) {
                 const sealed = await seal(key, kind, ready);
                 const result = await api('PUT', `/documents/${created.id}/content`, { baseVersion: created.version, ...sealed });
                 item.collab.version = result.version;
                 item.collab.syncedHash = hash(JSON.stringify(ready));
-                if (urls.size) host.commitSharedImages(item, urls);
+                if (urls?.size) host.commitSharedImages(item, urls);
                 adapter.save(item);
             }
         }
@@ -1375,6 +1498,7 @@
             } else if (action === 'stop' && meta) {
                 if (!(await confirmDialog(t('collab_stop_confirm'), t('collab_stop_sharing')))) return;
                 const item = shareState.item;
+                if (shareState.kind === 'design') await keepDesignAssets(item);
                 const keepImages = shareState.kind === 'document' ? await window.OmniCollabHost.keepSharedImages(item) : null;
                 await api('DELETE', `/documents/${meta.id}`);
                 keepImages?.();
@@ -1386,6 +1510,7 @@
                 toast(t('collab_stopped'), 'success');
             } else if (button.dataset.remove && meta) {
                 const accountId = button.dataset.remove;
+                if (meta.role !== 'owner' && shareState.kind === 'design') await keepDesignAssets(shareState.item);
                 const keepImages = meta.role !== 'owner' && shareState.kind === 'document'
                     ? await window.OmniCollabHost.keepSharedImages(shareState.item) : null;
                 await api('DELETE', `/documents/${meta.id}/members/${accountId}`);
@@ -1514,7 +1639,7 @@
         if (!form) return;
         event.preventDefault();
         const modal = document.getElementById(REPORT_ID);
-        const item = [...adapters.document.all(), ...adapters.spreadsheet.all()].find(entry => collabOf(entry)?.id === modal.dataset.item);
+        const item = Object.values(adapters).flatMap(adapter => adapter.all()).find(entry => collabOf(entry)?.id === modal.dataset.item);
         const meta = collabOf(item);
         const submit = form.querySelector('button[type="submit"]');
         submit.disabled = true;
@@ -1570,10 +1695,10 @@
         status.textContent = t(sharedError ? 'collab_shared_load_failed' : sharedLoading ? 'loading' : 'collab_shared_empty');
         grid.innerHTML = [...files.values()].map(file => {
             const saved = file.item && !file.item.collab.inaccessible && file.item.collab.savedToDocuments !== false;
-            const label = titleOf(file.item) || (file.kind === 'spreadsheet' ? t('sheets_grid') : t('template_document_title', { template: t('shared') }));
+            const label = titleOf(file.item) || (file.kind === 'spreadsheet' ? t('sheets_grid') : file.kind === 'design' ? window.OmniDesign.t('design_designs') : t('template_document_title', { template: t('shared') }));
             const busy = sharedActions.has(file.id) ? ' disabled' : '';
             return `<article class="mu-tile omni-shared-file" data-shared-id="${esc(file.id)}">
-                <span class="mu-icon-circle"><span class="mu-icon" aria-hidden="true">${file.kind === 'spreadsheet' ? 'table_view' : 'share'}</span></span>
+                <span class="mu-icon-circle"><span class="mu-icon" aria-hidden="true">${file.kind === 'spreadsheet' ? 'table_view' : file.kind === 'design' ? 'design_services' : 'share'}</span></span>
                 <div class="mu-file-info"><h2 class="mu-file-name" title="${esc(label)}">${esc(label)}</h2>
                 ${file.owner ? `<span class="mu-file-meta">${esc(file.owner)}</span>` : ''}</div>
                 <div class="omni-shared-actions">
@@ -1612,6 +1737,7 @@
             libraryViewer = viewer;
             window.OmniCollabHost?.refreshLibrary();
             sheetsBridge()?.refreshLibrary();
+            designBridge()?.refreshLibrary();
             tick();
         }
         if (document.getElementById('sharedApp')?.classList.contains('active') && viewerId() !== sharedViewer) renderSharedFiles();
@@ -1670,8 +1796,13 @@
             const collab = { id, key, role: data.role, version: data.version, linkAccess: data.linkAccess, viewerAccountId: viewer,
                 savedToDocuments: add || data.role === 'owner', syncedHash: hash(JSON.stringify(snap)) };
             const item = await adapters[data.kind].create({
-                title: snap.title, sheets: snap.sheets, content: snap.content, fontFamilyVersion: snap.fontFamilyVersion, collab, open: !add
+                title: snap.title, sheets: snap.sheets, content: snap.content, pages: snap.pages, assets: snap.assets, fontFamilyVersion: snap.fontFamilyVersion, collab, open: !add
             });
+            if (item && data.kind === 'design') {
+                // Remember the state as this browser stores it, so opening the design isn't mistaken for an edit.
+                item.collab.syncedHash = hash(JSON.stringify(adapters.design.snapshot(item)));
+                adapters.design.save(item);
+            }
             if (item && add) adapters[data.kind].refreshLibrary();
         } catch (error) {
             if (error.status === 401) messageDialog('login', t('collab_link_sign_in'), { signIn: true });
@@ -1683,7 +1814,7 @@
     }
 
     /* ================================================================ comments
-       Select text (documents) or cells (spreadsheets) and comment on it, or comment on the whole file.
+       Select text (documents), cells (spreadsheets), or an object (designs) and comment on it, or comment on the whole file.
        No account is needed: guests type a name, signed-in people show their account name and picture.
        Private files keep comments with the file on this device. Shared files keep them on the server,
        encrypted with the file key. Owners, Editors, and Suggest can comment; guests can
@@ -1902,6 +2033,10 @@
             const selection = sheetsBridge() && sheetsBridge().selection();
             return selection ? { type: 'cell', sheetId: selection.sheetId, r: selection.r1, c: selection.c1, r2: selection.r2, c2: selection.c2 } : null;
         }
+        if (active.kind === 'design') {
+            const selection = designBridge().selection();
+            return selection ? { type: 'object', pageId: selection.pageId, objectId: selection.ids[0], name: designBridge().layerName(selection.pageId, selection.ids[0]) } : null;
+        }
         const picked = pageSelection(active.item);
         if (!picked || picked.collapsed) return null;
         const { start, end } = offsetsOf(picked.editor, picked.range);
@@ -1959,6 +2094,7 @@
     function anchorText(ctx, anchor) {
         if (!anchor) return t('comment_general');
         if (anchor.type === 'text') return anchor.quote;
+        if (anchor.type === 'object') return [designBridge().pageName(ctx.item, anchor.pageId), designBridge().layerName(anchor.pageId, anchor.objectId) || String(anchor.name || '')].filter(Boolean).join(' · ');
         const bridge = sheetsBridge();
         if (!bridge) return '';
         const single = anchor.r2 === undefined || (anchor.r2 === anchor.r && anchor.c2 === anchor.c);
@@ -1997,12 +2133,44 @@
         });
         layer.querySelectorAll('.omni-sheet-comment-mark').forEach(mark => { if (!seen.has(mark.dataset.cell)) mark.remove(); });
     }
-    document.addEventListener('pointerdown', event => { if (event.target.closest('.omni-sheet-comment-mark')) event.stopPropagation(); }, true);
+    // Comment buttons next to commented objects in a design.
+    function renderDesignMarks(ctx) {
+        const bridge = designBridge(), layer = bridge && bridge.overlayLayer();
+        if (!layer) return;
+        const seen = new Set();
+        if (ctx && ctx.kind === 'design' && ctx.comments) openThreads(ctx.comments).forEach(comment => {
+            const anchor = comment.anchor;
+            if (!anchor || anchor.type !== 'object' || seen.has(anchor.objectId)) return;
+            const box = bridge.boxOf(anchor.pageId, [anchor.objectId]);
+            if (!box) return;
+            seen.add(anchor.objectId);
+            let mark = layer.querySelector(`.omni-design-comment-mark[data-object="${CSS.escape(anchor.objectId)}"]`);
+            if (!mark) {
+                mark = document.createElement('button');
+                mark.type = 'button';
+                mark.className = 'omni-design-comment-mark';
+                mark.dataset.object = anchor.objectId;
+                mark.innerHTML = '<span class="mu-icon" aria-hidden="true">comment</span>';
+                layer.appendChild(mark);
+            }
+            mark.dataset.comment = comment.id;
+            const label = t('comments_title') + ': ' + anchorText(ctx, anchor);
+            if (mark.getAttribute('aria-label') !== label) mark.setAttribute('aria-label', label);
+            // Beside the object, clear of its handles and of the name above someone's selection, and kept in view.
+            const { clientWidth: width, clientHeight: height } = layer;
+            const visible = box.x < width && box.y < height && box.x + box.w > 0 && box.y + box.h > 0;
+            const x = box.x + box.w + 14, y = box.y + 2;
+            mark.style.transform = `translate(${Math.round(visible ? Math.min(x, width - 48) : x)}px, ${Math.round(visible ? Math.max(8, Math.min(y, height - 48)) : y)}px)`;
+        });
+        layer.querySelectorAll('.omni-design-comment-mark').forEach(mark => { if (!seen.has(mark.dataset.object)) mark.remove(); });
+    }
+    const COMMENT_MARK = '.omni-sheet-comment-mark, .omni-design-comment-mark';
+    document.addEventListener('pointerdown', event => { if (event.target.closest(COMMENT_MARK)) event.stopPropagation(); }, true);
     document.addEventListener('click', event => {
-        const mark = event.target.closest('.omni-sheet-comment-mark');
+        const mark = event.target.closest(COMMENT_MARK);
         if (!mark) return;
         event.stopPropagation();
-        openComments('spreadsheet', { focusId: mark.dataset.comment });
+        openComments(null, { focusId: mark.dataset.comment });
     }, true);
 
     /* ---------- panel (right side, bottom sheet on phones) ---------- */
@@ -2056,7 +2224,7 @@
         if (options.anchor !== undefined) pendingAnchor = options.anchor;
         else if (options.compose) pendingAnchor = selectionAnchor();
         const wasOpen = !el.hidden;
-        const editor = document.querySelector((ctx.kind === 'spreadsheet' ? '#sheetEditorApp' : '#editorContent') + ' .editor-content-editor');
+        const editor = document.querySelector(EDITOR[ctx.kind] + ' .editor-content-editor');
         if (!editor) return;
         if (el.parentElement !== editor) editor.prepend(el);
         el.hidden = false;
@@ -2096,7 +2264,8 @@
         if (comment.picture) avatar = `<span class="mu-avatar" title="${esc(comment.name)}" aria-hidden="true"><img src="${esc(comment.picture)}" alt=""></span>`;
         else avatar = avatarHtml(ctx.meta ? ctx.meta.id : '', { name: comment.name, accountId: comment.accountId, hasPicture: comment.remote && comment.hasPicture, clientId: comment.id });
         const anchor = comment.anchor ? `<button type="button" class="omni-comment-quote" data-jump="${esc(comment.id)}" title="${esc(t('comment_show'))}">${esc(anchorText(ctx, comment.anchor))}</button>` : '';
-        const orphan = comment.orphaned ? `<p class="mu-muted omni-comment-orphan">${esc(t('comment_orphaned'))}</p>` : '';
+        const lost = comment.anchor?.type === 'object' && !designBridge().hasObject(ctx.item, comment.anchor.pageId, comment.anchor.objectId);
+        const orphan = comment.orphaned || lost ? `<p class="mu-muted omni-comment-orphan">${esc(t('comment_orphaned'))}</p>` : '';
         const remove = canDelete(ctx, comment) ? `<button type="button" class="mu-icon-btn mu-icon-btn-sm omni-comment-delete" data-delete="${esc(comment.id)}" aria-label="${esc(t('comment_delete'))}" title="${esc(t('comment_delete'))}"><span class="mu-icon" aria-hidden="true">delete</span></button>` : '';
         const resolvedBadge = !reply && comment.resolved ? `<span class="mu-badge mu-badge-success"><span class="mu-icon" aria-hidden="true">check_circle</span>${esc(t('comment_resolved_badge'))}</span>` : '';
         return `<article class="mu-comment omni-comment${reply ? ' omni-comment-reply' : ''}${comment.id === activeCommentId ? ' is-active' : ''}" data-comment="${esc(comment.id)}">${avatar}<div class="mu-comment-bubble">
@@ -2195,6 +2364,9 @@
         activeCommentId = id;
         if (comment.anchor.type === 'cell') {
             sheetsBridge() && sheetsBridge().select(comment.anchor.sheetId, comment.anchor.r, comment.anchor.c);
+        } else if (comment.anchor.type === 'object') {
+            const { pageId, objectId } = comment.anchor;
+            designBridge().select(pageId, designBridge().hasObject(ctx.item, pageId, objectId) ? objectId : null);
         } else {
             const range = resolveTextAnchor(ctx.item, comment.anchor, new Map());
             const node = range && (range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentElement);
@@ -2360,7 +2532,7 @@
 
     /* ================================================================ live cursors
        Everyone in a shared file sees where the others are: a named caret and selection in
-       documents, and a named outline around the selected cells in spreadsheets. */
+       documents, and a named outline around the selected cells in spreadsheets or objects in designs. */
     let cursorFrame = 0;
     function scheduleCursorRender() { if (!cursorFrame) cursorFrame = requestAnimationFrame(() => { cursorFrame = 0; renderCursors(); }); }
     function cursorLayer() {
@@ -2427,7 +2599,38 @@
             }
         }
         renderSheetCursors(s && s.kind === 'spreadsheet' && adapters.spreadsheet.current() === s.item ? s : null);
+        renderDesignCursors(s && s.kind === 'design' && adapters.design.current() === s.item ? s : null);
     }
+    function renderDesignCursors(s) {
+        const bridge = designBridge(), layer = bridge && bridge.overlayLayer();
+        if (!layer) return;
+        const used = new Set();
+        if (s) for (const [key, { person, cursor }] of activeCursors(s)) {
+            if (cursor.kind !== 'object' || !Array.isArray(cursor.ids) || !cursor.ids.every(id => typeof id === 'string')) continue;
+            const box = bridge.boxOf(cursor.pageId, cursor.ids);
+            if (!box) continue;
+            const el = cursorElement(layer, key, 'omni-design-cursor');
+            used.add(key);
+            el.style.setProperty('--omni-cursor-color', colorFor(person.accountId || person.clientId || person.name));
+            el.classList.toggle('is-below', box.y < 40);
+            Object.assign(el.style, { transform: `translate(${Math.round(box.x - 6)}px, ${Math.round(box.y - 6)}px)`, width: Math.round(box.w + 12) + 'px', height: Math.round(box.h + 12) + 'px' });
+            const name = person.name || t('collab_anonymous');
+            if (el.firstChild.textContent !== name) el.firstChild.textContent = name;
+        }
+        layer.querySelectorAll(':scope > .omni-design-cursor').forEach(el => { if (!used.has(el.dataset.participant)) el.remove(); });
+    }
+    // The canvas moved or changed: keep names and comment buttons on their objects.
+    let designFrame = 0;
+    window.addEventListener('omni-design-drawn', () => {
+        if (designFrame) return;
+        designFrame = requestAnimationFrame(() => {
+            designFrame = 0;
+            const active = activeItem();
+            if (active?.kind !== 'design') return;
+            renderDesignCursors(session?.item === active.item ? session : null);
+            renderDesignMarks(commentContext());
+        });
+    });
     function renderSheetCursors(s) {
         const bridge = sheetsBridge();
         const layer = bridge && bridge.overlayLayer();
@@ -2456,6 +2659,14 @@
             if (!picked) return null;
             const { start, end } = offsetsOf(picked.editor, picked.range);
             return { kind: 'text', page: picked.page, start, end, backward: picked.backward };
+        }
+        if (s.kind === 'design') {
+            const picked = adapters.design.current() === s.item ? designBridge().selection() : null;
+            if (!picked) return null;
+            const ids = [];
+            let size = 0;
+            for (const id of picked.ids) if ((size += id.length + 3) < 3800) ids.push(id); else break; // the server's message size
+            return { kind: 'object', pageId: picked.pageId, ids };
         }
         const selection = adapters.spreadsheet.current() === s.item && sheetsBridge() ? sheetsBridge().selection() : null;
         return selection ? { kind: 'cell', sheetId: selection.sheetId, r1: selection.r1, c1: selection.c1, r2: selection.r2, c2: selection.c2 } : null;
@@ -2504,8 +2715,9 @@
         syncCommentsButton();
         refreshHighlights(false);
         renderSheetMarks(ctx);
+        renderDesignMarks(ctx);
         scheduleCursorRender();
-        if (session && session.kind === 'spreadsheet') sendCursor(session);
+        if (session && session.kind !== 'document') sendCursor(session);
     }
     setInterval(commentsTick, TICK_MS);
 

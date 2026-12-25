@@ -17,6 +17,7 @@
     pdf: ["application/pdf", "pdf"],
     txt: ["text/plain", "text"], md: ["text/markdown", "text"], markdown: ["text/markdown", "text"], log: ["text/plain", "text"],
     // spreadsheets and presentations
+    mdesign: ["application/vnd.munetios.mdesign+json", "document"], obj: ["model/obj", "other"], stl: ["model/stl", "other"],
     msheet: ["application/vnd.munetios.msheet+json", "spreadsheet"], xls: ["application/vnd.ms-excel", "spreadsheet"],
     xlsx: ["application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "spreadsheet"],
     ods: ["application/vnd.oasis.opendocument.spreadsheet", "spreadsheet"], csv: ["text/csv", "spreadsheet"], tsv: ["text/tab-separated-values", "spreadsheet"],
@@ -47,6 +48,9 @@
     folder: "folder", document: "description", spreadsheet: "table_chart", presentation: "slideshow", pdf: "picture_as_pdf", image: "image",
     video: "movie", audio: "music_note", archive: "folder_zip", code: "code", text: "article", other: "draft", shortcut: "shortcut", locked: "lock",
   };
+
+  // Designs and 3D models have their own icon inside their category.
+  const iconOf = (name, category) => ({ mdesign: "design_services", obj: "deployed_code", stl: "deployed_code" })[extOf(name)] || ICONS[category] || "draft";
 
   function extOf(name) {
     const match = /\.([A-Za-z0-9]{1,16})$/.exec(String(name || ""));
@@ -94,6 +98,8 @@
     if (ext === "pptx" || ext === "odp") return "presentation";
     if (ext === "mwrite") return "mwrite";
     if (ext === "msheet") return "msheet";
+    if (ext === "mdesign") return "mdesign";
+    if (ext === "obj" || ext === "stl") return "model";
     if (ext === "zip") return "zip";
     if (category === "code") return "code";
     if (category === "text") return "text";
@@ -108,5 +114,5 @@
     return name;
   }
 
-  return { EXT, CATEGORIES, STORAGE_GROUP, ICONS, INLINE_SAFE, extOf, categoryOf, mimeOf, previewKind, cleanName };
+  return { EXT, CATEGORIES, STORAGE_GROUP, ICONS, iconOf, INLINE_SAFE, extOf, categoryOf, mimeOf, previewKind, cleanName };
 });

@@ -1880,6 +1880,7 @@
   "design_tpl_mushroom": "Печурка",
   "design_tpl_cactus": "Кактус",
   "design_tpl_planet": "Планета",
+  "design_change_edited": "Промењено: {name}",
   "design_designs": "Дизајни",
   "design_new": "Нови дизајн",
   "design_untitled": "Дизајн без наслова",

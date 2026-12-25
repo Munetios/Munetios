@@ -1880,6 +1880,7 @@
   "design_tpl_mushroom": "Cendawan",
   "design_tpl_cactus": "Kaktus",
   "design_tpl_planet": "Planet",
+  "design_change_edited": "Diubah: {name}",
   "design_designs": "Reka bentuk",
   "design_new": "Reka bentuk baharu",
   "design_untitled": "Reka bentuk tanpa tajuk",

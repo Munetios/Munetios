@@ -39,12 +39,12 @@ const offlineQueue = async (op, apply) => {
 const isOfflineError = error => error?.code === "offline" || error?.code === "network";
 
 /* ---------------------------------------------------------------- Munetios apps (only real routes) */
-// OmniWrite opens documents, text, Markdown, DOCX, and PDF. Sheets (inside OmniWrite) opens MSHEET, XLSX, CSV, TSV.
+// OmniWrite opens documents, text, Markdown, DOCX, PDF, designs, and 3D models. Sheets (inside OmniWrite) opens MSHEET, XLSX, CSV, TSV.
 export function appsFor(item) {
     if (state.guest || !item || item.kind !== "file" || item.locked || item.local) return [];
     const ext = item.ext;
     const apps = [];
-    if (state.prefs?.apps.omniwrite !== false && ["mwrite", "docx", "txt", "md", "pdf"].includes(ext)) apps.push({ id: "omniwrite", name: "Munetios OmniWrite", icon: "edit_document", url: `/omniwrite/?drive=${item.id}` });
+    if (state.prefs?.apps.omniwrite !== false && ["mwrite", "docx", "txt", "md", "pdf", "mdesign", "obj", "stl"].includes(ext)) apps.push({ id: "omniwrite", name: "Munetios OmniWrite", icon: ["mdesign", "obj", "stl"].includes(ext) ? "design_services" : "edit_document", url: `/omniwrite/?drive=${item.id}` });
     if (state.prefs?.apps.sheets !== false && ["msheet", "xlsx", "csv", "tsv"].includes(ext)) apps.push({ id: "sheets", name: "Munetios Sheets", icon: "table_chart", url: `/omniwrite/?drive=${item.id}` });
     return apps;
 }
@@ -160,13 +160,14 @@ export async function newFolder(parentId = currentFolderId()) {
     }
 }
 export async function newDocument(type, parentId = currentFolderId()) {
-    const name = await promptDialog({ title: type === "document" ? t("newDocument") : t("newSpreadsheet"), label: t("name"), value: type === "document" ? t("untitledDocument") : t("untitledSpreadsheet"), confirm: t("create"), iconName: type === "document" ? "edit_document" : "table_chart" });
+    const name = await promptDialog({ title: type === "document" ? t("newDocument") : type === "design" ? t("newDesign") : t("newSpreadsheet"), label: t("name"), value: type === "document" ? t("untitledDocument") : type === "design" ? t("untitledDesign") : t("untitledSpreadsheet"), confirm: t("create"), iconName: type === "document" ? "edit_document" : type === "design" ? "design_services" : "table_chart" });
     if (!name) return;
     try {
-        const format = type === "document" ? "mwrite" : "msheet";
+        const format = type === "document" ? "mwrite" : type === "design" ? "mdesign" : "msheet";
         const filename = name.toLowerCase().endsWith("." + format) ? name : `${name}.${format}`;
         if (!Types.cleanName(filename)) { toast(t("errInvalidName"), "error"); return; }
         const data = type === "document" ? { title: name, content: "<p><br></p>" } :
+            type === "design" ? { title: name, pages: [{ kind: "2d", objects: [] }], assets: {} } :
             { title: name, activeSheet: 0, sheets: [{ id: "sheet1", name: t("sheetOne"), rows: 100, cols: 26, cells: {} }] };
         const blob = window.OmniNativeFiles.encode(format, data);
         const file = new File([blob], filename, { type: blob.type });
@@ -670,6 +671,7 @@ export function newMenu(anchor) {
         "sep",
         state.prefs?.apps.omniwrite !== false ? { icon: "edit_document", label: t("newDocument"), action: () => newDocument("document", parentId) } : null,
         state.prefs?.apps.sheets !== false ? { icon: "table_chart", label: t("newSpreadsheet"), action: () => newDocument("spreadsheet", parentId) } : null,
+        state.prefs?.apps.omniwrite !== false ? { icon: "design_services", label: t("newDesign"), action: () => newDocument("design", parentId) } : null,
         state.prefs?.apps.supanotes !== false ? { icon: "sticky_note_2", label: t("newNote"), action: newNote } : null,
         "sep",
         { icon: "more_horiz", label: t("moreOptions"), children: [

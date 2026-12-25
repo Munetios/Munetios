@@ -88,7 +88,7 @@ app.use('/api/webfilter', require('./webfilter-api/router').createWebFilterRoute
   lookupAccountByEmail: auth.lookupAccountByEmail,
 }));
 
-// Real-time collaboration for OmniWrite documents and spreadsheets (end-to-end encrypted content).
+// Real-time collaboration for OmniWrite documents, spreadsheets, and designs (end-to-end encrypted content).
 const { collabMediaPath, createCollabMedia } = require('./collab/media');
 const { diskObjects } = require('./drive-server/objects');
 const collaboration = require('./collab/router').createCollabRouter({

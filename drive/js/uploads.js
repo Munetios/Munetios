@@ -238,7 +238,7 @@ function fillTray(reusable = null) {
         tasks.add(task);
     }
 }
-const itemIconFor = name => Types.ICONS[Types.categoryOf(name, "")] || "draft";
+const itemIconFor = name => Types.iconOf(name, Types.categoryOf(name, ""));
 function uniqueName(name, taken) {
     const lower = new Set(taken.map(value => value.toLowerCase()));
     const dot = name.lastIndexOf(".");

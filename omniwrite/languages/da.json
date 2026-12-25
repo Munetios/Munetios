@@ -1880,6 +1880,7 @@
   "design_tpl_mushroom": "Svamp",
   "design_tpl_cactus": "Kaktus",
   "design_tpl_planet": "Planet",
+  "design_change_edited": "Ændret: {name}",
   "design_designs": "Design",
   "design_new": "Nyt design",
   "design_untitled": "Design uden titel",

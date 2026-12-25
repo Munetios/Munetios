@@ -22,7 +22,7 @@ const DriveEncryption = require('./encryption');
 
 const ID = /^[A-Za-z0-9_-]{22}$/;
 const EDITOR_ID = /^[A-Za-z0-9_.-]{1,191}$/;
-const editorExtension = type => type === 'document' ? 'mwrite' : type === 'sheet' ? 'msheet' : null;
+const editorExtension = type => new Map([['document', 'mwrite'], ['sheet', 'msheet'], ['design', 'mdesign']]).get(type) || null;
 const editorFileId = (accountId, type, id) => createHash('sha256')
     .update(JSON.stringify(['omniwrite-drive', accountId, type, id])).digest('base64url').slice(0, 22);
 const ACCOUNT_ID = /^\d{1,20}$/;
@@ -386,7 +386,7 @@ function createDriveRouter({ store, resolveAccount, lookupAccountByEmail, lookup
         res.json({ ok: true, count, bytes, usage: await store.usage(viewer.id) });
     }));
 
-    // New OmniWrite documents and Sheets spreadsheets in their native formats (.mwrite, .msheet).
+    // New OmniWrite documents, spreadsheets, and designs in their native formats (.mwrite, .msheet, .mdesign).
     router.get('/editor-files/:type/:editorId', authed(async (req, res, viewer) => {
         const { type, editorId } = req.params;
         const ext = editorExtension(type);
@@ -404,10 +404,11 @@ function createDriveRouter({ store, resolveAccount, lookupAccountByEmail, lookup
         if (!parent) return;
         const type = req.body?.type;
         const title = Types.cleanName(req.body?.name || '') || null;
-        if (!['document', 'spreadsheet'].includes(type) || !title) return fail(res, 400, 'invalidRequest');
-        const ext = type === 'document' ? 'mwrite' : 'msheet';
+        if (!['document', 'spreadsheet', 'design'].includes(type) || !title) return fail(res, 400, 'invalidRequest');
+        const ext = editorExtension(type === 'spreadsheet' ? 'sheet' : type);
         const data = type === 'document'
             ? { title, content: '<p><br></p>' }
+            : type === 'design' ? { title, pages: [{ kind: '2d', objects: [] }], assets: {} }
             : { title, activeSheet: 0, sheets: [{ id: 'sheet1', name: cleanText(req.body?.sheetName, 80) || 'Sheet 1', rows: 100, cols: 26, cells: {} }] };
         const buffer = Buffer.from(JSON.stringify({ format: ext, version: 1, data }));
         const name = title.toLowerCase().endsWith('.' + ext) ? title : `${title}.${ext}`;

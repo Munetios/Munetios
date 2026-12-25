@@ -2,6 +2,7 @@ import { state, on } from "./state.js";
 import { fileBlob } from "./preview.js";
 import { officeText } from "./formats.js";
 import * as Vault from "./vault.js";
+import { designText } from "./design-preview.js";
 
 const Types = window.MunetiosDriveTypes;
 const plainKinds = new Set(["text", "code", "markdown", "table"]);
@@ -37,6 +38,7 @@ export async function extractFileText(blob, kind, ext) {
     if (plainKinds.has(kind)) return blob.text();
     if (officeKinds.has(kind)) return officeText(blob, ext);
     if (kind === "html") return htmlText(await blob.text());
+    if (kind === "mdesign") return designText(JSON.parse(await blob.text()));
     const { data } = JSON.parse(await blob.text());
     if (kind === "mwrite") return [data?.title, ...["content", "headerHtml", "footerHtml"].map(key => htmlText(data?.[key]))].join(" ");
     const parts = [data?.title];
@@ -50,7 +52,7 @@ export async function extractFileText(blob, kind, ext) {
 async function contentText(item, signal) {
     if (item.kind !== "file" || (item.locked && !Vault.unlocked())) return "";
     const kind = Types.previewKind(item.name, item.mime);
-    if (!(plainKinds.has(kind) || officeKinds.has(kind) || ["html", "mwrite", "msheet"].includes(kind))) return "";
+    if (!(plainKinds.has(kind) || officeKinds.has(kind) || ["html", "mwrite", "msheet", "mdesign"].includes(kind))) return "";
     const accountId = state.account?.id;
     const key = `${accountId}:${item.id}:${item.currentVersionId}`;
     if (cache.has(key)) {

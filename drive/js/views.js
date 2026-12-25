@@ -15,7 +15,7 @@ let handlers = {};           // open, preview, contextMenu, move, copy, upload (
 
 export function setHandlers(next) { handlers = { ...handlers, ...next }; }
 
-export const itemIcon = item => item.locked ? "lock" : item.kind === "folder" ? (item.space === "computer" ? "computer" : item.shared ? "folder_shared" : "folder") : item.kind === "shortcut" ? Types.ICONS[item.target?.category] || "shortcut" : Types.ICONS[item.category] || "draft";
+export const itemIcon = item => item.locked ? "lock" : item.kind === "folder" ? (item.space === "computer" ? "computer" : item.shared ? "folder_shared" : "folder") : item.kind === "shortcut" ? (item.target ? Types.iconOf(item.target.name || item.name, item.target.category) : "shortcut") : Types.iconOf(item.name, item.category);
 export const isFolderLike = item => item.kind === "folder" || (item.kind === "shortcut" && item.target?.kind === "folder");
 
 /* ---------------------------------------------------------------- list view */

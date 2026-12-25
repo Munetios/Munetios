@@ -1876,6 +1876,7 @@
   "design_tpl_mushroom": "Cogumelo",
   "design_tpl_cactus": "Cacto",
   "design_tpl_planet": "Planeta",
+  "design_change_edited": "Alterado: {name}",
   "design_designs": "Designs",
   "design_new": "Novo design",
   "design_untitled": "Design sem título",

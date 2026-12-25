@@ -1856,6 +1856,7 @@
   "design_tpl_mushroom": "Mushroom",
   "design_tpl_cactus": "Cactus",
   "design_tpl_planet": "Planet",
+  "design_change_edited": "Changed: {name}",
   "design_designs": "Designs",
   "design_new": "New design",
   "design_untitled": "Untitled design",

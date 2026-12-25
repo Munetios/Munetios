@@ -1880,6 +1880,7 @@
   "design_tpl_mushroom": "Jamur",
   "design_tpl_cactus": "Kaktus",
   "design_tpl_planet": "Planet",
+  "design_change_edited": "Diubah: {name}",
   "design_designs": "Desain",
   "design_new": "Desain baru",
   "design_untitled": "Desain tanpa judul",

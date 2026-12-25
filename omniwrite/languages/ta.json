@@ -1880,6 +1880,7 @@
   "design_tpl_mushroom": "காளான்",
   "design_tpl_cactus": "கள்ளிச்செடி",
   "design_tpl_planet": "கோள்",
+  "design_change_edited": "மாற்றப்பட்டது: {name}",
   "design_designs": "வடிவமைப்புகள்",
   "design_new": "புதிய வடிவமைப்பு",
   "design_untitled": "தலைப்பில்லா வடிவமைப்பு",

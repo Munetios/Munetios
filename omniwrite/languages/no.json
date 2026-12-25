@@ -1880,6 +1880,7 @@
   "design_tpl_mushroom": "Sopp",
   "design_tpl_cactus": "Kaktus",
   "design_tpl_planet": "Planet",
+  "design_change_edited": "Endret: {name}",
   "design_designs": "Design",
   "design_new": "Nytt design",
   "design_untitled": "Design uten navn",

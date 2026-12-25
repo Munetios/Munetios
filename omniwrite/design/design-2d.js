@@ -1490,6 +1490,7 @@
     const STYLE_KEYS = ['opacity', 'shadow', 'fill', 'stroke', 'strokeWidth', 'strokeStyle', 'radius', 'font', 'fontSize', 'weight', 'italic', 'align', 'valign', 'lineHeight', 'letterSpacing', 'color', 'headerFill', 'headerColor', 'startHead', 'endHead'];
     const TYPE_INFO = { line: ['design_line', 'horizontal_rule'], text: ['design_text', 'text_fields'], stroke: ['design_pen', 'draw'], image: ['design_image', 'image'], icon: ['design_icon', 'emoji_symbols'], sticky: ['design_sticky', 'sticky_note_2'], table: ['design_table', 'table'], qr: ['design_qr', 'qr_code_2'], group: ['design_group', 'group_work'] };
     const CHART_INFO = { bar: ['design_bar', 'bar_chart'], line: ['design_line_chart', 'show_chart'], pie: ['design_pie', 'pie_chart'] };
+    const layerName = (o, t) => o.name || (['text', 'sticky', 'shape'].includes(o.type) && String(o.text || '').trim().split('\n')[0]) || t(describe(o)[0]);
     const describe = o => o.type === 'shape' ? SHAPE_LABELS[o.shape] : o.type === 'chart' ? CHART_INFO[o.chart] : o.type === 'stroke' && o.highlighter ? ['design_highlighter', 'ink_highlighter'] : TYPE_INFO[o.type];
     const FLIPS = ['shape', 'line', 'stroke', 'image', 'icon', 'group'];
     let copiedStyle = null, stageSeed = 0;
@@ -1658,6 +1659,7 @@
                 else html += `<circle class="od2-handle" data-handle="${h.id}" cx="${x}" cy="${y}" r="${r}"/>`;
             }
             overlay.innerHTML = html;
+            ctx.drawn?.();
             const label = drag && drag.moved && drag.label;
             chip.hidden = !label;
             if (label) {
@@ -1978,7 +1980,11 @@
             const pan = () => beginDrag('pan', e, { panX, panY, saved: [], instant: true });
             if (e.button === 1) { e.preventDefault(); pan(); root.style.cursor = 'grabbing'; return; }
             if (e.button !== 0) return;
-            if (e.pointerType === 'touch' && (tool === 'select' || readOnly())) pressTimer = setTimeout(() => { if (drag && !drag.moved) { endDrag(false); touchBlocked = true; lastTap = null; chooseAt(at); ctx.contextMenu(e.clientX, e.clientY); } }, 520);
+            if (e.pointerType === 'touch' && (tool === 'select' || readOnly())) pressTimer = setTimeout(() => {
+                // On a slow device a movement can still be waiting for a frame. It counts as a drag, not a long press.
+                const press = drag, held = () => press && drag === press && !press.moved;
+                if (held()) requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => { if (held()) { endDrag(false); touchBlocked = true; lastTap = null; chooseAt(at); ctx.contextMenu(e.clientX, e.clientY); } })));
+            }, 520);
             if (tool === 'pan') { pan(); root.style.cursor = 'grabbing'; return; }
             const locked = readOnly();
             if (!locked && (tool === 'pen' || tool === 'highlighter')) { beginDrag('draw', e, { tool, points: [], saved: [] }); drawPen(e); return; }
@@ -2495,7 +2501,7 @@
 
         // ---- layers
         function layers() {
-            const out = [], visit = (list, depth) => { for (let i = list.length - 1; i >= 0; i--) { const o = list[i], [labelKey, icon] = describe(o), words2 = ['text', 'sticky', 'shape'].includes(o.type) && o.text.trim().split('\n')[0]; out.push({ id: o.id, name: o.name || words2 || t(labelKey), icon, locked: !!o.locked, hidden: !!o.hidden, depth }); if (o.children) visit(o.children, depth + 1); } };
+            const out = [], visit = (list, depth) => { for (let i = list.length - 1; i >= 0; i--) { const o = list[i], [, icon] = describe(o); out.push({ id: o.id, name: layerName(o, t), icon, locked: !!o.locked, hidden: !!o.hidden, depth }); if (o.children) visit(o.children, depth + 1); } };
             if (page) visit(page.objects, 0);
             return out;
         }
@@ -2585,6 +2591,12 @@
             insert, addObjects, copySelection, deleteSelection, duplicateSelection, nudge, group, ungroup, canGroup, canUngroup, align, distribute, order,
             getProperties, setProperty, runAction, actions, setTool, getTool: () => tool, TOOLS, getZoom: () => zoom, setZoom: z => { if (page) zoomAt(z, width / 2, height / 2); }, zoomFit,
             isEditing: () => !!editor, stopEditing, layers, setLayer, moveLayer,
+            isBusy: () => !!drag || pointers.size > 0,
+            // Where objects are on the canvas, in pixels: used for other people's selections and comment marks.
+            boxOf(ids) {
+                const points = page ? ids.map(id => find(id)).filter(Boolean).flatMap(({ o, parents }) => boxCorners(worldBox(o, frameOf(parents))).map(toScreen)) : [];
+                return points.length ? boundsOf(points) : null;
+            },
             cancel: () => { const busy = !!drag; cancelAll(); return busy; }, // Escape while dragging: true when there was something to undo.
             startEditing: id => startEditing(id)
         };
@@ -2593,7 +2605,7 @@
     }
 
     const API = {
-        STRINGS, INSERTS, TEMPLATES, EXPORTS, TOOLS, PRESETS, createPage, normalizePage, exportPage, exportPdf, thumbnail, createStage, outline,
+        STRINGS, INSERTS, TEMPLATES, EXPORTS, TOOLS, PRESETS, createPage, normalizePage, exportPage, exportPdf, thumbnail, createStage, outline, layerName,
         kit: { sheet, blend }, // used by design-templates.js
         test: { SHAPES: Object.keys(SHAPES), qrMatrix, qrRects, buildPdf, layoutText, strokeRuns, chartData, normalizeObject, svg(page, assets) { const p = normalizePage(clone(page)), asset = assetReader(assets), env = { asset, images: new Map() }; p.objects.forEach(fitContent); return pageSvg({ page: p, env, nodes: p.objects.filter(o => !o.hidden).map(o => buildNode(o, env)), region: { x: 0, y: 0, w: p.width, h: p.height } }, {}); } }
     };

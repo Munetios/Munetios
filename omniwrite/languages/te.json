@@ -1880,6 +1880,7 @@
   "design_tpl_mushroom": "పుట్టగొడుగు",
   "design_tpl_cactus": "కాక్టస్",
   "design_tpl_planet": "గ్రహం",
+  "design_change_edited": "మార్చబడింది: {name}",
   "design_designs": "డిజైన్‌లు",
   "design_new": "కొత్త డిజైన్",
   "design_untitled": "పేరులేని డిజైన్",

@@ -45,6 +45,7 @@ escaping/validating every value that ends up in SVG markup (data may come from i
       normalizePage(page) -> page,
       exportPage(page, { format, scale, transparent, assets, title, ids? }) -> Promise<Blob>,   // ids: only these objects
       thumbnail(page, assets, maxWidth, maxHeight) -> Promise<HTMLCanvasElement>,               // must not disturb a live stage
+      layerName(object, t) -> string,
       createStage(host, ctx) -> stage
     }
 
@@ -55,12 +56,15 @@ escaping/validating every value that ends up in SVG markup (data may come from i
       commit(),                        // call once after each finished change (end of drag, insert, property set). The shell records undo and saves.
       selectionChanged(), viewChanged(), toolChanged(tool),
       contextMenu(clientX, clientY),   // right click / long press, after updating the selection
+      drawn?(),                        // after each redraw, so other people's selections and comment buttons stay on their objects
       toast(text, type)                // 'info' | 'success' | 'error'
     }
 
     stage = {
       setPage(page), render(), resize(), setActive(bool), destroy(),
       getSelection() -> ids, select(ids), selectAll(),
+      isBusy() -> boolean,                      // a drag, press, or pinch is in progress: changes from other people wait
+      boxOf(ids) -> { x, y, w, h } | null,      // where objects are on the canvas, in CSS pixels
       insert(insertId, props?) -> objectId,     // centered in the visible area, selected, commits
       addObjects(objects) -> ids,               // paste/import: new ids for everything, offset, selected, commits
       copySelection() -> objects (deep clones), deleteSelection(), duplicateSelection(),
@@ -104,3 +108,12 @@ shell, `overflow: hidden`) and add no global CSS; inject one `<style>` scoped un
 - Works in light and dark mode (`body.omni-light-mode`), with mouse, touch (pinch zoom, two-finger pan), and pen. Respects devicePixelRatio changes.
 - No artificial limits on how many objects, pages, or templates there can be.
 - Listeners on window/document are removed by destroy() and idle when setActive(false). No continuous animation loop: render on demand.
+
+## Live collaboration and Drive
+
+`design.js` exposes `OmniDesign.collab` (used by `../collab.js`) and `driveTitle`/`exportDriveDesign` (used by `../drive-bridge.js`).
+
+- Shared and saved content is `{ title, pages, assets }` as of the last `commit()`. The camera and the open page are personal and never shared.
+- `design-merge.js` combines concurrent edits by page, object, and property. A page keeps its object identity when a change arrives; only its contents are replaced.
+- Undo takes back only this person's steps. Changes from other people sit between the steps in the history as `{ from, to }`.
+- Large assets are uploaded once and shared as `omni-shared:<asset>` references, kept in `design.collab.assets`. Until an asset is downloaded, `ctx.asset(id)` is `undefined`.

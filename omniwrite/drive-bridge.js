@@ -1,8 +1,8 @@
 /*
- * Munetios Drive bridge for OmniWrite and Sheets.
+ * Munetios Drive bridge for OmniWrite documents, spreadsheets, and designs.
  *  - /omniwrite/?drive=<file id> opens a Drive file with OmniWrite's own importer (documents, text, Markdown,
- *    DOCX, PDF) or Sheets (MSHEET, XLSX, CSV, TSV). The file is read from Drive with the Munetios session.
- *  - For an editable .mwrite or .msheet, saved editor changes update the Drive file as a new version.
+ *    DOCX, PDF) Sheets (MSHEET, XLSX, CSV, TSV), or Design (MDESIGN, OBJ, STL). The file is read from Drive with the Munetios session.
+ *  - For an editable .mwrite, .msheet, or .mdesign, saved editor changes update the Drive file as a new version.
  * The editor remembers the link so reopening a document or workbook can resume sync.
  */
 (function () {
@@ -68,16 +68,21 @@
     let openingDrive = false;
     const refreshStatus = () => window.dispatchEvent(new Event('omni-drive-status'));
     const editable = item => item.role === 'owner' || item.role === 'editor';
-    const editorRoute = () => location.hash.match(/\/(sheet|document)\/([^/]+)$/);
+    const editorRoute = () => location.hash.match(/\/(sheet|document|design)\/([^/]+)$/);
+    // "sheet" says which editor a file belongs to. Saved links use the same values: false for documents,
+    // true for spreadsheets, and 'design' for designs.
+    const editorOf = type => (type === 'design' ? 'design' : type === 'sheet');
+    const DESIGN_FILE = /\.(mdesign|obj|stl)$/i;
     window.OmniDriveSavingStatus = sheet => {
         const route = editorRoute();
         const accountId = account()?.account?.id;
-        if (!route || (route[1] === 'sheet') !== sheet || !activeAccount(accountId)) return null;
+        if (!route || editorOf(route[1]) !== sheet || !activeAccount(accountId)) return null;
         const key = accountId + ':' + route[2];
         return bindings.get(key)?.status() || publishing.get(key)?.status;
     };
     const ready = async sheet => {
-        if (sheet) await (await waitFor(() => window.OmniSheets)).ready;
+        if (sheet === 'design') await (await waitFor(() => window.OmniDesign)).ready;
+        else if (sheet) await (await waitFor(() => window.OmniSheets)).ready;
         else await window.OmniDriveDocumentsReady;
     };
     function driveFetch(path, accountId, options = {}) {
@@ -94,15 +99,17 @@
         return item;
     }
     async function snapshot(sheet, editorId, manual = false) {
+        if (sheet === 'design') return window.OmniDesign.exportDriveDesign(editorId);
         if (sheet) return window.OmniSheets.exportDriveWorkbook(editorId, manual);
         const data = await window.OmniExportDriveDocument(editorId);
         return data ? window.OmniNativeFiles.encode('mwrite', data) : null;
     }
     function editorTitle(sheet, editorId, accountId) {
+        if (sheet === 'design') return window.OmniDesign?.driveTitle(editorId, accountId);
         return sheet ? window.OmniSheets?.driveTitle(editorId, accountId) : window.OmniDriveDocumentTitle?.(editorId, accountId);
     }
     function driveName(title, sheet) {
-        const ext = sheet ? '.msheet' : '.mwrite';
+        const ext = sheet === 'design' ? '.mdesign' : sheet ? '.msheet' : '.mwrite';
         const stem = title.replace(/[\\/\u0000-\u001f\u007f]/g, ' ').trim() || 'Untitled';
         const base = stem.toLowerCase().endsWith(ext) ? stem.slice(0, -ext.length) : stem;
         return [...base].slice(0, 255 - ext.length).join('') + ext;
@@ -123,8 +130,8 @@
             const accountId = account().account?.id;
             const item = await getItem(id, accountId);
             if (!activeAccount(accountId)) return;
-            const sheet = /\.(msheet|xlsx|csv|tsv)$/i.test(item.name);
-            const native = /\.(mwrite|msheet)$/i.test(item.name);
+            const sheet = DESIGN_FILE.test(item.name) ? 'design' : /\.(msheet|xlsx|csv|tsv)$/i.test(item.name);
+            const native = /\.(mwrite|msheet|mdesign)$/i.test(item.name);
             await ready(sheet);
             if (!activeAccount(accountId)) return;
             const previous = native && editable(item) && Object.entries(links.list(accountId)).find(([, link]) => link?.driveId === id && link.sheet === sheet);
@@ -133,7 +140,8 @@
                 const local = await snapshot(sheet, editorId);
                 if (local && (link.version === item.currentVersionId || await links.fingerprint(local) !== link.fingerprint)) {
                     clearRequest();
-                    if (sheet) window.OmniSheets.open(editorId);
+                    if (sheet === 'design') window.OmniDesign.open(editorId);
+                    else if (sheet) window.OmniSheets.open(editorId);
                     else window.OmniOpenDriveDocument(editorId);
                     bind(item, accountId, editorId, link);
                     return;
@@ -151,7 +159,10 @@
             const file = new File([blob], item.name, { type: item.mime || '' });
             if (!activeAccount(accountId)) return;
             let imported;
-            if (sheet) {
+            if (sheet === 'design') {
+                imported = await window.OmniDesign.importFile(file);
+                if (!imported) throw new Error('import');
+            } else if (sheet) {
                 const sheets = await waitFor(() => window.OmniSheets);
                 await sheets.ready;
                 imported = await sheets.importFile(file);
@@ -186,10 +197,10 @@
         const editorId = route[2];
         const link = links.list(accountId)[editorId];
         if (!link) {
-            void publishEditor(route[1] === 'sheet', editorId, accountId);
+            void publishEditor(editorOf(route[1]), editorId, accountId);
             return;
         }
-        if (!idPattern.test(link.driveId) || link.sheet !== (route[1] === 'sheet')) return;
+        if (!idPattern.test(link.driveId) || link.sheet !== editorOf(route[1])) return;
         const key = accountId + ':' + editorId;
         const existing = bindings.get(key);
         if (existing?.driveId === link.driveId || existing === null) return;
@@ -221,7 +232,7 @@
             if (!title || !activeAccount(accountId) || openingDrive || links.list(accountId)[editorId]) return;
             const blob = await snapshot(sheet, editorId);
             if (!blob || !activeAccount(accountId) || !editorTitle(sheet, editorId, accountId)) return;
-            const type = sheet ? 'sheet' : 'document';
+            const type = sheet === 'design' ? 'design' : sheet ? 'sheet' : 'document';
             const name = driveName(title, sheet);
             const fingerprint = await links.fingerprint(blob);
             const lookup = async () => {
@@ -325,7 +336,7 @@
                 }
             });
         };
-        const saveEvent = sheet ? 'omni-sheets-saved' : 'omni-documents-saved';
+        const saveEvent = sheet === 'design' ? 'omni-design-saved' : sheet ? 'omni-sheets-saved' : 'omni-documents-saved';
         const schedule = event => {
             if (!activeAccount(accountId) || changedRemotely || !event.detail.includes(editorId)) return;
             revision++;
@@ -395,7 +406,7 @@
 
     async function start() {
         await waitFor(() => window.MunetiosAccount?.state.ready);
-        for (const [eventName, sheet] of [['omni-documents-saved', false], ['omni-sheets-saved', true]]) {
+        for (const [eventName, sheet] of [['omni-documents-saved', false], ['omni-sheets-saved', true], ['omni-design-saved', 'design']]) {
             window.addEventListener(eventName, event => {
                 const accountId = account()?.account?.id;
                 for (const editorId of event.detail) void publishEditor(sheet, editorId, accountId, true);
