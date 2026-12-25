@@ -281,7 +281,9 @@ if ('serviceWorker' in navigator) {
     <link rel="stylesheet" href="omniwrite-late.css">
     <link rel="stylesheet" href="sheets/sheets-shell.css">
     <link rel="stylesheet" href="sheets/sheets.css">
+    <link rel="stylesheet" href="design/design-shell.css">
     <link rel="stylesheet" href="omniwrite-v4.css">
+    <link rel="stylesheet" href="design/design.css">
     <link rel="stylesheet" href="engine/engine.css">
     <link rel="stylesheet" href="classroom-embed.css">
 </head>
@@ -327,6 +329,7 @@ if ('serviceWorker' in navigator) {
         <input type="file" id="shImportFileInput" accept=".msheet,.csv,.tsv,.txt,.xlsx,application/vnd.munetios.msheet+json,text/csv,text/tab-separated-values,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
     </div>
     <div class="sheets-print-area" id="sheetsPrintArea" aria-hidden="true"></div>
+    <div class="ds-print-area" id="designPrintArea" aria-hidden="true"></div>
 
     <div class="app" id="app">
         <omniwrite-sidebar class="sidebar__container">
@@ -335,7 +338,7 @@ if ('serviceWorker' in navigator) {
                 <div class="sidebar__header">
                     <h3>OmniWrite</h3>
                     <div class="sidebar__header-right">
-                       <icon id="createBtn" tabindex="0" role="button" aria-label="New" data-omni-a11y-bound="true" data-i18n-title="create_new" data-i18n-aria-label="create_new">add</icon><icon id="searchBtn" tabindex="0" role="button" aria-label="Search documents and spreadsheets" data-omni-a11y-bound="true" data-i18n-title="search_docs_sheets" data-i18n-aria-label="search_docs_sheets">search</icon>
+                       <icon id="createBtn" tabindex="0" role="button" aria-label="New" data-omni-a11y-bound="true" data-i18n-title="create_new" data-i18n-aria-label="create_new">add</icon><icon id="searchBtn" tabindex="0" role="button" aria-label="Search files" data-omni-a11y-bound="true" data-i18n-title="design_search_files" data-i18n-aria-label="design_search_files">search</icon>
                     </div>
                 </div>
                 <div class="sidebarnav__items sidebarnav__items--sticky" id="sidebarPriorityNav">
@@ -389,6 +392,7 @@ if ('serviceWorker' in navigator) {
                         <div class="omni-files-actions">
                             <button type="button" class="omni-files-action" id="filesNewDocumentBtn" aria-label="New Document" data-tooltip="New Document" data-i18n-title="New Document"><icon aria-hidden="true">note_add</icon></button>
                             <button type="button" class="omni-files-action" id="filesNewSpreadsheetBtn" aria-label="New Spreadsheet" data-tooltip="New Spreadsheet" data-i18n-title="sheets_new"><icon aria-hidden="true">table_view</icon></button>
+                            <button type="button" class="omni-files-action" id="filesNewDesignBtn" aria-label="New design" data-tooltip="New design" data-i18n-title="design_new"><icon aria-hidden="true">design_services</icon></button>
                             <button type="button" class="omni-files-action" id="filesSortBtn" aria-haspopup="menu" aria-expanded="false" aria-label="Sort By" data-tooltip="Sort By"><icon aria-hidden="true">sort</icon></button>
                         </div>
                     </div>
@@ -437,6 +441,7 @@ if ('serviceWorker' in navigator) {
                                 <div class="dashboard-actions">
                                     <button class="dashboard-action-btn" id="dashboardCreateDocBtn"><icon>add</icon> <span data-i18n="New Document">New Document</span></button>
                                     <button class="dashboard-action-btn" id="dashboardCreateSheetBtn" type="button"><icon>table_view</icon> <span data-i18n="sheets_new">New Spreadsheet</span></button>
+                                    <button class="dashboard-action-btn" id="dashboardCreateDesignBtn" type="button"><icon>design_services</icon> <span data-i18n="design_new">New design</span></button>
                                     <button class="dashboard-action-btn" id="dashboardTemplatesBtn"><icon>browse</icon> <span data-i18n="browse_templates">Browse Templates</span></button>
                                 </div>
                             </div>
@@ -470,6 +475,15 @@ if ('serviceWorker' in navigator) {
                                 </div>
                                 <div class="dashboard-card">
                                     <div class="dashboard-stat">
+                                        <icon>design_services</icon>
+                                        <div>
+                                            <div class="dashboard-stat-value" id="dashboardDesignsCount">0</div>
+                                            <div class="dashboard-stat-label" data-i18n="design_designs">Designs</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="dashboard-card">
+                                    <div class="dashboard-stat">
                                         <icon>folder</icon>
                                         <div>
                                             <div class="dashboard-stat-value" id="dashboardFoldersCount">0</div>
@@ -480,7 +494,7 @@ if ('serviceWorker' in navigator) {
                             </div>
                             <div class="dashboard-grid">
                                 <div class="dashboard-card">
-                                    <h3 data-i18n="recent_docs_sheets">Recent Documents and Spreadsheets</h3>
+                                    <h3 data-i18n="design_recent_files">Recent files</h3>
                                     <div class="dashboard-list" id="dashboardRecentDocs"></div>
                                 </div>
 </div>
@@ -655,6 +669,67 @@ if ('serviceWorker' in navigator) {
                         <div id="templatesList" class="omni-tpl-list"></div>
                     </div>
             </div>
+                <!-- Design editor (design/design.js). Split view and reading aloud don't apply to designs. -->
+                <div id="designEditorApp" class="page omni-design-page" data-omni-keep-dom>
+                    <div class="navbar-container">
+                        <div class="navbar">
+                            <div class="navbar__left">
+                                <div class="menu-btn liquid-glass" id="toggleSidebar" tabindex="0" role="button" aria-label="Toggle Sidebar" data-i18n-title="toggle_sidebar">
+                                    <icon>menu</icon>
+                                </div>
+                                <div class="liquid-glass" id="dsDocumentTitle" style="padding: 16px 14px;"><span contenteditable="true" id="dsEditableTitle" spellcheck="false" role="textbox" aria-label="Rename" data-ds-label="sheets_rename_sheet"></span></div>
+                                <div class="saving-time" id="dsSavingStatusPill" role="button" tabindex="0" aria-label="Saving status" data-i18n-aria-label="topbar_saving_status">
+                                    <icon id="dsSavingStatusIcon">lock</icon>
+                                    <span id="dsSavingStatus" data-omni-no-translate aria-live="polite">Encrypted at rest</span>
+                                </div>
+                            </div>
+                            <div class="navbar__right liquid-glass">
+                                <icon id="dsPreviewBtn" tabindex="0" role="button" aria-label="Preview" data-i18n-title="Preview">visibility</icon>
+                                <icon id="dsPinDocumentBtn" class="editor-topbar-action" tabindex="0" role="button" aria-label="Pin design" data-tooltip="Pin design" data-ds-label="design_pin">push_pin</icon>
+                                <icon id="dsLockDocumentBtn" class="editor-topbar-action" tabindex="0" role="button" aria-label="Lock design" data-tooltip="Lock design" data-ds-label="design_lock_file">lock</icon>
+                                <icon id="dsVersionHistoryBtn" class="editor-topbar-action" tabindex="0" role="button" aria-label="Version History" data-i18n-title="version_history">history</icon>
+                                <icon id="dsDocumentInfoBtn" class="editor-topbar-action" tabindex="0" role="button" aria-label="Design info" data-tooltip="Design info" data-ds-label="design_info">info</icon>
+                                <icon id="dsDownloadDocumentBtn" class="editor-topbar-action" tabindex="0" role="button" aria-label="Export design" data-tooltip="Export design" data-ds-label="design_export" aria-haspopup="dialog">download</icon>
+                                <button type="button" id="dsShareDocumentBtn" class="mu-btn mu-btn-primary omni-share-btn" aria-haspopup="dialog"><icon aria-hidden="true">share</icon><span class="omni-share-label" data-i18n="Share">Share</span></button>
+                                <icon id="dsMoreEditorBtn" tabindex="0" role="button" aria-label="More Options" data-i18n-title="more_options" aria-haspopup="menu">more_vert</icon>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="editor-content-editor">
+                        <div class="omni-toolbar-shell">
+                            <div class="toolbar liquid-glass" id="designToolbar" role="toolbar" aria-label="Design toolbar" data-ds-label="design_toolbar"></div>
+                        </div>
+                        <div class="ds-workspace" id="designWorkspace">
+                            <div class="ds-main">
+                                <div class="ds-stage" id="designStage" tabindex="0" role="application" aria-label="Design canvas" data-ds-label="design_canvas"></div>
+                                <div class="ds-pages-bar mu-glass">
+                                    <button type="button" class="mu-icon-btn" id="dsAddPage" aria-haspopup="menu" aria-label="New page" data-tooltip="New page" data-ds-label="design_new_page"><span class="mu-icon" aria-hidden="true">add</span></button>
+                                    <div class="ds-pages mu-scroll" id="designPages" role="group" aria-label="Pages" data-ds-label="design_pages"></div>
+                                    <button type="button" class="mu-icon-btn" id="dsPageMenu" aria-haspopup="menu" aria-label="More Options" data-i18n-title="more_options"><span class="mu-icon" aria-hidden="true">more_horiz</span></button>
+                                    <div class="ds-zoom">
+                                        <button type="button" class="mu-icon-btn" id="dsZoomOut" aria-label="Zoom out" data-i18n-title="zoom_out"><span class="mu-icon" aria-hidden="true">zoom_out</span></button>
+                                        <button type="button" class="mu-btn mu-btn-ghost" id="dsZoomValue" data-omni-no-translate aria-haspopup="menu" aria-live="off">100%</button>
+                                        <button type="button" class="mu-icon-btn" id="dsZoomIn" aria-label="Zoom in" data-i18n-title="zoom_in"><span class="mu-icon" aria-hidden="true">zoom_in</span></button>
+                                    </div>
+                                </div>
+                            </div>
+                            <aside class="ds-panel mu-glass" id="designPanel" aria-label="Properties" data-ds-label="design_properties" hidden>
+                                <div class="ds-panel-tabs">
+                                    <div class="mu-segmented" role="tablist" aria-label="Properties" data-ds-label="design_properties">
+                                        <button type="button" role="tab" id="dsTabProperties" aria-selected="true" aria-controls="designPanelBody"><span data-ds-i18n="design_properties">Properties</span></button>
+                                        <button type="button" role="tab" id="dsTabLayers" aria-selected="false" aria-controls="designPanelBody" tabindex="-1"><span data-ds-i18n="design_layers">Layers</span></button>
+                                    </div>
+                                    <button type="button" class="mu-icon-btn" id="dsPanelClose" aria-label="Close" data-i18n-title="close"><span class="mu-icon" aria-hidden="true">close</span></button>
+                                </div>
+                                <div class="ds-panel-body mu-scroll" id="designPanelBody" role="tabpanel" aria-labelledby="dsTabProperties"></div>
+                            </aside>
+                            <div class="ds-lock-overlay mu-glass" id="designLockOverlay" role="status" hidden>
+                                <icon aria-hidden="true">lock</icon><p></p>
+                                <button type="button" class="mu-btn mu-btn-primary"><span class="mu-icon" aria-hidden="true">lock_open</span><span></span></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
                 <!-- Spreadsheet editor (sheets/sheets.js) -->
                 <div id="sheetEditorApp" class="page omni-sheet-page" data-omni-keep-dom>
                     <div class="navbar-container">
@@ -1436,6 +1511,10 @@ if ('serviceWorker' in navigator) {
         <div class="dropdown-item" id="createNewSpreadsheetBtn" role="menuitem" tabindex="0">
             <icon>table_view</icon>
             <div class="menu-text" data-i18n="sheets_new">New Spreadsheet</div>
+        </div>
+        <div class="dropdown-item" id="createNewDesignBtn" role="menuitem" tabindex="0">
+            <icon>design_services</icon>
+            <div class="menu-text" data-i18n="design_new">New design</div>
         </div>
         <button type="button" class="mu-menu-item dropdown-item" id="createImportSpreadsheetBtn" role="menuitem" data-i18n-aria-label="import_spreadsheet">
             <span class="mu-icon" aria-hidden="true">upload_file</span>
@@ -4905,7 +4984,7 @@ if ('serviceWorker' in navigator) {
     // --- Initialization ---
     async function initializeApp() {
         await window.OmniLocalSignIn.editorReady;
-        window.OmniLocalSignIn.hasEditorData = () => documents.length > 0 || Boolean(window.OmniSheets?.books.length);
+        window.OmniLocalSignIn.hasEditorData = () => documents.length > 0 || Boolean(window.OmniSheets?.books.length) || Boolean(window.OmniDesign?.designs.length);
         // Patch DB for images/trash/videos/audios before opening
         if (typeof openDBPatched === 'undefined') {
             (function patchDBForImages() {
@@ -5026,7 +5105,7 @@ if ('serviceWorker' in navigator) {
     // and #/document/{docId} → #/profile/{workspaceName}/document/{docId}
     function redirectLegacyHash() {
         const hash = window.location.hash;
-        const legacyPages = { '#/tasks': 'tasks', '#/images': 'images', '#/templates': 'templates', '#/sheets/templates': 'templates/sheets', '#/notes': 'notes', '#/charts': 'charts', '#/folders': 'folders', '#/trash': 'trash', '#/shared': 'shared' };
+        const legacyPages = { '#/tasks': 'tasks', '#/images': 'images', '#/templates': 'templates', '#/sheets/templates': 'templates/sheets', '#/design/templates': 'templates/design', '#/notes': 'notes', '#/charts': 'charts', '#/folders': 'folders', '#/trash': 'trash', '#/shared': 'shared' };
         if (legacyPages[hash]) {
             window.location.replace(getWorkspaceHashPrefix() + '/' + legacyPages[hash]);
             return true;
@@ -5051,6 +5130,19 @@ if ('serviceWorker' in navigator) {
             history.replaceState(null, '', getWorkspaceHashPrefix() + '/');
             const createShared = () => window.OmniSheets.createFromSharedLink(params.get('name'), params.get('csv'));
             if (window.OmniSheets) createShared(); else window.addEventListener('load', createShared, { once: true });
+            return true;
+        }
+        // #/design/new and #/design/new3d create a design; #/design/{id} opens one.
+        const newDesignMatch = hash.match(/^#\/design\/new(3d)?$/);
+        if (newDesignMatch) {
+            history.replaceState(null, '', getWorkspaceHashPrefix() + '/');
+            const createDesign = () => window.OmniDesign?.ready.then(() => window.OmniDesign.create(newDesignMatch[1] || '2d'));
+            if (window.OmniDesign) createDesign(); else window.addEventListener('load', createDesign, { once: true });
+            return true;
+        }
+        const legacyDesignMatch = hash.match(/^#\/design\/([A-Za-z0-9._-]+)$/);
+        if (legacyDesignMatch) {
+            window.location.replace(getWorkspaceHashPrefix() + '/design/' + legacyDesignMatch[1]);
             return true;
         }
         if (hash === '#/sheets/new') {
@@ -5102,7 +5194,8 @@ if ('serviceWorker' in navigator) {
                 return;
             }
 
-            const sheetMatch = hash.match(/^#\/profile\/([^\/]+)\/sheet\/([A-Za-z0-9._-]+)$/);
+            // Spreadsheets and designs: #/profile/{workspace}/sheet/{id} and /design/{id}
+            const sheetMatch = hash.match(/^#\/profile\/([^\/]+)\/(?:sheet|design)\/([A-Za-z0-9._-]+)$/);
             if (sheetMatch) {
                 const targetWs = resolveWorkspaceFromSlug(sheetMatch[1]);
                 if (!targetWs) {
@@ -5126,7 +5219,8 @@ if ('serviceWorker' in navigator) {
                 }
                 if (isSplitView) exitSplitView();
                 // sheets/sheets.js loads after this script; it opens the route itself once ready.
-                if (window.OmniSheets) window.OmniSheets.show(sheetMatch[2]);
+                if (/\/design\/[^\/]+$/.test(hash)) window.OmniDesign?.show(sheetMatch[2]);
+                else if (window.OmniSheets) window.OmniSheets.show(sheetMatch[2]);
                 return;
             }
             const docMatch = hash.match(/^#\/profile\/([^\/]+)\/document\/(.+)$/);
@@ -5194,8 +5288,8 @@ if ('serviceWorker' in navigator) {
                     switchPage('tasksApp');
                 } else if (page === 'images' || hash === '#/images') {
                     switchPage('imagesApp');
-                } else if (page === 'templates' || hash === '#/templates' || page === 'templates/sheets') {
-                    window.omniTemplateKind = page === 'templates/sheets' ? 'sheets' : 'docs';
+                } else if (page === 'templates' || hash === '#/templates' || page === 'templates/sheets' || page === 'templates/design') {
+                    window.omniTemplateKind = page === 'templates/sheets' ? 'sheets' : page === 'templates/design' ? 'design' : 'docs';
                     switchPage('templatesApp');
                 } else if (page === 'shared') {
                     switchPage('sharedApp');
@@ -5645,21 +5739,24 @@ if ('serviceWorker' in navigator) {
     function getFilesFilter() {
         try {
             const value = localStorage.getItem(OMNI_FILES_FILTER_KEY);
-            return value === 'docs' || value === 'sheets' ? value : 'all';
+            return ['docs', 'sheets', 'designs'].includes(value) ? value : 'all';
         } catch (e) { return 'all'; }
     }
     function getWorkspaceFileEntries(filter = 'all') {
         const entries = [];
-        if (filter !== 'sheets') getWorkspaceDocuments().forEach(doc => entries.push({ kind: 'doc', item: doc, pinned: !!doc.pinned, created: doc.createdAt || 0, updated: doc.updatedAt || doc.timestamp || doc.createdAt || 0 }));
-        if (filter !== 'docs' && window.OmniSheets) window.OmniSheets.list().forEach(book => entries.push({ kind: 'sheet', item: book, pinned: !!book.pinned, created: book.created || 0, updated: book.updatedAt || book.created || 0 }));
+        if (filter === 'all' || filter === 'docs') getWorkspaceDocuments().forEach(doc => entries.push({ kind: 'doc', item: doc, pinned: !!doc.pinned, created: doc.createdAt || 0, updated: doc.updatedAt || doc.timestamp || doc.createdAt || 0 }));
+        if ((filter === 'all' || filter === 'sheets') && window.OmniSheets) window.OmniSheets.list().forEach(book => entries.push({ kind: 'sheet', item: book, pinned: !!book.pinned, created: book.created || 0, updated: book.updatedAt || book.created || 0 }));
+        if ((filter === 'all' || filter === 'designs') && window.OmniDesign) window.OmniDesign.list().forEach(design => entries.push({ kind: 'design', item: design, pinned: !!design.pinned, created: design.created || 0, updated: design.updatedAt || design.created || 0 }));
         return entries;
     }
+    const fileKindIcon = kind => ({ sheet: 'table_view', design: 'design_services' }[kind] || 'description');
     // Keep the existing encrypted and synced membership list compatible with older document IDs.
-    const folderFileId = entry => entry.kind === 'sheet' ? 'sheet:' + entry.item.id : entry.item.id;
+    const folderFileId = entry => entry.kind === 'doc' ? entry.item.id : entry.kind + ':' + entry.item.id;
     const folderFileLookup = () => new Map(getWorkspaceFileEntries().map(entry => [folderFileId(entry), entry]));
     const folderFiles = (folder, lookup = folderFileLookup()) => (folder?.documentIds || []).map(id => lookup.get(id)).filter(Boolean);
 
     function createFileElement(entry) {
+        if (entry.kind === 'design') return window.OmniDesign.sidebarItem(entry.item);
         return entry.kind === 'sheet' ? window.OmniSheets.sidebarItem(entry.item) : createDocumentElement(entry.item);
     }
     function appendFileRows(container, entries) {
@@ -5707,7 +5804,7 @@ if ('serviceWorker' in navigator) {
             if (!unpinnedDocs.length) {
                 const empty = document.createElement('p');
                 empty.className = 'omni-files-empty';
-                empty.textContent = filter === 'sheets' ? (window.OmniSheets ? window.OmniSheets.t('sheets_no_sheets') : '') : _t(filter === 'docs' ? 'no_documents' : 'files_empty');
+                empty.textContent = filter === 'designs' ? _t('design_no_designs') : filter === 'sheets' ? (window.OmniSheets ? window.OmniSheets.t('sheets_no_sheets') : '') : _t(filter === 'docs' ? 'no_documents' : 'files_empty');
                 documentsList.appendChild(empty);
             }
             if (unpinnedDocs.length > documentsVisibleCount) {
@@ -5725,7 +5822,7 @@ if ('serviceWorker' in navigator) {
         const button = document.getElementById('filesSortBtn');
         if (!button) return;
         button.classList.toggle('is-active', filter !== 'all');
-        const label = _t('sort_by') + ': ' + (filter === 'docs' ? _t('documents_section') : filter === 'sheets' ? _t('sheets_spreadsheets') : _t('files_all'));
+        const label = _t('sort_by') + ': ' + (filter === 'docs' ? _t('documents_section') : filter === 'sheets' ? _t('sheets_spreadsheets') : filter === 'designs' ? _t('design_designs') : _t('files_all'));
         button.setAttribute('aria-label', label);
         button.setAttribute('data-tooltip', label);
     }
@@ -5742,7 +5839,7 @@ if ('serviceWorker' in navigator) {
         menu.className = 'dropdown-wrapper liquid-glass omni-files-sort-menu';
         menu.setAttribute('role', 'menu');
         menu.setAttribute('data-omni-keep-dom', '');
-        [['all', 'folder_copy', _t('files_all')], ['docs', 'description', _t('documents_section')], ['sheets', 'table_view', _t('sheets_spreadsheets')]].forEach(([value, icon, label]) => {
+        [['all', 'folder_copy', _t('files_all')], ['docs', 'description', _t('documents_section')], ['sheets', 'table_view', _t('sheets_spreadsheets')], ['designs', 'design_services', _t('design_designs')]].forEach(([value, icon, label]) => {
             const item = document.createElement('div');
             item.className = 'dropdown-item' + (value === current ? ' is-checked' : '');
             item.setAttribute('role', 'menuitemradio');
@@ -5790,6 +5887,7 @@ if ('serviceWorker' in navigator) {
         };
         run('filesNewDocumentBtn', () => document.getElementById('createNewDocumentBtn')?.click());
         run('filesNewSpreadsheetBtn', () => createSpreadsheetFromOmniWrite());
+        run('filesNewDesignBtn', () => createDesignFromOmniWrite());
         run('filesSortBtn', el => openFilesSortMenu(el));
     }
     function createSpreadsheetFromOmniWrite() {
@@ -5800,6 +5898,12 @@ if ('serviceWorker' in navigator) {
         window.OmniSheets.ready.then(() => { window.OmniSheets.create(); hideSidebarIfMobile(); });
     }
     window.createSpreadsheetFromOmniWrite = createSpreadsheetFromOmniWrite;
+    function createDesignFromOmniWrite() {
+        const menu = document.getElementById('createOptions');
+        if (menu) menu.style.display = 'none';
+        if (!window.OmniDesign || !isCurrentWorkspaceWritable('failed_save_documents')) return;
+        window.OmniDesign.ready.then(() => { window.OmniDesign.create('2d'); hideSidebarIfMobile(); });
+    }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setupFilesHeaderActions); else setupFilesHeaderActions();
 
     function renderFolderDocuments(folderId, docsContainer = document.getElementById(`folder-docs-${folderId}`), lookup = folderFileLookup()) {
@@ -11324,6 +11428,10 @@ try {
         lock_prevent_viewing_desc: 'lock_prevent_viewing_desc_sheet', lock_document_btn: 'lock_spreadsheet_btn', unlock_document: 'unlock_spreadsheet',
         unlock_document_desc: 'unlock_spreadsheet_desc', document_locked: 'sheets_locked_now', document_unlocked: 'sheets_unlocked'
     };
+    const OMNI_DESIGN_LOCK_KEYS = {
+        lock_document: 'design_lock_file', lock_document_desc: 'design_lock_desc', lock_prevent_viewing_desc: 'design_lock_hide_desc', lock_document_btn: 'design_lock_file',
+        unlock_document: 'design_unlock_file', unlock_document_desc: 'design_unlock_desc', document_locked: 'design_locked_now', document_unlocked: 'design_unlocked_now'
+    };
     async function verifyLockPassphrase(doc, pw, save) {
         const stored = doc.lockPassphraseHash;
         if (!stored) return false;
@@ -11343,7 +11451,9 @@ try {
     function showLockDocumentModal(doc, options = {}) {
         // Keep existing modals open so modal workflows can stack.
         const sheet = options.kind === 'sheet';
-        const L = key => _t(sheet && OMNI_SHEET_LOCK_KEYS[key] ? OMNI_SHEET_LOCK_KEYS[key] : key);
+        const design = options.kind === 'design';
+        const lockKeys = sheet ? OMNI_SHEET_LOCK_KEYS : design ? OMNI_DESIGN_LOCK_KEYS : {};
+        const L = key => _t(lockKeys[key] || key);
         const persist = async () => { if (typeof options.save === 'function') await options.save(); else await saveDocuments(); };
         const persistSoon = () => { if (typeof options.save === 'function') options.save(); else scheduleDocumentSave(); };
         const refresh = () => {
@@ -11363,10 +11473,10 @@ try {
                 <span class="modal-content-close" id="closeLockModal" style="position:absolute;top:18px;right:24px;cursor:pointer;font-size:28px;z-index:2;">&times;</span>
                 <h2 style="display:flex;align-items:center;gap:10px;"><icon style="font-size:24px;color:#ffe066;">lock</icon> ${L('lock_document')}</h2>
                 <p style="margin:14px 0 6px;opacity:0.85;line-height:1.6;">${L('lock_document_desc')}</p>
-                <div style="background:rgba(231,76,60,0.12);border:1px solid rgba(231,76,60,0.35);border-radius:10px;padding:12px 14px;margin:10px 0 16px;font-size:13px;color:#ffb3b3;display:flex;gap:10px;align-items:flex-start;">
+                ${design ? '' : `<div style="background:rgba(231,76,60,0.12);border:1px solid rgba(231,76,60,0.35);border-radius:10px;padding:12px 14px;margin:10px 0 16px;font-size:13px;color:#ffb3b3;display:flex;gap:10px;align-items:flex-start;">
                     <icon style="font-size:18px;color:#e74c3c;flex-shrink:0;margin-top:1px;">warning</icon>
                     <span>${L('lock_share_warning')}</span>
-                </div>
+                </div>`}
                 <div style="margin-bottom:14px;">
                     <label style="display:block;margin-bottom:5px;font-size:14px;opacity:0.8;">${_t('lock_passphrase_label')}</label>
                     <input type="password" id="lockPassphraseInput" autocomplete="new-password" placeholder="${_t('lock_passphrase_placeholder')}" style="width:100%;box-sizing:border-box;padding:10px 14px;border-radius:10px;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.07);color:#fff;font-size:15px;">
@@ -11417,7 +11527,7 @@ try {
             <div class="modal-content liquid-glass" style="position:relative;max-width:420px;">
                 <span class="modal-content-close" id="closeLockModal" style="position:absolute;top:18px;right:24px;cursor:pointer;font-size:28px;z-index:2;">&times;</span>
                 <h2 style="display:flex;align-items:center;gap:10px;"><icon style="font-size:24px;color:#ffe066;">lock_open</icon> ${L('unlock_document')}</h2>
-                <p style="margin:14px 0 16px;opacity:0.85;line-height:1.6;">${options.allowRelock && unlockedThisSession ? _t('sheets_unlocked_session') : L('unlock_document_desc')}</p>
+                <p style="margin:14px 0 16px;opacity:0.85;line-height:1.6;">${options.allowRelock && unlockedThisSession && !design ? _t('sheets_unlocked_session') : L('unlock_document_desc')}</p>
                 <div style="margin-bottom:20px;">
                     <label style="display:block;margin-bottom:5px;font-size:14px;opacity:0.8;">${_t('lock_passphrase_label')}</label>
                     <input type="password" id="unlockPassphraseInput" autocomplete="current-password" placeholder="${_t('unlock_passphrase_placeholder')}" style="width:100%;box-sizing:border-box;padding:10px 14px;border-radius:10px;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.07);color:#fff;font-size:15px;">
@@ -11972,6 +12082,11 @@ try {
             paper.appendChild(inner);
             return;
         }
+        if (paper.dataset.designTplId) {
+            paper.dataset.filled = 'true';
+            window.OmniDesign?.fillTemplatePreview(paper, paper.dataset.designTplId);
+            return;
+        }
         const tpl = TEMPLATES.find(t => t.id === paper.dataset.tplId);
         paper.dataset.filled = 'true';
         if (!tpl || !tpl.content) return;
@@ -11981,13 +12096,26 @@ try {
         paper.appendChild(inner);
     }
 
-    // Spreadsheet templates (sheets/sheets.js) in the same gallery cards.
-    function renderSpreadsheetTemplates(list, filterText, total) {
+    // Spreadsheet (sheets/sheets.js) and design (design/design.js) templates in the same gallery cards.
+    let omniDesignTemplateType = 'all'; // all, 2d, or 3d
+    function renderSpreadsheetTemplates(list, filterText, total, design = false) {
         const chipsBox = document.getElementById('templateCategoryChips');
-        if (chipsBox) chipsBox.hidden = true;
-        const label = _t('sheets_spreadsheets');
+        if (chipsBox) {
+            chipsBox.hidden = !design;
+            if (design) chipsBox.replaceChildren(...[['all', _t('templates_all'), 'apps'], ['2d', '2D', 'draw'], ['3d', '3D', 'deployed_code']].map(([type, text, icon]) => {
+                const chip = document.createElement('button');
+                chip.type = 'button';
+                chip.className = 'omni-tpl-chip';
+                chip.setAttribute('aria-pressed', String(omniDesignTemplateType === type));
+                chip.innerHTML = `<icon aria-hidden="true">${icon}</icon><span></span>`;
+                chip.lastChild.textContent = text;
+                chip.addEventListener('click', () => { omniDesignTemplateType = type; renderTemplatesList(filterText); });
+                return chip;
+            }));
+        }
+        const label = _t(design ? 'design_designs' : 'sheets_spreadsheets');
         const lc = filterText.toLowerCase();
-        const items = window.OmniSheets.templates().filter(tpl => !lc || tpl.name.toLowerCase().includes(lc) || tpl.desc.toLowerCase().includes(lc));
+        const items = (design ? window.OmniDesign.templates().filter(tpl => omniDesignTemplateType === 'all' || tpl.kind === omniDesignTemplateType) : window.OmniSheets.templates()).filter(tpl => !lc || tpl.name.toLowerCase().includes(lc) || tpl.desc.toLowerCase().includes(lc));
         if (total) total.textContent = formatTemplateCount(items.length);
         if (omniTemplatePreviewObserver) omniTemplatePreviewObserver.disconnect();
         omniTemplatePreviewObserver = 'IntersectionObserver' in window
@@ -11995,24 +12123,29 @@ try {
                 if (entry.isIntersecting) { fillTemplatePreview(entry.target); omniTemplatePreviewObserver.unobserve(entry.target); }
             }), { rootMargin: '400px 0px' })
             : null;
-        const blank = { id: 'blank', icon: 'add', name: _t('sheets_new'), desc: '' };
-        const cards = (lc ? items : [blank, ...items]).map(tpl => {
+        const blanks = !design ? [{ id: 'blank', icon: 'add', name: _t('sheets_new'), desc: '' }] : [
+            { id: 'blank', kind: '2d', icon: 'add', name: _t('design_new'), desc: '2D' },
+            { id: 'blank3d', kind: '3d', icon: 'add', name: _t('design_new'), desc: '3D' }
+        ].filter(tpl => omniDesignTemplateType === 'all' || tpl.kind === omniDesignTemplateType);
+        const cards = (lc ? items : [...blanks, ...items]).map(tpl => {
+            const isBlank = blanks.includes(tpl);
             const card = document.createElement('button');
             card.type = 'button';
-            card.className = 'omni-tpl-card omni-tpl-sheet-card' + (tpl.id === 'blank' ? ' is-blank' : '');
-            card.innerHTML = `<span class="omni-tpl-paper" aria-hidden="true">${tpl.id === 'blank' ? '<icon>add</icon>' : ''}</span>
-                <span class="omni-tpl-meta"><span class="omni-tpl-icon" aria-hidden="true"><icon>${escapeHtml(tpl.id === 'blank' ? 'table_view' : tpl.icon)}</icon></span>
+            card.className = 'omni-tpl-card' + (design ? ' omni-tpl-design-card' : ' omni-tpl-sheet-card') + (isBlank ? ' is-blank' : '');
+            card.innerHTML = `<span class="omni-tpl-paper" aria-hidden="true">${isBlank ? '<icon>add</icon>' : ''}</span>
+                <span class="omni-tpl-meta"><span class="omni-tpl-icon" aria-hidden="true"><icon>${escapeHtml(isBlank ? (design ? 'design_services' : 'table_view') : tpl.icon)}</icon></span>
                 <span class="omni-tpl-text"><span class="omni-tpl-name"></span><span class="omni-tpl-cat"></span></span></span>`;
             card.querySelector('.omni-tpl-name').textContent = tpl.name;
             card.querySelector('.omni-tpl-cat').textContent = tpl.desc || label;
             card.setAttribute('aria-label', tpl.name + (tpl.desc ? ', ' + tpl.desc : ''));
             const paper = card.querySelector('.omni-tpl-paper');
-            if (tpl.id !== 'blank') {
-                paper.dataset.sheetTplId = tpl.id;
+            if (!isBlank) {
+                paper.dataset[design ? 'designTplId' : 'sheetTplId'] = tpl.id;
                 if (omniTemplatePreviewObserver) omniTemplatePreviewObserver.observe(paper); else fillTemplatePreview(paper);
             }
             card.addEventListener('click', () => {
                 if (!isCurrentWorkspaceWritable('failed_save_documents')) return;
+                if (design) { window.OmniDesign.ready.then(() => window.OmniDesign.createFromTemplate(tpl.id)); return; }
                 window.OmniSheets.ready.then(() => { if (tpl.id === 'blank') window.OmniSheets.create(); else window.OmniSheets.createFromTemplate(tpl.id); });
             });
             return card;
@@ -12043,11 +12176,11 @@ try {
         const list = document.getElementById('templatesList');
         const stickyBar = document.getElementById('templatesSearchBar');
         if (!list) return;
-        // Documents or Spreadsheets (#/profile/<ws>/templates or .../templates/sheets).
-        const templateKind = window.omniTemplateKind === 'sheets' && window.OmniSheets ? 'sheets' : 'docs';
+        // Documents, Spreadsheets, or Designs (#/profile/<ws>/templates, .../templates/sheets, .../templates/design).
+        const templateKind = window.omniTemplateKind === 'sheets' && window.OmniSheets ? 'sheets' : window.omniTemplateKind === 'design' && window.OmniDesign ? 'design' : 'docs';
         const templatesDesc = document.getElementById('templatesPageDesc');
         if (templatesDesc) {
-            const descKey = templateKind === 'sheets' ? 'sheets_templates_desc' : 'templates_page_desc';
+            const descKey = templateKind === 'design' ? 'design_templates_desc' : templateKind === 'sheets' ? 'sheets_templates_desc' : 'templates_page_desc';
             templatesDesc.setAttribute('data-i18n', descKey);
             templatesDesc.textContent = _t(descKey);
         }
@@ -12076,13 +12209,13 @@ try {
         // Search field and category chips (built once so typing keeps focus).
         let searchInput = stickyBar ? stickyBar.querySelector('#templateSearchInput') : null;
         if (stickyBar && !searchInput) {
-            stickyBar.innerHTML = `<div class="mu-segmented omni-tpl-kind" id="templateKindSwitch" role="group"><button type="button" data-kind="docs"><icon aria-hidden="true">description</icon><span data-i18n="documents_section"></span></button><button type="button" data-kind="sheets"><icon aria-hidden="true">table_view</icon><span data-i18n="sheets_spreadsheets"></span></button></div><label class="mu-search omni-tpl-search"><icon aria-hidden="true">search</icon><input id="templateSearchInput" type="search" autocomplete="off" spellcheck="false"></label><div class="omni-tpl-chips" id="templateCategoryChips" role="group"></div>`;
+            stickyBar.innerHTML = `<div class="mu-segmented omni-tpl-kind" id="templateKindSwitch" role="group"><button type="button" data-kind="docs"><icon aria-hidden="true">description</icon><span data-i18n="documents_section"></span></button><button type="button" data-kind="sheets"><icon aria-hidden="true">table_view</icon><span data-i18n="sheets_spreadsheets"></span></button><button type="button" data-kind="design"><icon aria-hidden="true">design_services</icon><span data-i18n="design_designs"></span></button></div><label class="mu-search omni-tpl-search"><icon aria-hidden="true">search</icon><input id="templateSearchInput" type="search" autocomplete="off" spellcheck="false"></label><div class="omni-tpl-chips" id="templateCategoryChips" role="group"></div>`;
             stickyBar.querySelectorAll('#templateKindSwitch [data-kind]').forEach(button => button.addEventListener('click', () => {
                 const next = button.dataset.kind;
-                if ((window.omniTemplateKind === 'sheets' ? 'sheets' : 'docs') === next) return;
+                if ((window.omniTemplateKind || 'docs') === next) return;
                 const input = document.getElementById('templateSearchInput');
                 if (input) input.value = '';
-                window.location.hash = getWorkspaceHashPrefix() + (next === 'sheets' ? '/templates/sheets' : '/templates');
+                window.location.hash = getWorkspaceHashPrefix() + ({ sheets: '/templates/sheets', design: '/templates/design' }[next] || '/templates');
             }));
             searchInput = stickyBar.querySelector('#templateSearchInput');
             searchInput.addEventListener('input', function() { renderTemplatesList(this.value.trim()); });
@@ -12101,10 +12234,10 @@ try {
             kindSwitch.setAttribute('aria-label', _t('templates'));
             kindSwitch.querySelectorAll('[data-kind]').forEach(button => {
                 button.setAttribute('aria-pressed', String(button.dataset.kind === templateKind));
-                button.querySelector('span').textContent = _t(button.dataset.kind === 'sheets' ? 'sheets_spreadsheets' : 'documents_section');
+                button.querySelector('span').textContent = _t({ sheets: 'sheets_spreadsheets', design: 'design_designs' }[button.dataset.kind] || 'documents_section');
             });
         }
-        if (templateKind === 'sheets') { renderSpreadsheetTemplates(list, filterText, total); return; }
+        if (templateKind !== 'docs') { renderSpreadsheetTemplates(list, filterText, total, templateKind === 'design'); return; }
         const chipsBox = document.getElementById('templateCategoryChips');
         if (chipsBox) chipsBox.hidden = false;
         const chips = document.getElementById('templateCategoryChips');
@@ -12203,6 +12336,7 @@ try {
     // Show folder creation/edit modal
     async function showFolderModal(folderId = null) {
         await window.OmniSheets?.ready;
+        await window.OmniDesign?.ready;
         if (!isCurrentWorkspaceWritable('failed_save_folder')) return;
         const isEdit = !!folderId;
         const folder = isEdit ? folders.find(f => f.id === folderId) : null;
@@ -12244,7 +12378,7 @@ try {
                 return `
                     <label class="mu-pick mu-check folder-doc-checkbox">
                         <input type="checkbox" value="${escapeHtml(id)}" ${isSelected ? 'checked' : ''}>
-                        <span class="mu-icon" aria-hidden="true">${entry.kind === 'sheet' ? 'table_view' : 'description'}</span>
+                        <span class="mu-icon" aria-hidden="true">${fileKindIcon(entry.kind)}</span>
                         <span class="mu-row-title">${escapeHtml(entry.item.title || documentTitleDefault())}</span>
                     </label>
                 `;
@@ -12374,8 +12508,13 @@ try {
     window.moveOmniSpreadsheetToFolder = book => {
         if (window.OmniSheets?.list().includes(book)) openMoveFileToFolder({ kind: 'sheet', item: book });
     };
-    window.removeOmniSpreadsheetFromFolders = (book, keepWorkspace) => {
-        const fileId = folderFileId({ kind: 'sheet', item: book });
+    window.moveOmniDesignToFolder = design => {
+        if (window.OmniDesign?.list().includes(design)) openMoveFileToFolder({ kind: 'design', item: design });
+    };
+    window.removeOmniSpreadsheetFromFolders = (book, keepWorkspace) => removeFileFromFolders({ kind: 'sheet', item: book }, keepWorkspace);
+    window.removeOmniDesignFromFolders = (design, keepWorkspace) => removeFileFromFolders({ kind: 'design', item: design }, keepWorkspace);
+    const removeFileFromFolders = (entry, keepWorkspace) => {
+        const fileId = folderFileId(entry);
         let changed = false;
         for (const folder of folders) {
             if ((folder.workspaceId || PERSONAL_WORKSPACE_ID) === keepWorkspace || !folder.documentIds?.includes(fileId)) continue;
@@ -12573,8 +12712,8 @@ try {
         modal.innerHTML = `
             <div class="modal-content liquid-glass" style="position:relative;max-width:620px;">
                 <span class="modal-content-close" id="closeDocumentSearchModal" style="position:absolute;top:18px;right:24px;cursor:pointer;font-size:28px;">&times;</span>
-                <h2 style="display:flex;align-items:center;gap:10px;margin-top:0;"><icon>search</icon><span data-i18n="search_docs_sheets">Search documents and spreadsheets</span></h2>
-                <input class="custom-font-input" id="documentSearchModalInput" type="search" placeholder="${escapeHtml(_t('search_docs_sheets'))}" aria-label="${escapeHtml(_t('search_docs_sheets'))}" data-i18n-placeholder="search_docs_sheets" autocomplete="off">
+                <h2 style="display:flex;align-items:center;gap:10px;margin-top:0;"><icon>search</icon><span data-i18n="design_search_files">Search files</span></h2>
+                <input class="custom-font-input" id="documentSearchModalInput" type="search" placeholder="${escapeHtml(_t('design_search_files'))}" aria-label="${escapeHtml(_t('design_search_files'))}" data-i18n-placeholder="design_search_files" autocomplete="off">
                 <div class="document-search-results" id="documentSearchModalResults"></div>
             </div>
         `;
@@ -12604,7 +12743,13 @@ try {
                     <span><strong>${escapeHtml(book.title)}</strong><small>${escapeHtml(_t('sheets_spreadsheets'))}</small></span>
                 </button>
             `).join('');
-            results.innerHTML = docItems + sheetItems + folderItems || '<p style="padding:8px;opacity:0.65;" data-i18n="no_results">' + _t('no_results') + '</p>';
+            const designItems = (window.OmniDesign ? window.OmniDesign.search(query) : []).map(design => `
+                <button class="document-search-result" type="button" data-design-id="${escapeHtml(design.id)}">
+                    <icon>design_services</icon>
+                    <span><strong>${escapeHtml(design.title)}</strong><small>${escapeHtml(_t('design_designs'))}</small></span>
+                </button>
+            `).join('');
+            results.innerHTML = docItems + sheetItems + designItems + folderItems || '<p style="padding:8px;opacity:0.65;" data-i18n="no_results">' + _t('no_results') + '</p>';
         }
         input.addEventListener('input', renderResults);
         results.addEventListener('click', event => {
@@ -12618,6 +12763,10 @@ try {
             } else if (item.dataset.sheetId) {
                 modal.remove();
                 window.OmniSheets?.open(item.dataset.sheetId);
+                hideSidebarIfMobile();
+            } else if (item.dataset.designId) {
+                modal.remove();
+                window.OmniDesign?.open(item.dataset.designId);
                 hideSidebarIfMobile();
             } else if (item.dataset.folderId) {
                 toggleFolder(item.dataset.folderId);
@@ -12966,6 +13115,7 @@ try {
     
     // Handle create folder click
     document.getElementById('createNewSpreadsheetBtn')?.addEventListener('click', function() { createSpreadsheetFromOmniWrite(); });
+    document.getElementById('createNewDesignBtn')?.addEventListener('click', createDesignFromOmniWrite);
     document.getElementById('createImportSpreadsheetBtn').addEventListener('click', () => {
         document.getElementById('createOptions').style.display = 'none';
         if (window.OmniSheets) window.OmniSheets.pickImport();
@@ -13008,6 +13158,7 @@ try {
             if (pageId === 'templatesApp') document.title = _t('templates') + ' - ' + (sheetsMode ? 'Munetios Sheets' : 'Munetios OmniWrite');
             if (window.OmniSheets) window.OmniSheets.onPageChange(pageId);
             else document.body.classList.remove('omni-sheets');
+            if (window.OmniDesign) window.OmniDesign.onPageChange(pageId);
             if (pageId === 'sharedApp') window.OmniCollab?.renderSharedFiles();
         }
         // Favicon and touch icon follow the open app: OmniWrite for documents, Sheets for spreadsheets.
@@ -13065,8 +13216,8 @@ try {
                 switchPage('tasksApp');
             } else if (page === 'images') {
                 switchPage('imagesApp');
-            } else if (page === 'templates' || page === 'templates/sheets') {
-                window.omniTemplateKind = page === 'templates/sheets' ? 'sheets' : 'docs';
+            } else if (page === 'templates' || page === 'templates/sheets' || page === 'templates/design') {
+                window.omniTemplateKind = page === 'templates/sheets' ? 'sheets' : page === 'templates/design' ? 'design' : 'docs';
                 switchPage('templatesApp');
             } else if (page === 'notes') {
                 switchPage('notesApp');
@@ -13103,6 +13254,7 @@ try {
         const dashboardTemplatesBtn = document.getElementById('dashboardTemplatesBtn');
         if (dashboardCreateDocBtn) dashboardCreateDocBtn.addEventListener('click', function() { document.getElementById('createNewDocumentBtn').click(); });
         document.getElementById('dashboardCreateSheetBtn')?.addEventListener('click', function() { createSpreadsheetFromOmniWrite(); });
+        document.getElementById('dashboardCreateDesignBtn')?.addEventListener('click', createDesignFromOmniWrite);
         if (dashboardTemplatesBtn) dashboardTemplatesBtn.addEventListener('click', function() { window.location.hash = getWorkspaceHashPrefix() + '/templates'; });
 
         function readUint16LE(bytes, offset) {
@@ -13459,7 +13611,7 @@ try {
             // Open file picker
             let input = document.createElement('input');
             input.type = 'file';
-            input.accept = '.mwrite,.msheet,.txt,.md,.docx,.pdf,.xlsx,.csv,.tsv,application/vnd.munetios.mwrite+json,application/vnd.munetios.msheet+json,text/plain,text/markdown,text/csv,text/tab-separated-values,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/pdf';
+            input.accept = '.mwrite,.msheet,.mdesign,.obj,.stl,.txt,.md,.docx,.pdf,.xlsx,.csv,.tsv,application/vnd.munetios.mwrite+json,application/vnd.munetios.msheet+json,text/plain,text/markdown,text/csv,text/tab-separated-values,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/pdf';
             input.onchange = () => window.OmniImportFile(input.files[0]);
             input.click();
         });
@@ -13473,6 +13625,8 @@ try {
                     window.OmniSheets.importFile(file);
                     return;
                 }
+                // Designs and 3D models open as designs.
+                if (window.OmniDesign?.canImport(file.name)) { await window.OmniDesign.importFile(file); return; }
                 let content = '';
                 let title = file.name.replace(/\.[^/.]+$/, '');
                 // Helper: create and open new doc
@@ -16104,6 +16258,7 @@ try {
             setupEditorTopbarActionShortcuts();
             observeEditorTopbarOverflow();
             if (window.OmniSheets && typeof window.OmniSheets.applyTopbar === 'function') window.OmniSheets.applyTopbar();
+            window.OmniDesign?.applyTopbar();
         }
 
         function openEditorTopbarCustomizerModal(host) {
@@ -16414,7 +16569,7 @@ try {
             showOmniActionContextMenu(source, [
                 { icon: 'note_add', label: omniContextLabel('ctx_new_document', 'New document'), action: () => document.getElementById('createNewDocumentBtn')?.click() },
                 { icon: 'create_new_folder', label: _t('add_folder'), action: () => showFolderModal() },
-                { icon: 'search', label: _t('search_docs_sheets'), action: () => document.getElementById('searchBtn')?.click() },
+                { icon: 'search', label: _t('design_search_files'), action: () => document.getElementById('searchBtn')?.click() },
                 { sep: true },
                 { icon: 'tune', label: _t('customize_sidebar'), action: () => { if (typeof window.openSidebarCustomizerModal === 'function') window.openSidebarCustomizerModal(); } },
                 { icon: 'settings', label: _t('settings'), action: () => document.querySelector('.settings-item')?.click() },
@@ -16462,7 +16617,7 @@ try {
             }
             if (!items.length) {
                 items.push({ icon: 'note_add', label: omniContextLabel('ctx_new_document', 'New document'), action: () => document.getElementById('createNewDocumentBtn')?.click() });
-                items.push({ icon: 'search', label: _t('search_docs_sheets'), action: () => document.getElementById('searchBtn')?.click() });
+                items.push({ icon: 'search', label: _t('design_search_files'), action: () => document.getElementById('searchBtn')?.click() });
                 items.push({ icon: 'settings', label: _t('settings'), action: () => document.querySelector('.settings-item')?.click() });
             }
             return items;
@@ -17447,7 +17602,8 @@ try {
         function renderHomeDashboard() {
             const docs = typeof getWorkspaceDocuments === 'function' ? getWorkspaceDocuments() : (typeof documents !== 'undefined' && Array.isArray(documents) ? documents.slice() : []);
             const sheets = window.OmniSheets ? window.OmniSheets.list() : [];
-            const pinned = docs.filter(function(doc) { return !!doc.pinned; }).length + sheets.filter(function(book) { return !!book.pinned; }).length;
+            const designs = window.OmniDesign ? window.OmniDesign.list() : [];
+            const pinned = docs.concat(sheets, designs).filter(function(file) { return !!file.pinned; }).length;
             const foldersCount = typeof getWorkspaceFolders === 'function' ? getWorkspaceFolders().length : (typeof folders !== 'undefined' && Array.isArray(folders) ? folders.length : 0);
             const setText = function(id, value) {
                 const el = document.getElementById(id);
@@ -17456,10 +17612,12 @@ try {
             setText('dashboardDocumentsCount', docs.length);
             setText('dashboardPinnedCount', pinned);
             setText('dashboardSheetsCount', sheets.length);
+            setText('dashboardDesignsCount', designs.length);
             setText('dashboardFoldersCount', foldersCount);
-            // Recent documents and spreadsheets together, newest first.
+            // Recent documents, spreadsheets, and designs together, newest first.
             const recent = docs.map(function(doc) { return { kind: 'doc', item: doc, time: doc.updatedAt || doc.timestamp || doc.createdAt || 0 }; })
                 .concat(sheets.map(function(book) { return { kind: 'sheet', item: book, time: book.updatedAt || book.created || 0 }; }))
+                .concat(designs.map(function(design) { return { kind: 'design', item: design, time: design.updatedAt || design.created || 0 }; }))
                 .sort(function(a, b) { return b.time - a.time; })
                 .slice(0, 5);
             const recentList = document.getElementById('dashboardRecentDocs');
@@ -17475,15 +17633,16 @@ try {
                     recent.forEach(function(entry) {
                         const item = document.createElement('div');
                         const isSheet = entry.kind === 'sheet';
-                        const title = isSheet ? entry.item.title : (entry.item.title || documentTitleDefault());
+                        const isDesign = entry.kind === 'design';
+                        const title = isSheet || isDesign ? entry.item.title : (entry.item.title || documentTitleDefault());
                         item.className = 'dashboard-list-item omni-recent-file';
                         item.tabIndex = 0;
                         item.setAttribute('role', 'button');
-                        item.innerHTML = '<icon class="omni-recent-file-icon" aria-hidden="true">' + (isSheet ? 'table_view' : 'description') + '</icon><div><strong></strong><br><small></small></div><icon aria-hidden="true">chevron_right</icon>';
+                        item.innerHTML = '<icon class="omni-recent-file-icon" aria-hidden="true">' + fileKindIcon(entry.kind) + '</icon><div><strong></strong><br><small></small></div><icon aria-hidden="true">chevron_right</icon>';
                         item.querySelector('strong').textContent = title;
-                        item.querySelector('small').textContent = (isSheet ? _t('sheets_spreadsheets') : _t('documents_section')) + ' · ' + omniFormatDate(entry.time || Date.now());
+                        item.querySelector('small').textContent = _t(isDesign ? 'design_designs' : isSheet ? 'sheets_spreadsheets' : 'documents_section') + ' · ' + omniFormatDate(entry.time || Date.now());
                         item.setAttribute('aria-label', title);
-                        item.addEventListener('click', function() { if (isSheet) window.OmniSheets.open(entry.item.id); else openDocument(entry.item.id); });
+                        item.addEventListener('click', function() { if (isDesign) window.OmniDesign.open(entry.item.id); else if (isSheet) window.OmniSheets.open(entry.item.id); else openDocument(entry.item.id); });
                         recentList.appendChild(item);
                     });
                 }
@@ -19721,6 +19880,8 @@ try {
         function getTooltipTarget(eventTarget) {
             // These already show their text, so a tooltip would only repeat it.
             if (eventTarget.closest?.('.omni-editor-dialog :is(.mu-action-card, .mu-option-tile, .mu-tile, .mu-btn)')) return null;
+            // The design canvas is a drawing area: its name is for screen readers, not a tooltip.
+            if (eventTarget.closest?.('#designStage') && !eventTarget.closest('button') || eventTarget.closest?.('.ds-quick .mu-btn')) return null;
             const selector = '[data-tooltip], [title], [aria-label]';
             let target = eventTarget.closest?.(selector);
             while (target && target !== document.body && target !== document.documentElement) {
@@ -20835,7 +20996,8 @@ try {
             if (!list) return;
             const trashed = getTrashedDocuments();
             const trashedSheets = window.OmniSheets?.trashed() || [];
-            const isEmpty = !trashed.length && !trashedSheets.length;
+            const trashedDesigns = window.OmniDesign?.trashed() || [];
+            const isEmpty = !trashed.length && !trashedSheets.length && !trashedDesigns.length;
             document.getElementById('trashRestoreAllBtn').disabled = isEmpty;
             document.getElementById('trashDeleteAllBtn').disabled = isEmpty;
             if (isEmpty) {
@@ -20882,6 +21044,7 @@ try {
                 };
             });
             trashedSheets.forEach(book => list.appendChild(window.OmniSheets.trashCard(book)));
+            trashedDesigns.forEach(design => list.appendChild(window.OmniDesign.trashCard(design)));
         }
 
         function showTrashSettingsModal() {
@@ -20918,6 +21081,7 @@ try {
                     doc.timestamp = Date.now();
                 });
                 if (window.OmniSheets) window.OmniSheets.restoreAll();
+                window.OmniDesign?.restoreAll();
                 await saveDocuments();
                 renderDocumentsList();
                 renderTrashDocuments();
@@ -20926,6 +21090,7 @@ try {
                 confirmTrashAction(_t('confirm_delete_all_trash'), _t('delete_all'), async () => {
                     documents = documents.filter(doc => !doc.trashedAt);
                     if (window.OmniSheets) await window.OmniSheets.deleteAllTrashed();
+                    await window.OmniDesign?.deleteAllTrashed();
                     await saveDocuments();
                     renderDocumentsList();
                     renderTrashDocuments();
@@ -21378,6 +21543,7 @@ try {
             if (!event.key) return;
             const key = event.key.toLowerCase();
             const mod = event.ctrlKey || event.metaKey;
+            if (window.OmniDesign?.isActive()) return; // design/design.js has its own shortcuts
             // In a spreadsheet, Find/Replace open the spreadsheet's own panel; document shortcuts stay off.
             if (window.OmniSheets && window.OmniSheets.isActive()) {
                 if (mod && !event.altKey && (key === 'f' || key === 'h')) {
@@ -22839,7 +23005,7 @@ try {
             const visibleDocs = docs.slice(0, foldersPageDocsVisibleCount);
             docsList.innerHTML = docs.length ? visibleDocs.map(entry => `<article class="mu-group omni-workspace-entry">
                 <div class="omni-workspace-item">
-                    <span class="mu-icon-circle" aria-hidden="true"><span class="mu-icon">${entry.kind === 'sheet' ? 'table_view' : 'description'}</span></span>
+                    <span class="mu-icon-circle" aria-hidden="true"><span class="mu-icon">${fileKindIcon(entry.kind)}</span></span>
                     <div class="mu-row-info"><h3 class="mu-h-title">${escapeHtml(entry.item.title || documentTitleDefault())}</h3>
                     <span class="mu-muted">${escapeHtml(omniFormatDate(entry.updated || Date.now()))}</span></div>
                 </div>
@@ -22858,7 +23024,8 @@ try {
             docsList.querySelectorAll('[data-open-file]').forEach(button => {
                 button.onclick = () => {
                     const entry = lookup.get(button.dataset.openFile);
-                    if (entry.kind === 'sheet') window.OmniSheets.open(entry.item.id);
+                    if (entry.kind === 'design') window.OmniDesign.open(entry.item.id);
+                    else if (entry.kind === 'sheet') window.OmniSheets.open(entry.item.id);
                     else openDocument(entry.item.id);
                 };
             });
@@ -23354,6 +23521,10 @@ try {
     <script src="sheets/sheets-engine.js"></script>
     <script src="sheets/sheets-files.js"></script>
     <script src="sheets/sheets.js"></script>
+    <script src="design/design-2d.js"></script>
+    <script src="design/design-3d.js"></script>
+    <script src="design/design-templates.js"></script>
+    <script src="design/design.js"></script>
     <script src="spellcheck.js"></script>
     <script src="dictionary.js"></script>
     <script src="collab.js"></script>

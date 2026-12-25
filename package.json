@@ -12,6 +12,8 @@
     "test:collab": "node --test collab/router.test.js",
     "test:youtube": "node --test youtube/router.test.js",
     "test:sheets": "node --test omniwrite/sheets/storage.browser.test.cjs",
+    "test:design": "node --test omniwrite/design/design-2d.test.cjs omniwrite/design/design-3d.test.cjs",
+    "test:design:browser": "node --test omniwrite/design/design-2d.browser.test.cjs omniwrite/design/design-3d.browser.test.cjs omniwrite/design/design.browser.test.cjs",
     "test:engine": "node --test omniwrite/engine/engine.test.cjs",
     "test:engine:browser": "node --test omniwrite/engine/engine.browser.test.cjs omniwrite/engine/host.browser.test.cjs",
     "test:ask-ai:browser": "node --test shared/munetios-ask-ai.browser.test.cjs",

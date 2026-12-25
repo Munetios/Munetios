@@ -105,7 +105,7 @@
     return { dateStyle: getAccountSetting('dateStyle'), ...(timeZone !== 'auto' ? { timeZone } : {}), ...(withTime ? { timeStyle: 'short', ...(hourCycle !== 'auto' ? { hourCycle } : {}) } : {}) };
   }
   const displayEmail = account => getAccountSetting('maskEmail') ? `•••@${String(account?.email || '').split('@').pop()}` : account?.email || '';
-  const providerSetting = { 'ls:search-history': 'syncHistory', 'ls:appearance': 'syncAppearance', 'ls:settings': 'syncSearchSettings', 'ls:shortcuts': 'syncShortcuts', 'ls:workspaces': 'syncWorkspaces', 'omniwrite': 'syncDocuments', 'omniwrite-media': 'syncDocuments', 'omniwrite-sheets': 'syncDocuments' };
+  const providerSetting = { 'ls:search-history': 'syncHistory', 'ls:appearance': 'syncAppearance', 'ls:settings': 'syncSearchSettings', 'ls:shortcuts': 'syncShortcuts', 'ls:workspaces': 'syncWorkspaces', 'omniwrite': 'syncDocuments', 'omniwrite-media': 'syncDocuments', 'omniwrite-sheets': 'syncDocuments', 'omniwrite-designs': 'syncDocuments' };
   const providerEnabled = provider => (!providerSetting[provider.id] || getAccountSetting(providerSetting[provider.id])) && (provider.enabled?.() ?? true);
   function checkProvider(provider) {
     if (!providerEnabled(provider)) throw Object.assign(new Error('syncCategoryDisabled'), { code: 'syncCategoryDisabled' });

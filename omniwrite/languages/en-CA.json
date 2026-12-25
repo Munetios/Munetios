@@ -53,5 +53,12 @@
   "behavior": "Behaviour",
   "sheets_resize_cells": "Resize cells",
   "sheets_column_width": "Column width",
-  "sheets_row_height": "Row height"
+  "sheets_row_height": "Row height",
+  "design_color": "Colour",
+  "design_second_color": "Second colour",
+  "design_center": "Centre",
+  "design_cut_colors": "Colour the cuts",
+  "design_center_plate": "Centre on plate",
+  "design_color_layers": "Colour layers",
+  "design_colors": "Colours"
 }

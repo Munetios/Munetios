@@ -1,0 +1,378 @@
+/*
+ * OmniWrite Design
+ * Builds on OmniWrite's stylesheet (../omniwrite.css, its --ow-* tokens) and Munetios UI v4 (--mu-*).
+ * The navbar, toolbar, and phone layout come from design-shell.css (generated); only design parts live here.
+ * Text 18px-48px, weights 300/400, glass alpha 0.01-0.50, backdrop blur 2px max.
+ */
+.omni-design icon,
+.omni-design .mu-icon { font-feature-settings: 'liga' 1 !important; }
+.omni-design-page [hidden],
+.ds-modal [hidden] { display: none !important; }
+
+/* ---------------------------------------------------------------- workspace */
+#designEditorApp .editor-content-editor {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-height: 0;
+}
+.ds-workspace {
+    position: relative;
+    display: flex;
+    gap: 12px;
+    width: 100%;
+    height: calc(100dvh - 190px);
+    min-height: 380px;
+    box-sizing: border-box;
+}
+.ds-main { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.ds-stage {
+    position: relative;
+    flex: 1 1 0;
+    min-height: 0;
+    overflow: hidden;
+    border-radius: var(--ow-radius-lg, 36px);
+    border: 1px solid var(--mu-border);
+    background: var(--mu-glass-flat);
+    outline: none;
+}
+.ds-stage:focus-visible { box-shadow: 0 0 0 3px var(--mu-accent); }
+.ds-stage-host { position: absolute; inset: 0; }
+
+/* ---------------------------------------------------------------- quick bar on the canvas */
+.ds-quick {
+    position: absolute;
+    z-index: 5;
+    inset: auto 12px 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    pointer-events: none;
+    transition: opacity 0.15s ease;
+}
+.ds-quick[hidden] { display: none; }
+.ds-quick > * { pointer-events: auto; box-sizing: border-box; max-width: 100%; }
+.ds-quick.is-dragging { opacity: 0.25; }
+.ds-quick.is-dragging > * { pointer-events: none; }
+.ds-quick-bar { display: flex; align-items: center; gap: 4px; padding: 6px; border-radius: 32px; }
+.omni-design .ds-quick .mu-btn { min-height: 44px; white-space: nowrap; }
+.omni-design .ds-quick-bar > [data-quick="size"] { min-width: 0; }
+.ds-quick-bar > [data-quick="size"] > span:last-child { overflow: hidden; text-overflow: ellipsis; }
+.ds-quick-bar > .mu-icon-btn, .ds-quick-color { flex: 0 0 auto; }
+.ds-quick-start { flex-direction: column; gap: 10px; padding: 14px 16px 16px; }
+.ds-quick-start p { margin: 0; font-size: 20px; font-weight: 300; }
+.ds-quick-start > div { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.ds-quick-tip { display: flex; align-items: center; gap: 10px; padding: 4px 6px 4px 16px; border-radius: 28px; font-size: 18px; }
+.ds-quick-tip .mu-icon { flex: 0 0 auto; }
+.ds-quick-size { display: flex; flex-wrap: wrap; align-items: end; justify-content: center; gap: 10px; padding: 14px 16px; border-radius: 30px; }
+.ds-quick-size .mu-field { margin: 0; flex: 0 1 164px; min-width: 0; }
+.ds-quick-color.mu-field { margin: 0; }
+.omni-design .ds-quick-color .mu-picker-field { width: 44px; min-width: 44px; height: 44px; min-height: 44px; padding: 0; justify-content: center; border-radius: 50%; }
+.ds-quick-color .mu-field-label, .ds-quick-color .mu-picker-value { display: none !important; }
+@media (prefers-reduced-motion: reduce) { .ds-quick { transition: none; } }
+
+/* ---------------------------------------------------------------- image to 3D */
+.ds-convert { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.ds-convert-view { display: grid; place-items: center; aspect-ratio: 4 / 3; box-sizing: border-box; padding: 0; border-radius: 28px; overflow: hidden; background: #f3f4fb; color: #1d2433; text-align: center; }
+.ds-convert-view canvas { display: block; width: 100%; height: 100%; object-fit: contain; }
+.ds-convert-side { display: grid; gap: 18px; }
+@media (max-width: 760px) { .ds-convert { grid-template-columns: minmax(0, 1fr); } }
+
+/* ---------------------------------------------------------------- toolbar */
+#designToolbar { align-items: center; }
+#designToolbar .toolbar-item { flex: 0 0 auto; }
+#designToolbar .toolbar-item.active { background: var(--ow-current-bg); color: var(--ow-current-text); box-shadow: inset 0 0 0 1px var(--ow-current-border); }
+#designToolbar .toolbar-item[aria-disabled="true"] { opacity: 0.4; cursor: default; }
+#designToolbar .toolbar-item:focus-visible { outline: 3px solid var(--mu-accent); outline-offset: 1px; }
+.ds-kind { flex: 0 0 auto; width: fit-content; }
+.ds-kind button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; }
+.ds-kind icon { font-size: 24px; }
+
+/* ---------------------------------------------------------------- pages bar */
+.ds-pages-bar { display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 30px; flex: 0 0 auto; min-width: 0; }
+.ds-pages-bar > .mu-icon-btn { flex: 0 0 auto; }
+.ds-pages { display: flex; gap: 6px; flex: 1 1 0; min-width: 0; overflow-x: auto; overflow-y: hidden; padding: 3px; }
+.omni-design button.ds-page {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 56px;
+    margin: 0;
+    padding: 4px 16px 4px 6px;
+    border: 1px solid transparent;
+    border-radius: 20px !important;
+    background: transparent;
+    box-shadow: none;
+    color: var(--mu-text);
+    font-size: 18px;
+    font-weight: 400;
+    cursor: pointer;
+}
+.omni-design button.ds-page::before { content: none !important; }
+.omni-design button.ds-page:hover { background: var(--mu-hover); transform: none; }
+.omni-design button.ds-page[aria-current="true"] { background: var(--mu-current-bg); border-color: var(--mu-current-border); color: var(--mu-current-text); }
+.omni-design button.ds-page:focus-visible { outline: 3px solid var(--mu-accent); outline-offset: -2px; }
+.ds-page-thumb { width: 66px; height: 46px; display: grid; place-items: center; overflow: hidden; border-radius: 14px; background: var(--mu-field); }
+.ds-page-thumb canvas { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; }
+.ds-page-name { white-space: nowrap; max-width: 220px; overflow: hidden; text-overflow: ellipsis; }
+.ds-zoom { display: flex; align-items: center; flex: 0 0 auto; }
+.omni-design .ds-zoom .mu-btn { min-width: 84px; padding: 0 10px; font-variant-numeric: tabular-nums; }
+
+/* ---------------------------------------------------------------- Properties and Layers panel */
+.ds-panel {
+    flex: 0 0 372px;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    box-sizing: border-box;
+    border-radius: var(--ow-radius-lg, 36px);
+    overflow: hidden;
+}
+.ds-panel-tabs { display: flex; align-items: center; gap: 8px; padding: 12px 12px 8px; flex: 0 0 auto; }
+.ds-panel-tabs .mu-segmented { flex: 1 1 auto; min-width: 0; }
+.ds-panel-tabs .mu-segmented button { flex: 1 1 0; min-width: 0; }
+.omni-design .ds-panel-tabs .mu-segmented button[aria-selected="true"] { background: var(--mu-current-bg); color: var(--mu-current-text); box-shadow: inset 0 0 0 1px var(--mu-current-border); }
+.ds-panel-tabs .mu-segmented button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ds-panel-body { flex: 1 1 auto; min-height: 0; overflow: hidden auto; padding: 8px 16px 20px; overscroll-behavior: contain; }
+.ds-panel-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; }
+.ds-panel-head h2 { margin: 0; min-width: 0; font-size: 24px; font-weight: 300; overflow-wrap: anywhere; }
+.ds-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.omni-design .ds-actions .mu-icon-btn:disabled { opacity: 0.4; cursor: default; }
+.omni-design .ds-actions .mu-icon-btn:has(.ds-axis) { display: inline-flex; align-items: center; justify-content: center; width: auto; padding: 0 12px; gap: 4px; }
+.ds-axis { font-size: 18px; font-weight: 400; }
+.ds-section { padding: 16px 0 4px; }
+.ds-section + .ds-section { margin-top: 12px; border-top: 1px solid var(--mu-divider); }
+.ds-section h3 { margin: 0 0 10px; font-size: 20px; font-weight: 300; }
+.ds-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 10px; align-items: end; }
+.ds-fields > * { min-width: 0; }
+.ds-wide { grid-column: 1 / -1; }
+.ds-fields .mu-field { margin: 0; }
+.ds-fields .mu-field-label { overflow-wrap: anywhere; }
+.ds-fields .mu-select, .ds-fields .mu-input, .ds-fields .mu-textarea { width: 100%; box-sizing: border-box; }
+.ds-stepper { display: flex; width: 100%; box-sizing: border-box; }
+.omni-design .ds-stepper input { flex: 1 1 0; width: 0; min-width: 0; padding: 0; margin: 0; background: transparent !important; border: 0 !important; box-shadow: none; appearance: textfield; -moz-appearance: textfield; }
+.omni-design .ds-stepper .mu-icon-btn { flex: 0 0 36px; width: 36px; height: 36px; min-width: 0; min-height: 0; }
+.ds-color { display: flex; align-items: center; gap: 8px; }
+.ds-color .mu-picker-field { flex: 1 1 auto; min-width: 0; }
+.ds-color .mu-icon-btn { flex: 0 0 auto; }
+.ds-segmented { display: flex; flex-wrap: wrap; gap: 6px; }
+.omni-design .ds-segmented .mu-icon-btn[aria-pressed="true"],
+.omni-design .ds-actions .mu-icon-btn[aria-pressed="true"] { background: var(--mu-current-bg); color: var(--mu-current-text); box-shadow: inset 0 0 0 1px var(--mu-current-border); }
+.ds-switch { justify-content: space-between; gap: 12px; min-height: 48px; }
+.ds-empty { padding: 24px 8px; text-align: center; }
+
+.ds-layer { display: flex; align-items: center; gap: 2px; margin-inline-start: calc(var(--depth, 0) * 20px); border-radius: var(--mu-radius-pill); }
+.ds-layer:hover { background: var(--mu-hover); }
+.ds-layer.is-selected { background: var(--mu-current-bg); color: var(--mu-current-text); }
+.ds-layer.is-hidden .ds-layer-name { opacity: 0.5; }
+.omni-design button.ds-layer-name {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
+    margin: 0;
+    padding: 0 12px;
+    border: 0;
+    border-radius: var(--mu-radius-pill);
+    background: transparent;
+    box-shadow: none;
+    color: inherit;
+    font-size: 18px;
+    font-weight: 400;
+    text-align: start;
+    cursor: pointer;
+}
+.omni-design button.ds-layer-name::before { content: none !important; }
+.omni-design button.ds-layer-name:hover { transform: none; }
+.omni-design button.ds-layer-name:focus-visible { outline: 3px solid var(--mu-accent); outline-offset: -3px; }
+.ds-layer-name span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Not enough room beside the canvas: the panel opens over it, from the bottom on phones. */
+.ds-workspace.is-narrow .ds-panel {
+    position: absolute;
+    inset: 0 0 0 auto;
+    z-index: 12;
+    width: min(372px, 100%);
+    background: linear-gradient(var(--ds-sheet), var(--ds-sheet));
+}
+.omni-design { --ds-sheet: #17141f; }
+.omni-design.omni-light-mode { --ds-sheet: #ffffff; }
+@media (max-width: 640px) {
+    .ds-workspace.is-narrow .ds-panel { inset: auto 0 0 0; width: 100%; height: min(64%, 520px); }
+    .ds-pages-bar { flex-wrap: wrap; }
+    .ds-pages { flex: 1 1 calc(100% - 120px); }
+    .ds-zoom { margin-inline: auto; }
+}
+
+/* ---------------------------------------------------------------- locked with Prevent Viewing */
+.ds-workspace.is-lock-hidden > :not(.ds-lock-overlay) { visibility: hidden; }
+.ds-lock-overlay { position: absolute; inset: 0; z-index: 20; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 24px; border-radius: var(--ow-radius-lg, 36px); text-align: center; }
+.ds-lock-overlay icon { font-size: 48px; color: var(--ow-warning, #ffcf4a); }
+.ds-lock-overlay p { margin: 0; font-size: 18px; max-width: 420px; }
+
+/* ---------------------------------------------------------------- menus */
+.ds-menu { position: fixed; z-index: 100000001; box-sizing: border-box; max-width: calc(100vw - 16px); max-height: min(640px, calc(100dvh - 24px)); overflow: hidden auto; }
+.ds-menu .mu-menu-item:disabled { opacity: 0.45; cursor: default; }
+.ds-menu .mu-menu-item:focus-visible { outline: 3px solid var(--mu-accent); outline-offset: -3px; }
+.ds-menu-label { flex: 1 1 auto; min-width: 0; text-align: start; overflow-wrap: anywhere; }
+.ds-menu-hint { margin-inline-start: 18px; opacity: 0.62; white-space: nowrap; }
+.ds-menu-heading { padding: 10px 18px 4px; font-size: 18px; }
+.ds-menu.is-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: min(560px, calc(100vw - 16px)); }
+.ds-menu.is-grid > :is(.ds-menu-heading, .mu-menu-sep) { grid-column: 1 / -1; }
+
+/* ---------------------------------------------------------------- dialogs */
+.ds-modal .mu-dialog { box-sizing: border-box; }
+.ds-modal .mu-check { display: flex; align-items: center; gap: 12px; min-height: 48px; }
+.ds-modal .mu-dialog > * + * { margin-top: 14px; }
+.ds-formats { display: flex; flex-wrap: wrap; gap: 8px; }
+.ds-export-options { display: grid; gap: 14px; justify-items: start; }
+.ds-export-options .mu-field { max-width: 100%; }
+.ds-export-options .mu-segmented { flex-wrap: wrap; border-radius: 30px; }
+.ds-check { padding: 16px 20px; }
+.ds-check h3 { margin: 0; font-size: 22px; font-weight: 300; }
+.ds-check p { margin: 4px 0 8px; }
+.ds-check ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ds-check li { display: flex; gap: 10px; align-items: flex-start; font-size: 18px; }
+.ds-check li[data-level="ok"] .mu-icon { color: var(--mu-success, #34c77b); }
+.ds-check li[data-level="warning"] .mu-icon { color: var(--ow-warning, #ffcf4a); }
+.ds-check li[data-level="error"] .mu-icon { color: var(--mu-danger); }
+.omni-light-mode .ds-check li[data-level="warning"] .mu-icon { color: #9a6700; }
+.ds-share { display: grid; gap: 10px; }
+.ds-share .mu-btn { width: 100%; justify-content: center; }
+.ds-versions { max-height: 46vh; overflow-y: auto; }
+.ds-versions .mu-row-title { flex: 1 1 auto; }
+.ds-info { flex: 1 1 auto; min-width: 0; }
+.ds-icon-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 6px; height: min(46vh, 420px); overflow-y: auto; align-content: start; justify-items: center; }
+.ds-icon-grid p { grid-column: 1 / -1; }
+.ds-templates { display: grid; grid-auto-rows: max-content; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; height: min(56vh, 560px); overflow-y: auto; align-content: start; padding: 4px; }
+.omni-design button.ds-template {
+    display: grid;
+    height: auto;
+    min-height: 0;
+    white-space: normal;
+    gap: 10px;
+    align-content: start;
+    margin: 0;
+    padding: 10px 10px 14px;
+    border: 1px solid var(--mu-border);
+    border-radius: 28px !important;
+    background: var(--mu-field);
+    box-shadow: none;
+    color: var(--mu-text);
+    font-size: 18px;
+    font-weight: 400;
+    text-align: center;
+    cursor: pointer;
+}
+.omni-design button.ds-template::before { content: none !important; }
+.omni-design button.ds-template:hover { background: var(--mu-field-hover); transform: none; }
+.omni-design button.ds-template:focus-visible { outline: 3px solid var(--mu-accent); outline-offset: 1px; }
+.ds-template-preview { display: grid; place-items: center; height: 140px; border-radius: 20px; overflow: hidden; background: #eceaf3; }
+.ds-template-preview canvas { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; }
+.omni-tpl-design-card .omni-tpl-paper:not(:empty) { display: grid; place-items: center; background: #eceaf3; }
+.omni-tpl-design-card .omni-tpl-paper canvas { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; }
+.omni-tpl-design-card .omni-tpl-paper::after { content: none; }
+
+/* ---------------------------------------------------------------- Munetios UI v4 inside the OmniWrite shell
+   OmniWrite gives every <button> a glass pill (shadow, hover circle); v4 components keep their own look. */
+.omni-design :is(.mu-btn, .mu-icon-btn, .mu-chip, .mu-swatch, .mu-picker-field, .mu-menu-item, .mu-segmented button) { font-size: 18px; font-weight: 400; }
+.omni-design :is(.mu-btn, .mu-icon-btn, .mu-chip, .mu-swatch, .mu-picker-field, .mu-menu-item, .mu-segmented button):hover { transform: none; }
+.omni-design :is(.mu-btn, .mu-icon-btn, .mu-chip, .mu-swatch, .mu-picker-field, .mu-menu-item, .mu-segmented button)::before { content: none !important; }
+.omni-design :is(.mu-btn:not(.mu-btn-primary), .mu-icon-btn, .mu-chip, .mu-picker-field, .mu-segmented button) { box-shadow: none; }
+.omni-design :is(button.mu-select, button[class*="mu-select"]) { box-shadow: none !important; }
+.omni-design :is(.mu-btn-primary, .mu-chip[aria-checked="true"]),
+.omni-design :is(.mu-btn-primary, .mu-chip[aria-checked="true"]) .mu-icon { color: #ffffff !important; }
+.omni-design :is(button.mu-swatch, button.mu-icon-btn) { border-radius: 50% !important; }
+.omni-design .mu-picker-field { justify-content: flex-start; }
+.omni-design .mu-picker .mu-segmented button { padding: 0 14px; }
+.omni-design .mu-menu-floating,
+.omni-design .mu-picker { z-index: 100000002 !important; }
+
+/* ---------------------------------------------------------------- preview and print */
+.ds-show {
+    position: fixed;
+    inset: 0;
+    z-index: 100000;
+    overflow: hidden;
+    background: #0c0820;
+    color: #f6f3ff;
+    font: 400 18px/1.4 'Munetios UI v4 Font', sans-serif;
+    outline: none;
+    touch-action: none;
+    user-select: none;
+}
+.ds-show.is-idle { cursor: none; }
+.ds-show-page { position: absolute; inset: 0; display: grid; place-items: center; }
+.ds-show-page canvas { display: block; width: 100%; height: 100%; min-height: 0; object-fit: contain; animation: ds-show-in 0.35s ease; }
+@keyframes ds-show-in { from { opacity: 0; } }
+.ds-show-controls {
+    position: absolute;
+    inset-inline: 8px;
+    bottom: max(18px, env(safe-area-inset-bottom));
+    width: fit-content;
+    margin-inline: auto;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    box-sizing: border-box;
+    padding: 8px;
+    border-radius: 34px;
+    border: 1px solid rgba(255, 255, 255, 0.28) !important;
+    background: rgba(28, 16, 66, 0.5) !important;
+    backdrop-filter: blur(2px);
+    box-shadow: 0 10px 30px rgba(6, 2, 20, 0.5);
+    transition: opacity 0.25s ease;
+}
+/* The page behind can be any color, so each button carries its own dark backing in both themes. */
+.omni-design .ds-show-controls :is(.mu-icon-btn, .mu-btn), .ds-show-count { background: rgba(28, 16, 66, 0.5) !important; color: #ffffff !important; }
+.omni-design .ds-show-controls :is(.mu-icon-btn, .mu-btn):hover { background: rgba(143, 92, 255, 0.5) !important; }
+.omni-design .ds-show-controls [aria-pressed="true"] { box-shadow: inset 0 0 0 2px #b79bff; }
+.ds-show-controls [aria-disabled="true"] { opacity: 0.45; cursor: default; }
+.ds-show-controls .mu-btn { white-space: nowrap; }
+.ds-show-count { padding: 9px 14px; border-radius: 24px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ds-show.is-idle .ds-show-controls { opacity: 0; pointer-events: none; }
+@media (max-width: 480px) {
+    .ds-show-controls { gap: 2px; padding: 6px; flex-wrap: wrap; justify-content: center; }
+    .omni-design .ds-quick-bar > [data-quick="size"] { padding: 0 12px; }
+    .ds-quick-bar > [data-quick="size"] > .mu-icon { display: none; }
+    .ds-quick-size { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .ds-quick-size .ds-stepper [data-ds-step] { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .ds-show-page canvas { animation: none; } .ds-show-controls { transition: none; } }
+.ds-print-area { display: none; }
+@media print {
+    body.omni-design > *:not(.ds-print-area) { display: none !important; }
+    body.omni-design { background: #ffffff !important; animation: none !important; }
+    body.omni-design .ds-print-area { display: block !important; }
+    .ds-print-area img { display: block; margin: 0 auto; max-width: 100%; max-height: 96vh; break-inside: avoid; break-after: page; }
+    .ds-print-area img:last-child { break-after: auto; }
+}
+
+/* ---------------------------------------------------------------- phones: one toolbar row that scrolls sideways */
+@media (max-width: 760px) {
+    #designEditorApp .toolbar { display: flex !important; overflow: auto hidden !important; }
+    #designEditorApp .toolbar > vl { display: block !important; flex: 0 0 auto; }
+    #designEditorApp .toolbar .toolbar-item { width: 48px !important; min-width: 48px !important; }
+    #designEditorApp .omni-toolbar-shell { position: relative; top: 0; }
+}
+@media (max-width: 480px) {
+    /* Room for the title next to Sign in. Share is in the More menu. */
+    #designEditorApp .omni-share-btn { display: none !important; }
+    #designEditorApp #dsSavingStatusPill { display: none !important; } /* failed saves also show a message */
+    .ds-modal .mu-dialog-actions .mu-btn { flex: 1 1 auto; justify-content: center; }
+}
+
+/* ---------------------------------------------------------------- home page: five counts fill both rows */
+@media (min-width: 761px) {
+    .dashboard-grid:has(#dashboardDesignsCount) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .dashboard-grid:has(#dashboardDesignsCount) > * { grid-column: span 2; }
+    .dashboard-grid:has(#dashboardDesignsCount) > :nth-child(n + 4) { grid-column: span 3; }
+}
+
+/* Template filters without a count need the same space on both sides. */
+.omni-tpl-chip:not(:has(.omni-tpl-chip-count)) { padding-inline-end: 18px !important; }

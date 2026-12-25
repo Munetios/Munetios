@@ -5,9 +5,10 @@
   const stores = {
     "omniwrite-db": ["documents", "folders", "images", "trashImages", "videos", "audios"],
     "omniwrite-sheets": ["books", "versions"],
+    "omniwrite-designs": ["designs", "versions"],
     "omniwrite-sync-media-v1": ["chunks"]
   };
-  const providerIds = ["omniwrite", "omniwrite-sheets", "omniwrite-media"];
+  const providerIds = ["omniwrite", "omniwrite-sheets", "omniwrite-designs", "omniwrite-media"];
   const localKeys = () => Object.keys(localStorage);
   const notesKey = key => /^omniwrite-quick-notes(?:-|$)/.test(key);
   let editorReady = Promise.resolve(), prompting = false;

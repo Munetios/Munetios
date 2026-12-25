@@ -38,6 +38,7 @@
         const doc = editorOpen();
         return [
             { id: 'new-doc', group: 'create', icon: 'note_add', label: t('New Document', 'New document'), run: () => press(byId('createNewDocumentBtn')) },
+            window.OmniDesign && { id: 'new-design', group: 'create', icon: 'design_services', label: t('design_new', 'New design'), run: () => press(byId('createNewDesignBtn')) },
             { id: 'new-project', group: 'create', icon: 'create_new_folder', label: t('new_folder', 'New project'), run: () => press(byId('createNewFolderBtn')) },
             { id: 'import', group: 'create', icon: 'upload_file', label: t('import_file', 'Import file'), run: () => press(byId('createImportFileBtn')) },
 
@@ -88,7 +89,7 @@
             .map(d => ({ id: 'doc:' + d.id, group: 'documents', icon: 'description', label: d.title || t('untitled_document', 'Untitled document'), run: () => (typeof openDocument === 'function' ? openDocument(d.id) : null) }));
     }
 
-    const GROUPS = { recent: ['palette_group_recent', 'Recent'], create: ['palette_group_create', 'Create'], documents: ['documents_section', 'Documents'], go: ['palette_group_go', 'Go to'], document: ['palette_group_document', 'This document'], app: ['palette_group_app', 'App'] };
+    const GROUPS = { recent: ['palette_group_recent', 'Recent'], create: ['palette_group_create', 'Create'], documents: ['documents_section', 'Documents'], designs: ['design_designs', 'Designs'], go: ['palette_group_go', 'Go to'], document: ['palette_group_document', 'This document'], app: ['palette_group_app', 'App'] };
     const readRecent = () => { try { return JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); } catch (e) { return []; } };
     const remember = id => { try { localStorage.setItem(RECENT_KEY, JSON.stringify([id].concat(readRecent().filter(x => x !== id)).slice(0, 5))); } catch (e) {} };
 
@@ -116,7 +117,9 @@
             return recent.concat(rest);
         }
         const matched = all.map(c => [score(c.label, q), c]).filter(x => x[0] >= 0).sort((a, b) => a[0] - b[0]).map(x => x[1]);
-        return documentResults(q).concat(matched);
+        const designs = !window.OmniDesign ? [] : window.OmniDesign.search(q)
+            .map(d => ({ id: 'design:' + d.id, group: 'designs', icon: 'design_services', label: d.title, run: () => window.OmniDesign.open(d.id) }));
+        return documentResults(q).concat(designs, matched);
     }
 
     function render() {
