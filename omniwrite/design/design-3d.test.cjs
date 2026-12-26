@@ -289,6 +289,13 @@ test('normalizePage survives hostile data and is stable', () => {
     for (const t of D.TEMPLATES) { const p = D.normalizePage(t.build(k => k)); assert.deepEqual(D.normalizePage(JSON.parse(JSON.stringify(p))), p, t.id); }
 });
 
+test('3D text keeps its weight, and regular text stores none', () => {
+    const weights = [300, 700, 400, undefined, 'x', 5000, 650].map(weight => D.normalizePage({ objects: [{ type: 'text', text: 'A', weight }] }).objects[0].weight);
+    assert.deepEqual(weights, [300, 700, undefined, undefined, undefined, undefined, 700]);
+    const from = weight => D.fromOutline([{ text: 'A', x: 0, y: 0, width: 50, height: 50, size: 40, weight }], { pageWidth: 100, pageHeight: 100, targetSize: 80, height: 3 })[0].weight;
+    assert.deepEqual([from(700), from(300), from(undefined)], [700, undefined, undefined]);
+});
+
 test('turns 2D outlines into solids that fit and stand on the plate', () => {
     const rect = (x, y, w, h) => [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
     const objects = D.fromOutline([{ contours: [rect(100, 100, 400, 200)], color: '#112233' }, { contours: [rect(150, 120, 100, 100), rect(170, 140, 20, 20)], color: '#abc' }, { text: 'Hello', font: 'Arial', x: 300, y: 150, width: 150, height: 40, rotation: 30, color: 'red', size: 32 }, { contours: 'bad' }, null], { pageWidth: 800, pageHeight: 600, targetSize: 80, height: 3 });

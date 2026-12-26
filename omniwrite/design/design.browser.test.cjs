@@ -119,6 +119,38 @@ test('bold headings, body text, shapes, and tables look bold on the canvas and w
     assert.equal(await page.locator('#dsShareDocumentBtn').evaluate(el => getComputedStyle(el).fontWeight), '400');
 });
 
+test('3D text can be bold, from Properties or with Ctrl+B, and bold 2D text stays bold in 3D', async t => {
+    const page = await open(t);
+    await page.evaluate(() => { OmniDesign.stage.select([OmniDesign.stage.insert('heading')]); OmniDesign.stage.toggleBold(); });
+    await page.locator('#dsKind3D').click();
+    // "Convert" is on by default, so the heading becomes 3D text.
+    await page.locator('.mu-modal:not([hidden]) [data-act="replace"]').click();
+    await page.waitForFunction(() => OmniDesign.editor.page.kind === '3d' && OmniDesign.editor.page.objects.length);
+    assert.equal(await page.evaluate(() => OmniDesign.editor.page.objects[0].weight), 700);
+    await page.evaluate(() => { OmniDesign.stage.selectAll(); OmniDesign.stage.deleteSelection(); });
+    await page.evaluate(() => OmniDesign.stage.select([OmniDesign.stage.insert('text')]));
+    // How much of the letters' own box is solid: more when they are thicker.
+    const read = () => page.evaluate(() => { const o = OmniDesign.editor.page.objects[0], s = OmniDesign3D.stats(OmniDesign.editor.page, {}); return { weight: o.weight, w: o.w, d: o.d, h: o.h, fill: s.volume / (o.w * o.d * o.h) }; });
+    const regular = await read();
+    assert.equal(regular.weight, undefined);
+    await page.evaluate(() => OmniDesign.stage.setProperty('weight', 700));
+    const bold = await read();
+    assert.equal(bold.weight, 700);
+    assert.ok(bold.fill > regular.fill * 1.15, bold.fill + ' > ' + regular.fill);
+    assert.equal(bold.h, regular.h);
+    assert.ok(Math.abs(bold.d / regular.d - 1) < .1, 'the letters keep their size');
+    assert.deepEqual(await page.evaluate(() => { const p = OmniDesign.stage.getProperties().find(p => p.key === 'weight'); return [p.value, p.options.map(o => o.value)]; }), [700, [300, 400, 500, 600, 700]]);
+    await page.locator('#dsToolUndo').click();
+    assert.equal((await read()).weight, undefined);
+    await page.evaluate(() => OmniDesign.stage.select([OmniDesign.editor.page.objects[0].id]));
+    await page.locator('#designStage .omni-design-3d').focus();
+    await page.keyboard.press('Control+b');
+    assert.equal((await read()).weight, 700);
+    await page.keyboard.press('Control+b');
+    const again = await read();
+    assert.deepEqual([again.weight, again.w.toFixed(1), again.d.toFixed(1)], [undefined, regular.w.toFixed(1), regular.d.toFixed(1)]);
+});
+
 test('switching to 3D asks for Replace page or New page only when the page has objects', async t => {
     const page = await open(t);
     await page.locator('#dsKind3D').click();

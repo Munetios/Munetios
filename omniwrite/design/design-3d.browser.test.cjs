@@ -246,7 +246,7 @@ test('properties read, preview live, and write back', async t => {
 
 test('text becomes watertight solids in every font', async t => {
     const page = await open(t);
-    const result = await page.evaluate(async () => { const out = []; for (const f of D.FONTS) { await document.fonts.load('400 100px ' + f.value, 'A'); const p = D.normalizePage({ objects: [{ type: 'text', text: 'Bag8% \u00e9i\n@&$', font: f.value, size: 20, h: 3, z: 1.5 }] }); await D.exportPage(p, { format: 'stl', assets: {} }); const s = D.core.shapeOf(p.objects[0], () => {}), i = D.core.inspect(s.mesh); out.push([f.label, i.open, i.extra, i.volume > 0, i.triangles, D.printCheck(p, {})[0].key]); } return out; });
+    const result = await page.evaluate(async () => { const out = []; for (const f of D.FONTS) for (const weight of [400, 700]) { await document.fonts.load(weight + ' 100px ' + f.value, 'A'); const p = D.normalizePage({ objects: [{ type: 'text', text: 'Bag8% \u00e9i\n@&$', font: f.value, weight, size: 20, h: 3, z: 1.5 }] }); await D.exportPage(p, { format: 'stl', assets: {} }); const s = D.core.shapeOf(p.objects[0], () => {}), i = D.core.inspect(s.mesh); out.push([f.label, i.open, i.extra, i.volume > 0, i.triangles, D.printCheck(p, {})[0].key]); } return out; });
     for (const [label, open_, extra, positive, triangles, check] of result) { assert.equal(open_, 0, label); assert.equal(extra, 0, label); assert.ok(positive && triangles > 500, label); assert.equal(check, 'design_check_ok'); }
 });
 

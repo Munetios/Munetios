@@ -1072,7 +1072,7 @@ const STRINGS = {
     design_parts: 'Parts',
     design_radius: 'Corner radius', design_smoothness: 'Smoothness', design_sides: 'Sides', design_points: 'Points', design_inner: 'Inner size', design_teeth: 'Teeth',
     design_hole_size: 'Hole size', design_wall: 'Wall thickness', design_top_size: 'Top size', design_steps: 'Steps', design_shaft: 'Shaft size', design_head: 'Head height',
-    design_pitch: 'Thread pitch', design_turns: 'Turns', design_waves: 'Waves', design_twist: 'Twist', design_font: 'Font', design_keep_proportions: 'Keep proportions', design_cut_colors: 'Color the cuts',
+    design_pitch: 'Thread pitch', design_turns: 'Turns', design_waves: 'Waves', design_twist: 'Twist', design_font: 'Font', design_weight: 'Weight', design_light: 'Light', design_regular: 'Regular', design_bold: 'Bold', design_keep_proportions: 'Keep proportions', design_cut_colors: 'Color the cuts',
     design_plate_size: 'Build plate', design_custom: 'Custom', design_show_grid: 'Show grid',
     design_select: 'Select', design_rotate: 'Rotate', design_scale: 'Scale', design_pan: 'Pan',
     design_union: 'Combine', design_subtract: 'Subtract', design_intersect: 'Intersect', design_separate: 'Separate', design_drop_plate: 'Drop to plate', design_center_plate: 'Center on plate',
@@ -1092,6 +1092,10 @@ const FONTS = [
     { value: UI_FONT, label: 'Munetios UI v4 Font' }, { value: 'Arial, sans-serif', label: 'Arial' }, { value: 'Verdana, sans-serif', label: 'Verdana' }, { value: 'Impact, sans-serif', label: 'Impact' },
     { value: 'Georgia, serif', label: 'Georgia' }, { value: "'Times New Roman', serif", label: 'Times New Roman' }, { value: "'Courier New', monospace", label: 'Courier New' }, { value: "'Comic Sans MS', cursive", label: 'Comic Sans MS' }
 ];
+// Text without a weight is regular (400), so only other weights are stored.
+const WEIGHTS = [300, 400, 500, 600, 700];
+const weightOf = o => o.weight || 400;
+function setWeight(o, value) { const w = Math.round(Number(value) / 100) * 100; if (w !== 400 && WEIGHTS.includes(w)) o.weight = w; else delete o.weight; }
 // Shape fields: [labelKey, control, min, max, step, unit]. Lengths marked "mm" follow uniform scaling.
 const FIELDS = {
     radius: ['design_radius', 'number', 0, 10000, 0.5, 'mm'], sides: ['design_sides', 'number', 3, 1000, 1], points: ['design_points', 'number', 3, 1000, 1], inner: ['design_inner', 'range', 5, 95, 1, '%'],
@@ -1155,21 +1159,21 @@ const lookup = assets => typeof assets === 'function' ? assets : id => assets &&
 
 /* ---------------------------------------------------- text to outlines */
 const fontStates = new Map(), fontListeners = new Set();
-function fontReady(font) {
+function fontReady(font, weight = 400) {
     if (typeof document === 'undefined' || !document.fonts || !document.fonts.check) return true;
-    const state = fontStates.get(font);
+    const id = weight + ' ' + font, state = fontStates.get(id);
     if (state) return state === true;
-    const spec = '400 100px ' + font;
+    const spec = weight + ' 100px ' + font;
     let ok = true;
     try { ok = document.fonts.check(spec, 'Ag'); } catch { /* an unusable font name draws with the fallback */ }
-    if (ok) { fontStates.set(font, true); return true; }
-    const done = () => { fontStates.set(font, true); for (const f of fontListeners) f(); };
-    fontStates.set(font, Promise.race([document.fonts.load(spec, 'Ag'), new Promise(r => setTimeout(r, 8000))]).then(done, done));
+    if (ok) { fontStates.set(id, true); return true; }
+    const done = () => { fontStates.set(id, true); for (const f of fontListeners) f(); };
+    fontStates.set(id, Promise.race([document.fonts.load(spec, 'Ag'), new Promise(r => setTimeout(r, 8000))]).then(done, done));
     return false;
 }
 async function loadFonts(objects) {
     const wait = [];
-    const visit = list => { for (const o of list) { if (o.type === 'text' && !fontReady(o.font)) wait.push(fontStates.get(o.font)); if (o.children) visit(o.children); } };
+    const visit = list => { for (const o of list) { if (o.type === 'text' && !fontReady(o.font, weightOf(o))) wait.push(fontStates.get(weightOf(o) + ' ' + o.font)); if (o.children) visit(o.children); } };
     visit(objects);
     await Promise.all(wait);
 }
@@ -1217,7 +1221,7 @@ function simplifyLoop(pts, tol) {
     return pts.filter((p, i) => keep[i]);
 }
 // Outlines of text in units where the font size is 100, y up, centered on the origin.
-function textContours(text, font) {
+function textContours(text, font, weight = 400) {
     const lines = text.replace(/\r\n?/g, '\n').replace(/\t/g, '    ').split('\n'), out = [];
     if (!text.trim()) return out;
     if (typeof document === 'undefined') {
@@ -1226,7 +1230,7 @@ function textContours(text, font) {
     }
     const canvas = document.createElement('canvas');
     let g = canvas.getContext('2d', { willReadFrequently: true }), px = 240;
-    const setup = () => { g.font = '400 ' + px + 'px ' + font; g.textBaseline = 'alphabetic'; g.textAlign = 'left'; };
+    const setup = () => { g.font = weight + ' ' + px + 'px ' + font; g.textBaseline = 'alphabetic'; g.textAlign = 'left'; };
     const measure = () => { setup(); return Math.max(1, ...lines.map(l => { const m = g.measureText(l); return m.width + Math.max(0, m.actualBoundingBoxLeft) + Math.max(0, m.actualBoundingBoxRight - m.width); })); };
     let width = measure();
     const need = Math.max(width / 8000, (lines.length * 1.25 + 1) * px / 8000);
@@ -1263,7 +1267,7 @@ function assetKey(id, get) {
 }
 function shapeKey(o, get) {
     switch (o.type) {
-    case 'text': return 't|' + (fontReady(o.font) ? 1 : 0) + '|' + o.font + '|' + o.text;
+    case 'text': return 't|' + (fontReady(o.font, weightOf(o)) ? 1 : 0) + '|' + weightOf(o) + '|' + o.font + '|' + o.text;
     case 'extrude': { let h = contourHashes.get(o.contours); if (!h) { h = hashText(JSON.stringify(o.contours)); contourHashes.set(o.contours, h); } return 'e|' + h; }
     case 'mesh': { const h = assetKey(o.asset, get); return h ? 'm|' + h : 'missing|' + [o.w, o.d, o.h].join(); }
     case 'bool': return 'b|' + o.op + '|' + hashText(o.children.map(c => placedKey(c, get)).join(';'));
@@ -1277,7 +1281,7 @@ function shapeOf(o, get) {
     const key = shapeKey(o, get), hit = shapeCache.get(key);
     if (hit) { shapeCache.delete(key); shapeCache.set(key, hit); return hit; }
     let mesh = null, missing = false;
-    if (o.type === 'text') { const c = textContours(o.text, o.font); mesh = c.length ? extrude(c, -0.5, 0.5) : { pos: [], tri: [] }; }
+    if (o.type === 'text') { const c = textContours(o.text, o.font, weightOf(o)); mesh = c.length ? extrude(c, -0.5, 0.5) : { pos: [], tri: [] }; }
     else if (o.type === 'extrude') mesh = extrude(o.contours, -0.5, 0.5);
     else if (o.type === 'mesh') {
         const text = get(o.asset);
@@ -1354,7 +1358,7 @@ function resolve(o, get) {
     let done = true;
     if (o.children) for (const c of o.children) done = resolve(c, get) && done;
     if (o.w !== undefined && o.d !== undefined && o.h !== undefined) return done;
-    if (!done || (o.type === 'text' && !fontReady(o.font))) return false;
+    if (!done || (o.type === 'text' && !fontReady(o.font, weightOf(o)))) return false;
     delete o.w; delete o.d;
     const shape = shapeOf(o, get), s = scaleOf(o, shape);
     if (o.type !== 'text') {
@@ -1536,6 +1540,7 @@ function normalizeObject(raw, ids, depth) {
     if (o.type === 'text') {
         o.text = typeof raw.text === 'string' ? raw.text.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '') : '';
         o.font = safeFont(raw.font);
+        setWeight(o, raw.weight);
         if (o.w === undefined) o.size = num(raw.size, 20, 0.1, 1e4);
     } else if (o.type === 'extrude') {
         if (!Array.isArray(raw.contours)) return null;
@@ -1746,12 +1751,13 @@ function fromOutline(outlines, options) {
             for (const c of contours) for (const [x, y] of c) grow(box, x, y);
             items.push({ contours, color, box, name: safeName(raw.name) });
         } else if (typeof raw.text === 'string' && raw.text.trim()) {
-            const x = num(raw.x, 0, -1e6, 1e6), y = num(raw.y, 0, -1e6, 1e6), w = num(raw.width, 100, 0.1, 1e6), h = num(raw.height, 30, 0.1, 1e6), angle = num(raw.rotation, 0, -1e6, 1e6), font = safeFont(raw.font);
-            const size = num(raw.size, h, 0.1, 1e5), shape = shapeOf({ type: 'text', text: raw.text, font }, () => undefined), k = shape.size[0] ? Math.min(size / 100, w / shape.size[0]) : 0;
+            const x = num(raw.x, 0, -1e6, 1e6), y = num(raw.y, 0, -1e6, 1e6), w = num(raw.width, 100, 0.1, 1e6), h = num(raw.height, 30, 0.1, 1e6), angle = num(raw.rotation, 0, -1e6, 1e6), font = safeFont(raw.font), bold = {};
+            setWeight(bold, Math.max(400, num(raw.weight, 400, 1, 1000))); // light words stay regular, so they are thick enough to print
+            const size = num(raw.size, h, 0.1, 1e5), shape = shapeOf({ type: 'text', text: raw.text, font, ...bold }, () => undefined), k = shape.size[0] ? Math.min(size / 100, w / shape.size[0]) : 0;
             if (!k) continue;
             const tw = shape.size[0] * k, th = shape.size[1] * k, [s, c] = sinCos(angle), cx = x + w / 2, cy = y + h / 2;
             for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) grow(box, cx + a * tw / 2 * c - b * th / 2 * s, cy + a * tw / 2 * s + b * th / 2 * c);
-            items.push({ text: raw.text, font, color, box, cx, cy, tw, th, angle, name: safeName(raw.name) });
+            items.push({ text: raw.text, font, bold, color, box, cx, cy, tw, th, angle, name: safeName(raw.name) });
         }
     }
     for (const i of items) { grow(all, i.box[0], i.box[1]); grow(all, i.box[2], i.box[3]); }
@@ -1762,7 +1768,7 @@ function fromOutline(outlines, options) {
         for (let j = 0; j < i; j++) { const b = items[j].box; if (b[0] < item.box[2] && b[2] > item.box[0] && b[1] < item.box[3] && b[3] > item.box[1]) item.level = Math.max(item.level, items[j].level + 1); }
         const h = round(height * item.level), o = { id: uid(), color: item.color, h, z: h / 2, rx: 0, ry: 0, rz: 0 };
         if (item.name) o.name = item.name;
-        if (item.text !== undefined) Object.assign(o, { type: 'text', text: item.text, font: item.font, x: round((item.cx - mx) * scale), y: round((my - item.cy) * scale), w: Math.max(round(item.tw * scale), 0.01), d: Math.max(round(item.th * scale), 0.01), rz: round(-item.angle) });
+        if (item.text !== undefined) Object.assign(o, { type: 'text', text: item.text, font: item.font, ...item.bold, x: round((item.cx - mx) * scale), y: round((my - item.cy) * scale), w: Math.max(round(item.tw * scale), 0.01), d: Math.max(round(item.th * scale), 0.01), rz: round(-item.angle) });
         else {
             const b = item.box, cx = (b[0] + b[2]) / 2, cy = (b[1] + b[3]) / 2;
             Object.assign(o, { type: 'extrude', x: round((cx - mx) * scale), y: round((my - cy) * scale), w: Math.max(round((b[2] - b[0]) * scale), 0.01), d: Math.max(round((b[3] - b[1]) * scale), 0.01), contours: item.contours.map(c => c.map(([x, y]) => [round((x - cx) * scale), round((cy - y) * scale)])) });
@@ -3393,7 +3399,8 @@ function createStage(host, ctx) {
             return out;
         }
         const type = same(o => o.type), far = { min: -100000, max: 100000, step: 1, unit: 'mm' }, size = { min: 0.1, max: 100000, step: 1, unit: 'mm' }, turn = { min: -360, max: 360, step: 15, unit: '\u00b0' }, mm = f => { const v = same(f); return v === undefined ? undefined : round(v, 100); };
-        if (type === 'text') { add('text', 'design_text', 'design_text', 'text', same(o => o.text), { multiline: true }); add('font', 'design_font', 'design_text', 'select', same(o => o.font), { options: [...API.FONTS.map(f => ({ ...f, font: true })), ...(list.length === 1 && !API.FONTS.some(f => f.value === list[0].font) ? [{ value: list[0].font, label: list[0].font.split(',')[0].replace(/['"]/g, ''), font: true }] : [])] }); }
+        if (type === 'text') { add('text', 'design_text', 'design_text', 'text', same(o => o.text), { multiline: true }); add('font', 'design_font', 'design_text', 'select', same(o => o.font), { options: [...API.FONTS.map(f => ({ ...f, font: true })), ...(list.length === 1 && !API.FONTS.some(f => f.value === list[0].font) ? [{ value: list[0].font, label: list[0].font.split(',')[0].replace(/['"]/g, ''), font: true }] : [])] });
+            add('weight', 'design_weight', 'design_text', 'select', same(weightOf), { options: [{ value: 300, labelKey: 'design_light' }, { value: 400, labelKey: 'design_regular' }, { value: 500, label: '500' }, { value: 600, label: '600' }, { value: 700, labelKey: 'design_bold' }] }); }
         add('x', 'design_x', 'design_position', 'number', mm(o => o.x), far); add('y', 'design_y', 'design_position', 'number', mm(o => o.y), far); add('bottom', 'design_above_plate', 'design_position', 'number', mm(bottomOf), far);
         add('w', 'design_width', 'design_size', 'number', mm(o => o.w), size); add('d', 'design_depth', 'design_size', 'number', mm(o => o.d), size); add('h', 'design_height', 'design_size', 'number', mm(o => o.h), size);
         add('keep', 'design_keep_proportions', 'design_size', 'toggle', keepRatio);
@@ -3428,11 +3435,11 @@ function createStage(host, ctx) {
             if (key === 'color') { const c = hexColor(value, null); if (c) paint(o, c); }
             else if (key === 'opacity') { if (Number.isFinite(number)) { const a = clamp(number / 100, 0.05, 1); if (a === 1) delete o.opacity; else o.opacity = a; } }
             else if (key === 'cutColor') { if (o.type === 'bool') { if (value) o.cutColor = true; else delete o.cutColor; } }
-            else if (key === 'text' || key === 'font') {
-                if (o.type !== 'text') continue;
+            else if (key === 'text' || key === 'font' || key === 'weight') {
+                if (o.type !== 'text' || (key === 'weight' && o.locked)) continue;
                 const before = shapeOf(o, get), k = o.w !== undefined && before.size[0] ? [o.w / before.size[0], o.d / before.size[1]] : [s.k || 0.2, s.k || 0.2];
-                if (key === 'text') o.text = String(value).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, ''); else o.font = safeFont(value);
-                const next = fontReady(o.font) ? shapeOf(o, get) : null;
+                if (key === 'text') o.text = String(value).replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, ''); else if (key === 'font') o.font = safeFont(value); else setWeight(o, value);
+                const next = fontReady(o.font, weightOf(o)) ? shapeOf(o, get) : null;
                 if (!next) { o.size = round(k[1] * 100); delete o.w; delete o.d; }
                 else if (next.size[0]) { s.k = k[1]; if (Math.abs(k[0] - k[1]) > 1e-6 && !before.size[0]) k[0] = k[1]; o.w = Math.max(round(next.size[0] * k[0]), 0.01); o.d = Math.max(round(next.size[1] * k[1]), 0.01); }
                 else s.k = k[1];
@@ -3448,6 +3455,12 @@ function createStage(host, ctx) {
             else if (FIELDS[key] && key in (TYPES[o.type].fields || {})) { const f = FIELDS[key], v = clamp(number, f[2], f[3]); o[key] = WHOLE[key] ? Math.round(v) : v; }
         }
         if (live) render(); else commit();
+    }
+
+    // Bold on or off for the selected text (Ctrl+B).
+    function toggleBold() {
+        const list = editable().filter(o => o.type === 'text');
+        if (list.length && !readOnly()) setProperty('weight', list.some(o => weightOf(o) < 600) ? 700 : 400);
     }
 
     /* the rest of the contract */
@@ -3553,7 +3566,7 @@ function createStage(host, ctx) {
         getZoom: () => { ready(); return (goal || cam) ? fullDistance() / (goal || cam).dist : 1; },
         setZoom(z) { if (!ready() || !(z > 0)) return; stopTween(); moveCamera({ ...cam, dist: clamp(fullDistance() / z, 3, 20000) }, false); },
         zoomFit() { if (!ready()) return; const list = selected().filter(o => !o.hidden), b = list.length ? boundsOfAll(list, get) : contentBounds() || plateBounds(); moveCamera(fitCamera(goal || cam, b, W, H, 0.8), true); },
-        isEditing: () => false, stopEditing() {}, layers, setLayer, moveLayer,
+        isEditing: () => false, stopEditing() {}, toggleBold, layers, setLayer, moveLayer,
         isBusy: () => !!drag || pointers.size > 0,
         // Where objects are on the canvas, in pixels: used for other people's selections and comment marks.
         boxOf(ids) {
