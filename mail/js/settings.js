@@ -271,24 +271,40 @@ function sendersList(list, title, help) {
 
 function subscriptionsView() {
     const node = el("div", { class: "mail-table-wrap" }, el("span", { class: "mu-skeleton is-block" }));
-    get(`/mailboxes/${box().id}/subscriptions`).then(({ subscriptions }) => {
+    const stopped = el("div", { class: "mail-list-editor" });
+    // Addresses whose mail is no longer accepted. Kept apart from the table, which only lists senders with mail still here.
+    const drawStopped = async () => {
+        let senders;
+        try { ({ senders } = await get(`/mailboxes/${box().id}/senders`)); }
+        catch { stopped.replaceChildren(alertBox("danger", "error", t("errLoadUnsubscribed"), "")); return; }
+        const items = senders.filter(item => item.list === "unsubscribed");
+        stopped.replaceChildren(...(items.length ? items.map(item => el("div", { class: "mail-list-item" }, icon("unsubscribe"), el("span", { dir: "ltr", text: item.pattern }),
+            button(t("receiveAgain"), async () => {
+                try { await del(`/mailboxes/${box().id}/senders?list=unsubscribed&pattern=${encodeURIComponent(item.pattern)}`); toast(t("receivingAgain", { sender: item.pattern }), "success"); load(); }
+                catch (error) { toast(failText(error, "errReceiveAgain"), "error"); }
+            }))) : [el("p", { class: "mu-muted", text: t("listEmpty") })]));
+    };
+    const load = () => { drawStopped(); return get(`/mailboxes/${box().id}/subscriptions`).then(({ subscriptions }) => {
         if (!subscriptions.length) { node.replaceChildren(el("p", { class: "mu-muted", text: t("noSubscriptions") })); return; }
         node.replaceChildren(el("table", { class: "mail-table" }, el("thead", {}, el("tr", {}, el("th", { text: t("sender") }), el("th", { class: "is-num", text: t("messages") }), el("th", { class: "is-num", text: t("size") }), el("th", { text: t("actions") }))),
             el("tbody", {}, subscriptions.map(item => el("tr", {}, el("td", { text: item.name ? `${item.name} <${item.sender}>` : item.sender }), el("td", { class: "is-num", text: formatNumber(item.count) }), el("td", { class: "is-num", text: formatBytes(item.bytes) }),
                 el("td", {}, el("div", { style: "display:flex;gap:6px;flex-wrap:wrap" },
-                    item.methods.oneClick || item.methods.mailto ? button(t("unsubscribe"), async event => {
+                    button(t("unsubscribe"), async event => {
+                        const target = event.currentTarget;
                         if (!await confirmDialog({ title: t("unsubscribe"), message: t("unsubscribeConfirm", { sender: item.sender }), confirm: t("unsubscribe") })) return;
-                        try { await post(`/mailboxes/${box().id}/subscriptions/unsubscribe`, { sender: item.sender }); toast(t("unsubscribed"), "success"); event.target.disabled = true; }
+                        try { await post(`/mailboxes/${box().id}/subscriptions/unsubscribe`, { sender: item.sender }); toast(t("unsubscribed", { sender: item.sender }), "success"); target.disabled = true; drawStopped(); }
                         catch (error) { toast(failText(error, "errUnsubscribe"), "error"); }
-                    }) : item.methods.web ? el("span", { class: "mu-muted", text: t("unsubscribeWebOnly") }) : null,
+                    }, { disabled: item.unsubscribed }),
                     button(item.blocked ? t("blocked") : t("block"), async event => {
                         const target = event.currentTarget;
                         try { await post(`/mailboxes/${box().id}/senders`, { list: "block", pattern: item.sender }); target.disabled = true; target.textContent = t("blocked"); }
                         catch (error) { toast(failText(error, "errBlockSender"), "error"); }
                     }, { disabled: item.blocked }),
                     button(t("viewMail"), () => { emit("runSearch", `from:${item.sender}`); document.querySelector("#modalRoot .mu-modal:last-child [data-mu-close], #modalRoot .mu-modal:last-child .mu-dialog-header .mu-icon-btn")?.click(); }))))))));
-    }).catch(() => node.replaceChildren(el("p", { class: "mu-muted", text: t("errLoadBlocked") })));
-    return el("div", { style: "display:grid;gap:8px" }, el("h3", { text: t("subscriptions") }), el("p", { class: "mu-muted", style: "margin:0", text: t("subscriptionsHelp") }), node);
+    }).catch(() => node.replaceChildren(el("p", { class: "mu-muted", text: t("errLoadBlocked") }))); };
+    load();
+    return el("div", { style: "display:grid;gap:8px" }, el("h3", { text: t("subscriptions") }), el("p", { class: "mu-muted", style: "margin:0", text: t("subscriptionsHelp") }), node,
+        el("h3", { text: t("unsubscribedSenders") }), el("p", { class: "mu-muted", style: "margin:0", text: t("unsubscribedSendersHelp") }), stopped);
 }
 
 function collection({ kind, rerender }) {

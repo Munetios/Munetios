@@ -346,17 +346,22 @@ export async function runFilter(env, session, execCtx, mailbox, filterId) {
 
 /* ------------------------------------------------------------------ sender lists */
 export async function listSenders(env, mailbox) {
-    const { results } = await env.MAIL_DB.prepare("SELECT list, pattern, created_at AS createdAt FROM sender_lists WHERE mailbox_id = ? ORDER BY list, pattern").bind(mailbox.id).all();
+    const { results } = await env.MAIL_DB.prepare("SELECT list, pattern, created_at AS createdAt FROM sender_lists WHERE mailbox_id = ?1 " +
+        "UNION ALL SELECT 'unsubscribed', pattern, created_at FROM unsubscribed_senders WHERE mailbox_id = ?1 ORDER BY 1, 2").bind(mailbox.id).all();
     return results;
 }
 
+// "unsubscribed" is kept in its own table: mail from those addresses isn't accepted at all (see inbound.js).
 export async function addSender(env, mailbox, list, pattern) {
-    if (!["block", "allow", "trusted"].includes(list)) fail(400, "invalidRequest");
+    if (!["block", "allow", "trusted", "unsubscribed"].includes(list)) fail(400, "invalidRequest");
     const value = String(pattern || "").trim().toLowerCase();
     if (!(validEmail(value) || /^@?[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(value))) fail(400, "invalidAddress");
     const db = env.MAIL_DB;
-    const statements = [db.prepare("INSERT OR IGNORE INTO sender_lists (mailbox_id, list, pattern, created_at) VALUES (?, ?, ?, ?)").bind(mailbox.id, list, value, now())];
-    if (list === "block") statements.push(db.prepare("DELETE FROM sender_lists WHERE mailbox_id = ? AND list = 'allow' AND pattern = ?").bind(mailbox.id, value));
+    const statements = [list === "unsubscribed"
+        ? db.prepare("INSERT OR IGNORE INTO unsubscribed_senders (mailbox_id, pattern, created_at) VALUES (?, ?, ?)").bind(mailbox.id, value, now())
+        : db.prepare("INSERT OR IGNORE INTO sender_lists (mailbox_id, list, pattern, created_at) VALUES (?, ?, ?, ?)").bind(mailbox.id, list, value, now())];
+    if (list === "allow") statements.push(db.prepare("DELETE FROM unsubscribed_senders WHERE mailbox_id = ? AND pattern = ?").bind(mailbox.id, value));
+    if (["block", "unsubscribed"].includes(list)) statements.push(db.prepare("DELETE FROM sender_lists WHERE mailbox_id = ? AND list = 'allow' AND pattern = ?").bind(mailbox.id, value));
     if (list === "allow") statements.push(db.prepare("DELETE FROM sender_lists WHERE mailbox_id = ? AND list = 'block' AND pattern = ?").bind(mailbox.id, value));
     statements.push(changeStatement(db, mailbox.id, "senders", list, "upsert"));
     await db.batch(statements);
@@ -364,6 +369,10 @@ export async function addSender(env, mailbox, list, pattern) {
 }
 
 export async function removeSender(env, mailbox, list, pattern) {
+    if (list === "unsubscribed") {
+        await env.MAIL_DB.prepare("DELETE FROM unsubscribed_senders WHERE mailbox_id = ? AND pattern = ?").bind(mailbox.id, String(pattern || "").toLowerCase()).run();
+        return;
+    }
     await env.MAIL_DB.prepare("DELETE FROM sender_lists WHERE mailbox_id = ? AND list = ? AND pattern = ?").bind(mailbox.id, list, String(pattern || "").toLowerCase()).run();
 }
 
@@ -536,10 +545,13 @@ export async function listSubscriptions(env, mailbox) {
     const { results } = await env.MAIL_DB.prepare(
         "SELECT from_addr AS sender, MAX(from_name) AS name, COUNT(*) AS count, MAX(date) AS lastDate, SUM(size_bytes) AS bytes, MAX(list_unsubscribe) AS unsubscribe, MAX(list_unsubscribe_post) AS oneClick, " +
         "SUM(is_read = 0) AS unread FROM messages WHERE mailbox_id = ? AND list_unsubscribe <> '' AND folder NOT IN ('trash', 'spam') GROUP BY from_addr ORDER BY count DESC LIMIT 300").bind(mailbox.id).all();
-    const blocked = new Set((await listSenders(env, mailbox)).filter(row => row.list === "block").map(row => row.pattern));
+    const senders = await listSenders(env, mailbox);
+    const on = list => new Set(senders.filter(row => row.list === list).map(row => row.pattern));
+    const blocked = on("block");
+    const unsubscribed = on("unsubscribed");
     return results.map(row => {
         const options = parseUnsubscribe(row.unsubscribe);
-        return { sender: row.sender, name: row.name, count: row.count, unread: row.unread, lastDate: row.lastDate, bytes: row.bytes, blocked: blocked.has(row.sender),
+        return { sender: row.sender, name: row.name, count: row.count, unread: row.unread, lastDate: row.lastDate, bytes: row.bytes, blocked: blocked.has(row.sender), unsubscribed: unsubscribed.has(row.sender),
             methods: { oneClick: Boolean(row.oneClick && options.https), mailto: Boolean(options.mailto), web: options.https || "" } };
     });
 }
@@ -549,28 +561,23 @@ export function parseUnsubscribe(header) {
     return { https: urls.find(url => /^https:\/\//i.test(url)) || "", mailto: urls.find(url => /^mailto:/i.test(url)) || "" };
 }
 
-// One-click (RFC 8058) or mailto unsubscribe, performed by the server so no tracking page opens in the browser.
+// Stops mail from a mailing list's address. Munetios Mail never emails the sender to unsubscribe. The address is refused
+// first, so it works even if the list doesn't answer. Lists that support one-click unsubscribe (RFC 8058) are also told
+// with a web request from the server, so no tracking page opens in the browser.
 export async function unsubscribe(env, mailbox, sender) {
-    const row = await env.MAIL_DB.prepare("SELECT list_unsubscribe, list_unsubscribe_post FROM messages WHERE mailbox_id = ? AND from_addr = ? AND list_unsubscribe <> '' ORDER BY date DESC LIMIT 1").bind(mailbox.id, normalizeEmail(sender)).first();
+    const address = normalizeEmail(sender);
+    const row = await env.MAIL_DB.prepare("SELECT list_unsubscribe, list_unsubscribe_post FROM messages WHERE mailbox_id = ? AND from_addr = ? AND list_unsubscribe <> '' ORDER BY date DESC LIMIT 1").bind(mailbox.id, address).first();
     if (!row) fail(404, "notFound");
-    const options = parseUnsubscribe(row.list_unsubscribe);
-    if (row.list_unsubscribe_post && options.https) {
-        const response = await safeFetch(env, options.https, { method: "POST", body: "List-Unsubscribe=One-Click", headers: { "Content-Type": "application/x-www-form-urlencoded" }, maxBytes: 64 * 1024 });
-        await opsLog(env.MAIL_DB, "unsubscribe", response.ok ? "oneClick" : "oneClickFailed");
-        if (!response.ok) fail(502, "unsubscribeFailed");
-        return { method: "oneClick" };
-    }
-    if (options.mailto) {
-        const url = new URL(options.mailto);
-        const to = normalizeEmail(decodeURIComponent(url.pathname));
-        if (!validEmail(to) || !env.EMAIL) fail(502, "unsubscribeFailed");
+    await addSender(env, mailbox, "unsubscribed", address);
+    const { https } = parseUnsubscribe(row.list_unsubscribe);
+    let result = "stopped";
+    if (row.list_unsubscribe_post && https) {
         try {
-            await env.EMAIL.send({ to, from: mailbox.address, subject: cleanHeaderText(url.searchParams.get("subject") || "unsubscribe", 200), text: cleanHeaderText(url.searchParams.get("body") || "unsubscribe", 1000) });
-        } catch { fail(502, "unsubscribeFailed"); }
-        await opsLog(env.MAIL_DB, "unsubscribe", "mailto");
-        return { method: "mailto" };
+            const response = await safeFetch(env, https, { method: "POST", body: "List-Unsubscribe=One-Click", headers: { "Content-Type": "application/x-www-form-urlencoded" }, maxBytes: 64 * 1024 });
+            result = response.ok ? "oneClick" : "oneClickFailed";
+        } catch { result = "oneClickFailed"; }
     }
-    if (options.https) return { method: "web", url: options.https };
-    fail(400, "unsubscribeUnavailable");
+    await opsLog(env.MAIL_DB, "unsubscribe", result);
+    return { method: result === "oneClick" ? "oneClick" : "stopped" };
 }
 

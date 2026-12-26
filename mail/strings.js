@@ -61,6 +61,17 @@
     "hi": ["Munetios ऐप्स","ऐप लॉन्चर खोलने के लिए इंटरनेट से कनेक्ट करें।"],
     "co": ["App di Munetios","Cunnettati à Internet per apre u lanciatore d’app."],
   };
+  if (out.co) Object.assign(out.co, {
+    unsubscribeConfirm: "Annullà l’abbunamentu à {sender} ? Ùn riceverete più alcunu currieru elettronicu da st’indirizzu, cumpresi e ricevute è l’avisi di u contu. Mail ùn manderà alcunu currieru elettronicu à u mittente.",
+    unsubscribed: "Abbunamentu annullatu. Ùn riceverete più currieri elettronichi da {sender}.",
+    subscriptionsHelp: "E liste di diffusione chì vi scrivenu. Quandu annullate un abbunamentu, Mail ùn accetta più i missaghji da quellu indirizzu è ùn manda mai currieri elettronichi à u mittente.",
+    unsubscribedSenders: "Indirizzi disabbunati",
+    unsubscribedSendersHelp: "I novi currieri elettronichi da sti indirizzi ùn sò micca cunsignati, mancu in u spam.",
+    receiveAgain: "Riceve torna",
+    receivingAgain: "Riceverete torna i currieri elettronichi da {sender}.",
+    errLoadUnsubscribed: "Impussibule di caricà l’indirizzi disabbunati.",
+    errReceiveAgain: "Impussibule di riceve torna sti currieri elettronichi. Pruvate torna.",
+  });
   if (out.co) out.co.pref_typography_forceInterfaceFont = "Impone a fonte di l’interfaccia à tutti i currieri elettronichi";
   if (out["pt-PT"]) out["pt-PT"].pref_typography_forceInterfaceFont = "Forçar a utilização do tipo de letra da interface em todos os e-mails";
   for (const [code, catalog] of Object.entries(out)) {

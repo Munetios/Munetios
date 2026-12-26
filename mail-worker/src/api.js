@@ -292,7 +292,7 @@ export async function handleApi(request, env, execCtx) {
                     break;
                 case "subscriptions":
                     if (method === "GET") return json({ subscriptions: await org.listSubscriptions(env, mailbox) });
-                    if (method === "POST" && action === "unsubscribe") return json(await org.unsubscribe(env, mailbox, (await body()).sender));
+                    if (method === "POST" && item === "unsubscribe") return json(await org.unsubscribe(env, mailbox, (await body()).sender));
                     break;
                 case "exports":
                     if (method === "GET" && item && action === undefined && url.searchParams.get("download") === "1") {

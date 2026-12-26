@@ -210,13 +210,14 @@ function deliveryInfo(message) {
 
 function unsubscribeBar(message) {
     return el("div", { class: "mail-privacy" }, icon("unsubscribe"), el("span", { text: t("mailingList") }), el("span", { class: "mail-spacer" }),
-        button(t("unsubscribe"), async () => {
+        button(t("unsubscribe"), async event => {
+            const target = event.currentTarget;
             const ok = await confirmDialog({ title: t("unsubscribe"), message: t("unsubscribeConfirm", { sender: message.from?.email || "" }), confirm: t("unsubscribe") });
             if (!ok) return;
             try {
-                const result = await post(`/mailboxes/${message.mailboxId}/subscriptions/unsubscribe`, { sender: message.from.email });
-                if (result.method === "web") openLink(result.url, "", t("unsubscribe"));
-                else toast(t("unsubscribed"), "success");
+                await post(`/mailboxes/${message.mailboxId}/subscriptions/unsubscribe`, { sender: message.from.email });
+                target.disabled = true;
+                toast(t("unsubscribed", { sender: message.from.email }), "success");
             } catch (error) { toast(actions.failText(error, "errUnsubscribe"), "error"); }
         }, { class: "mu-btn mu-btn-ghost" }));
 }

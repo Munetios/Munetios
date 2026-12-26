@@ -1,6 +1,7 @@
 // Incoming mail from Cloudflare Email Routing: recipient validation, quota, MIME parsing,
 // deduplication, spam scoring, user rules, storage, and real-time notification.
-// Mail is stored, held for the owner's devices when the mailbox is full, or rejected with an SMTP error; never silently dropped.
+// Mail is stored, held for the owner's devices when the mailbox is full, or rejected with an SMTP error. The one exception is
+// mail from an address the owner unsubscribed from: it is discarded, with no bounce, so nothing is sent back to the sender.
 import { legacyStore } from "./legacy.js";
 import { provisionAccount, mailboxSettings, resolveThread, threadStatements, ftsStatements, changeStatement, notify } from "./mailbox.js";
 import { reserve, release, storeBlob, dropRefStatements, warningLevel } from "./storage.js";
@@ -44,6 +45,19 @@ export async function deliverInbound(env, envelope, execCtx, options = {}) {
     if (!target) return reject(env, envelope, "5.1.1 Mailbox unavailable", "unknownRecipient");
     const { mailbox } = target;
     if (mailbox.status !== "active") return reject(env, envelope, "5.2.1 Mailbox disabled", "mailboxDisabled");
+    let early = null; // the message, when it had to be read before space is reserved
+    if (!importing) {
+        const { results: unsubscribed } = await env.MAIL_DB.prepare("SELECT pattern FROM unsubscribed_senders WHERE mailbox_id = ?").bind(mailbox.id).all();
+        if (unsubscribed.length) {
+            const raw = await envelope.raw();
+            early = { raw, parsed: await parseRaw(raw) };
+            const author = normalizeEmail(early.parsed.from?.address || sender);
+            if (unsubscribed.some(item => senderMatches(item.pattern, author))) {
+                await opsLog(env.MAIL_DB, "inbound", "unsubscribed");
+                return { status: "unsubscribed" };
+            }
+        }
+    }
     // Space for the original message now; the parsed body copy is reserved exactly once its size is known.
     let reservation;
     let extra = null;
@@ -53,12 +67,12 @@ export async function deliverInbound(env, envelope, execCtx, options = {}) {
         await notifyFull(env, mailbox);
         // Imports are user-initiated and simply fail; real mail is kept for the owner's devices instead.
         if (importing) return reject(env, envelope, "5.2.2 Mailbox full", "mailboxFull");
-        const raw = await envelope.raw();
-        return holdForDevice(env, mailbox, raw, await parseRaw(raw), sender);
+        const raw = early?.raw || await envelope.raw();
+        return holdForDevice(env, mailbox, raw, early?.parsed || await parseRaw(raw), sender);
     }
     try {
-        const raw = await envelope.raw();
-        const parsed = await parseRaw(raw);
+        const raw = early?.raw || await envelope.raw();
+        const parsed = early?.parsed || await parseRaw(raw);
         const messageIdHeader = (parsed.messageId || "").trim().slice(0, 998) || null;
         const dedupeKey = messageIdHeader ? "mid:" + messageIdHeader.toLowerCase() + ":" + recipient : "sha:" + await sha256Hex(raw);
         const duplicate = await env.MAIL_DB.prepare("SELECT 1 FROM messages WHERE mailbox_id = ? AND dedupe_key = ?").bind(mailbox.id, dedupeKey).first();

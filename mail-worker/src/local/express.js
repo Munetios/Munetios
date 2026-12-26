@@ -40,6 +40,7 @@ export function createLocalMail({ auth, env = process.env, dataDir = join(root, 
     db.migrate(
         join(root, "migrations", "0001_mail.sql"),
         join(root, "migrations", "0002_mailbox_quota.sql"),
+        join(root, "migrations", "0003_unsubscribed_senders.sql"),
     );
     const queue = new LocalQueue();
     const base = {

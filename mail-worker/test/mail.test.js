@@ -22,7 +22,7 @@ const ACCOUNTS = {
 
 function makeEnv({ quota } = {}) {
     const db = new LocalD1();
-    db.migrate(fileURLToPath(new URL("../migrations/0001_mail.sql", import.meta.url)));
+    db.migrate(...["0001_mail.sql", "0003_unsubscribed_senders.sql"].map(file => fileURLToPath(new URL("../migrations/" + file, import.meta.url))));
     const jobs = [];
     const sent = [];
     const env = {
@@ -533,4 +533,32 @@ test("external addresses can be verified and forwarded mail uses the SMTP recipi
     const removed = await ada("DELETE", route + "?address=" + encodeURIComponent(address));
     assert.equal(removed.status, 200);
     assert.deepEqual(removed.data.linked, []);
+});
+
+test("unsubscribing never emails the sender, and mail from that address stops arriving", async () => {
+    const { env, sent, jobs, ada, grace, adaBox, graceBox } = await setup();
+    const list = (id, extra = "List-Unsubscribe: <mailto:leave@example.org?subject=stop>\r\n", from = "News <news@example.org>") => mime({ id, extra, from });
+    assert.equal((await deliver(env, list("<u1@example.org>"))).status, "delivered");
+    const path = `/mailboxes/${adaBox.id}`;
+    const stop = await ada("POST", `${path}/subscriptions/unsubscribe`, { body: { sender: "News@Example.org" } });
+    assert.deepEqual([stop.status, stop.data.method], [200, "stopped"]);
+    const next = await deliver(env, list("<u2@example.org>", ""));
+    assert.deepEqual([next.status, next.rejected], ["unsubscribed", null], "discarded without a bounce");
+    assert.equal(sent.length, 0);
+    assert.equal(jobs.length, 0);
+    assert.equal((await env.MAIL_DB.prepare("SELECT COUNT(*) AS n FROM messages WHERE mailbox_id = ?").bind(adaBox.id).first()).n, 1);
+    assert.equal((await deliver(env, mime({ id: "<u3@example.org>" }))).status, "delivered", "other senders still arrive");
+    assert.equal((await deliver(env, list("<u4@example.org>"), "grace@munetios.com")).status, "delivered", "other mailboxes are unaffected");
+    assert.equal((await ada("GET", `${path}/subscriptions`)).data.subscriptions[0].unsubscribed, true);
+    assert.deepEqual((await ada("GET", `${path}/senders`)).data.senders.map(item => [item.list, item.pattern]), [["unsubscribed", "news@example.org"]]);
+    assert.notEqual((await grace("DELETE", `${path}/senders?list=unsubscribed&pattern=news@example.org`)).status, 200);
+    assert.equal((await ada("DELETE", `${path}/senders?list=unsubscribed&pattern=news@example.org`)).status, 200);
+    assert.equal((await deliver(env, list("<u5@example.org>"))).status, "delivered", "receiving works again");
+    // A list that can't be reached still stops, and allowing the address starts its mail again.
+    await deliver(env, list("<u6@example.org>", "List-Unsubscribe: <https://127.0.0.1/leave>\r\nList-Unsubscribe-Post: List-Unsubscribe=One-Click\r\n", "Shop <shop@example.org>"));
+    assert.equal((await ada("POST", `${path}/subscriptions/unsubscribe`, { body: { sender: "shop@example.org" } })).data.method, "stopped");
+    assert.equal((await deliver(env, list("<u7@example.org>", "", "Shop <shop@example.org>"))).status, "unsubscribed");
+    await ada("POST", `${path}/senders`, { body: { list: "allow", pattern: "shop@example.org" } });
+    assert.equal((await deliver(env, list("<u8@example.org>", "", "Shop <shop@example.org>"))).status, "delivered");
+    assert.ok(graceBox);
 });

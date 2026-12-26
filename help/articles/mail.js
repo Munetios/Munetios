@@ -99,7 +99,7 @@ If you weren't expecting the link, don't open it.`,
     b: `## Clean up your inbox
 - Mark a message as spam to move it to Spam.
 - Block sender to stop mail from that address.
-- Use one-click Unsubscribe on mailing lists.
+- Use Unsubscribe on mailing lists. Mail stops accepting messages from that address, including receipts and account notices, and never sends the sender an email. To undo it, open Settings, then Blocked senders, and choose Receive again.
 - Trust this sender if a message you want was flagged.
 ## AI-powered spam protection
 In Settings, open Spam protection and turn on AI-powered spam protection to have Munetios AI check new mail too. It's off by default. Mail may arrive with a short delay, and some real messages may go to Spam by mistake, so check Spam now and then. While it's on, the sender, subject, text, links, and attachment names of new mail are sent to Munetios AI on Cloudflare.`,

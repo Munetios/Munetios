@@ -5,6 +5,7 @@ import { state, on } from "./state.js";
 import { t, currentLocale } from "./i18n.js";
 import { el, icon, button, dialog, toast, alertBox, settingRow } from "./ui.js";
 import { htmlToText } from "./html-tools.js";
+import { linkRisk } from "./render-email.js";
 
 const assist = () => window.MunetiosAIAssist;
 export const aiEnabled = () => Boolean(state.prefs?.behavior?.ai) && Boolean(assist());
@@ -195,6 +196,15 @@ on("prefsChanged", () => {
     document.querySelectorAll(".mail-ai-overview").forEach(node => node.remove());
 });
 
+// What Mail already found out about a received message, so the overview agrees with the "Sender verified" panel.
+function mailChecks(message) {
+    if (message.direction !== "in") return undefined;
+    const { spf, dkim, dmarc } = message.auth || {};
+    const links = message.html ? [...new DOMParser().parseFromString(message.html, "text/html").querySelectorAll("a[href]")] : [];
+    const risks = links.map(link => linkRisk(link.getAttribute("href").trim(), link.textContent)).filter(Boolean);
+    return { spf, dkim, dmarc, inSpam: message.folder === "spam", signs: [...new Set([...(message.spamReasons || []), ...risks])] };
+}
+
 export function overviewCard(message) {
     overviewController?.abort();
     overviewController = null;
@@ -228,7 +238,7 @@ export function overviewCard(message) {
         try {
             const text = await assist().stream({
                 app: "mail", task: "overview", locale: currentLocale(),
-                context: { email: source, subject: message.subject || "", from: message.from ? (message.from.name ? `${message.from.name} <${message.from.email}>` : message.from.email) : "" },
+                context: { email: source, subject: message.subject || "", from: message.from ? (message.from.name ? `${message.from.name} <${message.from.email}>` : message.from.email) : "", checks: mailChecks(message) },
             }, {
                 signal: controller.signal,
                 onDelta: preview => { if (!card.isConnected) { controller.abort(); return; } renderText(body, preview); },
