@@ -1880,6 +1880,8 @@
   "design_tpl_mushroom": "Sēne",
   "design_tpl_cactus": "Kaktuss",
   "design_tpl_planet": "Planēta",
+  "design_tpl_shelf": "Plaukts",
+  "design_tpl_vending_machine": "Tirdzniecības automāts",
   "design_change_edited": "Mainīts: {name}",
   "design_designs": "Dizaini",
   "design_new": "Jauns dizains",

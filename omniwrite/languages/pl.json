@@ -1880,6 +1880,8 @@
   "design_tpl_mushroom": "Grzyb",
   "design_tpl_cactus": "Kaktus",
   "design_tpl_planet": "Planeta",
+  "design_tpl_shelf": "Półka",
+  "design_tpl_vending_machine": "Automat sprzedażowy",
   "design_change_edited": "Zmieniono: {name}",
   "design_designs": "Projekty",
   "design_new": "Nowy projekt graficzny",

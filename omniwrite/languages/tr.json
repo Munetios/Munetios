@@ -1880,6 +1880,8 @@
   "design_tpl_mushroom": "Mantar",
   "design_tpl_cactus": "Kaktüs",
   "design_tpl_planet": "Gezegen",
+  "design_tpl_shelf": "Raf",
+  "design_tpl_vending_machine": "Otomat",
   "design_change_edited": "Değiştirildi: {name}",
   "design_designs": "Tasarımlar",
   "design_new": "Yeni tasarım",

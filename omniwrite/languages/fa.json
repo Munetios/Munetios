@@ -1880,6 +1880,8 @@
   "design_tpl_mushroom": "قارچ",
   "design_tpl_cactus": "کاکتوس",
   "design_tpl_planet": "سیاره",
+  "design_tpl_shelf": "قفسه",
+  "design_tpl_vending_machine": "دستگاه فروش خودکار",
   "design_change_edited": "تغییر کرد: {name}",
   "design_designs": "طرح‌ها",
   "design_new": "طرح جدید",

@@ -1,5 +1,5 @@
 /*
- * OmniWrite Design: more templates, 50 in 2D and 50 in 3D.
+ * OmniWrite Design: more templates, 50 in 2D and 52 in 3D.
  *
  * Load after design-2d.js and design-3d.js and before design.js: it adds to their TEMPLATES and STRINGS.
  * Template names come from STRINGS, so every text except numbers and sample names is translated.
@@ -166,6 +166,19 @@
     D3('mushroom', 'psychiatry', 'Mushroom', ({ m }) => [m('halfsphere', [70, 70, 8], [], '#3fae5a'), m('cone', [30, 30, 40], [0, 0, 5], '#fff6e0', { top: 70 }), m('halfsphere', [78, 78, 40], [0, 0, 43], '#e5383b', { segs: 96 }), m('cylinder', [66, 66, 4], [0, 0, 41], '#ffe6d6'), m('sphere', [17, 17, 9], [0, 0, 77.5], '#ffffff'), ...around(6, 27.5, (x, y) => m('sphere', [13, 13, 13], [x, y, 64], '#ffffff')), m('cone', [12, 12, 16], [25, -12, 4], '#fff6e0', { top: 70 }), m('halfsphere', [26, 26, 13], [25, -12, 19], '#ff9f2e')]);
     D3('cactus', 'potted_plant', 'Cactus', ({ m }) => { const c = '#3fae5a'; return [m('cone', [40, 40, 30], [], '#d9773f', { top: 128 }), m('ring', [56, 56, 8], [0, 0, 27], '#e88b54', { wall: 6 }), m('cylinder', [47, 47, 3], [0, 0, 28], '#6b4a33'), m('capsule', [27, 27, 72], [0, 0, 26], c), m('capsule', [13, 13, 30], [20, 0], c, { ry: 90, z: 62 }), m('capsule', [13, 13, 32], [29, 0, 56], c), m('capsule', [12, 12, 28], [-18, 0], c, { ry: 90, z: 52 }), m('capsule', [12, 12, 26], [-26, 0, 46], c), ...around(5, 5, (x, y) => m('sphere', [8, 8, 7], [x, y, 95], '#ff5c8a')), m('sphere', [6, 6, 6], [0, 0, 97], '#ffc233')]; });
     D3('planet', 'planet', 'Planet', ({ m }) => [m('cylinder', [60, 60, 5], [], '#23273a', { segs: 96 }), m('cone', [18, 18, 26], [0, 0, 4.5], '#23273a', { top: 40 }), m('sphere', [66, 66, 66], [0, 0, 26], '#ff9f2e', { segs: 96 }), m('ring', [68, 68, 7], [0, 0, 62], '#ffc98a', { wall: 5, segs: 128 }), m('ring', [118, 118, 3], [0, 0, 57.5], '#c9b6ff', { wall: 27, segs: 128 }), m('sphere', [12, 12, 12], [52, 0, 59], '#e9e4ff'), ...[[-22, -14], [12, -24], [24, 10], [-8, 25]].map(([x, y], i) => m(i % 2 ? 'star' : 'sphere', i % 2 ? [8, 8, 2.5] : [4, 4, 4], [x, y, i % 2 ? 4 : 3.5], '#ffffff'))]);
+    // One piece: every compartment is 47 mm wide, so it prints standing up without supports. Two screw holes for a wall.
+    D3('shelf', 'shelves', 'Shelf', ({ cut, m }) => { const c = '#b0805a', cols = [-50, 0, 50]; return [cut([m('plate', [156, 56, 146], [], c, { radius: 4 }), ...cols.flatMap(x => [4, 51, 98].map(b => m('box', [47, 60, 43], [x, -5, b], c))), ...[-50, 50].map(x => m('cylinder', [4.5, 4.5, 20], [x, 27], c, { rx: 90, z: 130 }))]), ...[4, 51, 98].map(b => m('box', [149, 3, 6], [0, -25.5, b - 1], '#d9b08c'))]; });
+    // One piece with no moving parts. Candy goes in at the open top; each lane narrows onto a ramp that feeds a tray at the front. The gap at the gate is 24 mm.
+    D3('vending-machine', 'storefront', 'Vending machine', ({ cut, solid, m }) => {
+        const c = '#e5383b', lanes = [-41, -11, 19], windows = lanes.flatMap(x => [-8, 0, 8].map(i => m('box', [5, 20, 33], [x + i, -36, 100], c))), lane = [[26, 160], [26, 48], [-14, 18], [-31, 18], [-31, 36], [-45, 36], [-45, 62], [-2, 57], [-2, 66], [-32, 96], [-32, 160]];
+        return [
+            cut([m('plate', [118, 66, 140], [0, -3], c, { radius: 5 }), ...lanes.map(x => solid(lane, 27, c, { rx: 90, rz: 90, x, z: 0, b: undefined })), ...windows]),
+            cut([m('box', [91, 2.4, 40], [-11, -36, 96.5], '#fff6e0'), ...windows.map(o => ({ ...o, id: o.id + 'w', w: 6, h: 34 }))]), cut([m('box', [13, 3, 22], [46, -36, 98], '#b2bac8', { radius: 0.8 }), m('box', [3, 4, 14], [46, -37.5, 102], '#b2bac8')]),
+            m('box', [110, 5, 26], [0, -33.4, 136], '#fff6e0', { radius: 1.5 }),
+            m('cylinder', [14, 14, 4], [0, -36.5], '#ff5c8a', { rx: 90, z: 150 }), ...[-1, 1].map(s => m('prism', [11, 11, 3], [s * 10, -36.4], '#ff5c8a', { sides: 3, rx: 90, ry: s * -90, z: 150 })),
+            ...Array.from({ length: 6 }, (_, i) => m('box', [5, 3, 5], [42.5 + i % 2 * 7, -36.5, 64 + Math.floor(i / 2) * 8], '#ffc233', { radius: 0.8 }))
+        ];
+    });
     for (const [id, icon, name, build] of list3) { const key = 'design_tpl_' + id.replace(/-/g, '_'); E3.STRINGS[key] = name; E3.TEMPLATES.push({ id, icon, titleKey: key, build: () => ({ objects: build(parts()) }) }); }
     if (node) module.exports = { E2, E3 };
 })();

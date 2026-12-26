@@ -1880,6 +1880,8 @@
   "design_tpl_mushroom": "Gomba",
   "design_tpl_cactus": "Kaktusz",
   "design_tpl_planet": "Bolygó",
+  "design_tpl_shelf": "Polc",
+  "design_tpl_vending_machine": "Árusító automata",
   "design_change_edited": "Módosítva: {name}",
   "design_designs": "Tervek",
   "design_new": "Új terv",

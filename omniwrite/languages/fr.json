@@ -1876,6 +1876,8 @@
   "design_tpl_mushroom": "Champignon",
   "design_tpl_cactus": "Cactus",
   "design_tpl_planet": "Planète",
+  "design_tpl_shelf": "Étagère",
+  "design_tpl_vending_machine": "Distributeur automatique",
   "design_change_edited": "Modifié : {name}",
   "design_designs": "Créations",
   "design_new": "Nouvelle création",

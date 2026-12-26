@@ -1880,6 +1880,8 @@
   "design_tpl_mushroom": "Svamp",
   "design_tpl_cactus": "Kaktus",
   "design_tpl_planet": "Planet",
+  "design_tpl_shelf": "Hylla",
+  "design_tpl_vending_machine": "Varuautomat",
   "design_change_edited": "Ändrat: {name}",
   "design_designs": "Designer",
   "design_new": "Ny design",

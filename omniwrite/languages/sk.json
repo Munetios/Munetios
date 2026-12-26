@@ -1880,6 +1880,8 @@
   "design_tpl_mushroom": "Huba",
   "design_tpl_cactus": "Kaktus",
   "design_tpl_planet": "Planéta",
+  "design_tpl_shelf": "Polica",
+  "design_tpl_vending_machine": "Predajný automat",
   "design_change_edited": "Zmenené: {name}",
   "design_designs": "Návrhy",
   "design_new": "Nový návrh",

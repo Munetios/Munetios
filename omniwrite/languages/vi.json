@@ -1880,6 +1880,8 @@
   "design_tpl_mushroom": "Nấm",
   "design_tpl_cactus": "Xương rồng",
   "design_tpl_planet": "Hành tinh",
+  "design_tpl_shelf": "Kệ",
+  "design_tpl_vending_machine": "Máy bán hàng tự động",
   "design_change_edited": "Đã thay đổi: {name}",
   "design_designs": "Thiết kế",
   "design_new": "Thiết kế mới",

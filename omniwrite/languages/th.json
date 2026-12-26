@@ -1880,6 +1880,8 @@
   "design_tpl_mushroom": "เห็ด",
   "design_tpl_cactus": "กระบองเพชร",
   "design_tpl_planet": "ดาวเคราะห์",
+  "design_tpl_shelf": "ชั้นวางของ",
+  "design_tpl_vending_machine": "ตู้ขายของอัตโนมัติ",
   "design_change_edited": "เปลี่ยนแล้ว: {name}",
   "design_designs": "งานออกแบบ",
   "design_new": "งานออกแบบใหม่",

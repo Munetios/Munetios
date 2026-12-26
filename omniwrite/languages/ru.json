@@ -1876,6 +1876,8 @@
   "design_tpl_mushroom": "Гриб",
   "design_tpl_cactus": "Кактус",
   "design_tpl_planet": "Планета",
+  "design_tpl_shelf": "Полка",
+  "design_tpl_vending_machine": "Торговый автомат",
   "design_change_edited": "Изменено: {name}",
   "design_designs": "Дизайны",
   "design_new": "Новый дизайн",

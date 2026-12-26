@@ -1880,6 +1880,8 @@
   "design_tpl_mushroom": "Ciupercă",
   "design_tpl_cactus": "Cactus",
   "design_tpl_planet": "Planetă",
+  "design_tpl_shelf": "Raft",
+  "design_tpl_vending_machine": "Automat de vânzare",
   "design_change_edited": "Modificat: {name}",
   "design_designs": "Designuri",
   "design_new": "Design nou",

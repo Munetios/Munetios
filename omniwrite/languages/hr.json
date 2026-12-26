@@ -1880,6 +1880,8 @@
   "design_tpl_mushroom": "Gljiva",
   "design_tpl_cactus": "Kaktus",
   "design_tpl_planet": "Planet",
+  "design_tpl_shelf": "Polica",
+  "design_tpl_vending_machine": "Prodajni automat",
   "design_change_edited": "Promijenjeno: {name}",
   "design_designs": "Dizajni",
   "design_new": "Novi dizajn",

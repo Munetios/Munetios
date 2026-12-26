@@ -1876,6 +1876,8 @@
   "design_tpl_mushroom": "버섯",
   "design_tpl_cactus": "선인장",
   "design_tpl_planet": "행성",
+  "design_tpl_shelf": "선반",
+  "design_tpl_vending_machine": "자판기",
   "design_change_edited": "변경됨: {name}",
   "design_designs": "디자인",
   "design_new": "새 디자인",

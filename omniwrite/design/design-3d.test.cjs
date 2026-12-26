@@ -133,6 +133,23 @@ test('every template prints: normalized, closed, on the plate, and deterministic
     }
 });
 
+test('shelf and vending machine print as one piece, and candy fits through every lane', () => {
+    for (const id of ['shelf', 'vending-machine']) {
+        const page = D.normalizePage(D.TEMPLATES.find(t => t.id === id).build(k => k)), parts = C.flatten(page.objects, () => undefined);
+        const [body, ...rest] = page.objects, size = D.stats(page, {}).size;
+        assert.ok(size.w <= page.plate.w && size.d <= page.plate.d && size.h <= page.plate.h, id);
+        // Everything else overlaps the body, so nothing is loose after printing.
+        const volume = objects => D.stats(D.normalizePage({ objects }), {}).volume;
+        for (const o of rest) assert.ok(volume([{ id: 'j', type: 'bool', op: 'intersect', x: 0, y: 0, z: 0, children: [body, o] }]) > 0.0005 || rest.some(p => p !== o && volume([{ id: 'j', type: 'bool', op: 'intersect', x: 0, y: 0, z: 0, children: [p, o] }]) > 0.0005), id + ' ' + o.type);
+        assert.ok(parts.length);
+        if (id === 'shelf') continue;
+        // An 18 mm candy placed along the way from the top opening to the tray never touches the machine.
+        for (const x of [-41, -11, 19]) for (const [y, z] of [[-3, 150], [-3, 120], [-3, 104], [11, 85], [12, 70], [10, 60], [2, 48], [-4, 42], [-15, 36], [-20, 32]]) {
+            assert.ok(volume([{ id: 'j', type: 'bool', op: 'intersect', x: 0, y: 0, z: 0, children: [body, { id: 'c', type: 'sphere', w: 18, d: 18, h: 18, x, y, z }] }]) < 0.0005, x + ' ' + y + ' ' + z);
+        }
+    }
+});
+
 test('print check reports each problem on the right objects', () => {
     const check = (objects, plate) => Object.fromEntries(D.printCheck(D.normalizePage({ objects, plate }), {}).map(c => [c.key.replace('design_check_', ''), c.ids.join()]));
     const box = (id, extra) => ({ id, type: 'box', w: 20, d: 20, h: 20, z: 10, ...extra });
