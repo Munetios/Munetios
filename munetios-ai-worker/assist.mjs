@@ -17,7 +17,7 @@ import { reviewContent } from "./guard.mjs";
 
 const { checkRules, isAllowed, WARNING_GUIDANCE } = safety;
 const { PLAN_APPS, PLAN_ABOUT, readPlanContext, planMessages, parsePlan } = planner;
-const { OVERVIEW_TASK, readMailChecks, overviewGuidance } = overview;
+const { OVERVIEW_TASK, OVERVIEW_ABOUT, readMailChecks, overviewGuidance } = overview;
 const WRITER = "@cf/openai/gpt-oss-20b";
 const APPS = new Set(["mail", "omniwrite", ...PLAN_APPS]);
 const APP_NAMES = { mail: "Munetios Mail", omniwrite: "Munetios OmniWrite", tasks: "Munetios Tasks", calendar: "Munetios Calendar" };
@@ -118,7 +118,7 @@ export function buildMessages(input) {
 // What the person asked for, for the request safety check (their prompt plus the text they want changed).
 function requestContent(input) {
   return [
-    `Tool: ${APP_NAMES[input.app]}, task: ${input.task === "plan" ? PLAN_ABOUT : input.task}`,
+    `Tool: ${APP_NAMES[input.app]}, task: ${input.task === "plan" ? PLAN_ABOUT : input.task === "overview" ? OVERVIEW_ABOUT : input.task}`,
     input.prompt ? `Request: ${input.prompt}` : "",
     input.source.value ? `Text to work on:\n${input.source.value}` : "",
     input.email.value && input.task !== "overview" ? `Email being replied to:\n${input.email.value}` : "",
