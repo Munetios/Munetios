@@ -1838,8 +1838,28 @@
   async function openCamera() {
     if (!navigator.mediaDevices?.getUserMedia) { notify(t("errorCamera"), "error"); return; }
     let stream, facing = "environment", recorder = null, chunks = [];
-    const start = async () => { stream?.getTracks().forEach((tr) => tr.stop()); stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing }, audio: true }).catch(() => navigator.mediaDevices.getUserMedia({ video: true })); };
-    try { await start(); } catch { notify(t("errorCamera"), "error"); return; }
+    let switching = false, closed = false;
+    const stop = (source) => source?.getTracks().forEach((track) => track.stop());
+    const request = async (video) => {
+      try {
+        return await navigator.mediaDevices.getUserMedia({ video, audio: true });
+      } catch (error) {
+        if (closed || error.constraint === "facingMode") throw error;
+        // A missing or blocked microphone must not reset the selected lens.
+        return navigator.mediaDevices.getUserMedia({ video, audio: false });
+      }
+    };
+    const openLens = async (mode) => {
+      try {
+        return await request({ facingMode: { exact: mode } });
+      } catch (error) {
+        if (closed || !["OverconstrainedError", "NotFoundError"].includes(error.name)) throw error;
+        // Single-camera devices may only support the default lens.
+        return request({ facingMode: { ideal: mode } });
+      }
+    };
+    const settings = (source) => source.getVideoTracks()[0].getSettings();
+    try { stream = await openLens(facing); facing = settings(stream).facingMode || facing; } catch { notify(t("errorCamera"), "error"); return; }
     const d = dialog({ icon: "photo_camera", title: t("camera"), size: "lg", className: "ph-camera-dialog",
       body: `<video class="ph-camera-video" autoplay playsinline muted data-mu-plain-video></video><div class="ph-camera-controls"><button type="button" class="mu-icon-btn" data-c="switch" aria-label="${esc(t("switchCamera"))}"><span class="mu-icon" aria-hidden="true">cameraswitch</span></button><button type="button" class="mu-btn mu-btn-primary ph-shutter" data-c="photo"><span class="mu-icon" aria-hidden="true">photo_camera</span>${esc(t("takePhoto"))}</button><button type="button" class="mu-btn" data-c="record"><span class="mu-icon" aria-hidden="true">videocam</span><span>${esc(t("recordVideo"))}</span></button></div>` });
     const video = d.q("video");
@@ -1847,7 +1867,38 @@
     d.modal.addEventListener("click", async (e) => {
       const b = e.target.closest("[data-c]");
       if (!b) return;
-      if (b.dataset.c === "switch") { facing = facing === "environment" ? "user" : "environment"; try { await start(); video.srcObject = stream; } catch { notify(t("errorCamera"), "error"); } }
+      if (switching || closed) return;
+      if (b.dataset.c === "switch") {
+        if (recorder) return;
+        switching = true;
+        const previous = stream ? settings(stream) : {};
+        let next = facing === "environment" ? "user" : "environment";
+        // Android may require releasing the current camera before opening another.
+        video.srcObject = null;
+        stop(stream);
+        stream = null;
+        try {
+          try {
+            stream = await openLens(next);
+          } catch (error) {
+            if (closed) return;
+            next = facing;
+            stream = await openLens(next);
+            if (!closed) notify(t("errorCamera"), "error");
+          }
+          if (closed) { stop(stream); return; }
+          const active = settings(stream);
+          const unchanged = previous.deviceId && previous.deviceId === active.deviceId;
+          facing = active.facingMode || (unchanged ? facing : next);
+          video.srcObject = stream;
+        } catch {
+          if (!closed) notify(t("errorCamera"), "error");
+        } finally {
+          switching = false;
+        }
+        return;
+      }
+      if (!video.srcObject || (b.dataset.c === "photo" && video.readyState < 2)) return;
       if (b.dataset.c === "photo") {
         const canvas = Object.assign(document.createElement("canvas"), { width: video.videoWidth, height: video.videoHeight });
         canvas.getContext("2d").drawImage(video, 0, 0);
@@ -1864,10 +1915,10 @@
           recorder.start();
           b.classList.add("is-recording");
           b.querySelector("span:last-child").textContent = t("stopRecording");
-        } catch { notify(t("errorCamera"), "error"); }
+        } catch { recorder = null; notify(t("errorCamera"), "error"); }
       }
     });
-    d.onClose = () => { recorder?.stop(); stream?.getTracks().forEach((tr) => tr.stop()); };
+    d.onClose = () => { closed = true; recorder?.stop(); stop(stream); };
   }
   let screenCapture = null;
   let choosingScreen = false;
