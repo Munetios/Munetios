@@ -343,13 +343,9 @@
         catch { showStatus(""); notify(t("errorAiModel"), "error"); return; }
         showStatus(t("aiWorking"));
         await new Promise(requestAnimationFrame);
-        const mask = Object.assign(document.createElement("canvas"), { width: base.width, height: base.height });
-        const m = mask.getContext("2d");
-        m.lineCap = "round"; m.lineJoin = "round"; m.strokeStyle = "#ffffff";
-        for (const s of maskStrokes) { m.lineWidth = s.size; strokePath(m, s.points, 1); }
-        const result = await AI.erase(base, mask);
-        bctx.clearRect(0, 0, base.width, base.height);
-        bctx.drawImage(result, 0, 0);
+        const patch = await AI.erase(base, maskStrokes);
+        bctx.drawImage(patch.canvas, patch.x, patch.y);
+        patch.canvas.width = 0; patch.canvas.height = 0; // gives the memory back right away in Safari
         maskStrokes = [];
         await pushHistory();
         showStatus("");
