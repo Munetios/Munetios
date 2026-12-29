@@ -196,7 +196,7 @@
     }
 
     /* ================================================================ menus (Munetios UI v4) */
-    let menu = null;
+    let menu = null, fontPicker = null;
     function closeMenu(returnFocus) {
         if (!menu) return;
         const { el, anchor } = menu;
@@ -569,6 +569,7 @@
             return;
         }
         closeMenu();
+        closeFontPicker();
         UI()?.closePicker?.();
         if (ed.design) { finishEditing(); for (const s of Object.values(stages)) s.setActive(false); flush(); }
     }
@@ -1211,7 +1212,7 @@
     let refreshFrame = 0;
     function refresh() {
         if (refreshFrame) return;
-        refreshFrame = requestAnimationFrame(() => { refreshFrame = 0; if (!ed.page) return; updateToolbar(); renderPanel(); renderQuick(); $('editableTitle').contentEditable = String(!isViewOnly(ed.design)); });
+        refreshFrame = requestAnimationFrame(() => { refreshFrame = 0; if (!ed.page) return; updateToolbar(); renderPanel(); renderQuick(); if (fontPickerOpen()) updateFontPicker(); $('editableTitle').contentEditable = String(!isViewOnly(ed.design)); });
     }
     function renderPanel() {
         if (!panelOpen || !ed.page || !stage()) return;
@@ -1287,6 +1288,7 @@
             };
         },
         select(d) {
+            if (d.key === 'font') return FIELDS.font(d);
             const el = document.createElement('div');
             el.className = 'mu-field ds-wide';
             el.innerHTML = `<span class="mu-field-label" aria-hidden="true">${esc(t(d.labelKey))}</span><select class="mu-select" data-native-select aria-label="${esc(t(d.labelKey))}">${d.value === undefined ? '<option value=""></option>' : ''}${d.options.map((o, i) => `<option value="${i}">${esc(optionText(o))}</option>`).join('')}</select>`;
@@ -1339,6 +1341,152 @@
                 field.setAttribute('aria-label', t(d.labelKey) + ' ' + name);
             }
         };
+    };
+    /* Font: OmniWrite's font picker (search, pins, Add, Upload, and Detect installed fonts). Its right
+       pane shows the text settings Design has, for the selected objects. */
+    const SYSTEM_FONTS = [['Arial', 'Arial, sans-serif'], ['Comic Sans MS', "'Comic Sans MS', cursive"], ['Courier New', "'Courier New', monospace"], ['Georgia', 'Georgia, serif'], ['Google Sans Code', "'Google Sans Code', monospace"], ['Impact', 'Impact, sans-serif'], ['Times New Roman', "'Times New Roman', serif"], ['Verdana', 'Verdana, sans-serif']];
+    const UI_FONT = "'Munetios UI v4 Font', sans-serif";
+    const familyOf = value => String(value || '').split(',')[0].replace(/['"]/g, '').trim();
+    const PICKER_FIELDS = ['fontSize', 'weight', 'italic', 'align', 'lineHeight', 'letterSpacing'];
+    function fontPickerOpen() { return !!fontPicker && fontPicker.style.display === 'block'; }
+    const fontProps = () => (stage() && ed.page ? stage().getProperties() : []);
+    function closeFontPicker(returnFocus) {
+        if (!fontPickerOpen()) return;
+        fontPicker.style.display = 'none';
+        fontPicker.setAttribute('aria-hidden', 'true');
+        const field = panelBody.querySelector('[data-prop="font"] .mu-picker-field');
+        field?.setAttribute('aria-expanded', 'false');
+        if (returnFocus) field?.focus({ preventScroll: true });
+    }
+    function placeFontPicker(anchor) {
+        const r = anchor.getBoundingClientRect(), w = fontPicker.offsetWidth, h = fontPicker.offsetHeight;
+        const top = r.bottom + 8 + h <= innerHeight - 8 ? r.bottom + 8 : r.top - 8 - h >= 8 ? r.top - 8 - h : innerHeight - h - 8;
+        fontPicker.style.left = clamp(document.documentElement.dir === 'rtl' ? r.left : r.right - w, 8, Math.max(8, innerWidth - w - 8)) + 'px';
+        fontPicker.style.top = Math.max(8, top) + 'px';
+    }
+    function updateFontPreview(all) {
+        const preview = fontPicker.querySelector('.omni-fs-preview'), value = key => all.find(d => d.key === key)?.value;
+        if (!preview) return;
+        preview.style.fontFamily = value('font') || '';
+        preview.style.setProperty('font-weight', String(value('weight') || 400), 'important');
+        preview.style.fontStyle = value('italic') ? 'italic' : '';
+    }
+    function renderFontSettings(host, font, label) {
+        const all = fontProps(), shown = PICKER_FIELDS.map(key => all.find(d => d.key === key)).filter(Boolean);
+        host.innerHTML = `<div class="omni-fs-head"><div class="omni-fs-heading"><div class="omni-fs-title">${esc(t('font_settings'))}</div><div class="omni-fs-font">${esc(label || familyOf(font))}</div></div>
+            <button type="button" class="omni-fs-reset"><icon aria-hidden="true">restart_alt</icon><span>${esc(t('font_settings_reset'))}</span></button></div>
+            <div class="omni-fs-preview" data-omni-no-translate>${esc(t('font_preview_text'))} 0123</div><div class="ds-fields"></div>`;
+        const grid = host.querySelector('.ds-fields');
+        fontPicker._fields = new Map(shown.map(d => {
+            // Weight is a row of buttons, because a list would open behind the picker.
+            const field = d.key === 'weight' ? FIELDS.weights(d) : FIELDS[d.type](d);
+            field.el.dataset.fontProp = d.key;
+            grid.appendChild(field.el);
+            return [d.key, field];
+        }));
+        host.querySelector('.omni-fs-reset').addEventListener('click', () => {
+            if (blocked()) return;
+            for (const [key, value] of [['weight', 400], ['italic', false], ['lineHeight', 1.25], ['letterSpacing', 0]]) if (fontProps().some(d => d.key === key && d.value !== value)) setProp(key, value);
+            refresh();
+        });
+        updateFontPicker(all);
+    }
+    function updateFontPicker(all = fontProps()) {
+        const font = all.find(d => d.key === 'font');
+        if (!font || cannotEdit(ed.design)) { closeFontPicker(); return; }
+        for (const d of all) fontPicker._fields?.get(d.key)?.update(d);
+        updateFontPreview(all);
+    }
+    function openFontPicker(anchor) {
+        if (fontPickerOpen()) { closeFontPicker(); return; }
+        if (blocked()) return;
+        closeMenu();
+        UI().closePicker?.();
+        if (!fontPicker) {
+            fontPicker = document.createElement('div');
+            fontPicker.id = 'designFontPicker';
+            fontPicker.className = 'dropdown-wrapper liquid-glass omni-design';
+            fontPicker.dataset.fontScope = 'external';
+            fontPicker.setAttribute('data-omni-keep-dom', '');
+            fontPicker.style.display = 'none';
+            fontPicker._extraFonts = SYSTEM_FONTS.map(([name, value]) => ({ name, value }));
+            fontPicker._fontContext = () => ({ font: fontProps().find(d => d.key === 'font')?.value || UI_FONT });
+            fontPicker._renderSettings = renderFontSettings;
+            document.body.appendChild(fontPicker);
+            const choose = row => {
+                const font = row.getAttribute('data-font');
+                setProp('font', familyOf(font) === familyOf(UI_FONT) ? UI_FONT : font);
+                refresh();
+            };
+            fontPicker.addEventListener('mousedown', event => {
+                const row = event.target.closest('.omni-font-option[data-font]');
+                if (!row) return;
+                event.preventDefault();
+                choose(row);
+                closeFontPicker(true);
+            });
+            // The search box also drives the list: arrows move, Enter chooses.
+            fontPicker.addEventListener('keydown', event => {
+                if (!event.target.matches('.omni-font-search input')) return;
+                const rows = [...fontPicker.querySelectorAll('.omni-font-option')].filter(row => row.style.display !== 'none'), index = rows.findIndex(row => row.classList.contains('is-active'));
+                const step = { ArrowDown: 1, ArrowUp: -1 }[event.key];
+                if (step && rows.length) {
+                    rows[index]?.classList.remove('is-active');
+                    const row = rows[index < 0 ? (step > 0 ? 0 : rows.length - 1) : (index + step + rows.length) % rows.length];
+                    row.classList.add('is-active');
+                    row.id ||= 'designFontOption-' + Math.random().toString(36).slice(2);
+                    event.target.setAttribute('aria-activedescendant', row.id);
+                    row.scrollIntoView({ block: 'nearest' });
+                } else if (event.key === 'Enter' && rows.length) { choose(rows[Math.max(0, index)]); closeFontPicker(true); }
+                else return;
+                event.preventDefault();
+                event.stopPropagation();
+            });
+            fontPicker.addEventListener('input', event => { if (event.target.matches('.omni-font-search input')) fontPicker.querySelectorAll('.is-active').forEach(row => row.classList.remove('is-active')); });
+        }
+        window.renderFontFamilyPicker?.(fontPicker);
+        fontPicker.style.display = 'block';
+        fontPicker.setAttribute('aria-hidden', 'false');
+        anchor.setAttribute('aria-expanded', 'true');
+        window.OmniFontSettings?.refresh(undefined, fontPicker);
+        placeFontPicker(anchor);
+        const current = fontPicker.querySelector('.omni-font-option.is-current'), scroller = fontPicker.querySelector('.omni-font-scroll');
+        if (current && scroller) scroller.scrollTop += current.getBoundingClientRect().top - scroller.getBoundingClientRect().top - scroller.clientHeight / 2;
+        fontPicker.querySelector('.omni-font-search input')?.focus({ preventScroll: true });
+    }
+    document.addEventListener('pointerdown', event => {
+        if (fontPickerOpen() && !fontPicker.contains(event.target) && !event.target.closest?.('[data-prop="font"] .mu-picker-field')) closeFontPicker();
+    }, true);
+    document.addEventListener('keydown', event => {
+        if (event.key !== 'Escape' || !fontPickerOpen()) return;
+        event.preventDefault();
+        event.stopPropagation();
+        closeFontPicker(true);
+    }, true);
+    addEventListener('resize', () => { const field = fontPickerOpen() && panelBody.querySelector('[data-prop="font"] .mu-picker-field'); if (field) placeFontPicker(field); });
+    FIELDS.font = d => {
+        const el = document.createElement('div');
+        el.className = 'mu-field ds-wide';
+        const label = t(d.labelKey);
+        el.innerHTML = `<span class="mu-field-label" aria-hidden="true">${esc(label)}</span><button type="button" class="mu-picker-field ds-font-field" aria-haspopup="dialog" aria-expanded="false"><span class="mu-picker-value" data-omni-no-translate></span>${icon('expand_more')}</button>`;
+        const field = el.querySelector('button'), value = el.querySelector('.mu-picker-value');
+        field.addEventListener('click', () => openFontPicker(field));
+        return {
+            el, update(next) {
+                const name = familyOf(next.value) === 'system-ui' ? 'System' : familyOf(next.value);
+                value.textContent = name;
+                value.style.fontFamily = next.value || '';
+                field.setAttribute('aria-label', label + (name ? ' ' + name : ''));
+            }
+        };
+    };
+    FIELDS.weights = d => {
+        const el = document.createElement('div');
+        el.className = 'mu-field ds-wide';
+        el.innerHTML = `<span class="mu-field-label" aria-hidden="true">${esc(t(d.labelKey))}</span><div class="ds-weights" role="group" aria-label="${esc(t(d.labelKey))}">${d.options.map((o, i) => `<button type="button" class="omni-fs-ss" data-i="${i}">${esc(optionText(o))}</button>`).join('')}</div>`;
+        const buttons = [...el.querySelectorAll('button')];
+        buttons.forEach((b, i) => b.addEventListener('click', () => setProp(d.key, d.options[i].value)));
+        return { el, update(next) { buttons.forEach((b, i) => { const on = d.options[i].value === next.value; b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', String(on)); }); } };
     };
     let fields = new Map();
 
@@ -1605,7 +1753,7 @@
     stageBox.addEventListener('drop', event => { if (event.dataTransfer.files.length) { event.preventDefault(); event.stopPropagation(); addFiles([...event.dataTransfer.files]); } });
     const typing = target => !!target?.closest?.('input, textarea, select, [contenteditable="true"], [contenteditable=""]');
     const overlayOpen = () => !!document.querySelector('.modal, .mu-modal:not([hidden]), dialog[open], .mu-picker, .ds-show') || !!menu;
-    const mine = event => ed.page && isActive() && !typing(event.target) && !event.target?.closest?.('.sidebar') && !overlayOpen() && !stage().isEditing() && !isHidden(ed.design);
+    const mine = event => ed.page && isActive() && !typing(event.target) && !fontPickerOpen() && !event.target?.closest?.('.sidebar') && !overlayOpen() && !stage().isEditing() && !isHidden(ed.design);
     for (const type of ['copy', 'cut']) document.addEventListener(type, event => {
         if (!mine(event) || !stage().getSelection().length) return;
         const data = copyObjects();

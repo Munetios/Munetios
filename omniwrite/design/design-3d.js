@@ -1089,8 +1089,12 @@ const STRINGS = {
 /* --------------------------------------------------------------- types */
 const UI_FONT = "'Munetios UI v4 Font', sans-serif";
 const FONTS = [
-    { value: UI_FONT, label: 'Munetios UI v4 Font' }, { value: 'Arial, sans-serif', label: 'Arial' }, { value: 'Verdana, sans-serif', label: 'Verdana' }, { value: 'Impact, sans-serif', label: 'Impact' },
-    { value: 'Georgia, serif', label: 'Georgia' }, { value: "'Times New Roman', serif", label: 'Times New Roman' }, { value: "'Courier New', monospace", label: 'Courier New' }, { value: "'Comic Sans MS', cursive", label: 'Comic Sans MS' }
+    { value: UI_FONT, label: 'Munetios UI v4 Font' }, { value: "'Google Sans Flex', sans-serif", label: 'Google Sans Flex' }, { value: 'Arial, sans-serif', label: 'Arial' }, { value: 'Verdana, sans-serif', label: 'Verdana' }, { value: 'Impact, sans-serif', label: 'Impact' },
+    { value: 'Georgia, serif', label: 'Georgia' }, { value: "'Times New Roman', serif", label: 'Times New Roman' }, { value: "'Courier New', monospace", label: 'Courier New' }, { value: "'Comic Sans MS', cursive", label: 'Comic Sans MS' },
+    { value: "'Lato', sans-serif", label: 'Lato' }, { value: "'Montserrat', sans-serif", label: 'Montserrat' }, { value: "'Oswald', sans-serif", label: 'Oswald' }, { value: "'Raleway', sans-serif", label: 'Raleway' },
+    { value: "'Nunito', sans-serif", label: 'Nunito' }, { value: "'Merriweather', serif", label: 'Merriweather' }, { value: "'Playfair Display', serif", label: 'Playfair Display' }, { value: "'Lora', serif", label: 'Lora' },
+    { value: "'DM Sans', sans-serif", label: 'DM Sans' }, { value: "'Work Sans', sans-serif", label: 'Work Sans' }, { value: "'Rubik', sans-serif", label: 'Rubik' }, { value: "'Noto Sans', sans-serif", label: 'Noto Sans' },
+    { value: "'Bebas Neue', cursive", label: 'Bebas Neue' }, { value: "'Dancing Script', cursive", label: 'Dancing Script' }, { value: "'Roboto Mono', monospace", label: 'Roboto Mono' }
 ];
 // Text without a weight is regular (400), so only other weights are stored.
 const WEIGHTS = [300, 400, 500, 600, 700];

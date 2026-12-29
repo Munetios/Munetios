@@ -2,7 +2,7 @@ importScripts("/shared/offline-shell.js");
 
 const scope = new URL(self.registration.scope);
 const root = scope.pathname;
-const cacheName = "omniwrite-cache-v139";
+const cacheName = "omniwrite-cache-v140";
 
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
@@ -47,12 +47,41 @@ self.installMunetiosOfflineShell({
     "https://www.munetios.com/munetios-pronounce.js", "https://api.munetios.com/web-protection/protection.min.js",
     "https://api.munetios.com/beautiful-css/beautiful.css",
     "/fonts/google-sans-flex/googlesansflex.ttf",
-    "https://api.munetios.com/fonts/inter/inter.ttf",
-    "https://api.munetios.com/fonts/open-sans/opensans.ttf",
-    "https://api.munetios.com/fonts/roboto/roboto.ttf",
-    "https://api.munetios.com/fonts/google-sans/googlesans.ttf",
-    "https://api.munetios.com/fonts/lexend/lexend.ttf",
-    "https://api.munetios.com/fonts/poppins/Poppins-Regular.ttf",
+    "https://api.munetios.com/fonts/google-sans-flex/googlesansflex.woff2",
+    "https://api.munetios.com/fonts/inter/inter.woff2",
+    "https://api.munetios.com/fonts/open-sans/opensans.woff2",
+    "https://api.munetios.com/fonts/roboto/roboto.woff2",
+    "https://api.munetios.com/fonts/google-sans/googlesans.woff2",
+    "https://api.munetios.com/fonts/poppins/Poppins-Regular.woff2",
+    "https://api.munetios.com/fonts/lato/Lato-Regular.woff2",
+    "https://api.munetios.com/fonts/lato/Lato-Italic.woff2",
+    "https://api.munetios.com/fonts/lato/Lato-Bold.woff2",
+    "https://api.munetios.com/fonts/lato/Lato-BoldItalic.woff2",
+    "https://api.munetios.com/fonts/montserrat/montserrat.woff2",
+    "https://api.munetios.com/fonts/montserrat/montserrat-italic.woff2",
+    "https://api.munetios.com/fonts/oswald/oswald.woff2",
+    "https://api.munetios.com/fonts/raleway/raleway.woff2",
+    "https://api.munetios.com/fonts/raleway/raleway-italic.woff2",
+    "https://api.munetios.com/fonts/nunito/nunito.woff2",
+    "https://api.munetios.com/fonts/nunito/nunito-italic.woff2",
+    "https://api.munetios.com/fonts/merriweather/merriweather.woff2",
+    "https://api.munetios.com/fonts/merriweather/merriweather-italic.woff2",
+    "https://api.munetios.com/fonts/playfair-display/playfairdisplay.woff2",
+    "https://api.munetios.com/fonts/playfair-display/playfairdisplay-italic.woff2",
+    "https://api.munetios.com/fonts/lora/lora.woff2",
+    "https://api.munetios.com/fonts/lora/lora-italic.woff2",
+    "https://api.munetios.com/fonts/dm-sans/dmsans.woff2",
+    "https://api.munetios.com/fonts/dm-sans/dmsans-italic.woff2",
+    "https://api.munetios.com/fonts/work-sans/worksans.woff2",
+    "https://api.munetios.com/fonts/work-sans/worksans-italic.woff2",
+    "https://api.munetios.com/fonts/rubik/rubik.woff2",
+    "https://api.munetios.com/fonts/rubik/rubik-italic.woff2",
+    "https://api.munetios.com/fonts/noto-sans/notosans.woff2",
+    "https://api.munetios.com/fonts/noto-sans/notosans-italic.woff2",
+    "https://api.munetios.com/fonts/bebas-neue/bebasneue.woff2",
+    "https://api.munetios.com/fonts/dancing-script/dancingscript.woff2",
+    "https://api.munetios.com/fonts/roboto-mono/robotomono.woff2",
+    "https://api.munetios.com/fonts/roboto-mono/robotomono-italic.woff2",
   ],
   documentFor(path) {
     if ([root, root + "index.html"].includes(path)) return "./";

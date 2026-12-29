@@ -455,3 +455,61 @@ test('Image to 3D: a picture becomes an object, with styles, preview, undo, and 
     await page.reload();
     await page.waitForFunction(() => window.OmniDesign?.editor.design?.pages[0].objects[0]?.type === 'mesh');
 });
+
+test('the font field opens OmniWrite\'s font picker with Design\'s own text settings', async t => {
+    const page = await open(t);
+    await page.evaluate(() => OmniDesign.stage.insert('body'));
+    const field = page.locator('#designPanelBody [data-prop="font"] .ds-font-field'), picker = page.locator('#designFontPicker');
+    const prop = key => page.evaluate(key => OmniDesign.stage.getProperties().find(d => d.key === key)?.value, key);
+    const names = () => picker.locator('#designFontPicker-coreFontsInPicker .menu-text').allInnerTexts();
+    await field.click();
+    assert.deepEqual((await names()).slice(0, 2), ['Munetios UI v4 Font', 'Google Sans Flex']);
+    for (const name of ['Lato', 'Montserrat', 'Oswald', 'Raleway', 'Nunito', 'Merriweather', 'Playfair Display', 'Lora', 'DM Sans', 'Work Sans', 'Rubik', 'Noto Sans', 'Bebas Neue', 'Dancing Script', 'Roboto Mono', 'Georgia', 'Impact']) assert.ok((await names()).includes(name), name);
+    // Search, then Enter chooses and closes.
+    await page.keyboard.type('playf');
+    assert.equal(await picker.locator('.omni-font-option:visible').count(), 1);
+    await page.keyboard.press('Enter');
+    assert.equal(await prop('font'), "'Playfair Display', serif");
+    await picker.waitFor({ state: 'hidden' });
+    await page.waitForFunction(() => document.querySelector('.ds-font-field .mu-picker-value').textContent === 'Playfair Display');
+    // Tune keeps the picker open; its right pane edits the selected text.
+    await field.click();
+    await picker.locator('.omni-font-option', { hasText: 'Lora' }).locator('.omni-font-tune').click();
+    assert.equal(await prop('font'), "'Lora', serif");
+    assert.equal(await picker.isVisible(), true);
+    await picker.locator('[data-font-prop="weight"] button').last().click();
+    assert.equal(await prop('weight'), 700);
+    await picker.locator('[data-font-prop="italic"]').click();
+    assert.equal(await prop('italic'), true);
+    await page.waitForFunction(() => { const s = getComputedStyle(document.querySelector('#designFontPicker .omni-fs-preview')); return s.fontWeight === '700' && s.fontStyle === 'italic' && /Lora/.test(s.fontFamily); });
+    await picker.locator('.omni-fs-reset').click();
+    assert.deepEqual([await prop('weight'), await prop('italic')], [400, false]);
+    // Pinning never changes the font. Escape closes and returns focus.
+    await picker.locator('.omni-font-option', { hasText: 'Rubik' }).locator('.omni-font-pin').click();
+    assert.equal(await picker.locator('.omni-pinned-font-list .menu-text').innerText(), 'Rubik');
+    assert.equal(await prop('font'), "'Lora', serif");
+    await page.keyboard.press('Escape');
+    assert.equal(await picker.isVisible(), false);
+    assert.equal(await field.evaluate(el => el === document.activeElement), true);
+    // The interface font is stored the way Design always stored it, and undo works.
+    await field.click();
+    await picker.locator('#designFontPicker-coreFontsInPicker .menu-text', { hasText: 'Munetios UI v4 Font' }).click();
+    assert.equal(await prop('font'), "'Munetios UI v4 Font', sans-serif");
+    await page.locator('#dsToolUndo').click();
+    assert.equal(await prop('font'), "'Lora', serif");
+    // Uploaded fonts really load, although the page's security policy blocks data: fonts in stylesheets.
+    await field.click();
+    await picker.locator('input[type="file"]').setInputFiles(path.resolve(__dirname, '../../fonts/google-sans-code/google-sans-code.ttf'));
+    await page.waitForFunction(() => [...document.fonts].some(face => /google-sans-code/.test(face.family) && face.status === 'loaded'));
+    await picker.locator('.omni-font-option[data-font-source="uploaded"] .menu-text').click();
+    assert.equal(await prop('font'), "'google-sans-code', sans-serif");
+    await page.locator('#dsToolUndo').click();
+    // 3D text uses the same picker.
+    await page.evaluate(() => { while (OmniDesign.editor.undo.length) document.getElementById('dsToolUndo').click(); });
+    await page.locator('#dsKind3D').click();
+    await page.waitForFunction(() => OmniDesign.editor.page.kind === '3d');
+    await page.evaluate(() => OmniDesign.stage.insert('text'));
+    await field.click();
+    await picker.locator('.omni-font-option', { hasText: 'Oswald' }).locator('.menu-text').click();
+    assert.equal(await prop('font'), "'Oswald', sans-serif");
+});

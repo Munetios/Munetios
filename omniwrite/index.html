@@ -17677,10 +17677,20 @@ try {
             try { localStorage.setItem('omniwrite-custom-fonts', JSON.stringify(fonts)); }
             catch(e) { console.warn('Failed to save custom fonts:', e); }
         }
+        const loadedUploadedFonts = new Set();
         function loadCustomFontFace(font) {
             if (!font.url) return;
             try {
                 var safeName = font.name.replace(/['"\\]/g, '');
+                // Uploaded fonts load from their bytes: the page's security policy blocks data: URLs in @font-face.
+                if (/^data:[^,]*;base64,/i.test(font.url)) {
+                    if (loadedUploadedFonts.has(safeName)) return;
+                    loadedUploadedFonts.add(safeName);
+                    const face = new FontFace(safeName, Uint8Array.from(atob(font.url.slice(font.url.indexOf(',') + 1)), char => char.charCodeAt(0)));
+                    document.fonts.add(face);
+                    face.load().catch(error => console.warn('Failed to load uploaded font:', error));
+                    return;
+                }
                 if (document.querySelector('link[data-custom-font="' + safeName + '"],style[data-custom-font="' + safeName + '"]')) return;
                 var style = document.createElement('style');
                 style.setAttribute('data-custom-font', safeName);
@@ -17697,7 +17707,22 @@ try {
             { name: 'Open Sans', value: "'Open Sans', sans-serif" },
             { name: 'Poppins', value: "'Poppins', sans-serif" },
             { name: 'Roboto', value: "'Roboto', sans-serif" },
-            { name: 'Lexend', value: "'Lexend', sans-serif" }
+            { name: 'Lexend', value: "'Lexend', sans-serif" },
+            { name: 'Lato', value: "'Lato', sans-serif" },
+            { name: 'Montserrat', value: "'Montserrat', sans-serif" },
+            { name: 'Oswald', value: "'Oswald', sans-serif" },
+            { name: 'Raleway', value: "'Raleway', sans-serif" },
+            { name: 'Nunito', value: "'Nunito', sans-serif" },
+            { name: 'Merriweather', value: "'Merriweather', serif" },
+            { name: 'Playfair Display', value: "'Playfair Display', serif" },
+            { name: 'Lora', value: "'Lora', serif" },
+            { name: 'DM Sans', value: "'DM Sans', sans-serif" },
+            { name: 'Work Sans', value: "'Work Sans', sans-serif" },
+            { name: 'Rubik', value: "'Rubik', sans-serif" },
+            { name: 'Noto Sans', value: "'Noto Sans', sans-serif" },
+            { name: 'Bebas Neue', value: "'Bebas Neue', cursive" },
+            { name: 'Dancing Script', value: "'Dancing Script', cursive" },
+            { name: 'Roboto Mono', value: "'Roboto Mono', monospace" }
         ];
         function escapeAttr(value) {
             return String(value || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
@@ -17722,7 +17747,7 @@ try {
             const next = current.includes(fontValue) ? current.filter(font => font !== fontValue) : [...current, fontValue];
             try { localStorage.setItem(OMNI_PINNED_FONTS_KEY, JSON.stringify(next)); }
             catch (error) { console.warn('Failed to save pinned fonts:', error); return; }
-            document.querySelectorAll('#fontFamilyPicker, #defaultFontPicker, #sheetsFontPicker').forEach(picker => {
+            document.querySelectorAll('#fontFamilyPicker, #defaultFontPicker, #sheetsFontPicker, #designFontPicker').forEach(picker => {
                 if (!picker.classList.contains('omni-font-picker-panel')) return;
                 const query = picker.querySelector('[id$="fontFamilySearchInput"]')?.value || '';
                 const scrollTop = picker.querySelector('.omni-font-scroll')?.scrollTop || 0;
@@ -17754,7 +17779,7 @@ try {
                 + '</div>';
         }
         function renderFontFamilyPicker(picker = null) {
-            if (!picker) { document.querySelectorAll('#fontFamilyPicker, #defaultFontPicker, #sheetsFontPicker').forEach(panel => renderFontFamilyPicker(panel)); return; }
+            if (!picker) { document.querySelectorAll('#fontFamilyPicker, #defaultFontPicker, #sheetsFontPicker, #designFontPicker').forEach(panel => renderFontFamilyPicker(panel)); return; }
             picker.style.maxHeight = '';
             picker.style.overflowY = '';
             picker.style.minWidth = '';
@@ -17763,11 +17788,13 @@ try {
             const customFonts = getCustomFonts();
             customFonts.forEach(loadCustomFontFace);
             const canDetectInstalledFonts = typeof window.queryLocalFonts === 'function';
-            const coreHtml = OMNI_CORE_FONT_OPTIONS.map(font => createFontPickerItem(font.value, font.name, 'core')).join('');
+            // Design adds the system fonts it has always offered.
+            const coreFonts = OMNI_CORE_FONT_OPTIONS.concat(picker._extraFonts || []);
+            const coreHtml = coreFonts.map(font => createFontPickerItem(font.value, font.name, 'core')).join('');
             const customHtml = customFonts.map(font => createFontPickerItem("'" + font.name.replace(/'/g, "\\'") + "', sans-serif", font.name, font.uploaded ? 'uploaded' : 'custom')).join('');
             const detectedHtml = detectedFonts.map(name => createFontPickerItem("'" + String(name).replace(/'/g, "\\'") + "', sans-serif", name, 'installed')).join('');
             const allFontOptions = [
-                ...OMNI_CORE_FONT_OPTIONS.map(font => ({ value: font.value, label: font.name, source: 'core' })),
+                ...coreFonts.map(font => ({ value: font.value, label: font.name, source: 'core' })),
                 ...customFonts.map(font => ({ value: "'" + font.name.replace(/'/g, "\\'") + "', sans-serif", label: font.name, source: font.uploaded ? 'uploaded' : 'custom' })),
                 ...detectedFonts.map(name => ({ value: "'" + String(name).replace(/'/g, "\\'") + "', sans-serif", label: String(name), source: 'installed' }))
             ];

@@ -151,6 +151,15 @@
 .ds-fields .mu-field { margin: 0; }
 .ds-fields .mu-field-label { overflow-wrap: anywhere; }
 .ds-fields .mu-select, .ds-fields .mu-input, .ds-fields .mu-textarea { width: 100%; box-sizing: border-box; }
+/* Font field and OmniWrite's font picker, opened from Properties */
+.omni-design .ds-font-field { width: 100%; }
+.ds-font-field .mu-picker-value { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: start; }
+#designFontPicker { position: fixed; z-index: 100000000; margin: 0; backdrop-filter: blur(5px) saturate(150%) !important; -webkit-backdrop-filter: blur(5px) saturate(150%) !important; }
+#designFontPicker .omni-font-option.is-active { outline: 3px solid var(--mu-accent); outline-offset: -3px; }
+#designFontPicker .ds-fields { flex: 0 0 auto; }
+@media (max-width: 760px) { #designFontPicker .omni-font-settings { max-height: 34vh; } }
+.ds-weights { display: flex; flex-wrap: wrap; gap: 6px; }
+#designFontPicker .ds-weights .omni-fs-ss { flex: 1 0 auto; padding: 0 14px !important; font-family: inherit; }
 .ds-stepper { display: flex; width: 100%; box-sizing: border-box; }
 .omni-design .ds-stepper input { flex: 1 1 0; width: 0; min-width: 0; padding: 0; margin: 0; background: transparent !important; border: 0 !important; box-shadow: none; appearance: textfield; -moz-appearance: textfield; }
 .omni-design .ds-stepper .mu-icon-btn { flex: 0 0 36px; width: 36px; height: 36px; min-width: 0; min-height: 0; }

@@ -9,6 +9,7 @@
  *   are saved as CSS custom properties (--omni-ff / --omni-fv).
  * - A picker with data-font-scope="external" (spreadsheet cells) reads and
  *   writes through picker._fontContext() and picker._applyFont({ font, ff, fv, kind }).
+ * - A picker with _renderSettings(host, font, label) draws its own right pane (Design).
  */
 (function () {
     'use strict';
@@ -29,7 +30,20 @@
         'google sans': { stylisticSets: false, axes: [AXIS('wght', 400, 400, 700), AXIS('opsz', 17, 18, 18, 0.001), AXIS('GRAD', -50, 0, 200)] },
         'inter': { stylisticSets: false, axes: [AXIS('wght', 100, 400, 900), AXIS('opsz', 14, 14, 32)] },
         'open sans': { stylisticSets: false, axes: [AXIS('wght', 300, 400, 800), AXIS('wdth', 75, 100, 100)] },
-        'roboto': { stylisticSets: false, axes: [AXIS('wght', 100, 400, 900), AXIS('wdth', 75, 100, 100)] }
+        'roboto': { stylisticSets: false, axes: [AXIS('wght', 100, 400, 900), AXIS('wdth', 75, 100, 100)] },
+        'montserrat': { stylisticSets: false, axes: [AXIS('wght', 100, 400, 900)] },
+        'oswald': { stylisticSets: false, axes: [AXIS('wght', 200, 400, 700)] },
+        'raleway': { stylisticSets: false, axes: [AXIS('wght', 100, 400, 900)] },
+        'nunito': { stylisticSets: false, axes: [AXIS('wght', 200, 400, 1000)] },
+        'merriweather': { stylisticSets: false, axes: [AXIS('wght', 300, 400, 900), AXIS('wdth', 87, 100, 112), AXIS('opsz', 18, 18, 144)] },
+        'playfair display': { stylisticSets: false, axes: [AXIS('wght', 400, 400, 900)] },
+        'lora': { stylisticSets: false, axes: [AXIS('wght', 400, 400, 700)] },
+        'dm sans': { stylisticSets: false, axes: [AXIS('wght', 100, 400, 1000), AXIS('opsz', 9, 14, 40)] },
+        'work sans': { stylisticSets: false, axes: [AXIS('wght', 100, 400, 900)] },
+        'rubik': { stylisticSets: false, axes: [AXIS('wght', 300, 400, 900)] },
+        'noto sans': { stylisticSets: false, axes: [AXIS('wght', 100, 400, 900), AXIS('wdth', 62.5, 100, 100)] },
+        'dancing script': { stylisticSets: false, axes: [AXIS('wght', 400, 400, 700)] },
+        'roboto mono': { stylisticSets: false, axes: [AXIS('wght', 100, 400, 700)] }
     };
     const SS_KEYS = Array.from({ length: 20 }, (_, i) => 'ss' + String(i + 1).padStart(2, '0'));
     const AXIS_LABELS = { wght: ['axis_wght', 'Weight'], wdth: ['axis_wdth', 'Width'], opsz: ['axis_opsz', 'Optical size'], GRAD: ['axis_GRAD', 'Grade'], ROND: ['axis_ROND', 'Roundness'], slnt: ['axis_slnt', 'Slant'] };
@@ -205,6 +219,7 @@
     function render() {
         const host = pickerEl()?.querySelector('.omni-font-settings');
         if (!host) return;
+        if (pickerEl()._renderSettings) { pickerEl()._renderSettings(host, pane.font, pane.label); return; }
         const meta = metaFor(pane.font);
         const hasAxes = !!(meta && meta.axes.length);
         let html = '<div class="omni-fs-head"><div class="omni-fs-heading">'

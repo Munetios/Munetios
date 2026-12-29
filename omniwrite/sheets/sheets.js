@@ -3141,7 +3141,8 @@
     const FONTS = [
         ['Munetios UI v4 Font', "'Munetios UI v4 Font'"], ['Google Sans Flex', "'Google Sans Flex'"], ['Google Sans', "'Google Sans'"], ['Google Sans Code', "'Google Sans Code'"], ['Inter', "'Inter'"], ['Roboto', "'Roboto'"],
         ['Open Sans', "'Open Sans'"], ['Lexend', "'Lexend'"], ['Poppins', "'Poppins'"], ['System', 'system-ui'], ['Arial', 'Arial'], ['Verdana', 'Verdana'],
-        ['Georgia', 'Georgia'], ['Times New Roman', "'Times New Roman'"], ['Courier New', "'Courier New'"]
+        ['Georgia', 'Georgia'], ['Times New Roman', "'Times New Roman'"], ['Courier New', "'Courier New'"],
+        ['Lato', "'Lato'"], ['Montserrat', "'Montserrat'"], ['Oswald', "'Oswald'"], ['Raleway', "'Raleway'"], ['Nunito', "'Nunito'"], ['Merriweather', "'Merriweather'"], ['Playfair Display', "'Playfair Display'"], ['Lora', "'Lora'"], ['DM Sans', "'DM Sans'"], ['Work Sans', "'Work Sans'"], ['Rubik', "'Rubik'"], ['Noto Sans', "'Noto Sans'"], ['Bebas Neue', "'Bebas Neue'"], ['Dancing Script', "'Dancing Script'"], ['Roboto Mono', "'Roboto Mono'"]
     ];
     const NUMBER_FORMATS = [
         { t: 'auto', key: 'sheets_fmt_auto' }, { t: 'text', key: 'sheets_fmt_text' }, { sep: true },
