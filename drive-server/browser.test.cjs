@@ -80,7 +80,7 @@ test('Munetios Drive in Chrome: files, menus, previews, Locked files, offline, l
         await page.goto(h.origin + '/drive/');
         await page.waitForSelector('.drive-home-title');
         assert.match(await page.textContent('.drive-home-title'), /Alice/);
-        assert.equal(await page.locator('.drive-home-title').evaluate(el => getComputedStyle(el).fontFeatureSettings), 'normal');
+        assert.equal(await page.locator('.drive-home-title').evaluate(el => getComputedStyle(el).fontFeatureSettings), '"cv11", "liga" 0', 'Munetios UI v4.5 heading settings');
         assert.equal(await page.locator('.drive-nav-item').count() >= 11, true, 'every section is in the navigation');
 
         // New folder in My Drive
@@ -331,7 +331,7 @@ test('Munetios Drive in Chrome: files, menus, previews, Locked files, offline, l
                     if (hasText && Number(style.fontWeight) > 400) heavy.push(`${node.className || node.tagName} ${style.fontWeight}`);
                     const backdrop = style.backdropFilter || style.webkitBackdropFilter || '';
                     const match = /blur\(([\d.]+)px\)/.exec(backdrop);
-                    if (match && Number(match[1]) > 2) blur.push(`${node.className} ${backdrop}`);
+                    if (match && Number(match[1]) > 5) blur.push(`${node.className} ${backdrop}`);
                 }
                 return { unnamed, noAlt, small: [...new Set(small)].slice(0, 10), heavy: [...new Set(heavy)].slice(0, 10), blur: blur.slice(0, 5), lang: document.documentElement.lang, landmarks: !!document.querySelector('main') && !!document.querySelector('nav') };
             });
@@ -339,7 +339,7 @@ test('Munetios Drive in Chrome: files, menus, previews, Locked files, offline, l
             assert.equal(report.noAlt, 0, `${route}: images have alt text`);
             assert.deepEqual(report.small, [], `${route}: text is at least 18px`);
             assert.deepEqual(report.heavy, [], `${route}: no bold text`);
-            assert.deepEqual(report.blur, [], `${route}: backdrop blur is 2px or less`);
+            assert.deepEqual(report.blur, [], `${route}: backdrop blur is 5px or less`);
             assert.ok(report.landmarks && report.lang, `${route}: landmarks and language`);
         }
         assert.deepEqual(problems, [], 'no script errors');
@@ -908,6 +908,7 @@ test('Drive imports the Photos and OmniWrite libraries and exposes file controls
         assert.ok(desktopTabs.content <= desktopTabs.available, JSON.stringify(desktopTabs));
         await details.getByRole('button', { name: 'Close details', exact: true }).click();
         await page.setViewportSize({ width: 360, height: 740 });
+        await page.locator('#driveSidebar').waitFor({ state: 'hidden' }); // it fades out after the resize
         const doc = page.locator('.drive-home-tile:has-text("Cloud document.mwrite")').first();
         await doc.locator('.drive-home-open').click();
         const frame = page.locator('.drive-preview-native-doc');

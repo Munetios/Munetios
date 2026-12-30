@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-mu-version="4.5">
 <head>
     <script src="/shared/org-policies.js" data-apps="omniwrite sheets"></script>
     <script src="/shared/test-error.js"></script>
@@ -275,6 +275,7 @@ if ('serviceWorker' in navigator) {
     <script src="omniwrite-v4.js"></script>
     <script src="classroom-embed.js"></script>
     <link rel="stylesheet" href="../munetios-ui/munetios-ui-v4.css">
+    <link rel="stylesheet" href="../munetios-ui/munetios-ui-v4.5.css">
     <link rel="stylesheet" href="../account/account-menu.css">
     <link rel="stylesheet" href="omniwrite.css">
     <link rel="stylesheet" href="mobile-layout.css">
@@ -645,7 +646,7 @@ if ('serviceWorker' in navigator) {
                     </div>
                     <div class="content-area" id="tasksContentArea">
                         <h1 data-i18n="tasks">Tasks</h1>
-                        <iframe src="https://calendar.munetios.com/new/tasks.html" loading="lazy" title="Tasks" style="width: 100%; height: 100%; border: none; border-radius: 16px;" sandbox="allow-scripts allow-same-origin allow-forms" referrerpolicy="no-referrer"></iframe>
+                        <iframe id="tasksAppFrame" src="https://tasks.munetios.com/" loading="lazy" title="Tasks" style="width: 100%; height: 100%; border: none; border-radius: 16px;" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-modals allow-downloads" referrerpolicy="origin"></iframe>
                     </div>
                 </div>
                 <div id="templatesApp" class="page">
@@ -12234,7 +12235,7 @@ try {
             kindSwitch.setAttribute('aria-label', _t('templates'));
             kindSwitch.querySelectorAll('[data-kind]').forEach(button => {
                 button.setAttribute('aria-pressed', String(button.dataset.kind === templateKind));
-                button.querySelector('span').textContent = _t({ sheets: 'sheets_spreadsheets', design: 'design_designs' }[button.dataset.kind] || 'documents_section');
+                button.querySelector('span[data-i18n]').textContent = _t({ sheets: 'sheets_spreadsheets', design: 'design_designs' }[button.dataset.kind] || 'documents_section');
             });
         }
         if (templateKind !== 'docs') { renderSpreadsheetTemplates(list, filterText, total, templateKind === 'design'); return; }
@@ -23533,6 +23534,7 @@ try {
     <script src="video-player.js"></script>
     <script src="mobile-layout.js"></script>
     <script src="../munetios-ui/munetios-ui-v4.js"></script>
+    <script src="../munetios-ui/munetios-ui-v4.5.js"></script>
     <script src="../account/account-i18n.js"></script>
     <script src="media-sync.js"></script>
     <script src="../account/account-core.js"></script>
@@ -23559,6 +23561,7 @@ try {
     <script src="/shared/drive-editor-links.js"></script>
     <script src="drive-bridge.js"></script>
     <script src="/shared/app-links.js"></script>
+    <script nonce="erjntgeryfheusjfhbdffeshF34YUH34yuhfuew8ufh34uidIRFEh3ui">if (!MunetiosAppLinks.production) document.getElementById("tasksAppFrame").src = MunetiosAppLinks.url("tasks");</script>
     <script src="/shared/munetios-locales.js"></script>
     <script src="omni-ai-i18n.js"></script>
     <script src="/shared/munetios-ai-assist.js"></script>

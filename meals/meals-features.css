@@ -116,3 +116,6 @@
   .mf-recipe { box-shadow: none !important; border: 0 !important; background: #fff !important; color: #000 !important; max-height: none !important; }
   .mf-recipe .mu-dialog-actions, .mf-recipe [data-mu-close], .mf-stepper .mu-icon-btn { display: none !important; }
 }
+
+/* These chips flow in a row, so they keep full side padding instead of the slim grid cells */
+.mu-chip-grid:is(.mf-diet-chips, .mf-filter-chips) .mu-chip { padding-inline: 16px; }

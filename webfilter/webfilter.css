@@ -401,3 +401,6 @@ a.wf-dash-row:hover { background: var(--mu-hover); }
   .wf-stat-grid { grid-template-columns: minmax(0, 1fr); }
 }
 [data-page="safety"] .mu-row > .mu-row-info, [data-page="dashboard"] .mu-row > .mu-row-info { flex: 1 1 auto; min-width: 0; }
+
+/* Four actions fit on one line in the rule dialogs; longer languages use a second row */
+[data-wf-segmented] button { padding-inline: 14px; }

@@ -3,11 +3,11 @@ importScripts("/shared/offline-shell.js");
 const dedicatedHost = new URL(self.registration.scope).hostname === "mail.munetios.com";
 
 self.installMunetiosOfflineShell({
-    cacheName: "munetios-mail-shell-v25",
+    cacheName: "munetios-mail-shell-v26",
     obsolete: (name) => name.startsWith("munetios-mail-shell-"),
     assetsOnly: true,
     required: [
-        "/mail/", "/mail/mail.css", "/mail/manifest.json", "/munetios-ui/munetios-ui-v4.css", "/munetios-ui/munetios-ui-v4.js", "/account/account-menu.css", "/account/account-i18n.js",
+        "/mail/", "/mail/mail.css", "/mail/manifest.json", "/munetios-ui/munetios-ui-v4.css", "/munetios-ui/munetios-ui-v4.js", "/munetios-ui/munetios-ui-v4.5.css", "/munetios-ui/munetios-ui-v4.5.js", "/account/account-menu.css", "/account/account-i18n.js",
         "/account/account-core.js", "/account/account-menu.js", "/account/workspace-scope.js", "/shared/munetios-locales.js", "/shared/cloud-i18n.js", "/shared/munetios-cloud.js", "/mail/strings.js",
         "/mail/i18n/core.js", "/mail/i18n/fr.js", "/mail/i18n/es.js", "/mail/i18n/de.js", "/mail/i18n/it.js", "/mail/i18n/pt.js", "/mail/i18n/zh.js", "/mail/i18n/ko.js", "/mail/i18n/ar.js",
         "/mail/i18n/hi.js", "/mail/i18n/ai.js", "/shared/munetios-ai-assist.js", "/mail/js/ai.js", "/mail/js/app.js", "/mail/js/api.js", "/mail/js/state.js", "/mail/js/i18n.js", "/mail/js/ui.js", "/mail/js/theme-schema.js", "/mail/js/customize.js",

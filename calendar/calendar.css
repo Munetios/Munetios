@@ -44,6 +44,7 @@ body.cal-app { margin: 0; background: var(--mu-bg); min-height: 100vh; }
 .cal-cal-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .cal-shared-icon { color: var(--mu-text-muted); }
 .cal-labels { gap: 8px; }
+.cal-labels .mu-chip { padding-inline: 16px; }
 .cal-clocks { display: grid; gap: 6px; }
 .cal-clock { display: flex; align-items: center; gap: 10px; justify-content: space-between; padding: 8px 6px 8px 14px; border-radius: var(--mu-radius-md); background: var(--mu-glass-flat); }
 .cal-clock > span { min-width: 0; overflow-wrap: anywhere; }
@@ -227,9 +228,9 @@ body.cal-app { margin: 0; background: var(--mu-bg); min-height: 100vh; }
   .cal-actions { height: 56px; margin-inline-start: auto; }
   .cal-title-capsule { order: 3; flex: 1 1 100%; height: 56px; padding-inline-end: 6px; }
   .cal-title-capsule .cal-view-select { width: auto; flex: 0 0 auto; margin-inline-start: auto; }
-  .cal-title-capsule .cal-view-select .mu-select-button { min-width: 0; padding-inline: 14px 10px; }
+  .cal-title-capsule .cal-view-select .mu-select-button { min-width: 0; gap: 4px; padding-inline: 12px 8px; }
   .cal-title-capsule > .mu-icon-btn { width: 40px; height: 40px; }
-  .cal-range { flex: 1 1 auto; font-size: var(--mu-fs-body); padding-inline: 6px; }
+  .cal-range { flex: 1 1 auto; font-size: var(--mu-fs-body); padding-inline: 2px; }
   .cal-today { padding-inline: 12px; }
   .cal-today > span:last-child { display: none; }
   /* The open search covers the first row, so hide what sits beneath it. */

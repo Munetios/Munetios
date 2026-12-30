@@ -1600,11 +1600,11 @@
     const value = field.dataset.value || "";
     let label = field.querySelector(".mu-picker-value");
     if (!label) {
-      field.insertAdjacentHTML("afterbegin", (kind === "color" ? '<span class="mu-picker-swatch" aria-hidden="true"></span>' : iconHtml({ date: "calendar_today", time: "schedule", datetime: "event" }[kind] || "tune")) + '<span class="mu-picker-value"></span>');
+      field.insertAdjacentHTML("afterbegin", (kind === "color" ? '<span class="mu-picker-swatch" aria-hidden="true"></span>' : iconHtml({ date: "calendar_today", time: "schedule", datetime: "event", daterange: "date_range" }[kind] || "tune")) + '<span class="mu-picker-value"></span>');
       label = field.querySelector(".mu-picker-value");
       label.dataset.placeholder = field.dataset.placeholder || "";
     }
-    label.textContent = formatPickerValue(kind, value, field.dataset.locale);
+    label.textContent = (window.MunetiosUI?.formatPickerValue || formatPickerValue)(kind, value, field.dataset.locale);
     const swatch = field.querySelector(".mu-picker-swatch");
     if (swatch) swatch.style.background = value || "transparent";
     if (field.dataset.input) { const input = document.getElementById(field.dataset.input); if (input) input.value = value; }
@@ -1614,10 +1614,12 @@
     if (!field || field.disabled) return;
     if (openPicker && openPicker.anchor === field) { closePicker(true); return; }
     const kind = field.getAttribute("data-mu-picker");
-    const fn = { color: pickColor, date: pickDate, time: pickTime, datetime: pickDateTime }[kind];
+    // Through the public object, so munetios-ui-v4.5.js can put its own pickers behind the same fields.
+    const ui = window.MunetiosUI;
+    const fn = { color: ui.pickColor, date: ui.pickDate, time: ui.pickTime, datetime: ui.pickDateTime, daterange: ui.pickDateRange }[kind];
     if (!fn) return;
     fn({
-      anchor: field, value: field.dataset.value, locale: field.dataset.locale, allowClear: field.hasAttribute("data-clearable"),
+      anchor: field, toggle: true, value: field.dataset.value, locale: field.dataset.locale, allowClear: field.hasAttribute("data-clearable"),
       onPick(value) {
         field.dataset.value = value || "";
         syncPickerField(field);

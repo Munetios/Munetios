@@ -2,12 +2,12 @@ importScripts("/shared/offline-shell.js");
 
 const root = new URL(self.registration.scope).pathname;
 self.installMunetiosOfflineShell({
-  cacheName: "munetios-tasks-v11",
+  cacheName: "munetios-tasks-v12",
   obsolete: (name) => name.startsWith("munetios-tasks-"),
   required: [
     "./", "tasks-sync.js", "tasks-account-i18n.js", "tasks.css", "tasks-features.css",
     "tasks-features.js", "tasks-features-i18n.js", "tasks-locales.js",
-    "/munetios-ui/munetios-ui-v4.css", "/munetios-ui/munetios-ui-v4.js",
+    "/munetios-ui/munetios-ui-v4.css", "/munetios-ui/munetios-ui-v4.js", "/munetios-ui/munetios-ui-v4.5.css", "/munetios-ui/munetios-ui-v4.5.js",
     "/account/workspace-scope.js", "/account/account-menu.css", "/account/account-i18n.js",
     "/account/account-core.js", "/account/account-menu.js", "/shared/test-error.js", "/shared/munetios-locales.js",
     "/shared/app-links.js", "/shared/munetios-ai-assist.js", "/shared/munetios-ask-ai-i18n.js", "/shared/munetios-ask-ai.js", "/shared/munetios-ask-ai.css",

@@ -4,7 +4,7 @@
  * and only for files the person marked "Available offline"). Background Sync wakes the app to send changes
  * queued while offline.
  */
-const SHELL = "munetios-drive-shell-v31";
+const SHELL = "munetios-drive-shell-v32";
 const HTML_PREVIEW_FRAME = "/drive/html-preview-frame/";
 const ASSETS = [
   HTML_PREVIEW_FRAME, "/drive/js/html-preview.js", "/drive/vendor/preview-runtime.js",
@@ -20,7 +20,7 @@ const ASSETS = [
   "/omniwrite/native-files.js", "/omniwrite/sheets/sheets-engine.js", "/omniwrite/design/design-2d.js", "/omniwrite/design/design-3d.js", "/shared/drive-editor-links.js",
   "/drive/i18n/en.js", "/drive/i18n/es.js", "/drive/i18n/fr.js", "/drive/i18n/de.js", "/drive/i18n/it.js", "/drive/i18n/pt.js", "/drive/i18n/zh.js",
   "/drive/i18n/ko.js", "/drive/i18n/ar.js", "/drive/i18n/hi.js", "/drive/i18n/co.js", "/drive/i18n/index.js",
-  "/munetios-ui/munetios-ui-v4.css", "/munetios-ui/munetios-ui-v4.js", "/account/account-menu.css", "/account/account-i18n.js", "/account/account-core.js",
+  "/munetios-ui/munetios-ui-v4.css", "/munetios-ui/munetios-ui-v4.js", "/munetios-ui/munetios-ui-v4.5.css", "/munetios-ui/munetios-ui-v4.5.js", "/account/account-menu.css", "/account/account-i18n.js", "/account/account-core.js",
   "/account/account-menu.js", "/account/workspace-scope.js", "/shared/munetios-locales.js", "/shared/test-error.js", "/shared/cloud-i18n.js", "/shared/munetios-cloud.js",
   "/fonts/google-sans-flex/munetios-ui-v4-font.ttf",
 ];

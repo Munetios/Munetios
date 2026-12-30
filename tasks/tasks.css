@@ -108,14 +108,14 @@ html.tasks-reduce-transparency .mu-root .create-task-container {
 }
 .mu-root .btn-primary,
 .mu-root #createTaskBtn {
-  background: var(--mu-accent);
+  background: var(--mu-fill-primary, var(--mu-accent));
   border-color: transparent;
   color: #ffffff;
   box-shadow: 0 8px 22px color-mix(in srgb, var(--mu-accent) 32%, transparent);
 }
 .mu-root .btn-primary:hover,
 .mu-root #createTaskBtn:hover {
-  background: color-mix(in srgb, var(--mu-accent) 88%, #ffffff);
+  filter: brightness(1.12);
 }
 .mu-root .btn-outline {
   background: transparent;

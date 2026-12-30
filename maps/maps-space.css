@@ -72,7 +72,8 @@
 .mf-moon-sub { color: var(--mu-text-muted); font-size: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mf-moon-back { flex: 0 0 auto; }
 body:is(.mf-moon-mode, .mf-solar-open) :is(.mf-readout-wrap, .mf-traffic-legend, .home-panel, .maplibregl-ctrl-bottom-left) { display: none !important; }
-body.mf-solar-open :is(.mf-moon, .mf-halo) { display: none !important; }
+/* The solar system has its own bar in the same place as the Moon and planet one. */
+body.mf-solar-open :is(.mf-moon, .mf-halo, .mf-moon-bar) { display: none !important; }
 body.mf-moon-mode #mapCanvas .maplibregl-marker,
 body.mf-moon-mode #mapCanvas .maplibregl-popup { display: none !important; }
 

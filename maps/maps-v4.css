@@ -183,7 +183,7 @@ body.mu-root.theme-light { color: var(--mu-text); background: var(--mu-bg); }
   cursor: pointer;
 }
 .mu-root :is(.dir-go-btn, .start-nav-btn, .confirm-ok-btn, .marker-editor-btn.primary, .captcha-btn) {
-  background: var(--mu-accent);
+  background: var(--mu-fill-primary, var(--mu-accent));
   border-color: transparent;
   color: #ffffff;
   box-shadow: 0 8px 22px color-mix(in srgb, var(--mu-accent) 32%, transparent);

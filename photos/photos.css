@@ -183,7 +183,7 @@ body.ph-viewer-open {
   flex: 1 1 auto;
   min-width: 0;
   min-height: calc(100vh - 108px);
-  padding: 16px;
+  padding: 24px;
   overflow: hidden;
   border-radius: var(--mu-radius-xl);
 }
@@ -218,9 +218,11 @@ body.ph-viewer-open {
 .ph-filters {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
 }
 .ph-filters .mu-chip {
+  flex: none;
+  padding-inline: 18px;
   white-space: nowrap;
 }
 .ph-toolbar-end {
@@ -233,6 +235,7 @@ body.ph-viewer-open {
   gap: 6px;
 }
 .ph-color-filter .mu-swatch {
+  flex: none;
   width: 30px;
   height: 30px;
 }
@@ -1203,7 +1206,7 @@ body.ph-viewer-open {
     display: none;
   }
   .ph-main {
-    padding: 8px;
+    padding: 16px 14px;
     border-radius: var(--mu-radius-lg);
   }
   .ph-compare.is-side {

@@ -2,7 +2,7 @@ importScripts("/shared/offline-shell.js");
 
 const scope = new URL(self.registration.scope);
 const root = scope.pathname;
-const cacheName = "omniwrite-cache-v141";
+const cacheName = "omniwrite-cache-v148";
 
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
@@ -35,7 +35,7 @@ self.installMunetiosOfflineShell({
     "/fonts/google-sans-code/google-sans-code.ttf", "/fonts/google-sans-code/google-sans-code-italic.ttf", "/tone.js", "spellcheck-en.txt",
     "sheets/sheets.css", "sheets/sheets-shell.css", "sheets/sheets-engine.js", "sheets/sheets-files.js", "sheets/sheets.js",
     "design/design.css", "design/design-shell.css", "design/design-2d.js", "design/design-3d.js", "design/design-templates.js", "design/design-merge.js", "design/design.js",
-    "/signin/translations.js", "/munetios-ui/munetios-ui-v4.css", "/munetios-ui/munetios-ui-v4.js",
+    "/signin/translations.js", "/munetios-ui/munetios-ui-v4.css", "/munetios-ui/munetios-ui-v4.js", "/munetios-ui/munetios-ui-v4.5.css", "/munetios-ui/munetios-ui-v4.5.js",
     "/munetios-ui/media-player-styles.js", "/munetios-ui/youtube-i18n.js", "/munetios-ui/youtube-player.js",
     "/account/account-menu.css", "/account/account-i18n.js", "/account/account-core.js", "/account/account-menu.js", "/shared/test-error.js",
   ],

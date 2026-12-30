@@ -122,8 +122,8 @@ body.mu-root { overflow-x: hidden; }
   transition: background-color 0.14s ease;
 }
 .topbar-right-action:hover { background: var(--mu-hover); }
-#createNoteBtn { background: var(--mu-accent); color: #ffffff; padding: 0 18px; box-shadow: 0 8px 22px color-mix(in srgb, var(--mu-accent) 32%, transparent); }
-#createNoteBtn:hover { background: color-mix(in srgb, var(--mu-accent) 88%, #ffffff); }
+#createNoteBtn { background: var(--mu-fill-primary, var(--mu-accent)); color: #ffffff; padding: 0 18px; box-shadow: 0 8px 22px color-mix(in srgb, var(--mu-accent) 32%, transparent); }
+#createNoteBtn:hover { filter: brightness(1.12); }
 .topbar-right-action-label { color: inherit; }
 #mobileSearchBtn { display: none; }
 .munetios-account-slot { display: flex; align-items: center; margin-inline-start: 4px; }
@@ -238,7 +238,7 @@ body.mu-root { overflow-x: hidden; }
   min-height: var(--mu-control);
   padding: 0 22px;
   border-radius: var(--mu-radius-pill);
-  background: var(--mu-accent);
+  background: var(--mu-fill-primary, var(--mu-accent));
   color: #ffffff;
   cursor: pointer;
   white-space: nowrap;
@@ -440,7 +440,7 @@ body.mu-root { overflow-x: hidden; }
   border: 1px solid var(--mu-border);
   background: var(--mu-glass-flat);
 }
-.sn-vn-play { display: inline-grid; place-items: center; width: 48px; height: 48px; flex: 0 0 auto; border-radius: 50%; background: var(--mu-accent); color: #ffffff; cursor: pointer; }
+.sn-vn-play { display: inline-grid; place-items: center; width: 48px; height: 48px; flex: 0 0 auto; border-radius: 50%; background: var(--mu-fill-primary, var(--mu-accent)); color: #ffffff; cursor: pointer; }
 .sn-vn-time-wrap { flex: 1 1 auto; min-width: 0; display: grid; gap: 4px; }
 .sn-vn-time-label { display: flex; justify-content: space-between; color: var(--mu-text-muted); font-variant-numeric: tabular-nums; }
 .sn-vn-vol-wrap { display: flex; align-items: center; gap: 6px; }
@@ -464,7 +464,7 @@ body.mu-root { overflow-x: hidden; }
 }
 .pm-btn:hover { background: var(--mu-field-hover); }
 .pm-btn.active { background: var(--mu-current-bg); border-color: var(--mu-current-border); color: var(--mu-current-text); }
-.pm-btn.done { background: var(--mu-accent); border-color: transparent; color: #ffffff; }
+.pm-btn.done { background: var(--mu-fill-primary, var(--mu-accent)); border-color: transparent; color: #ffffff; }
 .paint-canvas-wrap { padding: 16px 22px 22px; overflow: auto; }
 .paint-canvas { display: block; max-width: 100%; border-radius: var(--mu-radius-md); touch-action: none; cursor: crosshair; }
 
@@ -584,7 +584,7 @@ body.mu-root { overflow-x: hidden; }
   padding: 0 20px;
   border: 0;
   border-radius: var(--mu-radius-pill);
-  background: var(--mu-accent);
+  background: var(--mu-fill-primary, var(--mu-accent));
   color: #ffffff;
   cursor: pointer;
 }

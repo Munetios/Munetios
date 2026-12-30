@@ -94,12 +94,12 @@ body.mu-root { overflow-x: hidden; }
   padding: 0 20px 0 14px;
   margin-inline-end: 6px;
   border-radius: var(--mu-radius-pill);
-  background: var(--mu-accent);
+  background: var(--mu-fill-primary, var(--mu-accent));
   color: #ffffff;
   cursor: pointer;
   box-shadow: 0 8px 22px color-mix(in srgb, var(--mu-accent) 32%, transparent);
 }
-.topbar-button:hover { background: color-mix(in srgb, var(--mu-accent) 88%, #ffffff); }
+.topbar-button:hover { filter: brightness(1.12); }
 .topbar-item {
   display: inline-grid;
   place-items: center;
@@ -372,8 +372,8 @@ div.meal-image { display: grid; place-items: center; background: var(--mu-field)
   cursor: pointer;
 }
 .text-btn:hover { background: var(--mu-field-hover); }
-.primary-btn { background: var(--mu-accent); border-color: transparent; color: #ffffff; box-shadow: 0 8px 22px color-mix(in srgb, var(--mu-accent) 32%, transparent); }
-.primary-btn:hover { background: color-mix(in srgb, var(--mu-accent) 88%, #ffffff); }
+.primary-btn { background: var(--mu-fill-primary, var(--mu-accent)); border-color: transparent; color: #ffffff; box-shadow: 0 8px 22px color-mix(in srgb, var(--mu-accent) 32%, transparent); }
+.primary-btn:hover { filter: brightness(1.12); }
 .danger-btn { color: var(--mu-danger); border-color: color-mix(in srgb, var(--mu-danger) 45%, transparent); background: transparent; }
 .danger-btn:hover { background: color-mix(in srgb, var(--mu-danger) 14%, transparent); }
 
