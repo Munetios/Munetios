@@ -610,7 +610,9 @@ function installUploads(router, { store, route, requireAccount, access, text, im
     const id = req.params[0], file = req.params[1];
     if (/\.part$/.test(file)) throw failure('not_found', 404);
     const token = req.query.token ? verifyMediaToken(req.query.token) : null;
-    const tokenValid = token && token.v === String(id) && (token.f === file || token.f === '*' && !/^mp4-|^download\.mp4$|^original\.mp4$/.test(file)) && (!token.a || token.a === req.svpAccount || token.offline);
+    // A previously issued playback token must never grant access to a draft.
+    const current = token ? await store.get('video', id) : null;
+    const tokenValid = current && current.visibility !== 'draft' && current.published !== false && token && token.v === String(id) && (token.f === file || token.f === '*' && !/^mp4-|^download\.mp4$|^original\.mp4$/.test(file)) && (!token.a || token.a === req.svpAccount || token.offline);
     let value, manager = false;
     if (tokenValid && (token.name || token.offline)) requireFeature(req, 'downloads');
     if (tokenValid && restricts(req)) value = await access('video', id, req);
