@@ -15,7 +15,7 @@ async function reviewer(store, req) {
 
 async function canPreview(store, req, video) {
   if (!readyDraft(video)) return false;
-  if (!['/watch', '/ready-drafts', '/search', '/captions'].includes(req.path) && !req.path.startsWith('/media/')) return false;
+  if (!['/watch', '/search', '/captions'].includes(req.path) && !req.path.startsWith('/media/')) return false;
   if (req.path === '/search' && String(req.query.q).trim().toLowerCase() !== 'is:ready-draft') return false;
   return reviewer(store, req);
 }

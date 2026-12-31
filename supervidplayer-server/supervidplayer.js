@@ -481,21 +481,29 @@ function installSuperVidPlayer(app, db, { resolveAccount, expectedOrigin, hasTwo
   }));
   router.get('/recommendations', route(async (req, res) => res.json(await feed(req))));
   router.get('/shorts', route(async (req, res) => res.json(await feed(req, { shorts: true }))));
-  router.get(['/ready-drafts', '/search'], route(async (req, res) => {
-    if (req.path === '/ready-drafts' || String(req.query.q).trim().toLowerCase() === 'is:ready-draft') {
-      res.set('X-SVP-Draft-Review', '3');
+  router.get('/search', route(async (req, res) => {
+    if (String(req.query.q).trim().toLowerCase() === 'is:ready-draft') {
       res.set('Cache-Control', 'private, no-store');
-      if (!await draftReview.reviewer(store, req)) throw failure('not_found', 404);
       const videos = [];
-      let cursor = '';
-      for (;;) {
-        const page = await store.list('video', { cursor, limit: 100 });
-        const allowed = await accessible('video', page.filter(draftReview.readyDraft), req);
-        videos.push(...allowed.filter(draftReview.readyDraft));
-        if (page.length < 100) break;
-        cursor = page.at(-1).id;
+      if (await draftReview.reviewer(store, req)) {
+        let cursor = '';
+        for (;;) {
+          const page = await store.list('video', { cursor, limit: 100 });
+          for (const candidate of page.filter(draftReview.readyDraft)) {
+            try {
+              const item = await access('video', candidate.id, req);
+              if (!draftReview.readyDraft(item)) continue;
+              const { id, title, channelId, channelName, channelHandle, durationSeconds, createdAt, visibility, status, kind } = item;
+              videos.push({ id, title, channelId, channelName, channelHandle, durationSeconds, createdAt, visibility, status, kind, thumbnail: item.thumbnail || item.thumbnailUrl || null });
+            } catch (err) {
+              if (![403, 404, 409, 410, 425].includes(err.status)) throw err;
+            }
+          }
+          if (page.length < 100) break;
+          cursor = page.at(-1).id;
+        }
       }
-      return res.json({ signedIn: true, videos, results: videos, channels: [], nextCursor: null });
+      return res.json({ signedIn: Boolean(req.svpAccount), videos, results: videos, channels: [], nextCursor: null });
     }
     const inside = req.query.inside === '1';
     const results = !inside && req.query.type === 'channels' ? {videos:[],nextCursor:null} : await feed(req, { search: true });

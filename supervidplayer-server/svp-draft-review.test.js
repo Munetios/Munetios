@@ -33,8 +33,8 @@ test('review follows authenticated owner across channels, never a supplied email
     assert.equal(await canPreview(db, { ...request, svpAccount: '17', query: { email: 'munetios@munetios.com' } }, draft), false);
   }
 });
-test('dedicated preview route and normalized command preserve reviewer scope', async () => {
-  for (const path of ['/ready-drafts','/search']) {
+test('normalized search command preserve reviewer scope', async () => {
+  for (const path of ['/search']) {
     const req = { ...request, path, query: {q: ' IS:READY-DRAFT '} };
     assert.equal(await canPreview(store(), req, draft), true);
     assert.equal(await canPreview(store(), {...req, svpAccount: ''}, draft), false);
