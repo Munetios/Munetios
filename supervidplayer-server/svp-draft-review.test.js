@@ -14,10 +14,10 @@ test('official channel may search and preview', async () => {
   for (const path of ['/watch', '/media/9/video.mp4', '/captions', '/search'])
     assert.equal(await canPreview(store(), { ...request, path, query: { q: 'is:ready-draft' } }, draft), true);
 });
-test('deny guests, other accounts, inactive channel and transferred or suspended identity', async () => {
+test('deny guests, other accounts, transferred or suspended identity', async () => {
   for (const svpAccount of [undefined, '17', 'munetios'])
     assert.equal(await canPreview(store(), { ...request, svpAccount }, draft), false);
-  for (const db of [store(null), store('other'), store(id, { verified: false }), store(id, { ownerAccountId: '17' }), store(id, { status: 'suspended' }), store(id, { deletedAt: 'today' })])
+  for (const db of [store(id, { verified: false }), store(id, { ownerAccountId: '17' }), store(id, { status: 'suspended' }), store(id, { deletedAt: 'today' })])
     assert.equal(await canPreview(db, request, draft), false);
 });
 test('reject other states, embeds, exports and mutations', async () => {
@@ -25,4 +25,11 @@ test('reject other states, embeds, exports and mutations', async () => {
     assert.equal(await canPreview(store(), request, { ...draft, ...change }), false);
   for (const change of [{ method: 'POST' }, { query: { embed: '1' } }, { path: '/search' }, { path: '/cast' }, { path: '/offline' }, { path: '/downloads/options' }])
     assert.equal(await canPreview(store(), { ...request, ...change }, draft), false);
+});
+
+test('review follows authenticated owner across channels, never a supplied email', async () => {
+  for (const db of [store(null), store('other')]) {
+    assert.equal(await canPreview(db, request, draft), true);
+    assert.equal(await canPreview(db, { ...request, svpAccount: '17', query: { email: 'munetios@munetios.com' } }, draft), false);
+  }
 });

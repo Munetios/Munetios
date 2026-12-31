@@ -6,9 +6,7 @@ function readyDraft(video) {
 }
 
 async function reviewer(store, req) {
-  if (req.svpAccount !== officialOwner || req.method !== 'GET' || req.query.embed === '1') return false;
-  const settings = await store.get('settings', officialOwner);
-  if (settings?.activeChannelId !== officialChannel) return false;
+  if (String(req.svpAccount) !== officialOwner || req.method !== 'GET' || req.query.embed === '1') return false;
   const channel = await store.get('channel', officialChannel);
   return channel?.id === officialChannel && channel.ownerAccountId === officialOwner &&
     channel.verified === true && channel.handle === 'munetios' &&
