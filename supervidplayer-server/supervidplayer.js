@@ -1,3 +1,4 @@
+const draftReview = require('./svp-draft-review');
 const { alwaysAvailable } = require('./svp-video-features');
 const express = require('express');
 const { randomUUID } = require('node:crypto');
@@ -172,7 +173,8 @@ function installSuperVidPlayer(app, db, { resolveAccount, expectedOrigin, hasTwo
     if (manage) { if (!owner) throw failure('forbidden', 403); return value; }
     const organizationBlock = webFilter.contentBlocked(req, kind, value, channel, owner);
     if (organizationBlock) throw failure(organizationBlock, 403);
-    if (!owner && (value.published === false || ['draft', 'hidden'].includes(value.visibility) || value.visibility === 'scheduled' && !(Date.parse(value.publishAt) <= Date.now()) && !waitingRoom)) throw failure('not_found', 404);
+    const preview = !owner && kind === 'video' && !nested && await draftReview.canPreview(store, req, value);
+    if (!owner && !preview && (value.published === false || ['draft', 'hidden'].includes(value.visibility) || value.visibility === 'scheduled' && !(Date.parse(value.publishAt) <= Date.now()) && !waitingRoom)) throw failure('not_found', 404);
     if (!owner && value.expiresAt && new Date(value.expiresAt) <= new Date()) throw failure('not_found', 404);
     let policy, safe;
     if (kind === 'video') throw new Error('SafeVideo is not part of the public source (see supervidplayer-server/README.md)');
@@ -480,6 +482,20 @@ function installSuperVidPlayer(app, db, { resolveAccount, expectedOrigin, hasTwo
   router.get('/recommendations', route(async (req, res) => res.json(await feed(req))));
   router.get('/shorts', route(async (req, res) => res.json(await feed(req, { shorts: true }))));
   router.get('/search', route(async (req, res) => {
+    if (req.query.q === 'is:ready-draft') {
+      res.set('Cache-Control', 'private, no-store');
+      if (!await draftReview.reviewer(store, req)) throw failure('not_found', 404);
+      const videos = [];
+      let cursor = '';
+      for (;;) {
+        const page = await store.list('video', { cursor, limit: 100 });
+        const allowed = await accessible('video', page.filter(draftReview.readyDraft), req);
+        videos.push(...allowed.filter(draftReview.readyDraft));
+        if (page.length < 100) break;
+        cursor = page.at(-1).id;
+      }
+      return res.json({ signedIn: true, videos, results: videos, channels: [], nextCursor: null });
+    }
     const inside = req.query.inside === '1';
     const results = !inside && req.query.type === 'channels' ? {videos:[],nextCursor:null} : await feed(req, { search: true });
     const query = typeof req.query.q === 'string' ? req.query.q.trim() : '';
@@ -790,7 +806,7 @@ function installSuperVidPlayer(app, db, { resolveAccount, expectedOrigin, hasTwo
     res.json({ channel: await channelFor(channel.id, req) });
   }));
   router.post('/channel/report', route(async (req,res) => res.json({ report: await report('channel', req.body.channelId, req, req.body) })));
-  router.get('/watch', route(async (req, res) => res.json({ video: await video(req.query.video, req) })));
+  router.get('/watch', route(async (req, res) => res.set('Cache-Control', 'private, no-store').json({ video: await video(req.query.video, req) })));
   router.post('/watch', route(async (req, res) => {
     const body = req.body || {}, id = String(body.videoId || ''); await video(id, req);
     if (body.action === 'reaction') {
