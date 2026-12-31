@@ -481,8 +481,9 @@ function installSuperVidPlayer(app, db, { resolveAccount, expectedOrigin, hasTwo
   }));
   router.get('/recommendations', route(async (req, res) => res.json(await feed(req))));
   router.get('/shorts', route(async (req, res) => res.json(await feed(req, { shorts: true }))));
-  router.get('/search', route(async (req, res) => {
-    if (req.query.q === 'is:ready-draft') {
+  router.get(['/ready-drafts', '/search'], route(async (req, res) => {
+    if (req.path === '/ready-drafts' || String(req.query.q).trim().toLowerCase() === 'is:ready-draft') {
+      res.set('X-SVP-Draft-Review', '3');
       res.set('Cache-Control', 'private, no-store');
       if (!await draftReview.reviewer(store, req)) throw failure('not_found', 404);
       const videos = [];
