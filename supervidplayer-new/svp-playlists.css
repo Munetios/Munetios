@@ -1,0 +1,403 @@
+/* New SuperVidPlayer Playlists. It's also a .svp-home, .svp-ex and .svp-fl, so its cards and headings look like theirs. */
+.svp-pls-library,
+.svp-pls-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+.svp-pls [data-part="cards"] {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+}
+.svp-pls-tools:has(> .svp-home-tabs[hidden]) {
+  grid-template-columns: minmax(0, 440px);
+}
+.svp-pls .svp-ch-find {
+  flex: 1 1 380px;
+  width: 100%;
+}
+
+/* ---------------------------------------------------------------- covers */
+.svp-pls-mosaic {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 3px;
+}
+.svp-pls-mosaic > :is(img, .svp-result-blank) {
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.svp-pls .svp-ch-stack .svp-result-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.svp-pls-cover {
+  display: grid;
+}
+.svp-pls-cover > * {
+  grid-area: 1 / 1;
+}
+.svp-pls .svp-pls-play {
+  position: relative;
+  z-index: 3;
+  place-self: center;
+  width: 68px;
+  height: 68px;
+  margin-top: 14px; /* the stack's edges are above the picture */
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  /* Glass: two see-through layers, so the icon still reads on a bright picture */
+  background: linear-gradient(rgba(24, 8, 48, 0.3), rgba(24, 8, 48, 0.3)), rgba(24, 8, 48, 0.5);
+  -webkit-backdrop-filter: blur(2px) saturate(1.6);
+  backdrop-filter: blur(2px) saturate(1.6);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 10px 28px rgba(24, 8, 48, 0.4);
+  color: #fff;
+  font-size: 28px;
+  transition:
+    opacity 0.2s ease,
+    scale 0.35s var(--mx-spring);
+}
+@media (hover: hover) {
+  .svp-pls-card:not(:hover, :focus-within) .svp-pls-play {
+    opacity: 0;
+    scale: 0.8;
+  }
+}
+.svp-pls-card:hover .svp-ch-stack::before {
+  translate: 0 -3px;
+}
+.svp-pls .svp-ch-stack::before {
+  transition: translate 0.3s var(--mx-spring);
+}
+.svp-pls .svp-pls-card .svp-home-info {
+  grid-template-columns: minmax(0, 1fr);
+}
+.svp-pls-facts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.svp-pls-facts > icon {
+  flex: none;
+}
+
+/* Watch later is wide, before the others */
+.svp-pls .svp-pls-later {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+  align-items: center;
+  gap: 28px;
+  padding: 16px;
+  border-radius: 38px;
+}
+.svp-pls-later h2 {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 0;
+  font-size: 34px;
+}
+.svp-pls-later h2 > icon {
+  color: var(--mu-accent);
+}
+.svp-pls-later .svp-result-text {
+  gap: 12px;
+}
+.svp-pls-over {
+  position: relative;
+  z-index: 2;
+}
+
+/* ---------------------------------------------------------------- one playlist */
+.svp-pls-back {
+  justify-self: start;
+}
+[dir="rtl"] .svp-pls-back > icon {
+  scale: -1 1;
+}
+.svp-pls-layout {
+  display: grid;
+  grid-template-columns: minmax(300px, 390px) minmax(0, 1fr);
+  align-items: start;
+  gap: 24px;
+}
+.svp-pls-side {
+  position: sticky;
+  top: 88px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  max-height: calc(100dvh - 104px);
+  padding: 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--mu-border);
+  border-radius: 38px;
+}
+.svp-pls-side .svp-result-thumb {
+  border-radius: 26px;
+}
+.svp-pls-side > .svp-result-text {
+  gap: 10px;
+  padding-inline: 6px;
+}
+.svp-pls-side h1 {
+  margin: 0;
+  outline: none;
+  font-size: 32px;
+  font-weight: 300;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+.svp-pls-side .svp-result-badge {
+  justify-self: start;
+}
+.svp-pls-about {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.svp-pls-main {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.svp-pls-main > .mx-btn {
+  flex: 1 1 140px;
+}
+.svp-pls-side .svp-fl-actions .mx-icon-btn {
+  border: 1px solid var(--mu-border);
+  background: var(--mu-field);
+}
+.svp-pls-side .svp-card-more {
+  margin: 0;
+}
+.svp-pls-videos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.svp-pls .svp-pls-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.svp-pls .svp-pls-row {
+  grid-template-columns: auto minmax(150px, 230px) minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 6px 14px;
+  scroll-margin-block: 92px 16px; /* below the top bar */
+  padding: 10px;
+  border-radius: 30px;
+}
+.svp-pls .svp-pls-row.svp-home-bone {
+  grid-template-columns: minmax(150px, 230px) minmax(0, 1fr);
+}
+.svp-pls .svp-pls-row > .svp-result-thumb {
+  grid-column: auto;
+  align-self: center;
+}
+.svp-pls-row.is-short .svp-result-thumb img {
+  object-fit: contain;
+}
+.svp-pls .svp-pls-row .svp-result-text {
+  gap: 6px;
+  padding: 0;
+}
+.svp-pls .svp-pls-row h3 {
+  font-size: 20px;
+}
+.svp-pls .svp-pls-row :is(.svp-result-about, .svp-result-badges) {
+  display: none; /* it's a list to look through */
+}
+.svp-pls .svp-pls-row > :is(.svp-card-more, .svp-hs-remove) {
+  position: relative;
+  z-index: 2;
+  align-self: center;
+  margin: 0;
+}
+.svp-pls .svp-pls-row > .svp-card-more {
+  margin-inline-end: -8px;
+}
+.svp-pls-lead {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  min-width: 48px;
+}
+.svp-pls-lead > * {
+  grid-area: 1 / 1;
+}
+.svp-pls-place {
+  color: var(--mu-text-muted);
+  transition: opacity 0.15s ease;
+}
+.svp-pls .svp-pls-handle {
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+.is-found .svp-pls-handle {
+  display: none;
+}
+/* A number until the pointer is there, then the handle. Touch screens show both. */
+@media (hover: hover) {
+  .svp-pls-row:not(:hover, :focus-within, .is-dragging) .svp-pls-handle {
+    opacity: 0;
+  }
+  :not(.is-found) > .svp-pls-row:is(:hover, :focus-within, .is-dragging) .svp-pls-place:has(+ .svp-pls-handle) {
+    opacity: 0;
+  }
+}
+@media (hover: none) {
+  .svp-pls-lead {
+    grid-template-columns: auto auto;
+  }
+  .svp-pls-lead > * {
+    grid-area: auto;
+  }
+}
+.svp-pls-row.is-dragging {
+  z-index: 5;
+  border-color: var(--mu-accent);
+  box-shadow: 0 18px 46px rgba(24, 8, 48, 0.5);
+  transition: none;
+  animation: none;
+}
+.is-sorting > .svp-pls-row {
+  animation: none;
+}
+.svp-is-sorting,
+.svp-is-sorting * {
+  cursor: grabbing !important;
+  user-select: none !important;
+}
+
+/* ---------------------------------------------------------------- making one */
+.mu-dialog.svp-pls-editor {
+  width: min(680px, 100%);
+  padding: 20px;
+  overflow: hidden;
+}
+.svp-pls-editor [hidden] {
+  display: none !important;
+}
+.svp-pls-editor .mu-dialog-actions {
+  flex: none;
+}
+.svp-pls-editor-body {
+  display: grid;
+  flex: 0 1 auto;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  min-height: 0;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 28px;
+}
+.svp-pls-editor-body > * {
+  min-width: 0;
+}
+.svp-pls-editor .svp-result-facts {
+  margin: 0;
+}
+.svp-pls-art {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+.svp-pls-art > .svp-result-thumb {
+  flex: 0 1 240px;
+}
+
+/* ---------------------------------------------------------------- small screens */
+@container (width < 940px) {
+  .svp-pls-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .svp-pls-side {
+    position: static;
+    grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+    max-height: none;
+    align-items: start;
+  }
+  .svp-pls-side > .svp-result-text {
+    grid-area: 1 / 2 / 3 / 3;
+  }
+  .svp-pls-side > :is(.svp-pls-main, .svp-fl-actions) {
+    grid-column: 1 / -1;
+  }
+  .svp-pls-main > .mx-btn {
+    flex: 0 1 auto;
+  }
+}
+@container (width < 640px) {
+  .svp-pls .svp-pls-later,
+  .svp-pls-side {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    padding: 12px;
+    border-radius: 34px;
+  }
+  .svp-pls-side > .svp-result-text {
+    grid-area: auto;
+  }
+  .svp-pls-later .svp-result-text {
+    padding: 0 6px 6px;
+  }
+  .svp-pls-later h2 {
+    font-size: 28px;
+  }
+  .svp-pls-main > .mx-btn {
+    flex: 1 1 130px;
+  }
+  .svp-pls .svp-pls-row {
+    grid-template-columns: 128px minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 4px 10px;
+    padding: 8px;
+    border-radius: 26px;
+  }
+  .svp-pls .svp-pls-row.svp-home-bone {
+    grid-template-columns: 128px minmax(0, 1fr);
+  }
+  .svp-pls .svp-pls-row > .svp-result-thumb {
+    grid-area: 1 / 1;
+    align-self: start;
+    border-radius: 18px;
+  }
+  .svp-pls .svp-pls-row > .svp-result-text {
+    grid-area: 1 / 2 / 3 / 3;
+  }
+  .svp-pls .svp-pls-row > .svp-card-more {
+    grid-area: 1 / 3;
+    margin: 0;
+  }
+  .svp-pls .svp-pls-row > .svp-hs-remove {
+    grid-area: 2 / 3;
+  }
+  .svp-pls .svp-pls-row > .svp-pls-lead {
+    grid-area: 2 / 1;
+    justify-content: start;
+  }
+  .svp-pls .svp-pls-row .svp-result-channel > .mx-avatar {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .svp-pls-play,
+  .svp-pls .svp-ch-stack::before {
+    transition: none;
+  }
+}

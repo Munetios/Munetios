@@ -1,0 +1,224 @@
+<!-- Loaded by bootstrap.js. The logo, sign-in, account, notifications and apps are only here, not in
+     the fallback in index.html. svp-topbar.js makes them work. -->
+<div class="svp-topbar svp-topbar-full">
+  <div class="svp-topbar-left">
+    <button
+      type="button"
+      class="svp-topbar-menubtn mx-icon-btn liquid-glass"
+      id="menuBtn"
+      data-mx-sidebar-toggle="svpNewSidebar"
+      aria-controls="svpNewSidebar"
+      aria-expanded="false"
+      aria-label="Menu"
+      data-mx-i18n-label="menu"
+    >
+      <icon name="menu"></icon>
+    </button>
+    <a class="svp-logo liquid-glass" href="./" data-mu-press>
+      <img src="/supervidplayer-new/assets/supervidplayer-logo.png" alt="" width="44" height="44" />
+      <span class="svp-logo-text">SuperVidPlayer</span>
+    </a>
+  </div>
+  <div class="svp-topbarcenter mx-hide-narrow">
+    <div class="svp-searchbar liquid-glass" id="searchBox" role="search">
+      <input
+        type="text"
+        placeholder="Search SuperVidPlayer"
+        aria-label="Search SuperVidPlayer"
+        data-mx-i18n-placeholder="searchIn"
+        data-mx-i18n-label="searchIn"
+        data-mx-i18n-name="SuperVidPlayer"
+        autocomplete="off"
+        enterkeyhint="search"
+      />
+      <button
+        type="button"
+        class="searchBtn mx-icon-btn"
+        id="searchBtn"
+        aria-label="Search"
+        data-mx-i18n-label="search"
+      >
+        <icon name="search"></icon>
+      </button>
+      <button
+        type="button"
+        class="searchBtn mx-icon-btn"
+        id="micBtn"
+        aria-haspopup="dialog"
+        aria-expanded="false"
+        aria-label="Voice search"
+        data-mx-i18n-label="voiceSearch"
+      >
+        <icon name="mic"></icon>
+      </button>
+      <button
+        type="button"
+        class="mx-btn mx-btn-filled svp-ask"
+        data-svp-ask
+        aria-label="Ask Munetios AI"
+        data-mx-i18n-label="svpAskAiLabel"
+        hidden
+      >
+        <icon name="sparkles"></icon><span class="svp-ask-text" data-mx-i18n="svpAskAi">Ask</span>
+      </button>
+    </div>
+  </div>
+  <div class="svp-topright liquid-glass">
+    <button
+      type="button"
+      class="topbarItem mx-icon-btn mx-show-narrow"
+      id="mobileSearchBtn"
+      data-mx-search-open="mobileSearchBox"
+      aria-controls="mobileSearchBox"
+      aria-expanded="false"
+      aria-label="Search SuperVidPlayer"
+      data-mx-i18n-label="searchIn"
+      data-mx-i18n-name="SuperVidPlayer"
+    >
+      <icon name="search"></icon>
+    </button>
+
+    <button
+      type="button"
+      class="topbarItem mx-btn mx-btn-filled svp-create"
+      id="createBtn"
+      aria-haspopup="menu"
+      aria-expanded="false"
+      aria-label="Create"
+      data-mx-i18n-label="svpCreate"
+    >
+      <icon name="plus"></icon><span class="svp-create-text" data-mx-i18n="svpCreate">Create</span>
+    </button>
+    <button
+      type="button"
+      class="topbarItem mx-icon-btn"
+      data-svp-recap-open
+      aria-haspopup="dialog"
+      aria-label="Recap"
+      data-mx-i18n-label="svpRecap"
+    >
+      <icon name="party-popper"></icon>
+    </button>
+    <span class="mx-badge-anchor">
+      <button
+        type="button"
+        class="topbarItem mx-icon-btn"
+        id="notificationsBtn"
+        aria-haspopup="dialog"
+        aria-expanded="false"
+        aria-label="Notifications"
+        data-mx-i18n-label="notifications"
+      >
+        <icon name="bell"></icon>
+      </button>
+      <span
+        class="mx-badge svp-bell-badge"
+        id="notificationsBadge"
+        aria-hidden="true"
+        hidden
+      ></span>
+    </span>
+    <button
+      type="button"
+      class="topbarItem mx-icon-btn"
+      id="appsBtn"
+      aria-haspopup="dialog"
+      aria-expanded="false"
+      aria-label="Munetios Apps"
+      data-mx-i18n-label="svpApps"
+    >
+      <icon name="layout-grid"></icon>
+    </button>
+    <button
+      type="button"
+      class="topbarItem mx-icon-btn"
+      id="moreBtn"
+      aria-haspopup="menu"
+      aria-expanded="false"
+      aria-label="More options"
+      data-mx-i18n-label="more"
+    >
+      <icon name="more-vertical"></icon>
+    </button>
+    <!-- Shown until the session is known, so Sign in never flashes for someone who is signed in -->
+    <span class="svp-account-loading" id="accountLoading" aria-hidden="true">
+      <span
+        class="skeleton-circle-loading mx-skeleton mx-skeleton-circle"
+      ></span>
+    </span>
+    <a
+      class="mx-btn mx-btn-filled svp-signin"
+      id="signInBtn"
+      href="/supervidplayer-new/signin"
+      hidden
+    >
+      <icon name="circle-user"></icon
+      ><span class="svp-signin-text" data-mx-i18n="signIn">Sign in</span>
+    </a>
+    <button
+      type="button"
+      class="topbarItem mx-icon-btn"
+      id="accountBtn"
+      aria-haspopup="menu"
+      aria-expanded="false"
+      aria-label="Account"
+      data-mx-i18n-label="svpAccountMenu"
+      hidden
+    >
+      <span class="svp-account-face" aria-hidden="true"></span>
+    </button>
+  </div>
+
+  <!-- Phones: opened by the search button above -->
+  <div class="mx-search-topbar" id="mobileSearchBox" role="search" hidden>
+    <button
+      type="button"
+      class="mx-icon-btn"
+      data-mx-search-close
+      aria-label="Close"
+      data-mx-i18n-label="close"
+    >
+      <icon name="arrow-left" class="mx-icon-flip"></icon>
+    </button>
+    <input
+      type="text"
+      placeholder="Search SuperVidPlayer"
+      aria-label="Search SuperVidPlayer"
+      data-mx-i18n-placeholder="searchIn"
+      data-mx-i18n-label="searchIn"
+      data-mx-i18n-name="SuperVidPlayer"
+      autocomplete="off"
+      enterkeyhint="search"
+    />
+    <button
+      type="button"
+      class="mx-icon-btn mx-search-clear"
+      data-mx-search-clear
+      aria-label="Clear"
+      data-mx-i18n-label="clear"
+    >
+      <icon name="x"></icon>
+    </button>
+    <button
+      type="button"
+      class="mx-icon-btn"
+      id="mobileMicBtn"
+      aria-haspopup="dialog"
+      aria-expanded="false"
+      aria-label="Voice search"
+      data-mx-i18n-label="voiceSearch"
+    >
+      <icon name="mic"></icon>
+    </button>
+    <button
+      type="button"
+      class="mx-btn mx-btn-filled svp-ask"
+      data-svp-ask
+      aria-label="Ask Munetios AI"
+      data-mx-i18n-label="svpAskAiLabel"
+      hidden
+    >
+      <icon name="sparkles"></icon><span class="svp-ask-text" data-mx-i18n="svpAskAi">Ask</span>
+    </button>
+  </div>
+</div>

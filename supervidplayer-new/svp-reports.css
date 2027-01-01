@@ -1,0 +1,375 @@
+/* New SuperVidPlayer Report history. It's also a .svp-dnl, so its tools look like the ones in Downloads. */
+.svp-rep-private {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.svp-rep-private icon {
+  flex: none;
+}
+
+/* ---------------------------------------------------------------- the statuses */
+.svp-rep-states {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 14px;
+}
+.svp-rep-tile {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 18px;
+  border: 1px solid var(--mu-border);
+  border-radius: 34px;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.svp-rep-tile:hover {
+  background: var(--mu-field-hover);
+}
+.svp-rep-tile[aria-pressed="true"] {
+  border-color: var(--mu-accent);
+  background-image: linear-gradient(110deg, rgba(168, 85, 247, 0.38), rgba(236, 72, 153, 0.3));
+}
+.svp-rep :is(.svp-rep-tile, .svp-rep-link):focus-visible {
+  outline: 2px solid var(--mu-accent);
+  outline-offset: 2px;
+}
+.svp-rep-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--mu-border);
+  border-radius: 50%;
+  background: rgba(168, 85, 247, 0.18);
+  font-size: 22px;
+}
+[aria-pressed="true"] > .svp-rep-mark {
+  background: linear-gradient(135deg, #8b3dff, #e0408f);
+  color: #fff;
+}
+.svp-rep-tile-words {
+  display: grid;
+  flex: 1 1 0;
+  gap: 2px;
+  min-width: 0;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.svp-rep-many {
+  font-size: 32px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+/* ---------------------------------------------------------------- a report */
+.svp-rep-month,
+.svp-rep-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  min-width: 0;
+}
+.svp-rep-list {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 500px), 1fr));
+  align-items: start;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.svp-rep-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  padding: 18px;
+  border: 1px solid var(--mu-border);
+  border-radius: 36px;
+}
+.svp-rep-top {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+}
+.svp-rep-art {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  width: 72px;
+  height: 72px;
+  border-radius: 24px;
+  background: var(--mu-field);
+  color: inherit;
+  font-size: 30px;
+}
+.svp-rep-art.is-video {
+  width: 184px;
+  height: auto;
+  aspect-ratio: 16 / 9;
+}
+.svp-rep-art.is-video > :is(img, .svp-result-blank) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.svp-rep-art .svp-result-time {
+  font-size: 18px;
+}
+.svp-rep-art.is-face {
+  border-radius: 50%;
+}
+.svp-rep-art.is-face .mx-avatar {
+  width: 100%;
+  height: 100%;
+}
+.svp-rep-words {
+  display: grid;
+  flex: 1 1 0;
+  gap: 6px;
+  min-width: 0;
+}
+.svp-rep-words > * {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.svp-rep-words h3 {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 22px;
+  font-weight: 300;
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+.svp-rep-words h3.is-quote {
+  font-size: 20px;
+}
+.svp-rep-link {
+  border-radius: 8px;
+  color: inherit;
+  text-decoration: none;
+}
+.svp-rep-link:hover {
+  text-decoration: underline;
+}
+.svp-rep-marks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.svp-rep :is(.svp-rep-kind, .svp-rep-state) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 4px 14px;
+  border: 1px solid var(--mu-border);
+  border-radius: 999px;
+  background: var(--mu-field);
+}
+.svp-rep :is(.svp-rep-kind, .svp-rep-state) icon {
+  flex: none;
+  font-size: 20px;
+}
+.svp-rep-state.is-pending {
+  background: rgba(245, 158, 11, 0.2);
+}
+.svp-rep-state.is-reviewed {
+  background: rgba(59, 130, 246, 0.2);
+}
+.svp-rep-state.is-action_taken {
+  background: rgba(34, 197, 94, 0.22);
+}
+
+/* ---------------------------------------------------------------- how far it is */
+.svp-rep-steps {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.svp-rep-steps li {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  align-content: start;
+  gap: 8px;
+  padding-inline-end: 12px;
+}
+.svp-rep-steps li:not(:last-child)::after {
+  position: absolute;
+  top: 14px;
+  inset-inline: 34px 6px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--mu-field-hover);
+  content: "";
+}
+.svp-rep-steps li.is-done:not(:last-child)::after {
+  background: linear-gradient(90deg, #8b3dff, #e0408f);
+}
+.svp-rep-dot {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--mu-border);
+  border-radius: 50%;
+  font-size: 18px;
+}
+.is-done > .svp-rep-dot {
+  border-color: transparent;
+  background: linear-gradient(135deg, #8b3dff, #e0408f);
+  color: #fff;
+}
+.is-now > .svp-rep-dot {
+  border-color: var(--mu-accent);
+  box-shadow: 0 0 0 5px rgba(236, 72, 153, 0.18);
+}
+.is-now > .svp-rep-dot::before {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--mu-accent);
+  content: "";
+  animation: svp-rep-now 2s ease-in-out infinite;
+}
+@keyframes svp-rep-now {
+  50% {
+    opacity: 0.35;
+    scale: 0.7;
+  }
+}
+.svp-rep-step {
+  display: grid;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.is-next > .svp-rep-step {
+  color: var(--mu-text-muted);
+}
+.svp-rep-facts {
+  display: grid;
+  grid-template-columns: fit-content(40%) minmax(0, 1fr);
+  gap: 10px 20px;
+  margin: 0;
+  padding: 16px 18px;
+  border-radius: 24px;
+  background: var(--mu-field);
+  line-height: 1.45;
+}
+.svp-rep .svp-rep-facts[hidden] {
+  display: none;
+}
+.svp-rep-facts :is(dt, dd) {
+  margin: 0;
+  padding: 0;
+  overflow-wrap: anywhere;
+}
+.svp-rep-facts dt {
+  color: var(--mu-text-muted);
+}
+.svp-rep-facts dd {
+  white-space: pre-line;
+}
+.svp-rep-acts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 10px;
+}
+.mx-empty .svp-rep-acts {
+  justify-content: center;
+}
+.svp-rep-more icon {
+  transition: rotate 0.35s var(--mx-spring);
+}
+.svp-rep-more[aria-expanded="true"] icon {
+  rotate: 180deg;
+}
+.svp-rep-bone {
+  width: 100%;
+  height: 44px;
+}
+.svp-rep-end {
+  height: 1px;
+}
+
+@container (width < 1500px) {
+  .svp-rep-states {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@container (width < 620px) {
+  .svp-rep-states {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .svp-rep-tile-words {
+    flex: none;
+    width: 100%;
+  }
+  .svp-rep-tile {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 14px;
+    border-radius: 28px;
+  }
+  .svp-rep-card {
+    padding: 14px;
+    border-radius: 30px;
+  }
+  .svp-rep-top:has(> .is-video) {
+    flex-direction: column;
+  }
+  .svp-rep-top > .is-video {
+    width: 100%;
+  }
+  .svp-rep-top > .is-video + .svp-rep-words {
+    flex: none;
+    width: 100%;
+  }
+  /* The steps go down instead of across */
+  .svp-rep-steps {
+    grid-auto-flow: row;
+  }
+  .svp-rep-steps li {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 14px;
+    min-height: 56px;
+    padding: 0;
+  }
+  .svp-rep-steps li:last-child {
+    min-height: 0;
+  }
+  .svp-rep-steps li:not(:last-child)::after {
+    top: 34px;
+    bottom: 4px;
+    inset-inline: 13px auto;
+    width: 4px;
+    height: auto;
+  }
+  .svp-rep-facts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .svp-rep-facts dd {
+    margin-bottom: 10px;
+  }
+  .svp-rep-acts .mx-btn {
+    flex: 1 1 auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .is-now > .svp-rep-dot::before {
+    animation: none;
+  }
+}

@@ -1,0 +1,195 @@
+/* New SuperVidPlayer Liked & disliked. It's also a .svp-dnl and a .svp-pls, so its tools and selection look like theirs. */
+.svp-lkd-private {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* ---------------------------------------------------------------- the two sides */
+.svp-lkd-sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.svp-lkd-side {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-height: 132px;
+  padding: 20px 24px;
+  border: 1px solid var(--mu-border);
+  border-radius: 38px;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.svp-lkd-side[aria-pressed="true"] {
+  border-color: var(--mu-accent);
+  background-image: linear-gradient(110deg, rgba(168, 85, 247, 0.38), rgba(236, 72, 153, 0.3));
+}
+.svp-lkd-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 68px;
+  height: 68px;
+  border: 1px solid var(--mu-border);
+  border-radius: 50%;
+  background: rgba(168, 85, 247, 0.18);
+  font-size: 30px;
+}
+[aria-pressed="true"] > .svp-lkd-mark {
+  background: linear-gradient(135deg, #8b3dff, #e0408f);
+  color: #fff;
+}
+.svp-lkd-words {
+  display: grid;
+  flex: 1 1 0;
+  gap: 4px;
+  min-width: 0;
+}
+.svp-lkd-name {
+  font-size: 28px;
+  font-weight: 300;
+  line-height: 1.2;
+}
+/* The newest pictures, fanned out at the end */
+.svp-lkd-art {
+  display: flex;
+  flex: none;
+  padding-inline-start: 62px;
+}
+.svp-lkd-art > span {
+  flex: 0 0 132px;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  margin-inline-start: -62px;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-radius: 18px;
+  box-shadow: 0 8px 22px rgba(24, 8, 48, 0.35);
+  rotate: 5deg;
+  transition: translate 0.35s var(--mx-spring), rotate 0.35s var(--mx-spring);
+}
+.svp-lkd-art > span:nth-child(even) {
+  rotate: -5deg;
+}
+.svp-lkd-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+@media (hover: hover) {
+  .svp-lkd-side:hover .svp-lkd-art > span {
+    translate: 0 -5px;
+    rotate: 0deg;
+  }
+}
+
+/* ---------------------------------------------------------------- the videos */
+.svp-lkd .svp-hs-tools {
+  grid-template-columns: minmax(0, auto) minmax(260px, 1fr);
+}
+.svp-lkd [data-part="play"] .svp-card-more {
+  margin: 0;
+}
+.svp-lkd [data-part="channels"] .mx-avatar {
+  width: 30px;
+  height: 30px;
+  font-size: 18px;
+}
+.svp-lkd-month {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.svp-lkd-month > h2 {
+  margin: 0;
+  padding-inline: 6px;
+  font-size: 24px;
+  font-weight: 300;
+}
+.svp-lkd-month > h2[hidden],
+.svp-lkd-end[hidden] {
+  display: none;
+}
+.svp-lkd-end {
+  height: 1px;
+}
+.svp-lkd-card.is-short .svp-result-thumb img {
+  object-fit: contain;
+}
+.svp-lkd-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: auto;
+  padding: 6px 6px 2px 8px;
+}
+.svp-lkd-rates {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex: none;
+  border: 1px solid var(--mu-border);
+  border-radius: 28px;
+  background: rgba(168, 85, 247, 0.14);
+}
+.svp-lkd .svp-lkd-rate[aria-pressed="true"] {
+  background: linear-gradient(135deg, #8b3dff, #e0408f);
+  color: #fff;
+}
+.svp-lkd .is-picking .svp-lkd-rates {
+  visibility: hidden;
+}
+
+/* ---------------------------------------------------------------- small screens */
+@container (width < 1300px) {
+  .svp-lkd-art > span {
+    flex-basis: 110px;
+  }
+  .svp-lkd-art > span:nth-child(n + 3) {
+    display: none;
+  }
+}
+@container (width < 900px) {
+  .svp-lkd-art {
+    display: none;
+  }
+}
+@container (width < 760px) {
+  .svp-lkd-sides {
+    gap: 10px;
+  }
+  .svp-lkd-side {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 16px;
+    border-radius: 32px;
+  }
+  .svp-lkd-mark {
+    width: 54px;
+    height: 54px;
+    font-size: 25px;
+  }
+  .svp-lkd-words {
+    flex: none;
+  }
+  .svp-lkd-name {
+    font-size: 24px;
+  }
+  .svp-lkd .svp-hs-tools {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .svp-lkd-art > span {
+    transition: none;
+  }
+}

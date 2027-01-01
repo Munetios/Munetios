@@ -1,0 +1,591 @@
+/* New SuperVidPlayer wrappers: More, notifications, apps and account. svp-popover.js sets their position. */
+.svp-layer[hidden] {
+  display: none !important;
+}
+.svp-layer {
+  position: fixed;
+  inset: auto;
+  z-index: 1100;
+}
+.svp-layer > * {
+  transition: opacity 0.15s ease;
+}
+.svp-layer.is-covered > * {
+  opacity: 0.12;
+}
+.svp-popover {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--mu-border);
+  border-radius: 34px;
+  background:
+    linear-gradient(var(--mu-tile-glass), var(--mu-tile-glass)), var(--mu-glass);
+  box-shadow: var(--mx-shadow-lift);
+  backdrop-filter: var(--mu-blur);
+  -webkit-backdrop-filter: var(--mu-blur);
+  color: var(--mu-text);
+  font-family: "Munetios UI v4 Font", system-ui, sans-serif;
+  font-size: 18px;
+  transform-origin: top right;
+  animation: mx-menu-in var(--mx-dur) var(--mx-spring-bouncy) both;
+}
+.svp-popover:dir(rtl) {
+  transform-origin: top left;
+}
+
+/* Menus */
+.svp-topbar-menu {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.svp-topbar-menu > * {
+  flex: none;
+}
+.svp-menu-identity {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 18px;
+}
+.svp-menu-text {
+  display: grid;
+  flex: 1 1 auto;
+  gap: 2px;
+  min-width: 0;
+}
+.svp-menu-text > * {
+  overflow-wrap: anywhere;
+}
+.svp-menu-sub {
+  color: var(--mu-text-muted);
+}
+.svp-menu-title {
+  margin: 0;
+  padding: 10px 18px 6px;
+  font-size: 22px;
+  font-weight: 300;
+}
+.svp-menu-note {
+  margin: 0;
+  padding: 10px 18px 14px;
+  color: var(--mu-text-muted);
+}
+.svp-topbar-menu .mx-menu-item {
+  padding-block: 10px;
+}
+.svp-topbar-menu .mx-menu-item:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.svp-menu-note[hidden] {
+  display: none;
+}
+
+/* More */
+.svp-more-menu {
+  width: min(330px, calc(100vw - 16px));
+}
+.mx-menu.svp-more-group {
+  min-width: 240px;
+}
+.svp-more-menu > .mx-menu-item[aria-expanded="true"] {
+  background: var(--mu-hover);
+}
+.svp-more-arrow {
+  transition: rotate var(--mx-dur) var(--mx-spring);
+}
+/* Phones: the group unfolds inside the menu */
+.mx-menu.svp-more-group.is-inline {
+  position: static;
+  max-width: none;
+  max-height: 340px;
+  margin: 0 6px 6px;
+  border-radius: 24px;
+  background: var(--mu-field);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+/* Notifications */
+.svp-ntf-panel {
+  width: min(500px, calc(100vw - 16px));
+  height: 720px;
+  gap: 12px;
+  padding: 16px;
+}
+.svp-ntf-header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  padding-inline-start: 6px;
+}
+.svp-ntf-header h2 {
+  min-width: 0;
+  margin: 0;
+  font-size: 28px;
+  font-weight: 300;
+  overflow-wrap: anywhere;
+}
+.svp-ntf-count {
+  flex: none;
+  min-width: 30px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--mx-grad);
+  color: var(--mx-on-grad);
+  text-align: center;
+}
+.svp-ntf-count[hidden] {
+  display: none;
+}
+.svp-ntf-actions {
+  display: flex;
+  flex: none;
+  margin-inline-start: auto;
+}
+.svp-ntf-tabs {
+  flex: none;
+}
+.svp-ntf-tabs [role="tab"] {
+  min-height: 46px;
+  padding-inline: 14px;
+}
+.svp-ntf-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin-inline: -6px;
+  padding-inline: 6px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.svp-ntf-day {
+  margin: 0;
+  padding: 8px 8px 8px;
+  color: var(--mu-text-muted);
+  font-size: 20px;
+  font-weight: 300;
+}
+.svp-ntf-list {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+.svp-ntf-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-inline-end: 6px;
+  border-radius: 24px;
+  transition: background-color 0.15s ease;
+}
+.svp-ntf-row.is-unread {
+  background: var(--mu-field);
+}
+.svp-ntf-row:is(:hover, :focus-within) {
+  background: var(--mu-hover);
+}
+.svp-ntf-row > button {
+  flex: none;
+}
+.svp-ntf-link {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding: 10px 4px 10px 10px;
+  border-radius: 24px;
+  color: inherit;
+  text-decoration: none;
+}
+.svp-ntf-link:dir(rtl) {
+  padding: 10px 10px 10px 4px;
+}
+.svp-ntf-link:focus-visible {
+  outline: 3px solid var(--mu-accent);
+  outline-offset: -3px;
+}
+.svp-ntf-title {
+  display: -webkit-box;
+  overflow: hidden;
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.svp-ntf-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+}
+.svp-ntf-preview {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 104px;
+  aspect-ratio: 16 / 9;
+  border-radius: 16px;
+  background: var(--mu-field-hover);
+  font-size: 22px;
+}
+.svp-ntf-preview.is-round {
+  width: 56px;
+  aspect-ratio: 1;
+  margin-inline-end: 4px;
+  border-radius: 50%;
+  background: var(--mx-grad);
+  color: var(--mx-on-grad);
+}
+.svp-ntf-preview.is-short {
+  width: 56px;
+  aspect-ratio: 9 / 14;
+}
+.svp-ntf-preview img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  border-radius: inherit;
+  object-fit: cover;
+}
+/* What it's about, on the corner of the picture */
+.svp-ntf-type {
+  position: absolute;
+  bottom: -5px;
+  inset-inline-end: -5px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--mx-grad);
+  color: var(--mx-on-grad);
+}
+.svp-ntf-type icon {
+  font-size: 16px;
+}
+.svp-unread-dot {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: var(--mx-grad);
+}
+.svp-ntf-load {
+  display: flex;
+  margin: 8px auto;
+}
+.svp-ntf-body .mx-empty {
+  min-height: 100%;
+  align-content: center;
+}
+.svp-ntf-skeleton {
+  display: grid;
+  grid-template-columns: 104px 1fr;
+  align-items: center;
+  gap: 14px;
+  padding: 10px;
+}
+.svp-ntf-skeleton > .mx-skeleton {
+  height: 58px;
+  border-radius: 16px;
+}
+.svp-ntf-skeleton > span:last-child {
+  display: grid;
+  gap: 10px;
+}
+.svp-ntf-skeleton > span:last-child > .mx-skeleton {
+  height: 18px;
+}
+.svp-ntf-skeleton > span:last-child > :last-child {
+  width: 55%;
+}
+.mx-menu.svp-ntf-menu {
+  max-width: min(360px, calc(100vw - 16px));
+}
+
+/* The panel steps back while one of its menus is open, so the menu is easy to read through the glass */
+.svp-ntf-tabs,
+.svp-ntf-body {
+  transition: opacity 0.15s ease;
+}
+.svp-ntf-panel:has(button[aria-expanded="true"]) :is(.svp-ntf-tabs, .svp-ntf-body) {
+  opacity: 0.25;
+}
+
+/* App launcher */
+.svp-apps-wrapper {
+  width: min(440px, calc(100vw - 16px));
+  height: 640px;
+  gap: 8px;
+  padding: 12px;
+}
+.svp-apps-header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.svp-apps-frame {
+  display: block;
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 0;
+  border: 0;
+  border-radius: 24px;
+}
+.svp-apps-wrapper:not(:has(.svp-apps-frame)) {
+  height: auto;
+}
+
+/* Blocked accounts */
+.mu-dialog.svp-blocked-dialog {
+  width: min(560px, 100%);
+  max-height: calc(100dvh - 48px);
+  overflow: hidden;
+}
+.svp-blocked-body {
+  min-height: 160px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.svp-blocked-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.svp-blocked-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 12px;
+  border: 1px solid var(--mu-border);
+  border-radius: 28px;
+  background: var(--mu-field);
+}
+.svp-blocked-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.svp-blocked-row button {
+  flex: none;
+}
+
+@media (width < 500px) {
+  .svp-ntf-panel {
+    padding: 12px;
+  }
+  .svp-ntf-header {
+    gap: 8px;
+  }
+  .svp-ntf-header h2 {
+    font-size: 21px;
+  }
+  /* Also in the panel's More menu */
+  .svp-ntf-read-all {
+    display: none;
+  }
+  .svp-ntf-preview {
+    width: 80px;
+  }
+  .svp-ntf-link {
+    gap: 12px;
+  }
+  .svp-ntf-skeleton {
+    grid-template-columns: 80px 1fr;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .svp-popover {
+    animation: none;
+  }
+  .svp-layer > *,
+  .svp-ntf-tabs,
+  .svp-ntf-body {
+    transition: none;
+  }
+}
+
+/* Toasts (svp-toast.js): top right, under the top bar so the search bar stays free */
+.mu-toast-stack {
+  top: 82px;
+  left: auto;
+  inset-inline-end: 10px;
+  justify-items: end;
+  z-index: 1200; /* over open wrappers */
+  width: min(950px, calc(100vw - 20px)); /* the most a toast can take */
+  transform: none;
+  pointer-events: none; /* only the toasts themselves */
+}
+.mu-toast-stack > .mu-toast {
+  position: relative;
+  width: fit-content; /* as wide as its text */
+  max-width: 100%;
+  padding-bottom: 18px;
+  animation: none;
+  pointer-events: auto;
+}
+.svp-toast-bar {
+  position: absolute;
+  inset: auto 22px 8px;
+  height: 4px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--mu-field);
+}
+.svp-toast-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--mx-grad);
+  transform-origin: left;
+}
+.svp-toast-bar:dir(rtl) > span {
+  transform-origin: right;
+}
+
+/* The page shows less through wrappers and toasts, so their text stays readable over videos: layers of see-through tint */
+:root {
+  --svp-tint: rgba(46, 10, 84, 0.5);
+  --svp-veil: linear-gradient(var(--svp-tint), var(--svp-tint));
+}
+[data-mu-theme="light"] {
+  --svp-tint: rgba(252, 243, 255, 0.5);
+}
+.svp-layer:not(.is-inline),
+.mu-toast-stack > .mu-toast {
+  background: var(--svp-veil), var(--svp-veil), var(--svp-veil), var(--mu-glass);
+}
+
+/* Create */
+.svp-create-menu {
+  width: min(400px, calc(100vw - 16px));
+}
+.svp-create-group {
+  display: grid;
+}
+.svp-create-group + .svp-create-group {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--mu-border);
+}
+.svp-create-title {
+  margin: 0;
+  padding: 8px 18px 4px;
+  color: var(--mu-text-muted);
+  font-size: 18px;
+  font-weight: 300;
+}
+.svp-create-menu .mx-menu-item[aria-expanded="true"] {
+  background: var(--mu-hover);
+}
+.svp-create-menu .mx-menu-item[aria-disabled="true"] {
+  opacity: 0.6;
+  cursor: default;
+}
+/* Studio and Create are for accounts, or for the last one here while it can't be reached (svp-settings.js sets this) */
+:root:not([data-svp-signed-in]) :is(.svp-create, #svpNewSidebar [data-svp-page-link="studio"]) {
+  display: none;
+}
+.mx-btn.svp-create {
+  flex: none;
+  gap: 8px;
+  height: 48px;
+  min-height: 48px;
+  padding: 0 20px 0 14px;
+  border-radius: 999px;
+  font-size: 18px;
+  white-space: nowrap;
+}
+.mx-btn.svp-create:dir(rtl) {
+  padding: 0 14px 0 20px;
+}
+.mx-btn.svp-create icon {
+  font-size: 24px;
+}
+@media (width < 1300px) {
+  .mx-btn.svp-create {
+    width: 48px;
+    min-width: 0;
+    padding: 0;
+  }
+  .svp-create-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@media (width < 500px) {
+  .mx-btn.svp-create {
+    width: var(--mx-size, 36px);
+    height: 36px;
+    min-height: 36px;
+  }
+  .st-topbar .mx-btn.svp-create {
+    width: 42px;
+    height: 42px;
+  }
+}
+
+/* Under Follow, when following didn't work */
+.svp-follow-problem {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px 14px;
+  width: min(380px, calc(100vw - 24px));
+  padding: 18px;
+  font-size: 18px;
+}
+.svp-follow-problem > icon {
+  color: var(--mu-danger);
+  font-size: 28px;
+}
+.svp-follow-problem :is(h3, p) {
+  margin: 0;
+  line-height: 1.4;
+}
+.svp-follow-problem h3 {
+  font-size: 22px;
+  font-weight: 300;
+}
+.svp-follow-problem p {
+  color: var(--mu-text-muted);
+}
+.svp-follow-problem .mx-btn {
+  grid-column: 2;
+  justify-self: start;
+}
+
+/* The account menu: channels, and the other accounts */
+.svp-account-menu {
+  width: min(380px, calc(100vw - 16px));
+}
+.mx-menu.svp-account-group {
+  max-width: min(380px, calc(100vw - 16px));
+}
+.svp-account-channels {
+  display: grid;
+  gap: 4px;
+}
+.svp-account-channels .mx-menu-item[aria-checked="true"] {
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--mx-primary) 16%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mx-primary) 45%, transparent);
+  color: var(--mu-text);
+}
+
+/* Comments and live chat that WebFilter, a school or work turned off (svp-settings.js) */
+[data-svp-block-comments] :is([data-svp-talk], .svp-post-comments, #svpTabComments, #svpPanelComments, #svpShTabComments, #svpShComments),
+[data-svp-block-live-chat] :is(#svpTabChat, #svpPanelChat) {
+  display: none !important;
+}

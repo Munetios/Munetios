@@ -1,0 +1,1226 @@
+/* New SuperVidPlayer video player: liquid glass controls over the video, and the settings wrapper */
+.svp-stage {
+  position: relative;
+  isolation: isolate;
+}
+/* The video's colors behind the player: a tiny picture of it, stretched until it's soft */
+.svp-player-glow {
+  position: absolute;
+  z-index: -1;
+  inset: -7% -5%;
+  width: 110%;
+  height: 114%;
+  opacity: 0.55;
+  pointer-events: none;
+  -webkit-mask: radial-gradient(closest-side, #000 72%, transparent);
+  mask: radial-gradient(closest-side, #000 72%, transparent);
+}
+.svp-player {
+  --svp-glass-line: rgba(255, 255, 255, 0.28);
+  container: svp-player / inline-size;
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: calc(100vh - 210px);
+  max-height: calc(100dvh - 210px);
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 34px;
+  background: #000;
+  box-shadow:
+    0 0 0 1px var(--mu-border),
+    var(--mx-shadow-lift);
+  color: #fff;
+  font-size: 18px;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.svp-player [hidden] {
+  display: none !important;
+}
+.svp-player:is(.is-full, :fullscreen, .is-page-full) {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  aspect-ratio: auto;
+  border-radius: 0;
+  box-shadow: none;
+}
+.svp-player.is-page-full {
+  position: fixed;
+  z-index: 1090;
+  inset: 0;
+}
+.svp-player.is-idle {
+  cursor: none;
+}
+.svp-player-picture,
+.svp-player-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.svp-player-picture {
+  overflow: hidden;
+}
+
+/* A light shade, so white text reads on a bright video */
+.svp-player-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to top, rgba(10, 2, 24, 0.5), transparent 34%),
+    linear-gradient(to bottom, rgba(10, 2, 24, 0.35), transparent 22%);
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+
+/* Liquid glass: see-through, brighter colors behind it, and light along its edges */
+.svp-glass,
+.svp-ctl-big,
+.svp-ctl-side,
+.svp-player-say,
+.svp-player-stats,
+.svp-seek-preview {
+  border: 1px solid var(--svp-glass-line);
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.03) 42%, rgba(255, 255, 255, 0.13)),
+    rgba(28, 10, 56, 0.42);
+  -webkit-backdrop-filter: blur(2px) saturate(1.9) brightness(1.06);
+  backdrop-filter: blur(2px) saturate(1.9) brightness(1.06);
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.5),
+    inset 0 -1px 1px rgba(255, 255, 255, 0.16),
+    inset 0 0 14px rgba(255, 255, 255, 0.08),
+    0 8px 26px rgba(10, 0, 30, 0.3);
+}
+.svp-glass {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 4px;
+  border-radius: 999px;
+}
+.svp-ctl {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: 999px;
+  outline: none;
+  background: none;
+  color: #fff;
+  font: inherit;
+  font-size: 18px;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    scale 0.35s var(--mx-spring-bouncy);
+}
+.svp-ctl icon {
+  font-size: 24px;
+}
+.svp-ctl:hover {
+  background-color: rgba(255, 255, 255, 0.18);
+}
+.svp-ctl:active {
+  scale: 0.9;
+}
+.svp-ctl:focus-visible,
+.svp-seek:focus-visible .svp-seek-thumb {
+  outline: 3px solid #ff9bd0;
+  outline-offset: -3px;
+}
+.svp-ctl[aria-pressed="true"],
+.svp-ctl[aria-expanded="true"] {
+  background: linear-gradient(135deg, rgba(150, 70, 255, 0.5), rgba(255, 79, 163, 0.5));
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.5);
+}
+.svp-ctl-text {
+  width: auto;
+  min-width: 46px;
+  padding-inline: 14px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.svp-ctl-chapter bdi {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.svp-ctl-live,
+.svp-player:not(.is-live) .svp-ctl-live,
+.svp-player.is-live :is(.svp-ctl-time, .svp-seek, .svp-ctl-side) {
+  display: none;
+}
+.svp-player.is-live .svp-ctl-live {
+  display: inline-flex;
+  background: var(--mx-grad);
+}
+
+/* Bottom */
+.svp-player-bottom {
+  position: absolute;
+  inset: auto 0 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  padding: 0 18px 16px;
+  transition:
+    opacity 0.3s ease,
+    translate 0.45s var(--mx-spring);
+}
+.svp-player-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.svp-player-space {
+  flex: 1 1 0;
+}
+.svp-glass.is-chapter {
+  flex: 0 1 auto;
+}
+.svp-glass.is-chapter .svp-ctl {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.svp-volume {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 0;
+  height: 46px;
+  margin: 0;
+  opacity: 0;
+  outline: none;
+  background: none;
+  cursor: pointer;
+  transition:
+    width 0.4s var(--mx-spring),
+    opacity 0.25s ease,
+    margin 0.4s var(--mx-spring);
+}
+.svp-glass.is-volume:is(:hover, :focus-within) .svp-volume {
+  width: 104px;
+  margin-inline: 4px 12px;
+  opacity: 1;
+}
+.svp-volume::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 999px;
+  background:
+    linear-gradient(#fff, #fff) 0 0 / var(--p, 100%) 100% no-repeat,
+    rgba(255, 255, 255, 0.3);
+}
+.svp-volume::-moz-range-track {
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.3);
+}
+.svp-volume::-moz-range-progress {
+  height: 8px;
+  border-radius: 999px;
+  background: #fff;
+}
+.svp-volume::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(20, 0, 50, 0.4);
+}
+.svp-volume::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 50%;
+  background: #fff;
+}
+.svp-volume:focus-visible::-webkit-slider-thumb {
+  outline: 3px solid #ff9bd0;
+}
+
+/* The seek bar */
+.svp-seek {
+  position: relative;
+  height: 32px;
+  margin-inline: 8px;
+  outline: none;
+  cursor: pointer;
+  touch-action: none;
+}
+.svp-seek-parts {
+  position: absolute;
+  inset: 12px 0;
+  display: flex;
+  gap: 3px;
+}
+.svp-seek-part {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 1px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.28);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35);
+  transition: scale 0.3s var(--mx-spring);
+}
+.svp-seek-part:first-child {
+  border-start-start-radius: 999px;
+  border-end-start-radius: 999px;
+}
+.svp-seek-part:last-child {
+  border-start-end-radius: 999px;
+  border-end-end-radius: 999px;
+}
+.svp-seek:is(:hover, .is-dragging) .svp-seek-part {
+  scale: 1 1.5;
+}
+.svp-seek-part > span {
+  position: absolute;
+  inset: 0;
+  transform-origin: left;
+  scale: 0 1;
+}
+.svp-seek-part > .is-buffered {
+  background: rgba(255, 255, 255, 0.4);
+}
+.svp-seek-part > .is-played {
+  background: linear-gradient(90deg, #a45cff, #ff4fa3);
+}
+.svp-seek-thumb {
+  position: absolute;
+  top: 5px;
+  width: 22px;
+  height: 22px;
+  margin-left: -11px;
+  border: 1px solid rgba(255, 255, 255, 0.7);
+  border-radius: 50%;
+  background: linear-gradient(135deg, #fff, #ffc6e4);
+  box-shadow:
+    inset 0 -2px 4px rgba(255, 79, 163, 0.5),
+    0 2px 10px rgba(20, 0, 50, 0.5);
+  scale: 0.75;
+  transition: scale 0.3s var(--mx-spring-bouncy);
+}
+.svp-seek:is(:hover, :focus-visible, .is-dragging) .svp-seek-thumb {
+  scale: 1.1;
+}
+.svp-seek-marks > span {
+  position: absolute;
+  top: -20px;
+  translate: -50%;
+  padding-inline: 8px;
+  border-radius: 999px;
+  background: var(--mx-grad);
+  pointer-events: none;
+}
+.svp-seek-preview {
+  position: absolute;
+  bottom: 38px;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  max-width: 260px;
+  padding: 8px;
+  border-radius: 22px;
+  translate: -50%;
+  pointer-events: none;
+}
+.svp-seek-frame {
+  width: 220px;
+  border-radius: 16px;
+  background-color: rgba(255, 255, 255, 0.1);
+  clip-path: inset(0 0 2px round 16px);
+  background-repeat: no-repeat;
+}
+.svp-seek-preview bdi {
+  padding-inline: 6px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.svp-seek-time {
+  padding-inline: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Middle */
+.svp-player-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+.svp-player-center > * {
+  pointer-events: auto;
+}
+.svp-ctl-big {
+  width: 92px;
+  height: 92px;
+  transition:
+    opacity 0.25s ease,
+    scale 0.4s var(--mx-spring-bouncy);
+}
+.svp-ctl-big icon {
+  font-size: 42px;
+}
+.svp-ctl-side {
+  display: none;
+  width: 60px;
+  height: 60px;
+}
+.svp-ctl-side icon {
+  font-size: 30px;
+}
+.svp-player:not(.is-paused) .svp-ctl-big {
+  opacity: 0;
+  scale: 0.7;
+  pointer-events: none;
+}
+.svp-player.is-waiting .svp-player-center {
+  opacity: 0;
+  pointer-events: none;
+}
+.svp-player-wait {
+  position: absolute;
+  inset: 0;
+  display: none;
+  place-items: center;
+  pointer-events: none;
+}
+.svp-player.is-waiting .svp-player-wait {
+  display: grid;
+}
+.svp-player-wait > span,
+.svp-next-ring {
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 10%, #a45cff, #ff4fa3);
+  -webkit-mask: radial-gradient(closest-side, transparent 76%, #000 78%);
+  mask: radial-gradient(closest-side, transparent 76%, #000 78%);
+  animation: svp-turn 0.9s linear infinite;
+}
+@keyframes svp-turn {
+  to {
+    rotate: 1turn;
+  }
+}
+
+/* Skipping */
+.svp-player-skip {
+  position: absolute;
+  inset-block: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  width: 32%;
+  opacity: 0;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 22px;
+  pointer-events: none;
+}
+.svp-player-skip icon {
+  font-size: 38px;
+}
+.svp-player-skip.is-back {
+  left: 0;
+  border-radius: 0 50% 50% 0 / 0 100% 100% 0;
+}
+.svp-player-skip.is-forward {
+  right: 0;
+  border-radius: 50% 0 0 50% / 100% 0 0 100%;
+}
+.svp-player-skip.is-on {
+  animation: svp-skip 0.8s ease both;
+}
+@keyframes svp-skip {
+  20%,
+  60% {
+    opacity: 1;
+  }
+}
+
+/* Messages, the title in full screen, and captions */
+.svp-player-say {
+  position: absolute;
+  inset-block-start: 22px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 32px);
+  padding: 10px 22px;
+  border-radius: 999px;
+  font-size: 20px;
+  text-align: center;
+  opacity: 0;
+  translate: -50% -14px;
+  pointer-events: none;
+  transition:
+    opacity 0.2s ease,
+    translate 0.4s var(--mx-spring-bouncy);
+}
+.svp-player-say.is-on {
+  opacity: 1;
+  translate: -50% 0;
+}
+.svp-player-heading {
+  position: absolute;
+  inset: 0 0 auto;
+  display: none;
+  padding: 22px 28px;
+  font-size: 24px;
+  font-weight: 300;
+  text-shadow: 0 1px 6px rgba(10, 0, 30, 0.7);
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+.svp-player.is-full .svp-player-heading {
+  display: block;
+}
+/* Captions, drawn by svp-captions.js. The style someone chose is in the --svp-cap-* values. */
+.svp-cap-layer {
+  position: absolute;
+  inset: var(--svp-cap-margin, 5%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  color: var(--svp-cap-color, #fff);
+  font-family: var(--svp-cap-font);
+  font-size: max(18px, calc(clamp(18px, 2.4cqw, 48px) * var(--svp-cap-scale, 1)));
+  font-weight: var(--svp-cap-weight, 380);
+  font-variation-settings: var(--svp-cap-axes, normal);
+  letter-spacing: var(--svp-cap-spacing, 0);
+  line-height: var(--svp-cap-line, 1.35);
+  translate: var(--svp-cap-dx, 0) var(--svp-cap-dy, 0);
+  transition: padding 0.25s ease;
+  pointer-events: none;
+}
+/* beautiful.css and the shared UI set a font on every element, which would win over the chosen one */
+.svp-cap-layer :is(.svp-cap-box, .svp-cap-line, .svp-cap-line > span, .svp-cap-measure) {
+  font-family: inherit;
+  font-variation-settings: inherit;
+  font-weight: inherit;
+  letter-spacing: inherit;
+}
+.svp-cap-layer[data-placement="middle"] {
+  justify-content: center;
+}
+.svp-cap-layer[data-placement="top"] {
+  justify-content: flex-start;
+}
+.svp-player:not(.is-idle) .svp-cap-layer[data-placement="bottom"] {
+  padding-bottom: 88px; /* above the controls */
+}
+.svp-player.is-full:not(.is-idle) .svp-cap-layer[data-placement="top"] {
+  padding-top: 56px; /* under the title */
+}
+.svp-cap-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.12em;
+  max-width: var(--svp-cap-max, 80%);
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+}
+.svp-cap-layer.is-dragging .svp-cap-box {
+  cursor: grabbing;
+}
+/* At the default spacing, a line is as tall as its background. Every step from there moves the lines. */
+.svp-cap-line {
+  line-height: calc(max(1.35em, 1.25em + var(--svp-cap-pad, 0.5em) + 2px) + (var(--svp-cap-line, 1.35) - 1.35) * 1em);
+}
+.svp-cap-line > span {
+  padding: calc(var(--svp-cap-pad, 0.5em) * 0.5) var(--svp-cap-pad, 0.5em);
+  border: var(--svp-cap-border, none);
+  border-radius: var(--svp-cap-radius, 14px);
+  background: var(--svp-cap-bg);
+  -webkit-backdrop-filter: var(--svp-cap-backdrop, none);
+  backdrop-filter: var(--svp-cap-backdrop, none);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  text-shadow: var(--svp-cap-shadow, none);
+  -webkit-text-stroke: var(--svp-cap-stroke, 0 transparent);
+  paint-order: stroke fill;
+  white-space: pre-line;
+}
+/* One shape around the words of every line: it has the background, and the lines keep only their size */
+.svp-cap-box.has-shape {
+  position: relative;
+  isolation: isolate;
+}
+.svp-cap-box.has-shape .svp-cap-line > span {
+  border-color: transparent;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.svp-cap-shape,
+.svp-cap-outline {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+.svp-cap-shape {
+  right: 0;
+  bottom: 0;
+  background: var(--svp-cap-bg);
+  -webkit-backdrop-filter: var(--svp-cap-backdrop, none);
+  backdrop-filter: var(--svp-cap-backdrop, none);
+}
+.svp-cap-outline {
+  overflow: visible;
+}
+/* Or one box around the whole caption */
+.svp-cap-layer[data-width="container"] .svp-cap-box {
+  padding: var(--svp-cap-pad);
+  border: var(--svp-cap-border);
+  border-radius: var(--svp-cap-radius);
+  background: var(--svp-cap-bg);
+  -webkit-backdrop-filter: var(--svp-cap-backdrop);
+  backdrop-filter: var(--svp-cap-backdrop);
+}
+.svp-cap-layer[data-width="container"] .svp-cap-line {
+  line-height: inherit;
+}
+.svp-cap-layer[data-width="container"] .svp-cap-line > span {
+  padding: 0;
+  border: 0;
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+/* Automatic captions start at the left and appear word by word */
+.svp-cap-layer[data-mode="progressive"] .svp-cap-box {
+  align-items: flex-start;
+  align-self: flex-start;
+  margin-left: 4%;
+  text-align: left;
+}
+.svp-cap-layer[data-mode="progressive"] .svp-cap-line {
+  white-space: nowrap;
+}
+.svp-cap-measure {
+  position: absolute;
+  width: max-content;
+  visibility: hidden;
+  white-space: pre;
+}
+/* Where the video's creator put them */
+.svp-cap-box.is-positioned {
+  position: absolute;
+  right: 0;
+  left: 0;
+  width: fit-content;
+  margin-inline: auto;
+}
+.svp-cap-box.is-positioned[data-position="top"] {
+  top: 0;
+}
+.svp-cap-box.is-positioned[data-position="middle"] {
+  top: 50%;
+  translate: 0 -50%;
+}
+.svp-cap-box.is-positioned[data-position="bottom"] {
+  bottom: 0;
+}
+.svp-cap-box.is-positioned[data-position="custom"] {
+  top: var(--y, 90%);
+  right: auto;
+  left: var(--x, 50%);
+  translate: -50% -50%;
+}
+
+/* The preview in the caption settings: the video with captions on it, since the wrapper can cover the real ones */
+.svp-cap-demo {
+  position: relative;
+  flex: none;
+  height: clamp(110px, 17vh, 180px);
+  overflow: hidden;
+  border: 1px solid var(--mu-border);
+  border-radius: 24px;
+  background: linear-gradient(135deg, #5b2bd6, #d13f8f 55%, #f0a35c);
+}
+.mu-picker .svp-cap-demo {
+  margin-bottom: 12px;
+}
+.svp-cap-demo canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+:is(.svp-player-panel, .mu-picker) .svp-cap-demo .svp-cap-layer.svp-cap-layer {
+  padding: 0;
+  font-size: max(18px, calc(22px + (var(--svp-cap-scale, 1) - 1) * 11px));
+  transition: none;
+}
+.svp-cap-demo .svp-cap-box {
+  cursor: default;
+  pointer-events: none;
+}
+
+/* 360° and VR videos */
+.svp-vr-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+  touch-action: none;
+}
+.svp-vr-canvas:active {
+  cursor: grabbing;
+}
+.svp-vr-tools {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  transition: opacity 0.3s ease;
+}
+.svp-vr-badge {
+  padding-inline: 12px 6px;
+  white-space: nowrap;
+}
+
+/* The miniplayer */
+.svp-player.is-mini:not(.is-full) {
+  position: fixed;
+  z-index: 900;
+  top: var(--svp-mini-top);
+  left: var(--svp-mini-left);
+  width: var(--svp-mini-width);
+  max-height: none;
+  border-radius: 28px;
+}
+.svp-player.is-full .svp-mini-bar,
+.svp-player.is-mini .svp-vr-tools {
+  display: none;
+}
+.svp-mini-bar {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  left: 8px;
+  transition: opacity 0.3s ease;
+}
+.svp-mini-bar .svp-ctl {
+  width: 40px;
+  height: 40px;
+}
+.svp-mini-bar .svp-ctl:is(:first-child, :nth-child(3)) {
+  touch-action: none;
+}
+.svp-mini-bar .svp-ctl:first-child {
+  cursor: grab;
+}
+.svp-mini-bar .svp-ctl:first-child:active {
+  cursor: grabbing;
+}
+.svp-mini-bar .svp-ctl:nth-child(3) {
+  cursor: nwse-resize;
+}
+.svp-mini-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 6px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 12px;
+  outline-offset: -3px;
+  background: none;
+  color: #fff;
+  font: inherit;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.svp-mini-title:focus-visible {
+  outline: 3px solid #ff9bd0;
+}
+/* Where the video was */
+.svp-player-away {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 16px;
+  width: 100%;
+  max-height: calc(100vh - 210px);
+  max-height: calc(100dvh - 210px);
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--mu-border);
+  border-radius: 34px;
+}
+.svp-player-away[hidden] {
+  display: none;
+}
+.svp-player-away > icon {
+  font-size: 48px;
+}
+
+/* While nothing moves */
+.svp-player.is-idle :is(.svp-player-bottom, .svp-player-center, .svp-player-heading, .svp-player-shade, .svp-vr-tools, .svp-mini-bar:not(:focus-within)),
+.svp-player.is-covered :is(.svp-player-center, .svp-player-skip, .svp-captions, .svp-vr-tools) {
+  opacity: 0;
+  pointer-events: none;
+}
+.svp-player.is-idle .svp-player-center > * {
+  pointer-events: none;
+}
+.svp-player.is-idle .svp-player-bottom {
+  translate: 0 18px;
+}
+.svp-player.is-covered :is(.svp-seek, .svp-player-bar > :not(.is-tools, .svp-player-space), .is-tools > :not(.svp-ctl:last-child)) {
+  display: none;
+}
+
+/* Errors, countdowns and Up next, in place of the controls */
+.svp-player-cover {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  overflow-y: auto;
+  background: linear-gradient(rgba(16, 4, 36, 0.5), rgba(16, 4, 36, 0.5)), rgba(16, 4, 36, 0.4);
+  text-align: center;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.svp-cover-box {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  max-width: 640px;
+  margin: auto;
+  padding: 20px;
+  animation: mx-menu-in var(--mx-dur) var(--mx-spring-bouncy) both;
+}
+.svp-cover-box :is(h2, p) {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.svp-cover-box h2 {
+  font-size: 28px;
+  font-weight: 300;
+}
+.svp-cover-box p {
+  color: rgba(255, 255, 255, 0.86);
+}
+.svp-cover-box .svp-result-thumb {
+  width: 230px;
+}
+.svp-cover-box .mx-btn:not(.mx-btn-filled) {
+  color: #fff;
+}
+.svp-cover-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+.svp-next-count {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.svp-next-ring {
+  width: 28px;
+  height: 28px;
+}
+.svp-count {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(84px, 1fr));
+  gap: 12px;
+}
+.svp-count > div {
+  display: grid;
+  gap: 2px;
+  padding: 14px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 26px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.04) 50%, rgba(255, 255, 255, 0.12));
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.45);
+}
+.svp-count-number {
+  font-size: 42px;
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+
+/* Stats */
+.svp-player-stats {
+  position: absolute;
+  inset-block-start: 16px;
+  inset-inline-start: 16px;
+  max-width: calc(100% - 32px);
+  max-height: calc(100% - 32px);
+  padding: 8px 18px 16px;
+  overflow: auto;
+  border-radius: 28px;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.svp-stats-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 20px;
+}
+.svp-player-stats dl {
+  display: grid;
+  grid-template-columns: auto auto;
+  gap: 2px 18px;
+  margin: 0;
+}
+.svp-player-stats dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.svp-player-stats dt {
+  color: rgba(255, 255, 255, 0.78);
+}
+
+/* End screens, where the creator put them on the picture */
+.svp-ends,
+.svp-player-sky {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.svp-ends[hidden],
+.svp-player:is(.is-mini, .is-covered) .svp-ends {
+  display: none;
+}
+.svp-end-item {
+  position: absolute;
+  display: grid;
+  align-content: end;
+  justify-items: start;
+  gap: 8px;
+  padding: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 24px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.04) 50%, rgba(255, 255, 255, 0.12)), rgba(18, 8, 38, 0.42);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.45);
+  color: #fff;
+  font-size: 18px;
+  text-decoration: none;
+  pointer-events: auto;
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+.svp-end-item:is(:hover, :focus-visible, :focus-within) {
+  border-color: #fff;
+}
+.svp-end-item:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+.svp-end-item.is-video > img {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.svp-end-item.is-video {
+  isolation: isolate;
+}
+.svp-end-label {
+  display: -webkit-box;
+  max-width: 100%;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.svp-end-item:is(.is-channel, .is-follow),
+.svp-end-who {
+  align-content: center;
+  justify-items: center;
+  text-align: center;
+}
+.svp-end-who {
+  display: grid;
+  gap: 8px;
+  color: inherit;
+  text-decoration: none;
+}
+.svp-player-sky {
+  overflow: hidden;
+}
+.svp-player.is-casting .svp-player-shade {
+  background: rgba(16, 4, 36, 0.5);
+}
+.svp-player-cover .svp-premiere-music {
+  border-radius: 999px;
+}
+
+/* Smaller players: the middle has the buttons, and the rest is in Settings */
+@container svp-player (width < 1000px) {
+  .svp-glass.is-chapter {
+    display: none;
+  }
+}
+@container svp-player (width < 780px) {
+  .svp-ctl-wide {
+    display: none;
+  }
+}
+@container svp-player (width < 620px) {
+  .svp-glass:is(.is-play, .is-volume) {
+    display: none;
+  }
+  .svp-player:not(.is-live) .svp-ctl-side {
+    display: inline-flex;
+  }
+  .svp-player-bottom {
+    gap: 0;
+    padding: 0 8px 8px;
+  }
+  .svp-player-bar {
+    gap: 6px;
+  }
+  .svp-ctl {
+    width: 44px;
+    height: 44px;
+  }
+  .svp-ctl-text {
+    width: auto;
+    padding-inline: 10px;
+  }
+  .svp-ctl-big {
+    width: 76px;
+    height: 76px;
+  }
+  .svp-player:not(.is-paused) .svp-ctl-big {
+    opacity: 1;
+    scale: 1;
+    pointer-events: auto;
+  }
+  .svp-player-center {
+    inset-block-end: 56px; /* clear of the seek bar */
+  }
+  .svp-ctl-side {
+    width: 54px;
+    height: 54px;
+  }
+  .svp-glass {
+    padding: 1px;
+  }
+  .svp-player:not(.is-idle) .svp-cap-layer[data-placement="bottom"] {
+    padding-bottom: 76px;
+  }
+  .svp-cover-box {
+    gap: 8px;
+    padding: 12px;
+  }
+  .svp-cover-box :is(.mx-shape, .svp-result-thumb) {
+    display: none;
+  }
+  .svp-cover-box h2 {
+    font-size: 22px;
+  }
+  .svp-count {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .svp-count > div {
+    padding: 6px;
+    border-radius: 18px;
+  }
+  .svp-count-number {
+    font-size: 28px;
+  }
+}
+/* `is-idle` hides these too */
+.svp-player.is-idle .svp-player-center .svp-ctl-big {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* ------------------------------------------------------------- the settings wrapper */
+.svp-popover.svp-player-panel {
+  gap: 12px;
+  width: min(460px, calc(100vw - 16px));
+  padding: 16px;
+  overflow: hidden;
+  transform-origin: bottom right;
+}
+.svp-player-panel h2 {
+  flex: 1 1 auto;
+}
+.svp-player-panel .svp-filter-header {
+  flex: none;
+  gap: 8px;
+}
+.svp-player-panel [hidden] {
+  display: none;
+}
+.svp-set-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 18px;
+  min-height: 0;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.svp-set-body > * {
+  flex: none;
+}
+.svp-player-panel .mx-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.svp-player-panel .mx-list-item {
+  min-height: 60px;
+  text-align: start;
+}
+.svp-player-panel .mx-list-text {
+  flex: 1 1 auto;
+  min-width: min-content;
+}
+.svp-player-panel .mx-list-title {
+  overflow: visible;
+  overflow-wrap: break-word;
+  white-space: normal;
+}
+.svp-set-value {
+  color: var(--mu-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.svp-player-panel .mx-list-item > .svp-set-value {
+  min-width: min-content;
+  text-align: end;
+  overflow-wrap: break-word;
+}
+.svp-player-panel .mx-list-item[aria-pressed="true"] {
+  background: linear-gradient(135deg, rgba(150, 70, 255, 0.34), rgba(255, 79, 163, 0.3));
+}
+.svp-set-swatch {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--mu-border);
+  border-radius: 50%;
+}
+.svp-set-preset {
+  display: flex;
+  align-items: center;
+}
+.svp-set-preset .mx-list-item {
+  flex: 1 1 auto;
+}
+.svp-set-preset .mx-icon-btn {
+  flex: none;
+}
+.mu-picker {
+  z-index: 1300; /* over the wrapper it opens from */
+}
+.svp-set-chips h3 {
+  margin: 0 0 10px;
+  font-size: 20px;
+  font-weight: 300;
+}
+.svp-set-reset {
+  align-self: center;
+}
+.svp-set-reset:disabled,
+.svp-set-chips .mx-btn:disabled {
+  opacity: 0.5;
+}
+.svp-speed-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.svp-speed-now {
+  font-size: 44px;
+  font-weight: 300;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+}
+.svp-player-panel .svp-filter-chips .mx-chip {
+  min-width: 64px;
+  justify-content: center;
+}
+.svp-keys {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 10px 16px;
+  margin: 0;
+}
+.svp-keys > div {
+  display: contents;
+}
+.svp-keys dt {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.svp-keys dd {
+  margin: 0;
+}
+.svp-keys kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 38px;
+  padding: 3px 10px;
+  border: 1px solid var(--mu-border);
+  border-radius: 12px;
+  background: var(--mu-field);
+  font: inherit;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .svp-player *,
+  .svp-cover-box {
+    transition-duration: 0.01s !important;
+  }
+  .svp-player-wait > span,
+  .svp-next-ring {
+    animation-duration: 3s;
+  }
+}

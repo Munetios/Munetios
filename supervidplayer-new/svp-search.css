@@ -1,0 +1,351 @@
+/* New SuperVidPlayer search: the wrapper under the search bar */
+#searchBox {
+  cursor: text;
+}
+.svp-search-panel {
+  gap: 10px;
+  padding: 16px;
+  overflow: hidden;
+  border-radius: 36px;
+  transform-origin: top center;
+  /* Unfolds out of the search bar */
+  animation: svp-search-open 0.5s var(--mx-spring) both;
+}
+.svp-search-panel:dir(rtl) {
+  transform-origin: top center;
+}
+@keyframes svp-search-open {
+  from {
+    opacity: 0;
+    transform: translateY(-28px) scale(0.94, 0.4);
+  }
+  45% {
+    opacity: 1;
+  }
+}
+.svp-search-header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 12px 0;
+}
+.svp-search-header[hidden] {
+  display: none;
+}
+.svp-search-title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 300;
+}
+.svp-search-note {
+  padding: 3px 14px;
+  border-radius: 999px;
+  background: var(--mu-field);
+  color: var(--mu-text-muted);
+}
+.svp-search-note:empty {
+  display: none;
+}
+
+/* Only the list scrolls, so the buttons below stay in reach */
+.svp-search-body {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+}
+.svp-search-list {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.svp-search-row {
+  display: grid;
+  grid-template: 1fr / minmax(0, 1fr) auto;
+  align-items: center;
+  border-radius: 22px;
+  animation: svp-search-row 0.4s var(--mx-spring) calc(var(--row) * 22ms) backwards;
+  transition:
+    background-color 0.15s ease,
+    opacity 0.2s ease,
+    translate 0.2s ease;
+}
+@keyframes svp-search-row {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+}
+.svp-search-row:hover,
+.svp-search-row:focus-within {
+  background: var(--mu-hover);
+}
+.svp-search-row.is-leaving {
+  opacity: 0;
+  translate: 40px 0;
+  pointer-events: none;
+}
+.svp-search-row.is-leaving:dir(rtl) {
+  translate: -40px 0;
+}
+.svp-search-go {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  min-height: 54px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 18px;
+  text-align: start;
+  cursor: pointer;
+}
+.svp-search-go:focus-visible {
+  outline: 2px solid var(--mu-accent);
+  outline-offset: -2px;
+}
+.svp-search-go icon {
+  flex: none;
+  color: var(--mu-text-muted);
+  font-size: 22px;
+}
+.svp-search-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* Lines up with the page, whichever way the search itself reads */
+[dir="rtl"] .svp-search-text {
+  text-align: right;
+}
+.svp-search-typed,
+.svp-search-when {
+  color: var(--mu-text-muted);
+}
+.svp-search-when {
+  flex: none;
+}
+.svp-search-remove {
+  margin-inline-end: 4px;
+}
+
+.svp-search-message {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+  padding: 14px 12px;
+}
+.svp-search-message > div {
+  flex: 1 1 200px;
+}
+.svp-search-message h3 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 300;
+}
+.svp-search-message p {
+  margin: 4px 0 0;
+  color: var(--mu-text-muted);
+}
+.svp-search-loading {
+  display: grid;
+  gap: 8px;
+}
+.svp-search-loading > span {
+  height: 50px;
+  border-radius: 22px;
+}
+
+.svp-search-footer {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--mu-border);
+}
+.svp-search-footer [hidden] {
+  display: none;
+}
+
+/* Feedback: checkboxes before the rows, and the form in place of the buttons */
+.svp-search-panel.is-feedback {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.is-feedback .svp-search-body {
+  flex: none;
+  max-height: 290px;
+  overflow-y: auto;
+}
+.svp-search-check {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--mu-text-muted);
+  border-radius: 9px;
+  animation: svp-search-check 0.35s var(--mx-spring-bouncy) both;
+  transition: border-radius 0.3s var(--mx-spring);
+}
+@keyframes svp-search-check {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+.svp-search-check icon {
+  color: var(--mx-on-grad);
+  opacity: 0;
+  scale: 0.4;
+  transition:
+    opacity 0.15s ease,
+    scale 0.3s var(--mx-spring-bouncy);
+}
+[aria-checked="true"] > .svp-search-check {
+  border-color: transparent;
+  border-radius: 50%;
+  background: var(--mx-grad) border-box;
+}
+[aria-checked="true"] > .svp-search-check icon {
+  opacity: 1;
+  scale: 1;
+}
+.svp-feedback {
+  display: grid;
+  flex: none;
+  gap: 12px;
+  padding: 12px 6px 4px;
+  border-top: 1px solid var(--mu-border);
+  animation: svp-feedback-in 0.4s var(--mx-spring) both;
+}
+@keyframes svp-feedback-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+.svp-feedback-header,
+.svp-feedback-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.svp-feedback-header {
+  padding-inline-start: 6px;
+}
+.svp-feedback h3 {
+  margin: 0;
+  padding-inline-start: 6px;
+  font-size: 20px;
+  font-weight: 300;
+}
+.svp-feedback-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.svp-feedback-actions .mx-btn {
+  flex: none;
+  margin-inline-start: auto;
+}
+
+/* Turning it off */
+/* Long translations wrap instead of leaving the dialog */
+.svp-search-dialog .mu-dialog-actions {
+  flex-wrap: wrap;
+}
+.mu-dialog.svp-search-dialog {
+  width: min(620px, 100%);
+}
+.svp-search-hero {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  text-align: center;
+}
+.svp-search-hero h2 {
+  margin: 0;
+  font-size: 30px;
+  font-weight: 300;
+}
+.svp-search-explain {
+  margin: 0;
+  color: var(--mu-text-muted);
+  text-align: center;
+}
+.svp-feedback-error {
+  margin: 0;
+  color: var(--mu-danger);
+}
+.svp-feedback-error:empty {
+  display: none;
+}
+.mu-modal:has(> .svp-search-dialog) {
+  background: var(--mu-backdrop);
+}
+/*
+ * All open dialogs share one overlay, the same dialog or different ones. If the first one closes, the next one has it.
+ * The white layer behind Munetios Photos is separate: it still shows over other dialogs, also only once.
+ */
+.mu-modal:not(#svp-none, .svp-photos).is-duplicate {
+  background: var(--mu-backdrop);
+  -webkit-backdrop-filter: blur(2px) saturate(130%) brightness(0.96);
+  backdrop-filter: blur(2px) saturate(130%) brightness(0.96);
+}
+.mu-modal:not(#svp-none, [hidden], .svp-photos) ~ .mu-modal:not(.svp-photos),
+.mu-modal.svp-photos:not(#svp-none, [hidden]) ~ .mu-modal.svp-photos {
+  background: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+@media (width < 768px) {
+  .svp-search-panel {
+    padding: 12px;
+    border-radius: 32px;
+  }
+  /* The search and when it was, on two lines */
+  .svp-search-go {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 0 14px;
+  }
+  .svp-search-go icon {
+    grid-row: 1 / span 2;
+  }
+  .svp-search-when {
+    grid-column: 2;
+  }
+  .svp-search-footer .mx-btn {
+    flex: 1 1 auto;
+    max-width: 100%;
+    white-space: normal;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .svp-search-panel,
+  .svp-search-row,
+  .svp-search-check,
+  .svp-search-check icon,
+  .svp-feedback {
+    animation: none;
+    transition: none;
+  }
+}
+
+.svp-search-dialog > .mx-check[hidden] {
+  display: none;
+}

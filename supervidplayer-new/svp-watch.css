@@ -1,0 +1,1096 @@
+/* New SuperVidPlayer watch page. The player is in svp-player.css, and the cards in svp-results.css. */
+.svp-watch-page {
+  container: svp-watch / inline-size;
+  overflow-x: clip; /* the glow goes past the player */
+}
+.svp-watch-page [hidden] {
+  display: none !important;
+}
+.svp-watch {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+  padding: 6px 4px 40px;
+}
+.svp-watch-player,
+.svp-watch-main,
+.svp-watch-side {
+  min-width: 0;
+}
+.svp-watch :is(h1, h2, h3, p) {
+  margin: 0;
+  font-weight: 300;
+}
+.svp-watch h2 {
+  font-size: 24px;
+}
+.svp-watch :is(ul, ol) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.svp-watch-main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 14px;
+}
+.svp-watch-main h1 {
+  padding-inline: 8px;
+  outline: none;
+  font-size: 32px;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.svp-watch-main h1 .svp-bone {
+  display: block;
+}
+.svp-watch-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-inline: 0;
+}
+.svp-fact {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 6px 16px;
+  border: 1px solid var(--mu-border);
+  border-radius: 999px;
+  background: var(--mu-field);
+  color: var(--mu-text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.svp-fact > icon {
+  flex: none;
+  color: var(--mu-text-muted);
+  font-size: 20px;
+}
+button.svp-fact {
+  cursor: pointer;
+}
+button.svp-fact:hover {
+  background: var(--mu-field-hover);
+}
+button.svp-fact:focus-visible {
+  outline: 2px solid var(--mu-accent);
+  outline-offset: 2px;
+}
+.svp-fact.is-tag > icon,
+.svp-fact.is-now,
+.svp-fact.is-now > icon {
+  color: var(--mu-accent);
+}
+.svp-watch-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.svp-watch-channel {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  padding-inline-start: 6px;
+}
+.svp-watch-channel .mx-avatar {
+  --mx-avatar-size: 58px;
+  flex: none;
+}
+.svp-watch .mx-avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+.svp-watch-channel .svp-result-text {
+  gap: 0;
+  padding: 0;
+}
+.svp-follow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.svp-watch-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 20px;
+  overflow-wrap: anywhere;
+}
+.svp-watch-actions,
+.svp-watch-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Like and Dislike, with the ratio under them */
+.svp-rate-box {
+  display: grid;
+  gap: 6px;
+  min-width: 220px;
+}
+.svp-rate-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--mu-border);
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.02) 50%, rgba(255, 255, 255, 0.1)), var(--mu-field);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.3);
+}
+.svp-rate,
+.svp-vote {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  outline: none;
+  background: none;
+  color: var(--mu-text);
+  font: inherit;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    scale 0.35s var(--mx-spring-bouncy);
+}
+:is(.svp-rate, .svp-vote):hover {
+  background-color: var(--mu-field-hover);
+}
+:is(.svp-rate, .svp-vote):active {
+  scale: 0.94;
+}
+:is(.svp-rate, .svp-vote, .svp-line, .svp-text-link, .svp-text-eye-off):focus-visible {
+  outline: 2px solid var(--mu-accent);
+}
+:is(.svp-rate, .svp-vote)[aria-pressed="true"] {
+  background: var(--mx-grad);
+  color: var(--mx-on-grad);
+}
+/* Remove like and Remove dislike, on videos that allow more than one */
+.svp-rate-removes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-self: start;
+  max-width: 100%;
+  border-radius: 28px;
+}
+.svp-rate-removes[hidden] {
+  display: none;
+}
+.svp-rate-remove {
+  white-space: nowrap;
+}
+.svp-rate-remove[aria-disabled="true"] {
+  cursor: default;
+  opacity: 0.55;
+}
+.svp-rate icon {
+  font-size: 24px;
+}
+.svp-rate.is-popping icon {
+  animation: svp-pop 0.6s var(--mx-spring-bouncy);
+}
+@keyframes svp-pop {
+  30% {
+    rotate: -18deg;
+    scale: 1.4;
+  }
+}
+.svp-ratio-bar {
+  height: 8px;
+  margin-inline: 14px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: linear-gradient(90deg, rgba(255, 79, 163, 0.32), rgba(255, 79, 163, 0.42));
+}
+.svp-ratio-bar.is-empty {
+  background: var(--mu-field-hover);
+}
+.svp-ratio-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #8b3dff, #d35cf5);
+  transition: width 0.6s var(--mx-spring);
+}
+.svp-ratio-text {
+  color: var(--mu-text-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.svp-watch-buttons {
+  align-self: start;
+}
+.svp-watch-buttons .mx-btn {
+  min-height: 54px;
+}
+.svp-watch-buttons .svp-card-more {
+  align-self: center;
+}
+
+/* Description */
+.svp-watch-about {
+  display: grid;
+  gap: 14px;
+  padding: 18px 22px;
+  border: 1px solid var(--mu-border);
+  border-radius: 30px;
+}
+.svp-about-text {
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.svp-about-text.is-none {
+  color: var(--mu-text-muted);
+}
+.svp-watch-about:not(.is-open) .svp-about-text {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+.svp-watch-about > .mx-btn {
+  justify-self: start;
+}
+.svp-watch-about > .mx-btn[aria-expanded="true"] icon,
+.svp-thread > .mx-btn[aria-expanded="true"] icon {
+  rotate: 180deg;
+}
+.svp-about-more {
+  display: grid;
+  gap: 16px;
+}
+.svp-about-facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 18px;
+  margin: 0;
+}
+.svp-about-facts :is(dt, dd) {
+  margin: 0;
+  padding: 0;
+}
+.svp-text-link {
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  outline: none;
+  background: none;
+  color: var(--mu-current-text);
+  font: inherit;
+  text-align: start;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.svp-text-name {
+  color: var(--mu-accent);
+}
+
+/* The tabs */
+.svp-watch-side {
+  display: flex;
+  flex-direction: column;
+  container: svp-side / inline-size;
+  padding: 12px;
+  border: 1px solid var(--mu-border);
+  border-radius: 34px;
+}
+.svp-watch-tabs {
+  flex: none;
+}
+.svp-watch-tabs [role="tab"] {
+  gap: 8px;
+  padding: 0 14px;
+}
+/* Every tab is in view. svp-watch.js picks the most that fits: icons and text, text, text for the open one, or icons */
+.svp-watch-tabs [role="tab"] {
+  flex: 1 0 auto;
+}
+.svp-watch-tabs[data-fit="text"] {
+  gap: 0;
+}
+.svp-watch-tabs[data-fit="text"] [role="tab"] {
+  padding: 0 11px;
+}
+.svp-watch-tabs[data-fit="text"] [role="tab"] > icon {
+  display: none;
+}
+.svp-watch-tabs[data-fit="open"] [role="tab"][aria-selected="false"] > span:not([class]),
+.svp-watch-tabs[data-fit="icons"] [role="tab"] > span:not([class]) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.svp-watch-panel:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  padding: 16px 6px 4px;
+}
+.svp-watch-panel > * {
+  flex: none;
+}
+.svp-tab-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.svp-autoplay {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+}
+.svp-watch-panel .mx-empty {
+  padding: 24px 12px;
+}
+.svp-watch-note h3 {
+  font-size: 22px;
+}
+.svp-watch .svp-page-error h3,
+[data-part="message"] .svp-page-error h3 {
+  font-size: 28px;
+  font-weight: 300;
+}
+
+/* Videos */
+.svp-watch-card .svp-result-badge {
+  gap: 6px;
+  padding: 3px 10px;
+  white-space: nowrap;
+}
+.svp-watch-list {
+  display: grid;
+  gap: 8px;
+}
+.svp-watch-panel section {
+  display: grid;
+  gap: 10px;
+}
+.svp-watch-card {
+  display: grid;
+  grid-template-columns: minmax(130px, 42%) minmax(0, 1fr) auto;
+  gap: 12px;
+  padding: 8px;
+  border-radius: 26px;
+  transition: background-color 0.2s ease;
+}
+.svp-watch-card:hover {
+  background: var(--mu-field-hover);
+}
+.svp-watch-card .svp-result-thumb {
+  border-radius: 18px;
+}
+.svp-watch-card .svp-result-text {
+  gap: 4px;
+  padding-block: 2px;
+}
+.svp-watch-card h3 {
+  font-size: 18px;
+  line-height: 1.35;
+}
+.svp-watch-card .svp-result-open bdi {
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+.svp-watch-card .svp-card-more {
+  margin-inline-start: -8px;
+}
+.svp-watch-card .svp-result-time {
+  inset-block-end: 6px;
+  inset-inline-end: 6px;
+  padding: 0 9px;
+}
+.svp-watch-card:has(> .svp-card-more + .svp-card-more) {
+  grid-template-columns: minmax(130px, 42%) minmax(0, 1fr) auto;
+}
+.svp-watch-card > .svp-card-more + .svp-card-more {
+  grid-column: 3;
+  grid-row: 1;
+  align-self: end;
+}
+.svp-watch-card > .svp-card-more:nth-child(3) {
+  grid-column: 3;
+  grid-row: 1;
+}
+.svp-watch-card > :is(.svp-result-thumb, .svp-result-text) {
+  grid-row: 1;
+}
+
+/* Transcript and moments */
+.svp-find {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding-inline: 18px;
+  border: 1px solid var(--mu-border);
+  border-radius: 999px;
+  background: var(--mu-field);
+}
+.svp-find input {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 18px;
+}
+.svp-find input::placeholder {
+  color: var(--mu-text-muted);
+}
+.svp-find:has(input:focus-visible) {
+  outline: 2px solid var(--mu-accent);
+}
+.svp-lines,
+.svp-moments {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+}
+.svp-line {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 14px;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 20px;
+  outline: none;
+  background: none;
+  color: var(--mu-text);
+  font: inherit;
+  font-size: 18px;
+  line-height: 1.45;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+.svp-line:hover {
+  background: var(--mu-field-hover);
+}
+.svp-line-time {
+  color: var(--mu-current-text);
+  font-variant-numeric: tabular-nums;
+}
+.svp-line[aria-current="true"] {
+  background: linear-gradient(135deg, rgba(150, 70, 255, 0.3), rgba(255, 79, 163, 0.26));
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.25);
+}
+.is-plain .svp-line {
+  grid-template-columns: minmax(0, 1fr);
+}
+.is-plain .svp-line-time {
+  display: none;
+}
+.svp-line mark {
+  border-radius: 6px;
+  background: rgba(255, 79, 163, 0.45);
+  color: inherit;
+}
+.svp-line-bone {
+  height: 40px;
+  border-radius: 20px;
+}
+.svp-moment {
+  display: flex;
+  align-items: center;
+}
+.svp-moment-edit {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 8px;
+}
+.svp-moment-edit .mx-field {
+  flex: 1 1 auto;
+}
+.svp-small-more {
+  flex: none;
+  color: var(--mu-text-muted);
+}
+
+/* Lists that scroll by themselves, with a button over them */
+.svp-watch-panel > .svp-chat-window {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.svp-chat-window > :is(ul, ol) {
+  flex: 1 1 auto;
+  max-height: min(60vh, 560px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  outline: none;
+}
+.svp-chat-jump {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  max-width: 96%;
+  translate: -50%;
+}
+.is-empty::before {
+  display: block;
+  padding: 40px 12px;
+  color: var(--mu-text-muted);
+  text-align: center;
+  content: attr(data-empty);
+}
+
+/* Comments and chat */
+.svp-comments {
+  display: grid;
+  gap: 16px;
+}
+.svp-comments.is-replies {
+  margin-block-start: 12px;
+  margin-inline-start: 26px;
+  padding-inline-start: 14px;
+  border-inline-start: 1px solid var(--mu-border);
+}
+.svp-comment {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+}
+.svp-comments-end {
+  display: grid;
+  gap: 16px;
+}
+.svp-comment > .mx-avatar,
+.svp-chat-message > .mx-avatar,
+.svp-write .mx-avatar {
+  --mx-avatar-size: 42px;
+  flex: none;
+}
+.svp-comment-bone {
+  width: 42px;
+  height: 42px;
+}
+.svp-comment-body {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+.svp-comment-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  overflow-wrap: anywhere;
+}
+.svp-comment-when {
+  color: var(--mu-text-muted);
+}
+.svp-result-badge.is-creator {
+  padding: 1px 12px;
+  background: var(--mx-grad);
+  color: var(--mx-on-grad);
+}
+.svp-comment-text {
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.mx-root .svp-text-bold { /* .mx-root, because Munetios UI makes every <strong> 400 */
+  font-weight: 700; /* the only bold text: people choose it in what they write */
+}
+.svp-text-code {
+  padding: 1px 8px;
+  border-radius: 8px;
+  background: var(--mu-field-hover);
+}
+.svp-text-eye-off {
+  padding-inline: 6px;
+  border-radius: 8px;
+  outline: none;
+  background: var(--mu-field-hover);
+}
+.svp-text-eye-off:not(.is-shown) {
+  background: var(--mu-text-muted);
+  color: transparent;
+  cursor: pointer;
+}
+.svp-text-eye-off:not(.is-shown) * {
+  visibility: hidden;
+}
+.svp-comment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-inline-start: -12px;
+}
+.svp-vote {
+  padding-inline: 12px;
+  gap: 8px;
+}
+.svp-comment-place:empty {
+  display: none;
+}
+.svp-write {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+}
+.svp-write > * {
+  width: 100%;
+}
+.svp-write > .mx-btn {
+  width: auto;
+}
+.svp-write-bone {
+  height: 58px;
+  border-radius: 28px;
+}
+.svp-write-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 7px;
+  border: 1px solid var(--mu-border);
+  border-radius: 29px;
+  background: var(--mu-field);
+}
+.svp-write-box:has(textarea:focus-visible) {
+  outline: 2px solid var(--mu-accent);
+}
+.svp-write textarea {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-height: 40vh;
+  padding: 8px 8px 8px 0;
+  overflow-y: auto;
+  resize: none;
+  border: 0;
+  outline: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 18px;
+  line-height: 1.4;
+}
+.svp-write-end,
+.svp-write-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.svp-write-end .mx-btn:disabled {
+  opacity: 0.5;
+}
+/* Hidden a moment after the box loses focus, so what's below doesn't move away from under a click */
+.svp-write-tools {
+  transition: display 0.3s allow-discrete;
+}
+.svp-write:not(:focus-within, :has(textarea:not(:placeholder-shown))) .svp-write-tools {
+  display: none;
+}
+.svp-chat-message {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 8px 6px;
+  animation: svp-result-in 0.35s var(--mx-spring) both;
+}
+.svp-chat-pinned {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 16px;
+  border-radius: 24px;
+  background: linear-gradient(135deg, rgba(150, 70, 255, 0.24), rgba(255, 79, 163, 0.22));
+}
+.svp-chat-foot {
+  display: grid;
+  gap: 8px;
+}
+.svp-chat-emojis {
+  display: flex;
+  gap: 4px;
+}
+.svp-chat-emojis .mx-icon-btn {
+  font-size: 24px;
+}
+.svp-chat-sky {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.svp-chat-sky > span {
+  position: absolute;
+  bottom: 0;
+  font-size: 32px;
+  animation: svp-float 2.6s ease-out both;
+}
+@keyframes svp-float {
+  to {
+    opacity: 0;
+    translate: 14px -320px;
+  }
+}
+
+/* Skeletons */
+.svp-watch :is(.svp-result, .svp-comment):has(> .mx-skeleton) {
+  animation: none;
+  pointer-events: none;
+}
+.svp-channel-bone {
+  width: 58px;
+  height: 58px;
+}
+.svp-actions-bone {
+  width: min(520px, 80vw);
+  height: 56px;
+  border-radius: 999px;
+}
+
+/* Beside the player where there's room. The panel stays in view and scrolls by itself */
+@container svp-watch (width >= 980px) {
+  .svp-watch {
+    grid-template-columns: minmax(0, 1fr) clamp(390px, 36%, 660px);
+    grid-template-rows: auto 1fr;
+    gap: 20px 24px;
+  }
+  .svp-watch-side {
+    position: sticky;
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    top: 84px;
+    height: calc(100vh - 100px);
+    height: calc(100dvh - 100px);
+    align-self: start;
+  }
+  .svp-watch-panel:not([hidden]) {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .svp-watch-panel.is-fixed {
+    overflow: hidden;
+  }
+  .svp-chat-window > :is(ul, ol) {
+    max-height: none;
+  }
+  .svp-watch.is-theater .svp-watch-player {
+    grid-column: 1 / -1;
+  }
+  .svp-watch.is-theater .svp-watch-side {
+    grid-row: 2;
+  }
+  .svp-watch.is-theater .svp-player {
+    max-height: calc(100vh - 170px);
+    max-height: calc(100dvh - 170px);
+  }
+}
+/* Nothing to say beside a video that can't be shown */
+.svp-watch:has(> .svp-watch-side[hidden]) .svp-watch-player {
+  grid-column: 1 / -1;
+}
+
+/* Phones: the video stays under the top bar while the rest scrolls */
+@container svp-watch (width < 620px) {
+  .svp-watch {
+    gap: 16px;
+  }
+  .svp-watch-main h1 {
+    font-size: 24px;
+  }
+  .svp-player:not(.is-full) {
+    border-radius: 24px;
+  }
+  .svp-watch-row,
+  .svp-watch-actions {
+    flex-flow: column nowrap;
+    align-items: stretch;
+  }
+  .svp-watch-channel {
+    flex-wrap: wrap; /* Follow goes below when the words don’t fit */
+  }
+  .svp-watch-channel .svp-result-text {
+    flex: 1 1 130px;
+  }
+  .svp-follow {
+    flex: 1 0 auto;
+  }
+  .svp-follow .mx-btn {
+    flex: 1 1 auto;
+  }
+  .svp-watch-channel .svp-result-text * {
+    overflow-wrap: break-word;
+  }
+  .svp-watch-buttons {
+    flex-wrap: nowrap;
+    align-self: stretch;
+    overflow-x: auto;
+    scrollbar-width: none !important;
+  }
+  .svp-watch-buttons > * {
+    flex: 1 0 auto;
+  }
+  .svp-watch-buttons .svp-card-more {
+    flex: none;
+  }
+  .svp-watch-side {
+    margin-inline: -8px;
+    padding: 8px;
+  }
+}
+@media (width < 768px) and (orientation: portrait) {
+  .svp-watch-player {
+    position: sticky;
+    z-index: 5;
+    top: 76px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .svp-rate.is-popping icon,
+  .svp-chat-message {
+    animation: none;
+  }
+}
+
+/* Watch party */
+.svp-party-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+}
+.svp-party-body[hidden] {
+  display: none;
+}
+.svp-party-body h3 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 400;
+}
+.svp-party-people {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.svp-party-people li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.svp-party-people .svp-result-text {
+  flex: 1 1 auto;
+  gap: 0;
+  min-width: 0;
+}
+.svp-party-people .is-away > :first-child {
+  opacity: 0.5;
+}
+.svp-party-switch {
+  cursor: pointer;
+}
+.svp-party-switch[hidden] {
+  display: none;
+}
+.svp-party-body .svp-chat-window {
+  position: relative;
+  display: flex;
+}
+.svp-party-body .svp-chat-window > ul {
+  margin: 0;
+  padding: 0;
+}
+.svp-party-body .svp-chat-emojis {
+  flex-wrap: wrap;
+}
+.svp-party-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.svp-party-form .mx-field {
+  flex: 1 1 auto;
+}
+
+/* What to know before watching, and the other channels on a video */
+.svp-watch-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.svp-watch-badges[hidden] {
+  display: none;
+}
+.svp-watch-badges .svp-result-badge {
+  position: static;
+}
+.svp-collab-open {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 58px;
+  padding: 6px 16px 6px 6px;
+  border: 1px solid var(--mu-border);
+  border-radius: 38px;
+  background: var(--mu-field);
+  color: inherit;
+  font: inherit;
+  font-size: 20px;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+.svp-collab-open:hover {
+  background: var(--mu-field-hover);
+}
+.svp-collab-open:focus-visible {
+  outline: 2px solid var(--mu-accent);
+  outline-offset: 2px;
+}
+.svp-collab-open > icon,
+.svp-collab-open .mx-avatar-group {
+  flex: none;
+}
+.svp-collab-words {
+  display: grid;
+  min-width: 0;
+}
+.svp-collab-words bdi {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.svp-collab-list {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.svp-collab-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.svp-collab-list .svp-follow-bell[hidden] {
+  display: none;
+}
+.svp-collab-list .svp-result-text {
+  flex: 1 1 160px;
+}
+.svp-about-lines {
+  display: grid;
+  gap: 4px;
+}
+.svp-watch-playlist-head .svp-result-text {
+  flex: 1 1 auto;
+}
+.svp-list-mode {
+  flex: none;
+}
+.svp-list-mode[aria-pressed="true"] {
+  background: var(--mu-field-hover);
+  color: var(--mu-accent);
+}
+
+/* The playlist that plays */
+.svp-watch-playlist {
+  padding: 14px 8px 8px;
+  border: 1px solid var(--mu-border);
+  border-radius: 32px;
+}
+.svp-watch-playlist-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding-inline: 10px;
+}
+.svp-watch-playlist-head > icon {
+  flex: none;
+  color: var(--mu-accent);
+  font-size: 26px;
+}
+.svp-watch-playlist-head .svp-result-text {
+  gap: 0;
+}
+.svp-watch-playlist-head h2 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.svp-watch-playlist-items {
+  grid-auto-rows: max-content;
+  max-height: 470px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 26px;
+  list-style: none;
+}
+.svp-watch-playlist-items > .is-current {
+  background: var(--mu-field-hover);
+  box-shadow: inset 0 0 0 1px var(--mu-accent);
+}
+
+/* The comment that a notification is about */
+.svp-comments-all {
+  justify-self: start;
+}
+.svp-comments-all[hidden] {
+  display: none;
+}
+.svp-comment.is-found {
+  padding: 12px;
+  border-radius: 28px;
+  background: var(--mu-field);
+  box-shadow: inset 0 0 0 2px var(--mu-accent);
+}
+.svp-ntf-invite {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 300;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.svp-ntf-invite[hidden] {
+  display: none;
+}

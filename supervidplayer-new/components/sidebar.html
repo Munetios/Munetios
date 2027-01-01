@@ -1,0 +1,101 @@
+<!-- Home, Shorts, Explore and its topics, Followers, Profile, Your Channel, History, Playlists, Watch later, Downloads, Clips, Liked & Disliked, Studio and Settings go to their pages. svp-appearance.js hides and moves what has data-svp-side. Studio only hides this sidebar, so the same elements come back. -->
+<nav class="mx-sidebar svp-sidebar" id="svpNewSidebar" aria-label="Menu" data-mx-i18n-label="menu">
+  <a href="/supervidplayer-new/" class="mx-sidebar-item" data-mu-press data-svp-page-link="home" data-svp-side="home" aria-current="page">
+    <icon name="house"></icon><span class="mx-sidebar-text" data-mx-i18n="home">Home</span>
+  </a>
+  <a href="/supervidplayer-new/shorts" class="mx-sidebar-item" data-mu-press data-svp-page-link="shorts" data-svp-side="shorts">
+    <icon name="zap"></icon><span class="mx-sidebar-text" data-mx-i18n="shorts">Shorts</span>
+  </a>
+  <div class="svp-side-group" data-svp-side="trending">
+    <div class="svp-side-row">
+      <a href="/supervidplayer-new/explore" class="mx-sidebar-item" data-mu-press data-svp-page-link="explore">
+        <icon name="compass"></icon><span class="mx-sidebar-text" data-mx-i18n="svpExplore">Explore</span>
+      </a>
+      <button type="button" class="svp-side-arrow mx-icon-btn" data-svp-side-toggle aria-controls="svpSideExplore" aria-expanded="false" aria-label="Explore" data-mx-i18n-label="svpExplore">
+        <icon name="chevron-down"></icon>
+      </button>
+    </div>
+    <div class="svp-side-panel" id="svpSideExplore" role="group" aria-label="Explore" data-mx-i18n-label="svpExplore">
+      <div class="svp-side-panel-inner">
+        <a href="/supervidplayer-new/explore?topic=music" class="mx-sidebar-item" data-mu-press data-svp-page-link="explore" data-svp-topic="music" data-svp-side="music">
+          <icon name="music"></icon><span class="mx-sidebar-text" data-mx-i18n="music">Music</span>
+        </a>
+        <a href="/supervidplayer-new/explore?topic=gaming" class="mx-sidebar-item" data-mu-press data-svp-page-link="explore" data-svp-topic="gaming" data-svp-side="gaming">
+          <icon name="gamepad-2"></icon><span class="mx-sidebar-text" data-mx-i18n="gaming">Gaming</span>
+        </a>
+        <a href="/supervidplayer-new/explore?topic=live" class="mx-sidebar-item" data-mu-press data-svp-page-link="explore" data-svp-topic="live" data-svp-side="live">
+          <icon name="radio"></icon><span class="mx-sidebar-text" data-mx-i18n="live">Live</span>
+        </a>
+        <a href="/supervidplayer-new/explore?topic=podcasts" class="mx-sidebar-item" data-mu-press data-svp-page-link="explore" data-svp-topic="podcasts" data-svp-side="podcasts">
+          <icon name="podcast"></icon><span class="mx-sidebar-text" data-mx-i18n="podcasts">Podcasts</span>
+        </a>
+        <a href="/supervidplayer-new/explore?topic=learning" class="mx-sidebar-item" data-mu-press data-svp-page-link="explore" data-svp-topic="learning" data-svp-side="learning">
+          <icon name="graduation-cap"></icon><span class="mx-sidebar-text" data-mx-i18n="learning">Learning</span>
+        </a>
+        <a href="/supervidplayer-new/explore?topic=news" class="mx-sidebar-item" data-mu-press data-svp-page-link="explore" data-svp-topic="news" data-svp-side="news">
+          <icon name="newspaper"></icon><span class="mx-sidebar-text" data-mx-i18n="news">News</span>
+        </a>
+      </div>
+    </div>
+  </div>
+  <div class="svp-side-group" data-svp-side="followers">
+    <div class="svp-side-row">
+      <a href="/supervidplayer-new/followers" class="mx-sidebar-item" data-mu-press data-svp-page-link="followers">
+        <icon name="users"></icon><span class="mx-sidebar-text" data-mx-i18n="followers">Followers</span>
+      </a>
+      <button type="button" class="svp-side-arrow mx-icon-btn" data-svp-side-toggle aria-controls="svpSideFollowers" aria-expanded="false" aria-label="Followers" data-mx-i18n-label="followers">
+        <icon name="chevron-down"></icon>
+      </button>
+    </div>
+    <div class="svp-side-panel" id="svpSideFollowers" role="group" aria-label="Followers" data-mx-i18n-label="followers">
+      <div class="svp-side-panel-inner">
+        <p class="svp-side-empty" data-mx-i18n="svpNoFollowedChannels">No followed channels yet</p>
+      </div>
+    </div>
+  </div>
+
+  <hr class="mx-sidebar-divider" />
+
+  <a href="/supervidplayer-new/profile" class="mx-sidebar-item" data-mu-press data-svp-page-link="profile">
+    <icon name="circle-user"></icon><span class="mx-sidebar-text" data-mx-i18n="profile">Profile</span>
+  </a>
+  <a href="/supervidplayer-new/your-channel" class="mx-sidebar-item" data-mu-press data-svp-page-link="yours" data-svp-side="channel">
+    <icon name="square-user"></icon><span class="mx-sidebar-text" data-mx-i18n="yourChannel">Your Channel</span>
+  </a>
+  <a href="/supervidplayer-new/history" class="mx-sidebar-item" data-mu-press data-svp-page-link="history" data-svp-side="history">
+    <icon name="history"></icon><span class="mx-sidebar-text" data-mx-i18n="history">History</span>
+  </a>
+  <a href="/supervidplayer-new/studio" class="mx-sidebar-item" data-mu-press data-svp-page-link="studio">
+    <icon name="clapperboard"></icon><span class="mx-sidebar-text" data-mx-i18n="svpStudio">Studio</span>
+  </a>
+  <a href="/supervidplayer-new/playlists" class="mx-sidebar-item" data-mu-press data-svp-page-link="playlists" data-svp-side="playlists">
+    <icon name="list-video"></icon><span class="mx-sidebar-text" data-mx-i18n="playlists">Playlists</span>
+  </a>
+  <a href="/supervidplayer-new/watch-later" class="mx-sidebar-item" data-mu-press data-svp-page-link="later" data-svp-side="watch-later">
+    <icon name="clock"></icon><span class="mx-sidebar-text" data-mx-i18n="watchLater">Watch later</span>
+  </a>
+  <a href="/supervidplayer-new/downloads" class="mx-sidebar-item" data-mu-press data-svp-page-link="downloads" data-svp-side="downloads">
+    <icon name="download"></icon><span class="mx-sidebar-text" data-mx-i18n="downloads">Downloads</span>
+  </a>
+  <a href="/supervidplayer-new/clips" class="mx-sidebar-item" data-mu-press data-svp-page-link="clips" data-svp-side="clips">
+    <icon name="scissors"></icon><span class="mx-sidebar-text" data-mx-i18n="clips">Clips</span>
+  </a>
+  <a href="/supervidplayer-new/liked" class="mx-sidebar-item" data-mu-press data-svp-page-link="liked" data-svp-side="liked">
+    <icon name="thumbs-up"></icon><span class="mx-sidebar-text" data-mx-i18n="likedDisliked">Liked &amp; Disliked</span>
+  </a>
+
+  <hr class="mx-sidebar-divider" />
+
+  <a href="/supervidplayer-new/help" class="mx-sidebar-item" data-mu-press data-svp-page-link="help">
+    <icon name="circle-help"></icon><span class="mx-sidebar-text" data-mx-i18n="svpHelp">Help</span>
+  </a>
+  <a href="/supervidplayer-new/settings" class="mx-sidebar-item" data-mu-press data-svp-page-link="settings">
+    <icon name="settings"></icon><span class="mx-sidebar-text" data-mx-i18n="settings">Settings</span>
+  </a>
+  <a href="/supervidplayer-new/report-history" class="mx-sidebar-item" data-mu-press data-svp-page-link="reports" data-svp-side="report-history">
+    <icon name="flag"></icon><span class="mx-sidebar-text" data-mx-i18n="reportHistory">Report history</span>
+  </a>
+  <a href="/supervidplayer-new/guidelines" class="mx-sidebar-item" data-mu-press data-svp-page-link="guidelines">
+    <icon name="shield-check"></icon><span class="mx-sidebar-text" data-mx-i18n="svpCommunityGuidelines">Community Guidelines</span>
+  </a>
+</nav>

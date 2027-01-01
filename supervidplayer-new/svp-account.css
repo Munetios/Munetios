@@ -1,0 +1,324 @@
+/* New SuperVidPlayer sign in and Create account (/signin, /signup), and what Account settings (/account) has besides the
+   layout of Settings (svp-preferences.css). */
+.svp-acc {
+  display: grid;
+  grid-template-columns: minmax(0, 560px) minmax(0, 340px);
+  justify-content: center;
+  align-items: start;
+  gap: 22px;
+  padding: 12px 8px 40px;
+  font-size: 18px;
+}
+.svp-acc :is(h1, p) {
+  margin: 0;
+  font-weight: 300;
+}
+.svp-acc [hidden] {
+  display: none !important;
+}
+.svp-acc-card {
+  display: grid;
+  gap: 22px;
+  padding: clamp(18px, 4vw, 38px);
+  border-radius: 44px;
+}
+.svp-acc-head {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  text-align: center;
+}
+.svp-acc h1 {
+  outline: none;
+  font-size: 40px;
+  line-height: 1.2;
+}
+.svp-acc :is(.svp-acc-head p, .svp-acc-note p, .svp-acc-text),
+.svp-acc-help {
+  color: var(--mu-text-muted);
+  line-height: 1.5;
+}
+.svp-acc-modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 6px;
+  border: 1px solid var(--mu-border);
+  border-radius: 34px;
+  background: var(--mu-field);
+}
+.svp-acc-modes a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 6px 12px;
+  border-radius: 28px;
+  color: inherit;
+  text-align: center;
+  text-decoration: none;
+}
+.svp-acc-modes a:hover {
+  background: var(--mu-field-hover);
+}
+.svp-acc-modes a[aria-current] {
+  background: color-mix(in srgb, var(--mu-accent) 30%, transparent);
+  box-shadow: inset 0 0 0 1px var(--mu-border);
+}
+.svp-acc a:focus-visible {
+  outline: 2px solid var(--mu-accent);
+  outline-offset: 2px;
+}
+.svp-acc-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.svp-acc-field {
+  position: relative;
+  display: grid;
+  gap: 4px;
+}
+.svp-acc-field.has-eye input {
+  padding-inline-end: 56px;
+}
+.svp-acc-field .svp-acc-eye {
+  position: absolute;
+  top: 6px;
+  inset-inline-end: 8px;
+}
+.svp-acc-domain {
+  flex: none;
+  color: var(--mu-text-muted);
+  direction: ltr;
+}
+.svp-acc-error:empty {
+  display: none;
+}
+.svp-acc-error {
+  padding-inline: 14px;
+  color: var(--mu-danger);
+  line-height: 1.4;
+}
+.svp-acc-error.is-form {
+  text-align: center;
+}
+.svp-acc-two {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 14px;
+}
+.svp-acc-group {
+  display: grid;
+  gap: 8px;
+}
+.svp-acc-label,
+.svp-acc-help {
+  padding-inline: 8px;
+}
+.svp-acc .svp-filter-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.svp-acc-birth {
+  display: flex;
+  gap: 8px;
+}
+.svp-acc-date {
+  flex: 1;
+  justify-content: flex-start;
+}
+.svp-acc-terms a {
+  color: inherit;
+}
+.svp-acc-more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.mx-btn.svp-acc-submit {
+  justify-content: center;
+  min-height: 58px;
+}
+.svp-acc-captcha {
+  display: grid;
+  gap: 12px;
+}
+.svp-acc-letters {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.svp-acc-letters img {
+  max-width: calc(100% - 64px);
+  min-height: 60px;
+  border-radius: 18px;
+  background: #fff;
+}
+/* Only programs fill this in */
+.svp-acc-trap {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.svp-acc-actions .mx-btn {
+  justify-content: center;
+  text-decoration: none;
+}
+.svp-acc-session {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
+}
+.svp-acc-name,
+.svp-account-name {
+  font-size: 26px;
+  font-weight: 300;
+  overflow-wrap: anywhere;
+}
+.svp-acc-text {
+  overflow-wrap: anywhere;
+}
+.svp-acc-actions {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+  margin-top: 8px;
+}
+.svp-acc-side {
+  position: sticky;
+  top: 80px;
+  display: grid;
+  gap: 16px;
+}
+.svp-acc-side svp-language-picker {
+  z-index: 3;
+}
+.svp-acc-note {
+  display: flex;
+  gap: 14px;
+  padding: 20px;
+  border-radius: 34px;
+}
+.svp-acc-note > icon {
+  flex: none;
+}
+@media (width < 900px) {
+  .svp-acc {
+    grid-template-columns: minmax(0, 560px);
+  }
+  .svp-acc-side {
+    position: static;
+  }
+}
+@media (width < 420px) {
+  .svp-acc-modes {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ------------------------------------------------------------- Account settings */
+.svp-account > .svp-stg-side {
+  grid-template-rows: auto auto auto;
+  max-height: none;
+}
+.svp-account-who {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 8px;
+}
+.svp-account-two {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.svp-account-badge {
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--mu-accent) 24%, transparent);
+}
+.svp-stg-row.has-choice > :last-child {
+  width: min(320px, 44cqw);
+}
+.svp-account-storage {
+  display: flex;
+  gap: 2px;
+  height: 18px;
+  margin: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--mu-field);
+}
+.svp-account-storage span {
+  min-width: 4px;
+}
+.svp-account-legend {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 10px 20px;
+  margin: 0;
+  padding: 8px;
+  list-style: none;
+}
+.svp-account-legend li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+}
+.svp-account-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+}
+.svp-account-space + .svp-account-space {
+  border-top: 1px solid var(--mu-border);
+}
+.svp-account-make {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 8px;
+}
+.svp-account-codes {
+  margin: 0;
+  padding: 16px;
+  border-radius: 22px;
+  background: var(--mu-field);
+  font: inherit;
+  font-size: 20px;
+  text-align: center;
+}
+.svp-account-setup {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+}
+.svp-account-setup .mx-field {
+  width: 100%;
+}
+.svp-account-setup img {
+  width: min(240px, 100%);
+  border-radius: 20px;
+  background: #fff;
+}
+@container svp-main (width < 620px) {
+  .svp-account .svp-stg-row:has(> :nth-child(3)):not(label):not(:has(> .svp-account-badge)) {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .svp-account .svp-stg-row:not(label) > :nth-child(3):not(.svp-account-badge) {
+    grid-column: 2;
+    justify-self: start;
+    width: auto;
+  }
+  .svp-account .svp-stg-row.has-choice > :nth-child(3) {
+    justify-self: stretch;
+  }
+}

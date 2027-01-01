@@ -1,0 +1,160 @@
+/* New SuperVidPlayer History. It's also a .svp-home, .svp-ex and .svp-fl, so its cards, rows and headings look like theirs. */
+.svp-hs-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 440px);
+  align-items: center;
+  gap: 14px;
+}
+.svp-hs-find .mx-icon-btn {
+  flex: none;
+}
+.svp-hs [data-part="off"] > icon {
+  color: var(--mu-accent);
+}
+
+/* ---------------------------------------------------------------- one day */
+.svp-hs .svp-hs-day {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.svp-hs .svp-hs-day > h2 {
+  margin: 0;
+}
+.svp-hs-day > ul:empty {
+  display: none;
+}
+.svp-hs-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 1fr));
+  gap: 14px;
+}
+.svp-hs .svp-hs-list > .svp-result-video {
+  grid-template-columns: minmax(170px, 40%) minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: 0 18px;
+}
+.svp-hs-list > .svp-result-video > :is(.svp-result-thumb, .svp-result-text) {
+  grid-row: 1 / -1;
+}
+/* The menu is above the button that removes it */
+.svp-hs-list > .svp-result-video > :is(.svp-card-more, .svp-hs-remove) {
+  grid-column: 3;
+}
+.svp-hs-remove {
+  position: relative;
+  z-index: 2;
+  align-self: start;
+}
+.svp-hs-list :is(.svp-result-about, .svp-result-badges) {
+  display: none; /* it's a list to look through */
+}
+.svp-hs-marks {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+.svp-hs-when {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--mu-text-muted);
+}
+.svp-hs-gone .svp-result-blank {
+  opacity: 0.7;
+}
+.svp-hs-shorts .svp-home-row-head {
+  margin-block-end: 8px;
+}
+.svp-hs-shorts h3 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-inline: 8px;
+}
+.svp-hs .svp-result-short > .svp-hs-remove {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-start: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  /* Glass: two see-through layers, so the icon still reads on a bright picture */
+  background: linear-gradient(rgba(24, 8, 48, 0.3), rgba(24, 8, 48, 0.3)), rgba(24, 8, 48, 0.5);
+  -webkit-backdrop-filter: blur(2px) saturate(1.6);
+  backdrop-filter: blur(2px) saturate(1.6);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  color: #fff;
+}
+
+/* ---------------------------------------------------------------- searches */
+.svp-hs-searches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr));
+  gap: 12px;
+}
+.svp-hs .svp-hs-search {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 14px;
+  border-radius: 28px;
+}
+.svp-hs-search > .svp-result-text {
+  flex: 1 1 auto;
+  gap: 2px;
+  padding: 0;
+}
+.svp-hs-search > .svp-hs-remove {
+  flex: none;
+  align-self: center;
+}
+.svp-hs-mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border: 1px solid var(--mu-border);
+  border-radius: 50%;
+  background: linear-gradient(135deg, rgba(139, 61, 255, 0.4), rgba(255, 79, 163, 0.4));
+  font-size: 24px;
+}
+
+/* ---------------------------------------------------------------- settings */
+.svp-hs-panel .mx-list-sub {
+  overflow: visible;
+  white-space: normal;
+}
+.svp-hs-clear {
+  display: grid;
+  gap: 8px;
+}
+.svp-hs-clear .mx-btn {
+  min-width: 0;
+  white-space: normal;
+}
+
+/* ---------------------------------------------------------------- small screens */
+@container (width < 900px) {
+  .svp-hs-tools {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container (width < 600px) {
+  .svp-hs .svp-hs-list > .svp-result-video {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto minmax(0, 1fr);
+    gap: 0 8px;
+  }
+  .svp-hs .svp-hs-list > .svp-result-video > .svp-result-thumb {
+    grid-row: 1;
+    grid-column: 1 / -1;
+    margin-block-end: 8px;
+  }
+  .svp-hs-list > .svp-result-video > .svp-result-text {
+    grid-row: 2 / -1;
+  }
+  .svp-hs-list > .svp-result-video > :is(.svp-card-more, .svp-hs-remove) {
+    grid-column: 2;
+  }
+}

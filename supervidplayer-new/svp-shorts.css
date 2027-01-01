@@ -1,0 +1,827 @@
+/* New SuperVidPlayer Shorts: one tall video at a time, with its colors behind it */
+.svp-sh {
+  --svp-glass-line: rgba(255, 255, 255, 0.28);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  height: calc(100vh - 90px);
+  height: calc(100dvh - 90px);
+  min-height: 420px;
+}
+.svp-sh[hidden],
+.svp-sh [hidden] {
+  display: none !important;
+}
+.svp-sh-glow {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.5;
+  filter: blur(30px) saturate(1.35);
+  pointer-events: none;
+  -webkit-mask: radial-gradient(closest-side, #000 20%, transparent);
+  mask: radial-gradient(closest-side, #000 20%, transparent);
+}
+[data-mu-theme="light"] .svp-sh-glow {
+  opacity: 0.28;
+}
+.svp-sh-view {
+  --svp-sh-rail: 128px; /* room for the longest name in any language */
+  position: relative;
+  flex: none;
+  width: min(100%, calc((100vh - 90px) * 9 / 16 + var(--svp-sh-rail)));
+  width: min(100%, calc((100dvh - 90px) * 9 / 16 + var(--svp-sh-rail)));
+  height: 100%;
+}
+.svp-sh-feed {
+  position: relative;
+  height: 100%;
+  overflow: hidden auto;
+  outline: none;
+  overflow-anchor: none;
+  overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none !important;
+}
+.svp-sh-feed::-webkit-scrollbar {
+  display: none;
+}
+.svp-sh-slide {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--svp-sh-rail);
+  height: 100%;
+  padding-block: 2px 6px;
+  outline: none;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+.svp-sh-slide.is-leaving {
+  opacity: 0;
+  scale: 0.94;
+  transition:
+    opacity 0.24s ease,
+    scale 0.24s ease;
+}
+
+/* The picture */
+.svp-sh-stage {
+  container: svp-player / inline-size;
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 38px;
+  background: #0d0420;
+  box-shadow: 0 0 0 1px var(--mu-border);
+  color: #fff;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.svp-sh-frame {
+  position: absolute;
+  inset: 0;
+  transition: bottom 0.45s var(--mx-spring);
+}
+.svp-sh-poster,
+.svp-sh-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.svp-sh-video {
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.is-ready .svp-sh-video {
+  opacity: 1;
+}
+.is-gated .svp-sh-frame {
+  filter: blur(26px);
+  scale: 1.15;
+}
+.svp-sh-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to top, rgba(10, 2, 24, 0.75), rgba(10, 2, 24, 0.3) 24%, transparent 42%),
+    linear-gradient(to bottom, rgba(10, 2, 24, 0.4), transparent 20%);
+  pointer-events: none;
+}
+.svp-sh-stage.is-waiting .svp-player-wait {
+  display: grid;
+}
+.svp-sh-stage > .svp-ctl-big {
+  position: absolute;
+  top: calc(50% - 46px);
+  left: calc(50% - 46px);
+  opacity: 0;
+  scale: 0.8;
+  pointer-events: none;
+}
+.svp-sh-stage.is-paused > .svp-ctl-big,
+.svp-sh-stage > .svp-ctl-big:focus-visible {
+  opacity: 1;
+  scale: 1;
+  pointer-events: auto;
+}
+.svp-sh-stage:is(.is-covered, .is-seeking, .is-bone) > .svp-ctl-big {
+  opacity: 0;
+  pointer-events: none;
+}
+.svp-sh-stage :is(.svp-ctl, .svp-sh-seek, button, a):focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+.svp-sh-tools {
+  position: absolute;
+  top: 14px;
+  inset-inline-end: 14px;
+  flex-direction: column;
+}
+.svp-sh-unmute {
+  position: absolute;
+  top: 82px;
+  inset-inline-start: 14px;
+  gap: 10px;
+  min-height: 52px;
+  padding: 0 20px;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+  animation: svp-result-in 0.5s var(--mx-spring) both;
+}
+.svp-sh-fast {
+  position: absolute;
+  top: 82px;
+  left: 50%;
+  gap: 8px;
+  padding: 8px 18px;
+  opacity: 0;
+  translate: -50% 0;
+  transition: opacity 0.2s ease;
+  pointer-events: none;
+}
+.is-fast .svp-sh-fast {
+  opacity: 1;
+}
+.svp-sh-burst {
+  position: absolute;
+  color: #fff;
+  font-size: 110px;
+  line-height: 0;
+  filter: drop-shadow(0 6px 24px rgba(255, 79, 163, 0.9));
+  pointer-events: none;
+  animation: svp-sh-burst 0.8s ease both;
+}
+@keyframes svp-sh-burst {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.4) rotate(-14deg);
+  }
+  25%,
+  55% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1) rotate(-8deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -110%) scale(1.15) rotate(4deg);
+  }
+}
+
+/* Who made it, and what it is */
+.svp-sh-info {
+  position: absolute;
+  inset-inline: 18px;
+  bottom: 38px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  text-shadow: 0 1px 8px rgba(10, 2, 24, 0.7);
+  transition: opacity 0.25s ease;
+}
+.is-seeking > :is(.svp-sh-info, .svp-sh-tools, .svp-sh-unmute) {
+  opacity: 0;
+}
+.svp-sh-channel {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.svp-sh-channel .mx-avatar {
+  flex: none;
+  border: 2px solid rgba(255, 255, 255, 0.5);
+}
+.svp-sh-channel .mx-avatar img {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+.svp-sh-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.svp-sh-name :is(a, bdi) {
+  overflow: hidden;
+  color: #fff;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.svp-sh-name icon {
+  flex: none;
+  color: #fff;
+}
+.svp-sh-channel .svp-follow {
+  flex: none;
+  flex-wrap: nowrap;
+  text-shadow: none;
+}
+.svp-sh-channel .mx-btn {
+  min-height: 44px;
+  padding: 0 18px;
+}
+.svp-sh-channel .mx-btn:not(.mx-btn-filled),
+.svp-sh-channel .svp-follow-bell {
+  border: 1px solid var(--svp-glass-line);
+  background: rgba(28, 10, 56, 0.42);
+  color: #fff;
+}
+.svp-sh-channel .svp-follow-bell {
+  width: 44px;
+  height: 44px;
+}
+.svp-sh-channel .svp-collab-open {
+  gap: 10px;
+  min-height: 52px;
+  padding: 4px 12px 4px 4px;
+  border-color: var(--svp-glass-line);
+  background: rgba(28, 10, 56, 0.42);
+  color: #fff;
+  font-size: 18px;
+}
+.svp-sh-channel .svp-collab-open .svp-result-facts {
+  overflow: hidden;
+  color: #fff;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.svp-sh-channel .svp-collab-open .mx-avatar + .mx-avatar {
+  margin-inline-start: -20px;
+}
+.svp-sh-about {
+  display: grid;
+  gap: 2px;
+  justify-self: start;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-shadow: inherit;
+  cursor: pointer;
+}
+.svp-sh-title {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  font-size: 22px;
+  font-weight: 300;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.svp-sh-facts {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.86);
+}
+
+/* The time bar grows under the pointer */
+.svp-sh-seek {
+  position: absolute;
+  inset-inline: 18px;
+  bottom: 4px;
+  display: grid;
+  align-items: center;
+  height: 28px;
+  border-radius: 999px;
+  cursor: pointer;
+  touch-action: none;
+}
+.svp-sh-track {
+  display: block;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.35);
+  transition: height 0.25s var(--mx-spring);
+}
+.svp-sh-seek:hover .svp-sh-track,
+.is-seeking .svp-sh-track {
+  height: 12px;
+}
+.svp-sh-track > span {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #a45cff, #ff4fa3);
+}
+.svp-sh-time {
+  position: absolute;
+  bottom: 40px;
+  left: 50%;
+  padding: 10px 24px;
+  opacity: 0;
+  translate: -50% 0;
+  font-size: 24px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+.is-seeking .svp-sh-time {
+  opacity: 1;
+}
+
+/* Captions stay over what's written on the Short */
+.svp-sh-stage .svp-cap-layer {
+  font-size: calc(20px * var(--svp-cap-scale, 1));
+}
+.svp-sh-stage .svp-cap-layer[data-placement="bottom"] {
+  padding-bottom: 170px;
+}
+.svp-sh-stage .svp-cap-layer[data-placement="top"] {
+  padding-top: 70px;
+}
+.svp-sh-stage .svp-cap-box {
+  max-width: max(var(--svp-cap-max, 80%), 90%);
+  pointer-events: none;
+}
+
+/* What someone can do with it */
+.svp-sh-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  min-width: 0;
+  padding-block: 130px 4px;
+}
+.svp-sh-act {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 26px;
+  outline: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.svp-sh-act > bdi {
+  max-width: 100%;
+  text-align: center;
+}
+.svp-sh .svp-sh-round {
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin: 0;
+  border: 1px solid var(--mu-border);
+  border-radius: 50%;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.04) 45%, rgba(255, 255, 255, 0.12));
+  box-shadow:
+    inset 0 1px 1px rgba(255, 255, 255, 0.35),
+    0 6px 18px rgba(10, 0, 30, 0.22);
+  color: inherit;
+  transition:
+    background 0.2s ease,
+    scale 0.35s var(--mx-spring-bouncy);
+}
+[data-mu-theme="light"] .svp-sh .svp-sh-round {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.5), rgba(255, 255, 255, 0.3));
+}
+.svp-sh-round icon {
+  font-size: 26px;
+}
+.svp-sh .svp-sh-act:hover .svp-sh-round,
+.svp-sh button.svp-sh-round:not(:disabled):hover {
+  scale: 1.07;
+}
+.svp-sh .svp-sh-act:active .svp-sh-round {
+  scale: 0.94;
+}
+.svp-sh-act:focus-visible .svp-sh-round,
+.svp-sh button.svp-sh-round:focus-visible {
+  outline: 3px solid var(--mu-accent);
+  outline-offset: 2px;
+}
+.svp-sh .svp-sh-act[aria-pressed="true"] .svp-sh-round,
+.svp-sh .svp-sh-act[aria-expanded="true"] .svp-sh-round {
+  background: var(--mx-grad);
+  color: var(--mx-on-grad);
+}
+.svp-sh-round.is-popping icon {
+  animation: svp-sh-pop 0.5s var(--mx-spring-bouncy);
+}
+@keyframes svp-sh-pop {
+  40% {
+    transform: scale(1.5) rotate(-16deg);
+  }
+}
+.svp-sh .svp-sh-rail .svp-card-more {
+  position: static;
+  align-self: center;
+}
+.svp-sh-act-bone {
+  width: 56px;
+  height: 56px;
+}
+.svp-sh-moves {
+  position: absolute;
+  top: 2px;
+  inset-inline-end: calc((var(--svp-sh-rail) - 56px) / 2);
+  display: grid;
+  gap: 8px;
+}
+.svp-sh-moves button:disabled {
+  opacity: 0.4;
+}
+
+/* For you, Following */
+.svp-sh-tabs {
+  position: absolute;
+  z-index: 2;
+  top: 16px;
+  inset-inline-start: 14px;
+  max-width: calc(100% - var(--svp-sh-rail) - 72px);
+  color: #fff;
+}
+.svp-sh-tabs button {
+  min-width: 0;
+  min-height: 46px;
+  padding: 0 16px;
+  overflow: hidden;
+  border: 0;
+  border-radius: 999px;
+  outline: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.svp-sh-tabs button:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+.svp-sh-tabs button[aria-pressed="true"] {
+  background: var(--mx-grad);
+}
+.svp-sh-tabs button:focus-visible {
+  outline: 2px solid #fff;
+}
+
+/* The end, and before anything is there */
+.svp-sh-stage.is-note {
+  display: grid;
+  place-items: center;
+  background: none;
+  color: inherit;
+}
+.svp-sh-bone {
+  position: absolute;
+  inset: 0;
+  border-radius: 0;
+}
+.is-bone > img {
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.is-bone > .svp-sh-info {
+  z-index: 2;
+}
+
+/* Comments and About */
+.svp-sh-side {
+  display: flex;
+  flex: 0 1 460px;
+  flex-direction: column;
+  container: svp-side / inline-size;
+  min-width: 0;
+  margin-block: 2px 6px;
+  padding: 12px;
+  border: 1px solid var(--mu-border);
+  border-radius: 38px;
+  animation: svp-sh-side 0.45s var(--mx-spring) both;
+}
+@keyframes svp-sh-side {
+  from {
+    opacity: 0;
+    transform: translateX(40px);
+  }
+}
+.svp-sh-side-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+.svp-sh-side-head .mx-tabs {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.svp-sh-side-head .mx-icon-btn {
+  flex: none;
+}
+.svp-sh-side .svp-watch-panel {
+  flex: 1 1 auto;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.svp-sh-side :is(ul, p, dl, dd) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.svp-sh-side h2 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 300;
+  overflow-wrap: anywhere;
+}
+.svp-sh-options {
+  max-width: min(420px, calc(100vw - 16px));
+}
+.svp-sh-options .svp-filter-header h2 {
+  flex: 1 1 auto;
+}
+
+/* Nothing competes with a message over the Short */
+.is-covered > :is(.svp-sh-info, .svp-sh-tools, .svp-sh-seek, .svp-sh-unmute) {
+  visibility: hidden;
+}
+.is-open .svp-sh-glow {
+  opacity: 0.25;
+}
+@container svp-player (width < 380px) {
+  .svp-sh-channel {
+    flex-wrap: wrap;
+  }
+  .svp-sh-name {
+    flex: 1 1 100px;
+  }
+}
+
+/* Not enough height for the names */
+@media (height < 860px) {
+  .svp-sh-act > bdi {
+    display: none;
+  }
+}
+@media (height < 760px) {
+  .svp-sh-tabs {
+    inset-inline-start: 8px;
+  }
+  .svp-sh-tabs button {
+    padding: 0 12px;
+  }
+  .svp-sh-tools {
+    inset-inline-end: 8px;
+  }
+}
+@media (height < 700px) {
+  .svp-sh-act.is-save {
+    display: none; /* it's in More, too */
+  }
+}
+@media (height < 640px) {
+  .svp-sh-act.is-remix {
+    display: none; /* More has Create clip */
+  }
+  .svp-sh-rail {
+    gap: 6px;
+  }
+}
+
+/* No room beside it: the panel goes over the lower part */
+@media (width < 1290px) {
+  .svp-sh-side {
+    position: absolute;
+    z-index: 5;
+    inset-inline: max(0px, 50% - 340px);
+    bottom: 0;
+    height: 64%;
+    background: linear-gradient(rgba(60, 16, 110, 0.5), rgba(60, 16, 110, 0.5)), rgba(40, 6, 74, 0.5);
+    animation-name: svp-sh-sheet;
+  }
+  [data-mu-theme="light"] .svp-sh-side {
+    background: linear-gradient(rgba(255, 246, 255, 0.5), rgba(255, 246, 255, 0.5)), rgba(255, 246, 255, 0.5);
+  }
+}
+/* And the Short moves up, so nothing shows through it */
+@media (768px <= width < 1290px) {
+  .is-open .svp-sh-stage {
+    height: calc(36% - 12px);
+  }
+  .is-open .svp-sh-video {
+    object-fit: contain;
+  }
+  .is-open :is(.svp-sh-poster, .svp-sh-shade, .svp-sh-rail, .svp-sh-info, .svp-cap-layer) {
+    visibility: hidden;
+  }
+}
+@keyframes svp-sh-sheet {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+/* Phones: the Short fills the screen, under the top bar's glass */
+@media (width < 768px) {
+  .svp-sh {
+    position: fixed;
+    z-index: 1;
+    inset: 0;
+    height: auto;
+    min-height: 0;
+  }
+  .svp-sh-view {
+    --svp-sh-rail: 0px;
+    width: 100%;
+  }
+  .svp-sh-slide {
+    display: block;
+    padding: 0;
+  }
+  .svp-sh-stage {
+    height: 100%;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  .svp-sh-tabs {
+    top: 84px;
+    inset-inline-start: 10px;
+    max-width: calc(100% - 86px);
+  }
+  .svp-sh-tools {
+    top: 84px;
+    inset-inline-end: 10px;
+  }
+  .svp-sh-unmute,
+  .svp-sh-fast {
+    top: 154px;
+  }
+  .svp-sh-unmute {
+    inset-inline-start: 10px;
+  }
+  .svp-sh-moves {
+    display: none;
+  }
+  .svp-sh-rail {
+    position: absolute;
+    inset-inline-end: 8px;
+    bottom: calc(34px + env(safe-area-inset-bottom));
+    align-items: flex-end;
+    gap: 8px;
+    width: 136px;
+    padding: 0;
+    color: #fff;
+    pointer-events: none; /* the Short is under the empty part */
+    text-shadow: 0 1px 8px rgba(10, 2, 24, 0.8);
+  }
+  /* Names are centered under their button, and longer ones go on toward the Short */
+  .svp-sh-rail > * {
+    pointer-events: auto;
+  }
+  .svp-sh-act {
+    justify-items: end;
+  }
+  .svp-sh-act > bdi {
+    min-width: 72px;
+  }
+  .svp-sh .svp-sh-rail .svp-sh-round {
+    margin-inline: 10px;
+  }
+  .svp-sh .svp-sh-rail .svp-card-more {
+    align-self: flex-end;
+  }
+  .svp-sh .svp-sh-round,
+  [data-mu-theme="light"] .svp-sh .svp-sh-round {
+    width: 52px;
+    height: 52px;
+    border-color: var(--svp-glass-line);
+    background:
+      linear-gradient(135deg, rgba(255, 255, 255, 0.24), rgba(255, 255, 255, 0.03) 42%, rgba(255, 255, 255, 0.13)),
+      rgba(28, 10, 56, 0.42);
+  }
+  .svp-sh .svp-sh-act[aria-pressed="true"] .svp-sh-round {
+    background: var(--mx-grad);
+  }
+  .svp-sh-act.is-save {
+    display: none;
+  }
+  .svp-sh-info {
+    inset-inline: 14px 104px;
+    bottom: calc(34px + env(safe-area-inset-bottom));
+  }
+  .svp-sh-channel {
+    margin-inline-end: 20px; /* it’s beside Share, the longest name */
+    flex-wrap: wrap;
+  }
+  .svp-sh-channel .svp-collab-open > icon {
+    display: none; /* leaves the room to the names */
+  }
+  .svp-sh-name {
+    flex: 1 1 100px;
+  }
+  .svp-sh-seek {
+    inset-inline: 12px;
+    bottom: env(safe-area-inset-bottom);
+  }
+  .svp-sh-stage .svp-cap-layer[data-placement="bottom"] {
+    padding: 0 60px 200px 0;
+  }
+  .svp-sh-stage .svp-cap-layer[data-placement="top"] {
+    padding-top: 140px;
+  }
+  .svp-sh-stage.is-note {
+    padding-top: 76px;
+    border: 0;
+  }
+  .svp-sh-side {
+    inset-inline: 0;
+    height: 62%;
+    margin: 0;
+    padding-top: 22px;
+    border-radius: 34px 34px 0 0;
+    transition: translate 0.35s var(--mx-spring);
+  }
+  .svp-sh-side.is-pulled {
+    transition: none;
+  }
+  /* What to pull */
+  .svp-sh-side::before {
+    position: absolute;
+    top: 9px;
+    left: calc(50% - 24px);
+    width: 48px;
+    height: 5px;
+    border-radius: 999px;
+    background: var(--mu-text-muted);
+    content: "";
+  }
+  .svp-sh-side-head {
+    touch-action: none;
+  }
+  /* The whole Short stays in sight above the panel */
+  .is-open .svp-sh-frame {
+    top: 76px;
+    bottom: 62%;
+  }
+  .is-open .svp-sh-video {
+    object-fit: contain;
+  }
+  .is-open :is(.svp-sh-poster, .svp-sh-rail, .svp-sh-info, .svp-sh-seek, .svp-sh-tabs, .svp-sh-tools, .svp-cap-layer, .svp-sh-unmute) {
+    visibility: hidden;
+  }
+  .is-open .svp-sh-stage > .svp-ctl-big {
+    top: calc(19% - 8px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .svp-sh-side,
+  .svp-sh-unmute,
+  .svp-sh-round.is-popping icon {
+    animation: none;
+  }
+  .svp-sh-frame,
+  .svp-sh .svp-sh-round {
+    transition: none;
+  }
+}

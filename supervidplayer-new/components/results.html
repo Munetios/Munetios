@@ -1,0 +1,52 @@
+<!-- Loaded by bootstrap.js when the address has a search (?q=). svp-results.js fills it in. -->
+<section class="svp-results" aria-labelledby="svpResultsTitle">
+  <h1 id="svpResultsTitle" data-part="title"></h1>
+  <div class="svp-results-bar">
+    <div class="svp-results-types" data-part="types" data-select="single" role="group" aria-label="Search results" data-mx-i18n-label="svpSearchResults"></div>
+    <div class="svp-results-tools">
+      <button type="button" class="mx-btn" id="svpFilterBtn" aria-haspopup="dialog" aria-expanded="false">
+        <icon name="sliders-horizontal"></icon><span data-mx-i18n="svpFilterBy">Filter by</span><span class="svp-results-count" data-part="count" hidden></span>
+      </button>
+      <button type="button" class="mx-btn" id="svpSortBtn" aria-haspopup="menu" aria-expanded="false">
+        <icon name="arrow-down-wide-narrow"></icon><span data-part="sort"></span>
+      </button>
+    </div>
+  </div>
+  <div class="svp-results-active" data-part="active" hidden></div>
+  <section class="svp-ask-card liquid-glass" data-part="askBox" aria-labelledby="svpAskTitle" hidden>
+    <h2 id="svpAskTitle"><icon name="sparkles"></icon><span data-mx-i18n="svpAskTitle">Answers from SuperVidPlayer videos</span></h2>
+    <section class="svp-ask-overview" data-part="overviewBox" aria-labelledby="svpAskOverview" hidden>
+      <h3 id="svpAskOverview" data-mx-i18n="svpAskOverview">AI overview</h3>
+      <div class="svp-ask-answer" data-part="overview" dir="auto"></div>
+      <p class="svp-search-explain" role="status" data-part="overviewStatus"></p>
+      <button type="button" class="mx-btn" data-part="overviewRetry" hidden><icon name="refresh-cw"></icon><span data-mx-i18n="svpRetry">Retry</span></button>
+      <div class="svp-ask-sources" data-part="sourcesBox" hidden>
+        <h4 id="svpAskSources" data-mx-i18n="svpAskSources">Check these videos</h4>
+        <ul data-part="sources" aria-labelledby="svpAskSources"></ul>
+        <p class="svp-search-explain" data-mx-i18n="svpAskAiNote">Written by GPT-OSS from these videos. It can make mistakes, so check the videos.</p>
+      </div>
+    </section>
+    <ul class="svp-ask-list" data-part="ask"></ul>
+    <p class="svp-search-explain" role="status" data-part="askStatus"></p>
+    <button type="button" class="mx-btn" data-part="askMore" hidden><icon name="chevron-down"></icon><span></span></button>
+    <button type="button" class="mx-btn" data-part="askRetry" hidden><icon name="refresh-cw"></icon><span data-mx-i18n="svpRetry">Retry</span></button>
+  </section>
+  <p class="svp-results-status" role="status" data-part="status"></p>
+  <div class="svp-results-body" data-part="body">
+    <section data-part="channelsBox" aria-labelledby="svpResultsChannels" hidden>
+      <h2 id="svpResultsChannels" data-mx-i18n="svpSearchChannels">Channels</h2>
+      <ul class="svp-results-channels" data-part="channels"></ul>
+    </section>
+    <section data-part="shortsBox" aria-labelledby="svpResultsShorts" hidden>
+      <h2 id="svpResultsShorts" data-mx-i18n="shorts">Shorts</h2>
+      <ul class="svp-results-shorts" data-part="shorts"></ul>
+    </section>
+    <section data-part="videosBox" aria-labelledby="svpResultsVideos" hidden>
+      <h2 id="svpResultsVideos" data-mx-i18n="svpVideos">Videos</h2>
+      <ul class="svp-results-videos" data-part="videos"></ul>
+    </section>
+    <div class="svp-results-loading" data-part="loading" aria-hidden="true" hidden></div>
+    <div data-part="message" hidden></div>
+    <div class="svp-results-end" data-part="end"></div>
+  </div>
+</section>

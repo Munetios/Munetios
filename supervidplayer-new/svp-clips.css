@@ -1,0 +1,346 @@
+/* New SuperVidPlayer Clips, and the dialog that makes one. The page is also a .svp-dnl, so its cards, tools and selection look the same. */
+.svp-clp-from {
+  overflow-wrap: anywhere;
+}
+.svp-clp .svp-clp-again {
+  position: relative;
+  z-index: 2;
+  justify-self: start;
+}
+.svp-clp .svp-clp-card .svp-dnl-percent {
+  border-radius: inherit;
+}
+.svp-clp-start {
+  justify-content: center;
+}
+
+/* ---------------------------------------------------------------- the dialog */
+.mu-dialog.svp-clp-editor {
+  width: min(1240px, 100%);
+  container-type: inline-size;
+}
+/* Create stays in view while the rest scrolls */
+.svp-clp-editor > .mu-dialog-actions {
+  position: sticky;
+  z-index: 5;
+  inset-block-end: 0;
+  justify-self: end;
+  margin-inline-start: auto;
+  padding: 8px;
+  border-radius: 34px;
+  /* Glass: two see-through layers, so the words still read over what scrolls under them */
+  background: linear-gradient(rgba(38, 10, 78, 0.5), rgba(38, 10, 78, 0.5)), rgba(38, 10, 78, 0.5);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+[data-mu-theme="light"] .svp-clp-editor > .mu-dialog-actions {
+  background: linear-gradient(rgba(255, 246, 255, 0.5), rgba(255, 246, 255, 0.5)), rgba(255, 246, 255, 0.5);
+}
+.svp-clp-editor .mx-btn[hidden] {
+  display: none;
+}
+.svp-clp-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px 28px;
+}
+@container (width >= 960px) {
+  .svp-clp-columns {
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  }
+}
+.svp-clp-body,
+.svp-clp-column,
+.svp-clp-where {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  align-content: start;
+}
+.svp-clp-where:empty {
+  display: none;
+}
+.svp-clp-where > .mx-btn {
+  justify-self: start;
+}
+.svp-clp-body p {
+  margin: 0;
+}
+.svp-clp-source-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 16px;
+}
+.svp-clp-source-line p {
+  flex: 1 1 260px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The video */
+.svp-clp-screen {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  width: min(100%, 50vh * 16 / 9);
+  margin-inline: auto;
+  border-radius: 28px;
+  background: #000;
+}
+.svp-clp-screen.is-short {
+  aspect-ratio: 9 / 16;
+  width: min(100%, 50vh * 9 / 16);
+}
+.svp-clp-video {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+  cursor: pointer;
+}
+.svp-clp-screen > .svp-clp-play {
+  position: absolute;
+  inset-block-start: calc(50% - 38px);
+  inset-inline-start: calc(50% - 38px);
+  width: 76px;
+  height: 76px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(24, 8, 48, 0.45);
+  color: #fff;
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  transition: opacity 0.2s;
+}
+.svp-clp-screen.is-playing:not(:hover, :focus-within) > .svp-clp-play {
+  opacity: 0;
+}
+.svp-clp-now {
+  position: absolute;
+  inset-block-end: 14px;
+  inset-inline-start: 14px;
+  padding: 4px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 20px;
+  background: rgba(24, 8, 48, 0.45);
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+
+/* The strip with its two handles. Times go left to right in every language. */
+.svp-clp-track {
+  display: grid;
+  gap: 8px;
+  padding-inline: 18px;
+}
+.svp-clp-strip {
+  position: relative;
+  height: 76px;
+  touch-action: none;
+}
+.svp-clp-frames {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  display: flex;
+  border-radius: 16px;
+  background: linear-gradient(90deg, rgba(168, 85, 247, 0.35), rgba(236, 72, 153, 0.35));
+}
+.svp-clp-frames > span {
+  flex: 1 1 0;
+  background-repeat: no-repeat;
+}
+.svp-clp-chosen {
+  position: absolute;
+  inset-block: -3px;
+  z-index: 1;
+  border: 3px solid #f472b6;
+  border-radius: 18px;
+  box-shadow: 0 0 22px rgba(236, 72, 153, 0.45);
+  pointer-events: none;
+}
+.svp-clp-handle {
+  position: absolute;
+  inset-block: -3px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  background: linear-gradient(#c084fc, #ec4899);
+  cursor: ew-resize;
+  pointer-events: auto;
+  touch-action: none;
+}
+.svp-clp-handle::before {
+  content: "";
+  width: 4px;
+  height: 26px;
+  border-radius: 2px;
+  background: #fff;
+}
+/* A larger place to touch */
+.svp-clp-handle::after {
+  content: "";
+  position: absolute;
+  inset-block: -8px;
+  inset-inline: -10px;
+}
+.svp-clp-handle.is-start {
+  right: 100%;
+  border-radius: 14px 0 0 14px;
+}
+.svp-clp-handle.is-end {
+  left: 100%;
+  border-radius: 0 14px 14px 0;
+}
+.svp-clp-handle:focus-visible,
+.svp-clp-spot:focus-visible {
+  outline: 3px solid var(--mu-accent);
+  outline-offset: 3px;
+}
+.svp-clp-head {
+  position: absolute;
+  z-index: 2;
+  inset-block: -8px;
+  width: 4px;
+  margin-left: -2px;
+  border-radius: 2px;
+  background: #fff;
+  box-shadow: 0 0 8px rgba(0, 0, 0, 0.5);
+  pointer-events: none;
+}
+.svp-clp-rule {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  color: var(--mu-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+/* The whole video, when the strip only has a part of it */
+.svp-clp-whole {
+  position: relative;
+  height: 24px;
+  border: 1px solid var(--mu-glass-border, rgba(255, 255, 255, 0.3));
+  border-radius: 12px;
+  background: rgba(168, 85, 247, 0.16);
+  cursor: pointer;
+  touch-action: none;
+}
+.svp-clp-spot {
+  position: absolute;
+  inset-block: 0;
+  min-width: 24px;
+  max-width: 100%;
+  border-radius: 12px;
+  background: linear-gradient(90deg, #a855f7, #ec4899);
+  cursor: grab;
+  touch-action: none;
+}
+.svp-clp-spot.is-dragging {
+  cursor: grabbing;
+}
+.svp-clp-setting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 24px;
+}
+.svp-clp-times {
+  display: flex;
+  flex: 1 1 270px;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.svp-clp-time {
+  display: flex;
+  flex: 1 1 128px;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.svp-clp-time > .mx-field {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+/* Finding a video */
+.svp-clp-heading {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 300;
+}
+.svp-clp-heading:empty,
+.svp-clp-found:empty,
+.svp-clp-body > .svp-search-explain:empty {
+  display: none;
+}
+.svp-clp-found {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.svp-clp-pick {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--mu-glass-border, rgba(255, 255, 255, 0.2));
+  border-radius: 24px;
+  background: rgba(168, 85, 247, 0.12);
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.svp-clp-pick:hover {
+  background: rgba(168, 85, 247, 0.26);
+}
+.svp-clp-pick .svp-result-thumb {
+  display: block;
+  width: 100%;
+  border-radius: 16px;
+}
+.svp-clp-name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+}
+
+/* "From ..." under a clip on the watch page */
+.svp-watch-clip {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+@media (width < 600px) {
+  .svp-clp-pick {
+    grid-template-columns: 110px minmax(0, 1fr);
+  }
+  .svp-clp-strip {
+    height: 60px;
+  }
+}
+.svp-clp .svp-home-bar:has([data-part="tabs"][hidden]) {
+  display: none;
+}
+@media (width < 600px) {
+  .svp-clp-editor > .mu-dialog-actions {
+    width: 100%;
+    flex-wrap: nowrap;
+  }
+  .svp-clp-editor > .mu-dialog-actions .mx-btn-filled:not([hidden]) {
+    flex: 1 1 auto;
+  }
+}

@@ -1,0 +1,354 @@
+/* New SuperVidPlayer: a game's page, and the link to it under a video. */
+
+/* ---------------------------------------------------------------- the banner */
+.svp-gm-hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 20px;
+  min-width: 0;
+  padding: 24px 34px 34px;
+  overflow: hidden;
+  border: 1px solid var(--mu-border);
+  border-radius: 42px;
+  color: #fff;
+}
+.svp-gm-hero.is-bone {
+  min-height: 420px;
+  align-content: end;
+  color: inherit;
+}
+.svp-gm-hero.is-bone > .svp-result-text {
+  width: min(100%, 700px);
+}
+.svp-gm-art,
+.svp-gm-glow {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+}
+.svp-gm-art {
+  overflow: hidden;
+  border-radius: inherit;
+  background: linear-gradient(135deg, rgb(70, 34, 150), rgb(24, 84, 160));
+}
+.svp-gm-art img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* The whole banner has the picture's colors, and the picture itself is on the side the words aren't */
+.svp-gm-glow {
+  z-index: 0;
+  inset: -60px;
+  filter: blur(44px) saturate(1.4);
+}
+.svp-gm-picture {
+  position: absolute;
+  inset-block: 0;
+  inset-inline: 34% 0;
+  -webkit-mask: linear-gradient(to right, transparent, #000 46%);
+  mask: linear-gradient(to right, transparent, #000 46%);
+}
+[dir="rtl"] .svp-gm-picture {
+  -webkit-mask: linear-gradient(to left, transparent, #000 46%);
+  mask: linear-gradient(to left, transparent, #000 46%);
+}
+.svp-gm-art::after {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(to right, rgba(18, 4, 40, 0.8), rgba(18, 4, 40, 0.68) 45%, rgba(18, 4, 40, 0.12) 82%),
+    linear-gradient(to top, rgba(18, 4, 40, 0.5), transparent 55%);
+  content: "";
+}
+[dir="rtl"] .svp-gm-art::after {
+  scale: -1 1;
+}
+.svp-gm-hero :is(.mx-btn, .svp-gm-tag, .svp-gm-fact) {
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  -webkit-backdrop-filter: blur(2px) saturate(1.5);
+  backdrop-filter: blur(2px) saturate(1.5);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+.svp-gm-hero :is(.mx-btn:not(.mx-btn-filled), .svp-gm-tag, .svp-gm-fact) {
+  background: rgba(40, 16, 78, 0.42);
+  color: #fff;
+}
+.svp-gm-hero :is(.mx-btn:not(.mx-btn-filled), .svp-gm-tag):hover {
+  background: rgba(96, 58, 158, 0.5);
+}
+.svp-gm-hero :is(a, button):focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+.svp-gm-hero a.mx-btn,
+.svp-gm-store {
+  text-decoration: none;
+}
+.svp-gm-top {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  max-width: 100%;
+  margin-top: 26px;
+}
+.svp-gm-top > .svp-ex-game-icon {
+  width: 128px;
+  height: 128px;
+  border-radius: 36px;
+  font-size: 56px;
+}
+.svp-gm-name {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+  min-width: 0;
+}
+.svp-gm-hero h1 {
+  font-size: clamp(32px, 3.6cqw, 48px);
+  line-height: 1.12;
+  text-shadow: 0 1px 12px rgba(18, 4, 40, 0.7);
+}
+.svp-gm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.svp-gm-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  max-width: 100%;
+  margin: 0;
+}
+.svp-gm-fact {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: 12px;
+  min-width: 0;
+  padding: 10px 20px 10px 16px;
+  border-radius: 22px;
+}
+[dir="rtl"] .svp-gm-fact {
+  padding: 10px 16px 10px 20px;
+}
+.svp-gm-fact > icon {
+  grid-row: span 2;
+  font-size: 26px;
+}
+.svp-gm-fact :is(dt, dd) {
+  margin: 0;
+  line-height: 1.25;
+}
+.svp-gm-fact dt {
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 18px;
+}
+.svp-gm-fact dd {
+  font-size: 22px;
+  overflow-wrap: anywhere;
+}
+.svp-gm-about {
+  width: 100%;
+  max-width: 720px;
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.5;
+  text-shadow: 0 1px 10px rgba(18, 4, 40, 0.8);
+}
+/* A long one is whole in About */
+.svp-gm-about > bdi {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 5;
+  line-clamp: 5;
+}
+.svp-gm-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 100%;
+}
+.svp-gm-hero .svp-gm-tags {
+  max-width: 860px;
+}
+.svp-gm-tag {
+  max-width: 100%;
+}
+.svp-gm-tag[hidden] {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- the tabs */
+.svp-gm-mark {
+  height: 0;
+}
+.svp-gm-mark + .svp-gm-bar {
+  margin-top: -22px; /* the mark’s own gap */
+}
+.svp-gm-panels,
+.svp-gm-panel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+}
+.svp-gm-panel[hidden] {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- About */
+.svp-gm-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr));
+  align-items: start;
+  gap: 18px;
+}
+.svp-gm-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 16px;
+  padding: 24px;
+  border: 1px solid var(--mu-border);
+  border-radius: 34px;
+}
+.svp-gm-card[hidden] {
+  display: none;
+}
+.svp-gm-card h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font-size: 26px;
+  font-weight: 300;
+}
+.svp-gm-long {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.55;
+}
+.svp-gm-list {
+  display: grid;
+  width: 100%;
+  margin: 0;
+}
+.svp-gm-list > div {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 16px;
+  padding-block: 12px;
+}
+.svp-gm-list > div + div {
+  border-top: 1px solid var(--mu-border);
+}
+.svp-gm-list :is(dt, dd) {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.svp-gm-list dt {
+  color: var(--mu-text-muted, var(--mu-muted, inherit));
+}
+
+/* ---------------------------------------------------------------- a video's game */
+.svp-gm-link {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: fit-content;
+  max-width: 100%;
+  margin-block: 14px;
+  padding: 10px 18px 10px 10px;
+  border: 1px solid var(--mu-border);
+  border-radius: 26px;
+  outline: none;
+  color: inherit;
+  text-decoration: none;
+}
+[dir="rtl"] .svp-gm-link {
+  padding: 10px 10px 10px 18px;
+}
+[dir="rtl"] .svp-gm-link > icon {
+  scale: -1 1;
+}
+.svp-gm-link:hover {
+  background: var(--mu-field-hover);
+}
+.svp-gm-link:focus-visible {
+  outline: 2px solid var(--mu-accent);
+  outline-offset: 2px;
+}
+.svp-gm-link-text {
+  display: grid;
+  min-width: 0;
+  line-height: 1.3;
+}
+.svp-gm-link-text > bdi {
+  font-size: 20px;
+  overflow-wrap: anywhere;
+}
+.svp-gm-link-label {
+  opacity: 0.8;
+}
+.svp-gm-link > icon {
+  flex: none;
+  font-size: 24px;
+}
+
+/* ---------------------------------------------------------------- small screens */
+@container (width < 760px) {
+  .svp-gm-hero {
+    gap: 16px;
+    padding: 16px 16px 20px;
+    border-radius: 34px;
+  }
+  .svp-gm-top {
+    align-items: start;
+    gap: 14px;
+    margin-top: 96px;
+  }
+  .svp-gm-top > .svp-ex-game-icon {
+    width: 84px;
+    height: 84px;
+    border-radius: 26px;
+  }
+  /* The picture is on top, under the name */
+  .svp-gm-picture,
+  [dir="rtl"] .svp-gm-picture {
+    inset: 0 0 auto;
+    aspect-ratio: 16 / 9;
+    -webkit-mask: linear-gradient(#000 40%, transparent);
+    mask: linear-gradient(#000 40%, transparent);
+  }
+  .svp-gm-art::after {
+    background: linear-gradient(rgba(18, 4, 40, 0.15), rgba(18, 4, 40, 0.72) 210px);
+  }
+  .svp-gm-fact {
+    flex: 1 1 auto;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .svp-gm-hero * {
+    transition: none;
+  }
+}
+
+.svp-gm-back[hidden] {
+  display: none;
+}
+
+/* The game that a community-made one comes from */
+.svp-gm-original {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.svp-gm-original:hover {
+  text-decoration-thickness: 2px;
+}

@@ -1,0 +1,155 @@
+/* New SuperVidPlayer in other websites (embed/): only the player, as big as the frame */
+html:has(> .svp-embed-page) {
+  background: #000;
+}
+.svp-embed-page {
+  margin: 0;
+  overflow: hidden;
+  background: #000;
+}
+.svp-embed-page,
+.svp-embed-page * {
+  box-sizing: border-box;
+  font-family: "Munetios UI v4 Font", sans-serif;
+}
+.svp-embed-page .svp-stage {
+  height: 100vh;
+  height: 100dvh;
+}
+.svp-embed-page .svp-player-glow {
+  display: none;
+}
+.svp-embed-page .svp-player {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  aspect-ratio: auto;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* What's playing, and the way to SuperVidPlayer. They go with the controls. */
+.svp-embed-page .svp-player-heading {
+  display: none; /* the title is here already, also in full screen */
+}
+.svp-embed-head {
+  position: absolute;
+  z-index: 4;
+  top: 12px;
+  right: 12px;
+  left: 12px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  pointer-events: none;
+  transition: opacity 0.35s ease;
+}
+.svp-player.is-idle .svp-embed-head:not(:focus-within) {
+  opacity: 0;
+  visibility: hidden;
+}
+.svp-embed-head a {
+  border-radius: 999px;
+  color: #fff;
+  text-decoration: none;
+  pointer-events: auto;
+}
+.svp-embed-head a:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+.svp-embed-about {
+  gap: 12px;
+  padding: 6px 20px 6px 6px;
+}
+[dir="rtl"] .svp-embed-about {
+  padding: 6px 6px 6px 20px;
+}
+.svp-embed-about .mx-avatar {
+  flex: none;
+}
+.svp-embed-words {
+  display: grid;
+  min-width: 0;
+}
+.svp-embed-words > * {
+  overflow: hidden;
+  font-size: 18px;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.svp-embed-words > :last-child {
+  color: rgba(255, 255, 255, 0.84);
+}
+.svp-embed-home {
+  flex: none;
+  justify-content: center;
+  width: 62px;
+  height: 62px;
+}
+.svp-embed-home img {
+  width: 36px;
+  height: 36px;
+}
+.svp-player.is-covered .svp-embed-head {
+  display: none;
+}
+@media (max-height: 250px), (max-width: 340px) {
+  .svp-embed-words > :last-child,
+  .svp-embed-about .mx-avatar {
+    display: none;
+  }
+  .svp-embed-about,
+  [dir="rtl"] .svp-embed-about {
+    min-height: 46px;
+    padding: 4px 18px;
+  }
+  .svp-embed-home {
+    width: 46px;
+    height: 46px;
+  }
+  .svp-embed-home img {
+    width: 28px;
+    height: 28px;
+  }
+}
+
+/* The page around the frame has these while people watch together. Captions, quality and full screen stay here. */
+.svp-embed-controlled :is(.svp-seek, .is-play, .is-volume, .is-time, .is-chapter, .svp-player-center, .svp-player-skip, .svp-ends, .svp-embed-speed) {
+  display: none !important;
+}
+
+/* Small frames: the details, the play button and the seek bar each keep their own place */
+@media (max-height: 250px) {
+  .svp-embed-head {
+    top: 6px;
+    right: 8px;
+    left: 8px;
+  }
+  .svp-embed-page .svp-player-center {
+    inset-block: 54px 72px;
+  }
+  .svp-embed-page :is(.svp-ctl-big, .svp-ctl-side) {
+    width: 56px;
+    height: 56px;
+  }
+  .svp-embed-page .svp-ctl-big icon {
+    font-size: 30px;
+  }
+}
+@media (max-height: 190px) {
+  .svp-embed-page .svp-player-center {
+    inset-block: 6px auto;
+    height: 76px;
+  }
+  .svp-embed-page .svp-player .svp-ctl-side {
+    display: none;
+  }
+  .svp-embed-about,
+  [dir="rtl"] .svp-embed-about {
+    max-width: calc(50% - 38px);
+    padding-inline: 14px;
+  }
+}

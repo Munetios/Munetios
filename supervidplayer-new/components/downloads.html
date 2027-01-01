@@ -1,0 +1,40 @@
+<!-- Loaded by bootstrap.js for /downloads. svp-downloads.js fills it in. -->
+<section class="svp-home svp-ex svp-fl svp-pls svp-dnl" aria-labelledby="svpDownloadsTitle">
+  <header class="svp-ex-head" data-part="head">
+    <div class="svp-result-text">
+      <h1 id="svpDownloadsTitle" tabindex="-1" data-mx-i18n="downloads">Downloads</h1>
+      <p class="svp-result-facts" data-part="count" hidden></p>
+    </div>
+    <div class="svp-fl-actions" data-part="actions">
+      <button type="button" class="mx-btn" data-part="select" aria-pressed="false" hidden>
+        <icon name="list-checks"></icon><span data-mx-i18n="svpDlSelect">Select</span>
+      </button>
+      <button type="button" class="mx-btn" id="svpDownloadSettingsBtn" aria-haspopup="dialog" aria-expanded="false">
+        <icon name="settings-2"></icon><span data-mx-i18n="downloadSettings">Download settings</span>
+      </button>
+    </div>
+  </header>
+  <div class="svp-dnl-alerts" data-part="alerts" role="status"></div>
+  <p class="svp-results-status" role="status" data-part="status"></p>
+  <div data-part="message" hidden></div>
+  <div class="svp-dnl-body" data-part="body">
+    <section class="svp-dnl-storage liquid-glass" data-part="storage" aria-labelledby="svpDownloadsStorage" hidden></section>
+    <div class="svp-dnl-tools" data-part="tools" hidden>
+      <div class="svp-hs-tools">
+        <div class="svp-home-bar">
+          <button type="button" class="mx-icon-btn svp-rail-btn" data-part="back" aria-label="Previous" data-mx-i18n-label="previous" hidden>
+            <icon name="chevron-left"></icon>
+          </button>
+          <div class="svp-home-tabs" data-part="tabs" data-select="single" role="group" aria-label="Download types" data-mx-i18n-label="svpDlTabsLabel"></div>
+          <button type="button" class="mx-icon-btn svp-rail-btn" data-part="forward" aria-label="Next" data-mx-i18n-label="next" hidden>
+            <icon name="chevron-right"></icon>
+          </button>
+        </div>
+        <div data-part="find"></div>
+      </div>
+      <div class="svp-ltr-choices" data-part="choices"></div>
+    </div>
+    <div class="svp-dnl-view" data-part="view"></div>
+    <div class="svp-ltr-bar liquid-glass" data-part="bar" role="toolbar" aria-label="Selected downloads" data-mx-i18n-label="svpDlSelectionLabel" hidden></div>
+  </div>
+</section>

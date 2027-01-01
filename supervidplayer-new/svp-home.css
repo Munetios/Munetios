@@ -1,0 +1,553 @@
+/* New SuperVidPlayer Home, and what cards everywhere open: the More menu and its dialogs */
+.svp-home {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  padding: 8px 4px 40px;
+}
+
+/* Feeds and controls */
+.svp-home-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.svp-home-tabs {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none !important;
+}
+.svp-home-tabs::-webkit-scrollbar {
+  display: none;
+}
+.svp-home-tabs .mx-chip {
+  flex: none;
+  min-height: 48px;
+}
+.svp-home-tabs .mx-chip[aria-pressed="true"] {
+  padding-inline-start: 18px;
+}
+.svp-home-tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+[data-part="refresh"].is-busy icon {
+  animation: svp-home-turn 0.9s linear infinite;
+}
+@keyframes svp-home-turn {
+  to {
+    rotate: 1turn;
+  }
+}
+.svp-rail-btn {
+  flex: none;
+}
+.svp-rail-btn:disabled {
+  opacity: 0.4;
+}
+[dir="rtl"] .svp-rail-btn icon {
+  scale: -1 1;
+}
+.svp-feed-tab {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+.svp-feed-tab .mx-chip,
+.svp-feed-tab .mx-chip[aria-pressed="true"] {
+  padding-inline-end: 52px;
+}
+.svp-feed-tab .mx-chip bdi {
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.svp-feed-tab .svp-feed-remove {
+  position: absolute;
+  z-index: 1;
+  inset-block: 4px;
+  inset-inline-end: 4px;
+  width: 40px;
+  min-width: 0;
+  height: 40px;
+  min-height: 0;
+}
+.svp-feed-tab:has([aria-pressed="true"]) .svp-feed-remove {
+  color: var(--mx-on-grad);
+}
+.svp-home-feed {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 16px 22px;
+  border: 1px solid var(--mu-border);
+  border-radius: 32px;
+}
+.svp-home-feed h2 {
+  margin: 0;
+  padding: 0;
+  overflow-wrap: anywhere;
+}
+.svp-feed-delete {
+  color: var(--mu-danger);
+}
+
+/* The grid: the first video is big, and the others fill in around it */
+.svp-home-videos {
+  --svp-card: 310px;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--svp-card)), 1fr));
+  grid-auto-flow: row dense;
+  gap: 18px;
+}
+.svp-home-videos.is-small {
+  --svp-card: 250px;
+}
+.svp-home-videos.is-large {
+  --svp-card: 420px;
+}
+.svp-home-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+}
+.svp-home-card .svp-result-thumb {
+  flex: none;
+}
+.svp-home-info { /* not positioned, so the title's link covers the thumbnail, too */
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  padding: 4px 0 6px 6px;
+}
+[dir="rtl"] .svp-home-info {
+  padding: 4px 6px 6px 0;
+}
+.svp-home-info > .mx-avatar {
+  grid-area: 1 / 1;
+  --mx-avatar-size: 44px;
+  margin-top: 6px;
+}
+.svp-home-info > .svp-result-text {
+  grid-area: 1 / -2;
+  gap: 6px;
+}
+.svp-home-card h3 {
+  padding-inline-end: 52px;
+  font-size: 20px;
+}
+/* Beside the title, so the text under it gets the whole width */
+.svp-home-info > .svp-card-more {
+  grid-area: 1 / 1 / 2 / -1;
+  justify-self: end;
+  margin-block-start: -4px;
+}
+/* Every video shows as much as the big one, unless descriptions are off in Home settings */
+.no-about .svp-home-card .svp-result-about {
+  display: none;
+}
+.has-big > .svp-home-card:first-child {
+  grid-column: 1 / -1;
+}
+.has-big > .svp-home-card:first-child h3 {
+  font-size: 30px;
+}
+.has-big > .svp-home-card:first-child .svp-bone.is-title {
+  height: 36px;
+}
+@container (width >= 900px) {
+  /* A few columns: the whole thumbnail, with the text beside it */
+  .has-big > .svp-home-card:first-child {
+    display: grid;
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 18px;
+  }
+}
+/* Four columns or more: it takes three, and two rows, which is about as tall as its whole thumbnail and text */
+@container (width >= 1294px) {
+  .has-big:not(.is-large) > .svp-home-card:first-child {
+    display: flex;
+    grid-area: span 2 / span 3;
+    align-items: stretch;
+    gap: 8px;
+  }
+}
+@container (width >= 1734px) {
+  .has-big > .svp-home-card:first-child {
+    display: flex;
+    grid-area: span 2 / span 3;
+    align-items: stretch;
+    gap: 8px;
+  }
+}
+.has-big > .svp-home-card:first-child .svp-result-thumb img {
+  object-fit: contain; /* never cut off */
+}
+
+/* Shorts and Continue watching, across the grid */
+.svp-home-row {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.svp-home-row-head,
+.svp-home-row-head h2,
+.svp-home-row-tools {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.svp-home-row-head {
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.svp-home-row-head h2 {
+  min-width: 0;
+  margin: 0;
+}
+.svp-home-row-tools {
+  flex-wrap: wrap;
+}
+.svp-home-row-head .svp-home-row-tools {
+  flex: none;
+}
+.svp-home-resume {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: min(320px, 82%);
+  gap: 14px;
+  padding: 4px 4px 12px !important;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 4px; /* the row's padding, so it rests at its very start */
+}
+.svp-home-resume > li {
+  scroll-snap-align: start;
+}
+.svp-tab-bone {
+  flex: none;
+  height: 48px;
+  border-radius: 999px;
+}
+.svp-home-bone,
+.svp-home .svp-home-bone:hover {
+  animation: none;
+  pointer-events: none;
+}
+.is-leaving {
+  opacity: 0;
+  scale: 0.94;
+  transition:
+    opacity 0.22s ease,
+    scale 0.22s ease !important;
+}
+
+/* The More button, above the title's button that covers the card */
+.svp-card-more {
+  position: relative;
+  z-index: 2;
+  align-self: start;
+}
+.svp-result-video:has(> .svp-card-more) {
+  grid-template-columns: minmax(220px, 38%) minmax(0, 1fr) auto;
+}
+.svp-result-short > .svp-card-more {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-end: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  /* Glass: two see-through layers, so white text still reads on a bright picture */
+  background: linear-gradient(rgba(24, 8, 48, 0.3), rgba(24, 8, 48, 0.3)), rgba(24, 8, 48, 0.5);
+  -webkit-backdrop-filter: blur(2px) saturate(1.6);
+  backdrop-filter: blur(2px) saturate(1.6);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  color: #fff;
+}
+.svp-card-menu {
+  width: min(360px, calc(100vw - 16px));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Home settings */
+.svp-popover.svp-home-panel {
+  width: min(520px, calc(100vw - 16px));
+}
+.svp-home-panel .mx-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.svp-home-panel .mx-list-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.svp-home-panel .mx-list-title {
+  overflow: visible;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.svp-home-panel-end {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.svp-home-panel-end .mx-btn:disabled {
+  opacity: 0.5;
+}
+
+/* Dialogs */
+.svp-dialog-error {
+  margin: 0;
+  color: var(--mu-danger);
+}
+.svp-dialog-error:empty {
+  display: none;
+}
+.svp-dialog-group h3,
+.svp-playlist-new h3 {
+  margin: 0 0 10px;
+  font-size: 20px;
+  font-weight: 300;
+}
+.svp-search-dialog > * {
+  flex: none;
+}
+.svp-playlist-list,
+.svp-choice-list {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.svp-playlist-list .mx-check,
+.svp-choice-list .mx-radio {
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.svp-playlist-bone {
+  display: block;
+  width: 70%;
+  height: 30px;
+  margin-block: 9px;
+}
+.svp-choice-note {
+  margin-inline-start: auto;
+  color: var(--mu-text-muted);
+}
+.svp-playlist-new {
+  display: grid;
+  gap: 14px;
+  padding-top: 16px;
+  border-top: 1px solid var(--mu-border);
+}
+.svp-playlist-new h3 {
+  margin: 0;
+}
+.svp-playlist-new > .mx-btn {
+  justify-self: end;
+}
+.svp-share-preview {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+}
+.svp-share-preview img {
+  opacity: 1;
+}
+.svp-share-preview h3,
+.svp-share-preview p {
+  margin: 0;
+  font-weight: 300;
+  overflow-wrap: anywhere;
+}
+.svp-share-link {
+  display: flex;
+  gap: 8px;
+  padding: 6px;
+  border: 1px solid var(--mu-border);
+  border-radius: 999px;
+  background: var(--mu-field);
+}
+.svp-share-link input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-inline: 16px;
+  border: 0;
+  outline: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-overflow: ellipsis;
+}
+.svp-share-link:has(input:focus-visible) {
+  outline: 2px solid var(--mu-accent);
+}
+.svp-share-link .mx-btn {
+  flex: none;
+}
+.svp-embed-frame {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: 24px;
+}
+.svp-embed-choices {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 6px 14px;
+}
+.svp-share-targets {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.svp-share-target {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  min-width: 120px;
+  padding: 12px;
+  border: 0;
+  border-radius: 24px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+.svp-share-target:is(:hover, :focus-visible) {
+  background: var(--mu-field-hover);
+}
+
+/* A page that couldn't load */
+.svp-page-error {
+  min-height: min(60vh, 560px);
+  align-content: center;
+}
+
+/* Small screens: the settings button is just its icon, and pulling the page down refreshes it */
+@container (width < 900px) {
+  .svp-home-tools {
+    gap: 0;
+  }
+  .svp-home-tools [data-part="refresh"] {
+    display: none;
+  }
+  #svpHomeSettingsBtn {
+    width: 48px;
+    min-width: 48px;
+    height: 48px;
+    min-height: 48px;
+    padding: 0;
+  }
+  #svpHomeSettingsBtn > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+@container (width < 600px) {
+  .svp-home-bar > .svp-rail-btn {
+    display: none;
+  }
+}
+html:has([data-svp-route="home"]:not([hidden]) > .svp-home) {
+  overscroll-behavior-y: contain; /* the browser's own pull would reload the whole page */
+}
+.svp-pull {
+  position: fixed;
+  z-index: 900;
+  inset-block-start: 72px;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-left: -28px;
+  border-radius: 50%;
+  background: var(--mx-grad);
+  color: var(--mx-on-grad);
+  font-size: 26px;
+  opacity: 0;
+  pointer-events: none;
+  translate: 0 -30px;
+  transition:
+    opacity 0.25s ease,
+    translate 0.35s var(--mx-spring);
+}
+.svp-pull.is-pulling {
+  transition: none;
+}
+.svp-pull.is-busy {
+  opacity: 1;
+  translate: 0 14px;
+}
+.svp-pull.is-busy icon {
+  animation: svp-home-turn 0.9s linear infinite;
+}
+
+/* One column: every video is as wide as the page */
+@container (width < 600px) {
+  .has-big > .svp-home-card:first-child h3 {
+    font-size: 24px;
+  }
+}
+@media (width < 768px) {
+  .svp-result-video:has(> .svp-card-more) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .svp-result-video:has(> .svp-card-more) > .svp-result-thumb {
+    grid-column: 1 / -1;
+  }
+  .svp-share-preview {
+    grid-template-columns: 110px minmax(0, 1fr);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .svp-pull {
+    transition: none;
+  }
+  .svp-pull.is-busy icon {
+    animation-duration: 3s;
+  }
+  .is-leaving {
+    transition: none !important;
+  }
+  [data-part="refresh"].is-busy icon {
+    animation-duration: 3s;
+  }
+}
+
+/* What stays on a page that couldn't load */
+.svp-page-title {
+  margin: 0 0 16px;
+  font-size: clamp(30px, 4vw, 40px);
+  font-weight: 300;
+}
+.svp-ex-view .svp-page-error,
+.svp-prf .svp-page-error,
+.svp-sh-end .svp-page-error {
+  min-height: 0;
+  padding-block: 48px;
+}

@@ -1,0 +1,649 @@
+<!doctype html>
+<!-- A copy of ../index.html made by scripts/sync-supervidplayer-new-pages.cjs. Change that file instead. -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SuperVidPlayer</title>
+    <link
+      rel="icon"
+      type="image/x-icon"
+      href="/supervidplayer-new/assets/supervidplayer-logo.png"
+    />
+    <!-- testError() in the console: checks what shows when requests fail. First, so every request goes through it -->
+    <script src="/shared/test-error.js"></script>
+    <!-- When the browser blocks site data: storage that lasts until the page closes -->
+    <script src="/supervidplayer-new/svp-storage.js"></script>
+    <!-- Which page the address is for, before anything shows -->
+    <script src="/supervidplayer-new/svp-pages.js"></script>
+    <script src="/shared/org-policies.js" data-apps="supervidplayer"></script>
+    <link
+      rel="stylesheet"
+      href="https://api.munetios.com/beautiful-css/beautiful.css"
+    />
+    <link rel="stylesheet" href="/supervidplayer-new/munetios-ui/munetios-ui-v4.css" />
+    <link
+      rel="stylesheet"
+      href="/expressive-ui/munetios-expressive-ui-v1.css"
+    />
+    <link rel="stylesheet" href="/supervidplayer-new/svp-topbar.css" />
+    <link rel="stylesheet" href="/supervidplayer-new/svp-menus.css" />
+    <link rel="stylesheet" href="/supervidplayer-new/svp-search.css" />
+    <link rel="stylesheet" href="/supervidplayer-new/svp-results.css" />
+    <link rel="stylesheet" href="/supervidplayer-new/svp-home.css" />
+    <link rel="stylesheet" href="/supervidplayer-new/svp-player.css" />
+    <link rel="stylesheet" href="/supervidplayer-new/svp-watch.css" />
+    <link rel="stylesheet" href="/supervidplayer-new/svp-channel.css" />
+    <link rel="stylesheet" href="/supervidplayer-new/svp-shorts.css" />
+    <link rel="stylesheet" href="/supervidplayer-new/svp-explore.css" />
+    <link rel="stylesheet" href="/supervidplayer-new/svp-game.css" />
+    <link rel="stylesheet" href="/supervidplayer-new/svp-followers.css" />
+    <link rel="stylesheet" href="/supervidplayer-new/svp-history.css" />
+    <link rel="stylesheet" href="/supervidplayer-new/svp-playlists.css" />
+    <link rel="stylesheet" href="/supervidplayer-new/svp-later.css" />
+    <link rel="stylesheet" href="/supervidplayer-new/svp-downloads.css" />
+    <link rel="stylesheet" href="/supervidplayer-new/svp-clips.css" />
+    <link rel="stylesheet" href="/supervidplayer-new/svp-liked.css" />
+    <link rel="stylesheet" href="/supervidplayer-new/svp-yours.css" />
+    <link rel="stylesheet" href="/supervidplayer-new/svp-profile.css" />
+    <link rel="stylesheet" href="/supervidplayer-new/svp-preferences.css" />
+    <link rel="stylesheet" href="/supervidplayer-new/svp-help.css" />
+    <link rel="stylesheet" href="/supervidplayer-new/svp-reports.css" />
+    <link rel="stylesheet" href="/supervidplayer-new/svp-guidelines.css" />
+    <link rel="stylesheet" href="/supervidplayer-new/svp-account.css" />
+    <link rel="stylesheet" href="/supervidplayer-new/svp-voice.css" />
+    <link rel="stylesheet" href="/supervidplayer-new/svp-recap.css" />
+    <link rel="stylesheet" href="/supervidplayer-new/svp-sidebar.css" />
+    <!-- v4 draws the white press ring; Expressive UI needs it and the strings loaded first -->
+    <script src="/supervidplayer-new/munetios-ui/munetios-ui-v4.js"></script>
+    <script src="/supervidplayer-new/svp-keep.js"></script>
+    <script src="/supervidplayer-new/svp-toast.js"></script>
+    <script src="/supervidplayer-new/svp-settings.js"></script>
+    <script src="/supervidplayer-new/svp-appearance.js"></script>
+    <script src="/expressive-ui/expressive-ui-i18n.js"></script>
+    <script src="/expressive-ui/munetios-expressive-ui-v1.js"></script>
+    <script src="/supervidplayer-new/svp-i18n.js"></script>
+    <script src="/supervidplayer-new/bootstrap.js" defer></script>
+    <!-- Recap doesn't need bootstrap.js, so it also works from the fallback top bar -->
+    <script type="module" src="/supervidplayer-new/svp-recap.js"></script>
+    <script type="module" src="/supervidplayer-new/svp-more.js"></script>
+    <script type="module" src="/supervidplayer-new/svp-search.js"></script>
+    <script type="module" src="/supervidplayer-new/svp-voice.js"></script>
+    <script type="module" src="/supervidplayer-new/svp-wellbeing.js"></script>
+    <script type="module" src="/supervidplayer-new/svp-extras.js"></script>
+    <script type="module" src="/supervidplayer-new/svp-impressions.js"></script>
+    <!-- Internal: what testError() shows after Studio -->
+    <script type="module" src="/supervidplayer-new/svp-test-mix.js"></script>
+    <style>
+      * {
+        font-family: "Munetios UI v4 Font", sans-serif;
+        box-sizing: border-box;
+      }
+      body.mu-root {
+        min-height: 100vh;
+        min-height: 100dvh;
+        margin: 0;
+        padding: 0;
+        background: linear-gradient(125deg, #1f024e 0%, #340041 100%) fixed;
+        color: white;
+      }
+      [data-mu-theme="light"] body.mu-root {
+        background: linear-gradient(125deg, #efe6ff 0%, #ffe6f6 100%) fixed;
+        color: var(--mu-text);
+      }
+      svp-app {
+        display: block;
+      }
+      /* Loaded components lay out as if they were written here, so sticky works */
+      [data-svp-component] {
+        display: contents;
+      }
+      [data-svp-component][hidden] {
+        display: none;
+      }
+      /* Only the address's page shows. svp-pages.js sets it, so this doesn't wait for bootstrap.js. */
+      html:not([data-svp-page="home"]) [data-svp-route="home"],
+      html:not([data-svp-page="studio"]) [data-svp-route="studio"],
+      html:not([data-svp-page="watch"]) #svpWatch {
+        display: none;
+      }
+      /* Studio has its own top bar and sidebar. SuperVidPlayer's are only hidden there, so they come back exactly as they
+         were. If Studio can't load, they stay, and it says so where pages show. */
+      html[data-svp-page="studio"]:not([data-svp-studio-off]) :is([data-svp-component="topbar"], [data-svp-component="sidebar"]) {
+        display: none;
+      }
+      html[data-svp-page="studio"]:not([data-svp-studio-off]) .svp-layout {
+        padding: 0;
+      }
+      .svp-studio-bones {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+        gap: 20px;
+        padding: 10px;
+      }
+      .svp-studio-bones > * {
+        height: 200px;
+        border-radius: 34px;
+      }
+      .svp-studio-bones > :first-child {
+        grid-column: 1 / -1;
+        height: 60px;
+        border-radius: 999px;
+      }
+      .svp-load-error {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 12px;
+        margin: 10px;
+        padding: 12px 20px;
+        border-radius: 28px;
+        font-size: 18px;
+      }
+
+      /* Custom scrollbars: a rounded purple-pink glass thumb with no track or arrows. svp-scrollbar.js draws the page's. */
+      :root {
+        --svp-scroll-thumb: rgba(211, 92, 245, 0.42);
+        --svp-scroll-thumb-hover: rgba(255, 92, 176, 0.5);
+        --svp-scroll-glass:
+          linear-gradient(120deg, rgba(255, 255, 255, 0.45), rgba(255, 255, 255, 0.05) 45%, rgba(255, 255, 255, 0.25)),
+          linear-gradient(135deg, rgba(150, 70, 255, 0.5), rgba(255, 79, 163, 0.5));
+      }
+      html.svp-own-scrollbar {
+        scrollbar-width: none;
+      }
+      html.svp-own-scrollbar::-webkit-scrollbar {
+        display: none;
+      }
+      .svp-scrollbar {
+        position: fixed;
+        z-index: 1040;
+        top: 6px;
+        right: 0;
+        bottom: 6px;
+        display: block;
+        width: 14px;
+        touch-action: none;
+      }
+      .svp-scrollbar[hidden] {
+        display: none;
+      }
+      /* The whole width can be grabbed; what shows is thinner */
+      .svp-scrollbar-thumb {
+        position: relative;
+      }
+      .svp-scrollbar-thumb::before {
+        position: absolute;
+        inset-block: 0;
+        right: 2px;
+        width: 6px;
+        border-radius: 999px;
+        background: var(--svp-scroll-glass);
+        box-shadow:
+          inset 0 0 0 1px rgba(255, 255, 255, 0.3),
+          0 2px 10px rgba(120, 30, 190, 0.35);
+        backdrop-filter: blur(2px) saturate(160%);
+        -webkit-backdrop-filter: blur(2px) saturate(160%);
+        transition: width 0.25s var(--mx-spring);
+        content: "";
+      }
+      .svp-scrollbar:is(:hover, .is-dragging) .svp-scrollbar-thumb::before {
+        width: 10px;
+      }
+      @media (hover: none) {
+        .svp-scrollbar {
+          pointer-events: none;
+        }
+      }
+      @supports selector(::-webkit-scrollbar) {
+        /* Chromium ignores the styles below unless these are auto */
+        html,
+        .mx-root,
+        .mx-root * {
+          scrollbar-width: auto;
+          scrollbar-color: auto;
+        }
+        ::-webkit-scrollbar {
+          width: 12px;
+          height: 12px;
+        }
+        ::-webkit-scrollbar-track,
+        ::-webkit-scrollbar-corner {
+          background: transparent;
+        }
+        ::-webkit-scrollbar-button {
+          display: none;
+        }
+        ::-webkit-scrollbar-thumb {
+          min-height: 48px;
+          border: 3px solid transparent;
+          border-radius: 999px;
+          background: var(--svp-scroll-glass);
+          background-clip: padding-box;
+        }
+        ::-webkit-scrollbar-thumb:hover,
+        ::-webkit-scrollbar-thumb:active {
+          border-width: 2px;
+          background-color: var(--svp-scroll-thumb-hover);
+        }
+        /* Keeps the thumb clear of the sidebar's rounded corners */
+        .svp-sidebar::-webkit-scrollbar-track {
+          margin-block: 32px;
+        }
+      }
+      @supports not selector(::-webkit-scrollbar) {
+        html,
+        .mx-root,
+        .mx-root * {
+          scrollbar-color: var(--svp-scroll-thumb) transparent;
+        }
+        html {
+          scrollbar-width: thin;
+        }
+      }
+
+      /* Press ring: appears in place, then disappears (no scaling) */
+      .mx-root .mu-press-ring {
+        transform: translate(-50%, -50%);
+        animation: svp-press-fade 0.5s ease both;
+        /* Only fades, so it keeps its full time with reduced motion on */
+        animation-duration: 0.5s !important;
+      }
+      @keyframes svp-press-fade {
+        0%,
+        100% {
+          opacity: 0;
+        }
+        20%,
+        50% {
+          opacity: 1;
+        }
+      }
+
+      /* Top bar: menu, search, and actions */
+      .svp-topbar {
+        position: sticky;
+        z-index: 50;
+        top: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 10px;
+      }
+      .svp-topbar-left,
+      .svp-topright {
+        display: flex;
+        flex: none;
+        align-items: center;
+      }
+      .svp-topbarcenter {
+        display: flex;
+        flex: 1 1 auto;
+        justify-content: center;
+        min-width: 0;
+      }
+      .svp-topbar .liquid-glass {
+        border: 1px solid var(--mu-border);
+        border-radius: 999px;
+        box-shadow:
+          0 10px 28px rgba(8, 3, 26, 0.28),
+          inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      }
+      [data-mu-theme="light"] .svp-topbar .liquid-glass {
+        background: linear-gradient(
+          to bottom,
+          rgba(255, 255, 255, 0.5),
+          rgba(255, 255, 255, 0.3)
+        );
+        box-shadow:
+          0 10px 28px rgba(86, 60, 150, 0.16),
+          inset 0 1px 0 rgba(255, 255, 255, 0.5);
+      }
+      .svp-topbar-menubtn {
+        --mx-size: 60px;
+      }
+      .svp-topbar-menubtn icon {
+        font-size: 26px;
+      }
+      .svp-topright {
+        gap: 4px;
+        min-height: 60px;
+        padding: 0 5px;
+      }
+      .topbarItem,
+      .searchBtn {
+        --mx-size: 48px;
+      }
+
+      /* Search */
+      .svp-searchbar {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        width: min(100%, 780px);
+        min-height: 60px;
+        padding: 0;
+        padding-inline: 24px 5px;
+        transition: background-color 0.2s ease;
+      }
+      .svp-searchbar:hover,
+      .svp-searchbar:focus-within {
+        background-color: var(--mu-field-hover);
+      }
+      .svp-searchbar input {
+        flex: 1 1 auto;
+        min-width: 0;
+        height: 56px;
+        margin: 0;
+        padding: 0;
+        border: 0;
+        outline: none;
+        background: transparent;
+        color: inherit;
+        font-size: 18px;
+        text-overflow: ellipsis;
+      }
+      .svp-searchbar input::placeholder {
+        color: var(--mu-text-muted);
+        opacity: 1;
+      }
+
+      .skeleton-circle-loading {
+        width: 36px;
+        height: 36px;
+      }
+
+      @media (width < 768px) {
+        .svp-topbar {
+          gap: 8px;
+        }
+        .svp-topbar .mx-search-topbar {
+          top: 10px;
+          inset-inline: 10px;
+          min-height: 60px;
+        }
+        /* The open search bar is see-through glass, so hide what sits behind it */
+        .svp-topbar:has(> .mx-search-topbar:not([hidden]))
+          > :not(.mx-search-topbar) {
+          visibility: hidden;
+        }
+      }
+    </style>
+  </head>
+  <body class="mu-root mx-root">
+    <svp-app>
+      <!-- Fallback top bar: shows right away, and stays if components/topbar.html can't load.
+           That file adds the logo, sign-in, account, notifications and apps; keep the rest matching. -->
+      <div data-svp-component="topbar" data-svp-fallback>
+        <div class="svp-topbar">
+          <div class="svp-topbar-left">
+            <button
+              type="button"
+              class="svp-topbar-menubtn mx-icon-btn liquid-glass"
+              id="menuBtn"
+                data-mx-sidebar-toggle="svpNewSidebar"
+                aria-controls="svpNewSidebar"
+                aria-expanded="false"
+              aria-label="Menu"
+              data-mx-i18n-label="menu"
+            >
+              <icon name="menu"></icon>
+            </button>
+          </div>
+          <div class="svp-topbarcenter mx-hide-narrow">
+            <div class="svp-searchbar liquid-glass" id="searchBox" role="search">
+              <input
+                type="text"
+                placeholder="Search SuperVidPlayer"
+                aria-label="Search SuperVidPlayer"
+                data-mx-i18n-placeholder="searchIn"
+                data-mx-i18n-label="searchIn"
+                data-mx-i18n-name="SuperVidPlayer"
+                autocomplete="off"
+                enterkeyhint="search"
+              />
+              <button
+                type="button"
+                class="searchBtn mx-icon-btn"
+                id="searchBtn"
+                aria-label="Search"
+                data-mx-i18n-label="search"
+              >
+                <icon name="search"></icon>
+              </button>
+              <button
+                type="button"
+                class="searchBtn mx-icon-btn"
+                id="micBtn"
+                aria-haspopup="dialog"
+                aria-expanded="false"
+                aria-label="Voice search"
+                data-mx-i18n-label="voiceSearch"
+              >
+                <icon name="mic"></icon>
+              </button>
+              <button
+                type="button"
+                class="mx-btn mx-btn-filled svp-ask"
+                data-svp-ask
+                aria-label="Ask Munetios AI"
+                data-mx-i18n-label="svpAskAiLabel"
+                hidden
+              >
+                <icon name="sparkles"></icon><span class="svp-ask-text" data-mx-i18n="svpAskAi">Ask</span>
+              </button>
+            </div>
+          </div>
+          <div class="svp-topright liquid-glass">
+            <button
+              type="button"
+              class="topbarItem mx-icon-btn mx-show-narrow"
+              id="mobileSearchBtn"
+              data-mx-search-open="mobileSearchBox"
+              aria-controls="mobileSearchBox"
+              aria-expanded="false"
+              aria-label="Search SuperVidPlayer"
+              data-mx-i18n-label="searchIn"
+              data-mx-i18n-name="SuperVidPlayer"
+            >
+              <icon name="search"></icon>
+            </button>
+            <button
+              type="button"
+              class="topbarItem mx-icon-btn"
+              data-svp-recap-open
+              aria-haspopup="dialog"
+              aria-label="Recap"
+              data-mx-i18n-label="svpRecap"
+            >
+              <icon name="party-popper"></icon>
+            </button>
+            <button
+              type="button"
+              class="topbarItem mx-icon-btn"
+              id="moreBtn"
+              aria-haspopup="menu"
+              aria-expanded="false"
+              aria-label="More options"
+              data-mx-i18n-label="more"
+            >
+              <icon name="more-vertical"></icon>
+            </button>
+            <button
+              type="button"
+              class="topbarItem mx-icon-btn"
+              id="accountBtn"
+              aria-label="Profile"
+              data-mx-i18n-label="profile"
+            >
+              <span
+                class="skeleton-circle-loading mx-skeleton mx-skeleton-circle"
+                aria-hidden="true"
+              ></span>
+            </button>
+          </div>
+
+          <!-- Phones: opened by the search button above -->
+          <div class="mx-search-topbar" id="mobileSearchBox" role="search" hidden>
+            <button
+              type="button"
+              class="mx-icon-btn"
+              data-mx-search-close
+              aria-label="Close"
+              data-mx-i18n-label="close"
+            >
+              <icon name="arrow-left" class="mx-icon-flip"></icon>
+            </button>
+            <input
+              type="text"
+              placeholder="Search SuperVidPlayer"
+              aria-label="Search SuperVidPlayer"
+              data-mx-i18n-placeholder="searchIn"
+              data-mx-i18n-label="searchIn"
+              data-mx-i18n-name="SuperVidPlayer"
+              autocomplete="off"
+              enterkeyhint="search"
+            />
+            <button
+              type="button"
+              class="mx-icon-btn mx-search-clear"
+              data-mx-search-clear
+              aria-label="Clear"
+              data-mx-i18n-label="clear"
+            >
+              <icon name="x"></icon>
+            </button>
+            <button
+              type="button"
+              class="mx-icon-btn"
+              id="mobileMicBtn"
+              aria-haspopup="dialog"
+              aria-expanded="false"
+              aria-label="Voice search"
+              data-mx-i18n-label="voiceSearch"
+            >
+              <icon name="mic"></icon>
+            </button>
+            <button
+              type="button"
+              class="mx-btn mx-btn-filled svp-ask"
+              data-svp-ask
+              aria-label="Ask Munetios AI"
+              data-mx-i18n-label="svpAskAiLabel"
+              hidden
+            >
+              <icon name="sparkles"></icon><span class="svp-ask-text" data-mx-i18n="svpAskAi">Ask</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div class="svp-layout mx-layout">
+        <!-- bootstrap.js loads components/sidebar.html here -->
+        <div data-svp-component="sidebar"></div>
+        <main class="svp-content" id="svpContent">
+          <!-- Home: this skeleton shows until bootstrap.js loads components/home.html here, and stays without it -->
+          <div data-svp-component="home" data-svp-route="home">
+            <div class="svp-home" aria-hidden="true">
+              <div class="svp-home-bar">
+                <div class="svp-home-tabs">
+                  <span class="mx-skeleton svp-tab-bone" style="width: 78px"></span>
+                  <span class="mx-skeleton svp-tab-bone" style="width: 112px"></span>
+                  <span class="mx-skeleton svp-tab-bone" style="width: 106px"></span>
+                  <span class="mx-skeleton svp-tab-bone" style="width: 92px"></span>
+                  <span class="mx-skeleton svp-tab-bone" style="width: 104px"></span>
+                  <span class="mx-skeleton svp-tab-bone" style="width: 118px"></span>
+                  <span class="mx-skeleton svp-tab-bone" style="width: 124px"></span>
+                  <span class="mx-skeleton svp-tab-bone" style="width: 96px"></span>
+                </div>
+              </div>
+              <ul class="svp-home-videos is-medium has-big">
+                <li class="svp-result svp-home-card svp-home-bone liquid-glass"><span class="mx-skeleton svp-result-thumb"></span><div class="svp-home-info"><span class="mx-skeleton mx-avatar mx-avatar-sm"></span><div class="svp-result-text"><span class="mx-skeleton svp-bone is-title"></span><span class="mx-skeleton svp-bone is-short"></span><span class="mx-skeleton svp-bone is-name"></span></div></div></li>
+                <li class="svp-result svp-home-card svp-home-bone liquid-glass"><span class="mx-skeleton svp-result-thumb"></span><div class="svp-home-info"><span class="mx-skeleton mx-avatar mx-avatar-sm"></span><div class="svp-result-text"><span class="mx-skeleton svp-bone is-title"></span><span class="mx-skeleton svp-bone is-short"></span><span class="mx-skeleton svp-bone is-name"></span></div></div></li>
+                <li class="svp-result svp-home-card svp-home-bone liquid-glass"><span class="mx-skeleton svp-result-thumb"></span><div class="svp-home-info"><span class="mx-skeleton mx-avatar mx-avatar-sm"></span><div class="svp-result-text"><span class="mx-skeleton svp-bone is-title"></span><span class="mx-skeleton svp-bone is-short"></span><span class="mx-skeleton svp-bone is-name"></span></div></div></li>
+                <li class="svp-result svp-home-card svp-home-bone liquid-glass"><span class="mx-skeleton svp-result-thumb"></span><div class="svp-home-info"><span class="mx-skeleton mx-avatar mx-avatar-sm"></span><div class="svp-result-text"><span class="mx-skeleton svp-bone is-title"></span><span class="mx-skeleton svp-bone is-short"></span><span class="mx-skeleton svp-bone is-name"></span></div></div></li>
+                <li class="svp-result svp-home-card svp-home-bone liquid-glass"><span class="mx-skeleton svp-result-thumb"></span><div class="svp-home-info"><span class="mx-skeleton mx-avatar mx-avatar-sm"></span><div class="svp-result-text"><span class="mx-skeleton svp-bone is-title"></span><span class="mx-skeleton svp-bone is-short"></span><span class="mx-skeleton svp-bone is-name"></span></div></div></li>
+                <li class="svp-result svp-home-card svp-home-bone liquid-glass"><span class="mx-skeleton svp-result-thumb"></span><div class="svp-home-info"><span class="mx-skeleton mx-avatar mx-avatar-sm"></span><div class="svp-result-text"><span class="mx-skeleton svp-bone is-title"></span><span class="mx-skeleton svp-bone is-short"></span><span class="mx-skeleton svp-bone is-name"></span></div></div></li>
+                <li class="svp-result svp-home-card svp-home-bone liquid-glass"><span class="mx-skeleton svp-result-thumb"></span><div class="svp-home-info"><span class="mx-skeleton mx-avatar mx-avatar-sm"></span><div class="svp-result-text"><span class="mx-skeleton svp-bone is-title"></span><span class="mx-skeleton svp-bone is-short"></span><span class="mx-skeleton svp-bone is-name"></span></div></div></li>
+                <li class="svp-result svp-home-card svp-home-bone liquid-glass"><span class="mx-skeleton svp-result-thumb"></span><div class="svp-home-info"><span class="mx-skeleton mx-avatar mx-avatar-sm"></span><div class="svp-result-text"><span class="mx-skeleton svp-bone is-title"></span><span class="mx-skeleton svp-bone is-short"></span><span class="mx-skeleton svp-bone is-name"></span></div></div></li>
+                <li class="svp-result svp-home-card svp-home-bone liquid-glass"><span class="mx-skeleton svp-result-thumb"></span><div class="svp-home-info"><span class="mx-skeleton mx-avatar mx-avatar-sm"></span><div class="svp-result-text"><span class="mx-skeleton svp-bone is-title"></span><span class="mx-skeleton svp-bone is-short"></span><span class="mx-skeleton svp-bone is-name"></span></div></div></li>
+              </ul>
+            </div>
+          </div>
+          <!-- Search results (/search?q=): bootstrap.js loads components/results.html here, or svp-pages.js does without it -->
+          <div data-svp-component="results" data-svp-route="search" hidden></div>
+          <!-- A channel (/channel?c=): bootstrap.js loads components/channel.html here, or svp-pages.js does without it -->
+          <div data-svp-component="channel" data-svp-route="channel" hidden></div>
+          <!-- Shorts (/shorts): bootstrap.js loads components/shorts.html here -->
+          <div data-svp-component="shorts" data-svp-route="shorts" hidden></div>
+          <!-- Explore (/explore): bootstrap.js loads components/explore.html here -->
+          <div data-svp-component="explore" data-svp-route="explore" hidden></div>
+          <!-- Followers (/followers): bootstrap.js loads components/followers.html here -->
+          <div data-svp-component="followers" data-svp-route="followers" hidden></div>
+          <!-- What someone watched and searched for: svp-history.js -->
+          <div data-svp-component="history" data-svp-route="history" hidden></div>
+          <!-- Playlists, and one of them: svp-playlists.js -->
+          <div data-svp-component="playlists" data-svp-route="playlists" hidden></div>
+          <!-- Watch later: svp-later.js -->
+          <div data-svp-component="later" data-svp-route="later" hidden></div>
+          <!-- Videos saved in this browser: svp-downloads.js -->
+          <div data-svp-component="downloads" data-svp-route="downloads" hidden></div>
+          <!-- Clips someone made: svp-clips.js -->
+          <div data-svp-component="clips" data-svp-route="clips" hidden></div>
+          <!-- Liked and disliked videos: svp-liked.js -->
+          <div data-svp-component="liked" data-svp-route="liked" hidden></div>
+          <!-- Someone's own channel: svp-yours.js -->
+          <div data-svp-component="yours" data-svp-route="yours" hidden></div>
+          <!-- Who's using it, and their library: svp-profile.js -->
+          <div data-svp-component="profile" data-svp-route="profile" hidden></div>
+          <!-- Settings: svp-preferences.js -->
+          <div data-svp-component="preferences" data-svp-route="settings" hidden></div>
+          <!-- Help (/help) -->
+          <div data-svp-component="help" data-svp-route="help" hidden></div>
+          <!-- Report history (/report-history) -->
+          <div data-svp-component="reports" data-svp-route="reports" hidden></div>
+          <!-- The Community Guidelines (/guidelines) -->
+          <div data-svp-component="guidelines" data-svp-route="guidelines" hidden></div>
+          <!-- Sign in and Create account (/signin and /signup) -->
+          <div data-svp-component="signin" data-svp-route="signin" hidden></div>
+          <!-- Account settings (/account) -->
+          <div data-svp-component="account" data-svp-route="account" hidden></div>
+          <!-- Studio (/studio): these shapes show until bootstrap.js loads components/studio.html here -->
+          <div data-svp-component="studio" data-svp-route="studio" hidden>
+            <div class="svp-studio-bones" aria-hidden="true">
+              <span class="mx-skeleton"></span><span class="mx-skeleton"></span><span class="mx-skeleton"></span><span class="mx-skeleton"></span>
+            </div>
+          </div>
+          <!-- A video (/watch?v=). The player and the tabs don't need bootstrap.js: svp-pages.js starts svp-watch.js.
+               bootstrap.js loads components/watch.html, and only then do the tabs have something in them. -->
+          <div class="svp-watch-page" id="svpWatch">
+            <div class="svp-watch" data-part="page">
+              <div class="svp-watch-player">
+                <div class="svp-stage" data-part="stage"></div>
+              </div>
+              <div data-svp-component="watch" data-svp-route="watch"></div>
+              <aside class="svp-watch-side liquid-glass" data-part="side" aria-label="Watch panels" data-mx-i18n-label="svpWtTabs">
+                <div class="mx-tabs svp-watch-tabs" role="tablist" data-part="tabs" aria-label="Watch panels" data-mx-i18n-label="svpWtTabs">
+                  <button type="button" role="tab" id="svpTabChat" aria-controls="svpPanelChat" aria-selected="false" hidden><icon name="message-circle"></icon><span data-mx-i18n="svpWtChat">Chat</span></button>
+                  <button type="button" role="tab" id="svpTabParty" aria-controls="svpPanelParty" aria-selected="false" hidden><icon name="party-popper"></icon><span data-mx-i18n="svpPartyTab">Party</span></button>
+                  <button type="button" role="tab" id="svpTabVideos" aria-controls="svpPanelVideos" aria-selected="true"><icon name="list-video"></icon><span data-mx-i18n="svpWtVideos">Videos</span></button>
+                  <button type="button" role="tab" id="svpTabTranscript" aria-controls="svpPanelTranscript" aria-selected="false"><icon name="text-quote"></icon><span data-mx-i18n="svpWtTranscript">Transcript</span></button>
+                  <button type="button" role="tab" id="svpTabMoments" aria-controls="svpPanelMoments" aria-selected="false"><icon name="bookmark"></icon><span data-mx-i18n="svpMoments">Moments</span></button>
+                  <button type="button" role="tab" id="svpTabComments" aria-controls="svpPanelComments" aria-selected="false"><icon name="message-square"></icon><span data-mx-i18n="svpWtComments">Comments</span></button>
+                </div>
+                <div class="mx-tab-panel svp-watch-panel is-fixed" id="svpPanelChat" aria-labelledby="svpTabChat" hidden></div>
+                <div class="mx-tab-panel svp-watch-panel" id="svpPanelParty" aria-labelledby="svpTabParty" hidden></div>
+                <div class="mx-tab-panel svp-watch-panel" id="svpPanelVideos" aria-labelledby="svpTabVideos"></div>
+                <div class="mx-tab-panel svp-watch-panel is-fixed" id="svpPanelTranscript" aria-labelledby="svpTabTranscript" hidden></div>
+                <div class="mx-tab-panel svp-watch-panel" id="svpPanelMoments" aria-labelledby="svpTabMoments" hidden></div>
+                <div class="mx-tab-panel svp-watch-panel" id="svpPanelComments" aria-labelledby="svpTabComments" hidden></div>
+              </aside>
+            </div>
+            <div data-part="message" hidden></div>
+          </div>
+        </main>
+      </div>
+    </svp-app>
+    <script src="/supervidplayer-new/svp-scrollbar.js"></script>
+  </body>
+</html>

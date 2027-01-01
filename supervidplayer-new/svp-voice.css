@@ -1,0 +1,259 @@
+/* New SuperVidPlayer voice search: the wrapper under the search bar. svp-voice.js sets data-state and --level (0 to 1). */
+.svp-voice {
+  align-items: center;
+  gap: 18px;
+  padding: 20px;
+  overflow: hidden auto;
+  border-radius: 40px;
+  text-align: center;
+  transform-origin: top center;
+  /* Unfolds out of the search bar */
+  animation: svp-voice-open 0.6s var(--mx-spring-bouncy) both;
+}
+.svp-voice:dir(rtl) {
+  transform-origin: top center;
+}
+.svp-voice > * {
+  flex: none;
+  animation: svp-voice-rise 0.45s var(--mx-spring) both;
+}
+.svp-voice > .svp-voice-stage {
+  animation-delay: 0.07s;
+}
+.svp-voice > :is(.svp-voice-action, .svp-voice-note) {
+  animation-delay: 0.14s;
+}
+@keyframes svp-voice-open {
+  from {
+    opacity: 0;
+    transform: translateY(-40px) scale(0.86, 0.16);
+  }
+  40% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes svp-voice-rise {
+  from {
+    opacity: 0;
+    transform: translateY(-16px);
+  }
+}
+.svp-voice-close {
+  position: absolute;
+  top: 16px;
+  inset-inline-end: 16px;
+}
+.svp-voice-status {
+  width: 100%;
+  min-height: 48px;
+  margin: 0;
+  padding: 6px 54px; /* room for the close button */
+  font-size: 28px;
+  font-weight: 300;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+/* A message goes under the microphone, with the full width */
+.svp-voice[data-state="problem"] .svp-voice-status {
+  order: 1;
+  padding: 0 6px;
+  font-size: 24px;
+}
+.svp-voice[data-state="problem"] :is(.svp-voice-action, .svp-voice-note) {
+  order: 2;
+}
+
+/* The microphone, with the voice on both sides */
+.svp-voice-stage {
+  --level: 0;
+  direction: ltr; /* the bars mirror each other in every language */
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 40px;
+  width: 100%;
+  height: 176px;
+}
+.svp-voice-bars {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  height: 100px;
+  overflow: hidden;
+  transition: opacity 0.25s ease;
+  mask-image: linear-gradient(to left, transparent, #000 45%);
+}
+.svp-voice-bars:first-child {
+  justify-content: flex-end;
+  mask-image: linear-gradient(to right, transparent, #000 45%);
+}
+.svp-voice-bars > span {
+  flex: none;
+  width: 7px;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--mx-grad-glow);
+  scale: 1 0.08;
+}
+.svp-voice:not([data-state="listening"]) .svp-voice-bars {
+  opacity: 0;
+}
+.svp-voice-orb {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 116px;
+  height: 116px;
+}
+.svp-voice-ring {
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgba(211, 92, 245, 0.45);
+  border-radius: 50%;
+  background: rgba(190, 80, 240, 0.12);
+  scale: calc(1 + var(--level) * 0.26);
+  transition: scale 0.09s linear;
+}
+.svp-voice-ring + .svp-voice-ring {
+  border-color: rgba(255, 92, 176, 0.3);
+  background: rgba(255, 92, 176, 0.08);
+  scale: calc(1 + var(--level) * 0.52);
+}
+.svp-voice-face {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 50%;
+  background: var(--mx-grad);
+  box-shadow:
+    0 14px 40px rgba(190, 50, 200, 0.4),
+    inset 0 2px 0 rgba(255, 255, 255, 0.35),
+    inset 0 -12px 24px rgba(255, 255, 255, 0.12);
+  color: var(--mx-on-grad);
+  font-size: 48px;
+  scale: calc(1 + var(--level) * 0.07);
+  transition:
+    scale 0.09s linear,
+    border-radius 0.5s var(--mx-spring);
+}
+.svp-voice-face icon {
+  font-size: 50px;
+}
+.svp-voice[data-state="starting"] .svp-voice-ring,
+.svp-voice[data-state="finishing"] .svp-voice-ring {
+  animation: svp-voice-wait 1.6s ease-out infinite;
+}
+.svp-voice[data-state="starting"] .svp-voice-ring + .svp-voice-ring,
+.svp-voice[data-state="finishing"] .svp-voice-ring + .svp-voice-ring {
+  animation-delay: 0.8s;
+}
+@keyframes svp-voice-wait {
+  from {
+    opacity: 1;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+    scale: 1.5;
+  }
+}
+.svp-voice[data-state="done"] .svp-voice-ring {
+  animation: svp-voice-burst 0.8s ease-out both;
+}
+.svp-voice[data-state="done"] .svp-voice-face > * {
+  animation: svp-voice-pop 0.55s var(--mx-spring-bouncy) both;
+}
+@keyframes svp-voice-burst {
+  to {
+    opacity: 0;
+    scale: 1.5;
+  }
+}
+@keyframes svp-voice-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.3) rotate(-30deg);
+  }
+}
+.svp-voice[data-state="problem"] .svp-voice-face {
+  border-color: var(--mu-border);
+  border-radius: 38px;
+  background: var(--mu-field);
+  box-shadow: none;
+  color: var(--mu-danger);
+  animation: svp-voice-no 0.4s ease;
+}
+.svp-voice[data-state="problem"] .svp-voice-ring {
+  display: none;
+}
+@keyframes svp-voice-no {
+  20%,
+  60% {
+    transform: translateX(-9px);
+  }
+  40%,
+  80% {
+    transform: translateX(9px);
+  }
+}
+
+/* The words */
+.svp-voice-words {
+  width: 100%;
+  margin: 0;
+  font-size: 32px;
+  font-weight: 300;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+.svp-voice-words[hidden],
+.svp-voice-action[hidden] {
+  display: none;
+}
+.svp-voice-unsure {
+  color: var(--mu-text-muted);
+}
+.svp-voice-note {
+  max-width: 560px;
+  margin: 0;
+  color: var(--mu-text-muted);
+}
+
+@media (width < 768px) {
+  .svp-voice {
+    border-radius: 34px;
+    padding: 16px;
+  }
+  .svp-voice-stage {
+    gap: 30px;
+    height: 160px;
+  }
+  .svp-voice[data-state="problem"] .svp-voice-status {
+    font-size: 22px;
+  }
+  .svp-voice-status {
+    font-size: 22px;
+  }
+  .svp-voice-words {
+    font-size: 26px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .svp-voice,
+  .svp-voice * {
+    animation: none !important;
+  }
+  .svp-voice-bars {
+    display: none;
+  }
+}

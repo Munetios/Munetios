@@ -1,0 +1,235 @@
+/* Without bootstrap.js the top bar's buttons have no icons, but they keep their place, their names and what they do.
+   What opens from them, and the video player, keep theirs. */
+:root:not([data-svp-bootstrap]) .svp-topbar icon:not(.svp-layer icon) {
+  visibility: hidden;
+}
+/* Pieces that only components/topbar.html has: logo, sign-in, account, notifications and apps */
+.svp-topbar-full .svp-topbar-left {
+  gap: 12px;
+}
+.svp-logo {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  position: relative;
+  min-height: 60px;
+  padding-inline: 10px 22px;
+  color: inherit;
+  font-size: 22px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.svp-logo:hover {
+  background-color: var(--mu-field-hover);
+}
+/* The white press effect covers the whole capsule */
+.svp-logo > .mu-press-ring {
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+.svp-logo img {
+  display: block;
+  width: 44px;
+  height: 44px;
+  object-fit: contain;
+}
+.svp-topbar-full [hidden] {
+  display: none !important;
+}
+.svp-account-loading {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+}
+.svp-signin {
+  min-height: 48px;
+  padding: 0 20px 0 16px;
+  white-space: nowrap;
+}
+/* Small enough to leave the bell visible */
+.mx-badge-anchor > .svp-bell-badge {
+  top: -6px;
+  inset-inline-end: -4px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  pointer-events: none;
+}
+.svp-account-face {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--mx-grad);
+  color: var(--mx-on-grad);
+  font-size: 20px;
+  overflow: hidden;
+}
+.svp-account-face img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@media (width < 1100px) {
+  /* Logo only: a glass circle like the menu button */
+  .svp-logo {
+    width: 60px;
+    padding: 0;
+  }
+  .svp-logo-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+/* Phones: seven actions and the logo fit on one row */
+@media (width < 500px) {
+  .svp-topbar-full {
+    gap: 6px;
+  }
+  .svp-topbar-full .svp-topbar-left {
+    gap: 6px;
+  }
+  .svp-topbar-full .svp-topbar-menubtn {
+    --mx-size: 48px;
+  }
+  .svp-logo {
+    width: 48px;
+    min-height: 48px;
+  }
+  .svp-logo img {
+    width: 36px;
+    height: 36px;
+  }
+  .svp-topbar-full .svp-topright {
+    gap: 0;
+    min-height: 48px;
+    padding: 0 3px;
+  }
+  .svp-topbar-full .topbarItem {
+    --mx-size: 36px;
+  }
+  .svp-topbar-full .topbarItem icon {
+    font-size: 20px;
+  }
+  .svp-account-loading {
+    width: 36px;
+    height: 36px;
+  }
+  .svp-topbar-full .skeleton-circle-loading,
+  .svp-topbar-full .svp-account-face {
+    width: 32px;
+    height: 32px;
+  }
+  .svp-topbar-full .svp-signin {
+    width: 36px;
+    min-height: 36px;
+    padding: 0;
+  }
+  .svp-signin-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@media (width < 390px) {
+  .svp-topbar-full :is(.topbarItem, .svp-signin, .svp-account-loading) {
+    --mx-size: 32px;
+    width: 32px;
+  }
+}
+@media (width < 350px) {
+  .svp-topbar-full,
+  .svp-topbar-full .svp-topbar-left {
+    gap: 4px;
+  }
+  .svp-topbar-full .svp-topbar-menubtn {
+    --mx-size: 44px;
+  }
+  .svp-logo {
+    width: 44px;
+    min-height: 44px;
+  }
+  .svp-topbar-full .svp-topright {
+    padding: 0 1px;
+  }
+  .svp-topbar-full :is(.topbarItem, .svp-signin) {
+    --mx-size: 28px;
+    width: 28px;
+  }
+  .svp-topbar-full .svp-account-loading {
+    width: 28px;
+  }
+}
+
+/* Ask Munetios AI, after the microphone. Only for accounts (svp-search.js). */
+.mx-btn.svp-ask {
+  flex: none;
+  gap: 8px;
+  min-width: 50px;
+  min-height: 50px;
+  height: 50px;
+  padding: 0 20px 0 16px;
+  border-radius: 999px;
+  font-size: 18px;
+  white-space: nowrap;
+}
+.mx-btn.svp-ask:dir(rtl) {
+  padding: 0 16px 0 20px;
+}
+.mx-btn.svp-ask[hidden] {
+  display: none;
+}
+.svp-ask icon {
+  font-size: 22px;
+}
+.mx-search-topbar > .svp-ask {
+  margin-inline-end: 5px;
+}
+@media (width < 560px) {
+  .mx-btn.svp-ask {
+    width: 50px;
+    padding: 0;
+  }
+  .svp-ask .svp-ask-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+/* testError()'s mixed SuperVidPlayer (svp-test-mix.js): the top bar has what the fallback has, and Create */
+html[data-svp-test-mix] :is(.svp-topbar .svp-logo, .svp-topbar .mx-badge-anchor:has(#notificationsBtn), #appsBtn, #signInBtn, #accountBtn, [data-svp-ask]) {
+  display: none;
+}
+html[data-svp-test-mix] #accountLoading {
+  display: flex !important;
+}
+/* The sign-in form, with the page from before still under it */
+html[data-svp-page] [data-svp-test-old] {
+  display: contents !important;
+}
+.svp-content:has([data-svp-test-old]) {
+  display: flex;
+  flex-direction: column;
+}
+.svp-content:has([data-svp-test-old]) [data-svp-route="signin"] > * {
+  order: -1;
+}
+.svp-content:has([data-svp-test-old]) [data-svp-route] > * {
+  min-width: 0;
+}

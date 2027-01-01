@@ -5,6 +5,8 @@
   "description": "Ganetios local server with a privacy-preserving favicon proxy",
   "main": "server.js",
   "scripts": {
+    "sync:supervidplayer-new:pages": "node scripts/sync-supervidplayer-new-pages.cjs",
+    "test:supervidplayer-new:blocked": "node scripts/test-supervidplayer-new-blocked.cjs",
     "start": "node server.js",
     "test:account": "node --test account/account-settings.test.cjs",
     "test:auth": "node --test auth/router.test.js",

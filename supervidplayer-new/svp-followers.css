@@ -1,0 +1,348 @@
+/* New SuperVidPlayer Followers. It's also a .svp-home and .svp-ex, so its cards, rows and headings look like theirs. */
+.svp-fl [hidden] {
+  display: none !important;
+}
+.svp-fl :is(h2, h3, p, ul) {
+  margin: 0;
+}
+.svp-fl :is(.svp-fl-strip, .svp-fl-posts, .svp-ch-posts) {
+  padding: 0;
+  list-style: none;
+}
+.svp-fl .svp-ex-head {
+  justify-content: space-between;
+}
+.svp-fl-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.svp-fl-actions .mx-chip {
+  min-height: 48px;
+}
+.mx-empty .svp-fl-actions {
+  justify-content: center;
+}
+
+/* ---------------------------------------------------------------- the channels */
+.svp-fl-strip-box {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.svp-fl .svp-fl-strip {
+  display: flex;
+  flex: 1 1 auto;
+  gap: 6px;
+  min-width: 0;
+  padding: 4px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none !important;
+}
+.svp-fl-strip::-webkit-scrollbar {
+  display: none;
+}
+.svp-fl-strip > * {
+  flex: none;
+}
+.svp-fl-face {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+  align-content: start;
+  gap: 8px;
+  width: 116px;
+  padding: 10px 6px;
+  overflow: hidden;
+  border: 1px solid transparent;
+  border-radius: 28px;
+  outline: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease;
+}
+span.svp-fl-face {
+  cursor: default;
+}
+.svp-fl-face:hover {
+  background: var(--mu-field);
+}
+.svp-fl-face:focus-visible {
+  outline: 2px solid var(--mu-accent);
+  outline-offset: -2px;
+}
+.svp-fl-face[aria-pressed="true"] {
+  border-color: var(--mu-border);
+  background: var(--mu-field-hover);
+  box-shadow: inset 0 0 0 1px var(--mu-accent);
+}
+.svp-fl-ring {
+  display: grid;
+  place-items: center;
+  width: 80px;
+  height: 80px;
+  padding: 5px;
+  border-radius: 50%;
+  transition: scale 0.35s var(--mx-spring);
+}
+.svp-fl-face:hover .svp-fl-ring {
+  scale: 1.05;
+}
+.svp-fl-ring > * {
+  --mx-avatar-size: 70px;
+  width: 70px;
+  height: 70px;
+}
+/* Games are square, so they don't look like channels */
+.svp-fl-ring > .svp-ex-game-icon {
+  width: 70px;
+  height: 70px;
+  border-radius: 22px;
+}
+.svp-fl-picked > .svp-ex-game-icon {
+  width: 76px;
+  height: 76px;
+  border-radius: 24px;
+}
+.svp-ex-game > .svp-follow {
+  position: relative;
+  z-index: 2; /* over the link that covers the card */
+  margin-top: auto;
+  padding-inline: 6px;
+}
+/* A ring of color around a see-through gap */
+:is(.is-new, .is-live) > .svp-fl-ring {
+  position: relative;
+}
+:is(.is-new, .is-live) > .svp-fl-ring::before {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #a45cff, #ff4fa3);
+  -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+  mask: radial-gradient(closest-side, transparent calc(100% - 4px), #000 calc(100% - 3px));
+  content: "";
+}
+.is-live > .svp-fl-ring::before {
+  background: linear-gradient(135deg, #ff2d6e, #ff7a45);
+  animation: svp-fl-pulse 1.8s ease-in-out infinite;
+}
+@keyframes svp-fl-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+.svp-fl-all {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--mu-border);
+  border-radius: 50%;
+  background: linear-gradient(135deg, rgba(139, 61, 255, 0.4), rgba(255, 79, 163, 0.4));
+  font-size: 28px;
+}
+.svp-fl-name {
+  max-width: 100%;
+  overflow: hidden;
+  line-height: 1.3;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.svp-side-live {
+  flex: none;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #d6145a, #c2331c);
+  color: #fff;
+  font-size: 18px;
+  line-height: 1.4;
+}
+.svp-fl-face > .svp-side-live {
+  position: absolute;
+  top: 72px;
+}
+
+/* The chosen one */
+.svp-fl-picked {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 20px;
+  border: 1px solid var(--mu-border);
+  border-radius: 34px;
+}
+.svp-fl-picked > .svp-result-text {
+  flex: 1 1 220px;
+  gap: 2px;
+}
+.svp-fl-picked h2 {
+  padding: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.svp-fl-picked .svp-follow {
+  flex-wrap: nowrap;
+}
+.svp-fl-guest {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 18px;
+  border: 1px solid var(--mu-border);
+  border-radius: 30px;
+}
+.svp-fl-guest > icon {
+  flex: none;
+  color: var(--mu-accent);
+  font-size: 24px;
+}
+.svp-fl-guest > p {
+  flex: 1 1 280px;
+}
+
+/* ---------------------------------------------------------------- what they shared */
+.svp-fl-flow,
+.svp-fl-loading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 28px;
+}
+.svp-fl .svp-ex-view {
+  gap: 18px;
+}
+.svp-fl .svp-fl-posts {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: min(420px, 88%);
+  align-items: start;
+  gap: 14px;
+  padding: 4px 4px 12px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scroll-padding-inline: 4px;
+}
+.svp-fl-posts > li {
+  scroll-snap-align: start;
+}
+/* Just one live video: its text is beside it */
+@container (width >= 760px) {
+  .svp-fl-live > .svp-home-card:only-child {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 520px) minmax(0, 1fr);
+    align-items: center;
+    gap: 18px;
+  }
+  .svp-fl-live > .svp-home-card:only-child h3 {
+    font-size: 30px;
+  }
+}
+.svp-fl-end {
+  padding-block: 26px;
+}
+/* Live, or a new video, on a channel's card */
+.svp-fl-mark {
+  position: absolute;
+  inset-block-start: 12px;
+  inset-inline-start: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  background: linear-gradient(rgba(24, 8, 48, 0.3), rgba(24, 8, 48, 0.3)), rgba(24, 8, 48, 0.5);
+  -webkit-backdrop-filter: blur(2px) saturate(1.6);
+  backdrop-filter: blur(2px) saturate(1.6);
+  color: #fff;
+}
+.svp-fl-mark.is-live {
+  background: linear-gradient(135deg, #d6145a, #c2331c);
+}
+
+/* ---------------------------------------------------------------- in the sidebar */
+.svp-side-follow > .svp-ex-game-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  font-size: 20px;
+}
+.svp-side-follow > .mx-avatar {
+  --mx-avatar-size: 36px;
+  flex: none;
+}
+.svp-side-follow > .mx-sidebar-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.svp-side-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  margin-inline-start: auto;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #a45cff, #ff4fa3);
+}
+.svp-side-bone {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 8px 7px;
+}
+.svp-side-bone > .mx-avatar {
+  --mx-avatar-size: 36px;
+  flex: none;
+}
+.svp-side-bone > .svp-bone {
+  flex: 1 1 auto;
+}
+/* Just icons: the dot is on the icon's corner */
+@media (width >= 1190px) {
+  .svp-sidebar.is-collapsed .svp-side-dot {
+    position: absolute;
+    inset-block-start: 8px;
+    inset-inline-end: 8px;
+  }
+}
+@media (500px <= width < 1190px) {
+  .svp-sidebar:not(.is-expanded) .svp-side-dot {
+    position: absolute;
+    inset-block-start: 8px;
+    inset-inline-end: 8px;
+  }
+}
+
+/* ---------------------------------------------------------------- small screens */
+@container (width < 760px) {
+  .svp-fl-strip-box .svp-rail-btn {
+    display: none; /* a swipe does it */
+  }
+  .svp-fl-face {
+    width: 98px;
+    border-radius: 24px;
+  }
+  .svp-fl-visit {
+    display: none; /* the picture and the name go there, too */
+  }
+  .svp-fl-picked {
+    padding: 14px;
+    border-radius: 30px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .is-live > .svp-fl-ring::before {
+    animation: none;
+  }
+  .svp-fl-face:hover .svp-fl-ring {
+    scale: none;
+  }
+}

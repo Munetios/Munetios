@@ -1,0 +1,116 @@
+<!-- Loaded by bootstrap.js the first time someone opens Studio. studio-app/core.js makes the top bar and sidebar work.
+     SuperVidPlayer's own top bar and sidebar stay in the page, hidden, and the same ones come back (index.html). -->
+<div class="st-app" data-st-app>
+  <span class="mx-flat-progress st-progress" data-st-progress role="progressbar" aria-label="Loading" data-mx-i18n-label="loading" hidden></span>
+  <a class="st-skip mx-btn mx-btn-filled" href="#studioMain" data-mx-i18n="stSkipToContent">Skip to content</a>
+
+  <header class="svp-topbar st-topbar" data-st-topbar>
+    <div class="st-lead">
+      <button type="button" class="svp-topbar-menubtn mx-icon-btn liquid-glass" aria-label="Menu" data-mx-i18n-label="menu" data-mx-sidebar-toggle="svpStudioSidebar" aria-controls="svpStudioSidebar" aria-expanded="false">
+        <icon name="menu"></icon>
+      </button>
+      <a class="svp-logo st-brand liquid-glass" href="/supervidplayer-new/studio" data-st-brand data-mu-press>
+        <img src="/supervidplayer-new/assets/supervidplayer-logo.png" alt="" width="44" height="44" />
+        <span class="svp-logo-text" data-mx-i18n="stStudio">Studio</span>
+      </a>
+    </div>
+
+    <form class="svp-searchbar st-search liquid-glass" role="search" data-st-search>
+      <input type="text" name="q" role="combobox" aria-expanded="false" aria-controls="studioFind" aria-autocomplete="list" autocomplete="off" enterkeyhint="search" placeholder="Search your channel" aria-label="Search your channel"
+        data-mx-i18n-placeholder="stSearchChannel" data-mx-i18n-label="stSearchChannel" />
+      <kbd class="st-search-key" aria-hidden="true">Ctrl K</kbd>
+      <button type="button" class="searchBtn mx-icon-btn" aria-label="Clear" data-mx-i18n-label="clear" data-st-search-clear hidden><icon name="x"></icon></button>
+      <button type="submit" class="searchBtn mx-icon-btn" aria-label="Search" data-mx-i18n-label="search"><icon name="search"></icon></button>
+      <button type="button" class="mx-btn mx-btn-filled svp-ask" data-st-ask aria-label="Ask" data-mx-i18n-label="stAsk" hidden>
+        <icon name="sparkles"></icon><span class="svp-ask-text" data-mx-i18n="stAsk">Ask</span>
+      </button>
+    </form>
+
+    <div class="svp-topright st-actions liquid-glass">
+      <button type="button" class="topbarItem mx-icon-btn st-search-toggle" aria-label="Search your channel" data-mx-i18n-label="stSearchChannel" data-st-search-toggle aria-expanded="false">
+        <icon name="search"></icon>
+      </button>
+      <button type="button" class="topbarItem mx-btn mx-btn-filled svp-create" id="studioCreateBtn" aria-haspopup="menu" aria-expanded="false" aria-label="Create" data-mx-i18n-label="svpCreate" hidden>
+        <icon name="plus"></icon><span class="svp-create-text" data-mx-i18n="svpCreate">Create</span>
+      </button>
+      <span class="mx-badge-anchor">
+        <button type="button" class="topbarItem mx-icon-btn" id="studioNotificationsBtn" aria-haspopup="dialog" aria-expanded="false" aria-label="Notifications" data-mx-i18n-label="stNotifications" hidden>
+          <icon name="bell"></icon>
+        </button>
+        <span class="mx-badge svp-bell-badge" data-st-notify-count aria-hidden="true" hidden></span>
+      </span>
+      <button type="button" class="topbarItem mx-icon-btn" id="studioAccountBtn" aria-haspopup="menu" aria-expanded="false" aria-label="Account" data-mx-i18n-label="stAccount">
+        <span class="mx-avatar mx-avatar-sm" data-st-account-avatar aria-hidden="true"><icon name="circle-user"></icon></span>
+      </button>
+    </div>
+  </header>
+
+  <div class="st-body mx-layout">
+    <nav class="mx-sidebar svp-sidebar st-sidebar" id="svpStudioSidebar" aria-label="Studio" data-mx-i18n-label="stStudioNav">
+      <button type="button" class="st-channel-switch" id="studioChannelBtn" aria-haspopup="menu" aria-expanded="false" hidden>
+        <span class="mx-avatar mx-avatar-sm" data-st-channel-avatar aria-hidden="true"></span>
+        <span class="st-channel-switch-text mx-sidebar-text">
+          <bdi class="st-channel-switch-name" data-st-channel-name></bdi>
+          <span class="st-channel-switch-label" data-st-channel-role></span>
+        </span>
+        <icon name="chevrons-up-down" aria-hidden="true"></icon>
+      </button>
+      <a href="/supervidplayer-new/studio" class="mx-sidebar-item" data-mu-press data-st-nav="dashboard">
+        <icon name="layout-dashboard"></icon><span class="mx-sidebar-text" data-mx-i18n="stDashboard">Dashboard</span>
+      </a>
+      <a href="/supervidplayer-new/studio/content" class="mx-sidebar-item" data-mu-press data-st-nav="content" data-st-right="content upload">
+        <icon name="clapperboard"></icon><span class="mx-sidebar-text" data-mx-i18n="stContent">Content</span>
+      </a>
+      <a href="/supervidplayer-new/studio/analytics" class="mx-sidebar-item" data-mu-press data-st-nav="analytics" data-st-right="analytics">
+        <icon name="chart-column"></icon><span class="mx-sidebar-text" data-mx-i18n="stAnalytics">Analytics</span>
+      </a>
+      <a href="/supervidplayer-new/studio/community" class="mx-sidebar-item" data-mu-press data-st-nav="community" data-st-right="moderate">
+        <icon name="messages-square"></icon><span class="mx-sidebar-text" data-mx-i18n="stCommunity">Community</span>
+      </a>
+      <a href="/supervidplayer-new/studio/subtitles" class="mx-sidebar-item" data-mu-press data-st-nav="subtitles" data-st-right="captions">
+        <icon name="captions"></icon><span class="mx-sidebar-text" data-mx-i18n="stSubtitles">Subtitles</span>
+      </a>
+      <a href="/supervidplayer-new/studio/copyright" class="mx-sidebar-item" data-mu-press data-st-nav="copyright" data-st-right="content">
+        <icon name="copyright"></icon><span class="mx-sidebar-text" data-mx-i18n="stCopyright">Copyright</span>
+      </a>
+      <hr class="mx-sidebar-divider" />
+      <a href="/supervidplayer-new/studio/customization" class="mx-sidebar-item" data-mu-press data-st-nav="customization">
+        <icon name="wand-sparkles"></icon><span class="mx-sidebar-text" data-mx-i18n="stCustomization">Customization</span>
+      </a>
+      <a href="/supervidplayer-new/studio/audio" class="mx-sidebar-item" data-mu-press data-st-nav="audio">
+        <icon name="music"></icon><span class="mx-sidebar-text" data-mx-i18n="stAudioLibrary">Audio library</span>
+      </a>
+      <a href="/supervidplayer-new/studio/settings" class="mx-sidebar-item" data-mu-press data-st-nav="settings">
+        <icon name="settings"></icon><span class="mx-sidebar-text" data-mx-i18n="stSettings">Settings</span>
+      </a>
+      <!-- Only for SuperVidPlayer's own moderators -->
+      <a href="/supervidplayer-new/studio/moderation" class="mx-sidebar-item" data-mu-press data-st-nav="moderation" data-st-moderation-link hidden>
+        <icon name="shield-check"></icon><span class="mx-sidebar-text" data-mx-i18n="stModConsole">Moderation</span>
+      </a>
+      <hr class="mx-sidebar-divider" />
+      <a href="/supervidplayer-new/" class="mx-sidebar-item" data-mu-press data-st-view-channel hidden>
+        <icon name="square-user"></icon><span class="mx-sidebar-text" data-mx-i18n="stViewChannel">View channel</span>
+      </a>
+      <a href="/supervidplayer-new/" class="mx-sidebar-item" data-mu-press>
+        <icon name="arrow-left" class="mx-icon-flip"></icon><span class="mx-sidebar-text" data-mx-i18n="stBackToSvp">Back to SuperVidPlayer</span>
+      </a>
+      <div class="st-side-uploads" data-st-side-uploads hidden>
+        <icon name="upload"></icon>
+        <span class="mx-sidebar-text" data-st-side-words></span>
+        <span class="st-side-percent" data-st-side-percent></span>
+        <div class="st-progressbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Uploads" data-mx-i18n-label="stUploads"></div>
+      </div>
+    </nav>
+
+    <div class="st-main" id="studioMain" tabindex="-1" data-st-main>
+      <div class="st-skeleton" aria-hidden="true">
+        <span class="mx-skeleton mx-skeleton-title"></span>
+        <div class="st-skeleton-grid">
+          <span class="mx-skeleton mx-skeleton-block"></span>
+          <span class="mx-skeleton mx-skeleton-block"></span>
+          <span class="mx-skeleton mx-skeleton-block"></span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

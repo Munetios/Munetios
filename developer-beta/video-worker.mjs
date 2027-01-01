@@ -1,10 +1,11 @@
 import { svpPage } from './svp-pages.mjs';
+import { choseClassic, classicPage, classicSwitch, playerAddress, withChoice } from './svp-addresses.mjs';
 
 const privateHeaders = { 'Cache-Control': 'private, no-store', 'X-Content-Type-Options': 'nosniff' };
 
 export function videoAssetPath(pathname) {
     if (pathname === '/' || pathname === '/index.html') return '/supervidplayer/';
-    return svpPage(pathname) || pathname;
+    return classicPage(pathname) || svpPage(pathname) || pathname;
 }
 
 // Munetios Admin: a signed-in organization-managed account that may not use SuperVidPlayer (turned off, suspended, or
@@ -12,6 +13,16 @@ export function videoAssetPath(pathname) {
 // refusal (403) blocks the page. When it can't be reached the page still opens, so an outage never tells people their
 // organization turned SuperVidPlayer off; the API keeps refusing what the organization doesn't allow.
 const offPage = 'https://admin.munetios.com/admin/off?app=supervidplayer';
+// The pages it's asked for. Every page of the new player is one, also pages added later; files (scripts, pictures) aren't.
+// Sign-in and sign-up stay open in both players, so someone can change to an account that may use SuperVidPlayer.
+const newPlayerPage = pathname => /^\/supervidplayer-new(?:\/(?:[^/]+\/)*(?:[^/.]+|index\.html)?)?$/.test(pathname);
+function organizationPage(pathname) {
+    if (/^\/supervidplayer(?:-classic)?\/(?:$|(?:studio|embed)\/?$)/.test(pathname)) return true;
+    return newPlayerPage(pathname) && !/^\/supervidplayer-new\/sign(?:in|up)(?:\/|$)/.test(pathname);
+}
+// Pages that look for a Munetios sign-in first, when this site doesn't have one yet. Embeds don't: they'd leave the website they're in.
+const checksSignIn = pathname => /^\/supervidplayer(?:-classic)?\/(?:studio\/)?$/.test(pathname) || pathname.startsWith('/signin') ||
+    newPlayerPage(pathname) && !/^\/supervidplayer-new\/embed(?:\/|$)/.test(pathname);
 async function organizationBlocked(request, env, url) {
     const cookies = request.headers.get('Cookie') || '';
     if (!/(?:^|;\s*)(?:__Secure-munetios-shared-session|munetios_session)=/.test(cookies)) return false;
@@ -24,6 +35,8 @@ async function organizationBlocked(request, env, url) {
         return false;
     }
 }
+
+// The new player opens everywhere, and Classic for browsers that chose it with /classic (svp-addresses.mjs).
 
 // The sign-in check needs a short-lived cookie. When the browser blocks cookies, the check can't finish, so the page the
 // person asked for travels along in "continue" and opens signed out. "svp-signin=skipped" keeps it from checking again and
@@ -39,7 +52,8 @@ function localPage(value, base) {
 
 function signInStep(url, response) {
     const step = url.pathname.startsWith(signInPaths) ? url.pathname.slice(signInPaths.length) : '';
-    const page = url.searchParams.get('continue');
+    // An expired or unfinished sign-in opens Home, where signing in can start again, instead of raw error text
+    const page = url.searchParams.get('continue') ?? (step === 'callback' ? '/supervidplayer/home' : null);
     if (!page) return null;
     let location;
     if (step === 'callback' && response.status === 400) {
@@ -60,6 +74,11 @@ function signInStep(url, response) {
 
 const appReturnPath = '/supervidplayer/android-return.html';
 const playerWebView = request => /SuperVidPlayer\/[^ ]+$/.test(request.headers.get('User-Agent') || '');
+// The app's service worker opens /supervidplayer/ pages, and Android sends its requests with the plain web view name, without
+// "SuperVidPlayer/x". The callback still checks the state cookie, so any web view may be sent on to it.
+const anyWebView = request => playerWebView(request) || /; wv\)/i.test(request.headers.get('User-Agent') || '');
+// Web views of other apps (links opened in Facebook or Instagram) aren't the SuperVidPlayer app
+const fromApp = request => playerWebView(request) || anyWebView(request) && !/FB_IAB|FBAN|FBAV|Instagram|Line\/|Snapchat|Pinterest|Twitter|TikTok|musical_ly|BytedanceWebview|LinkedInApp|GSA\//i.test(request.headers.get('User-Agent') || '');
 function validReturn(params) {
     const valid = key => params.getAll(key).length === 1 && /^[a-f0-9]{64}$/.test(params.get(key));
     return valid('state') && (!params.has('code') || valid('code')) &&
@@ -71,10 +90,10 @@ function appLanding(request, url) {
     if (request.method !== 'GET' || !validReturn(url.searchParams)) return new Response(null, { status: 400, headers: privateHeaders });
     const dest = new URL('/api/auth/svp-sso/callback', url);
     dest.search = url.search;
-    if (playerWebView(request)) return new Response(null, { status: 303, headers: {
+    if (anyWebView(request)) return new Response(null, { status: 303, headers: {
         ...privateHeaders, Location: dest.href, 'Referrer-Policy': 'no-referrer'
     } });
-    return androidReturn(request, dest, new Response(null, { status: 400 })) ||
+    return androidReturn(request, dest, new Response(null, { status: 400 }), true) ||
         new Response(null, { status: 400, headers: privateHeaders });
 }
 
@@ -98,13 +117,15 @@ function waitingPage(request, url, response) {
     return signInPage(response, link.href.replaceAll('&', '&amp;'), true, true);
 }
 
-function androidReturn(request, url, response) {
-    if (request.method !== 'GET' || request.headers.get('Sec-Fetch-Dest') !== 'document' ||
-        !/Android/i.test(request.headers.get('User-Agent') || '') ||
-        /; wv\)/i.test(request.headers.get('User-Agent') || '')) return null;
+// "fromApp": the address itself shows that the app started this sign-in. Browsers on tablets, on foldables, and with
+// "Desktop site" on don't say they run on Android, so their name only decides for addresses that don't show it.
+function androidReturn(request, url, response, fromApp = false) {
+    if (request.method !== 'GET') return null;
     const callback = 'https://supervidplayer.net/api/auth/svp-sso/callback';
     const appRequest = url.origin + url.pathname === 'https://video.munetios.com/api/auth/svp-sso/authorize' &&
         ['1', 'legacy'].includes(url.searchParams.get('android')) && response.status === 303;
+    const agent = request.headers.get('User-Agent') || '';
+    if (!appRequest && !fromApp && (request.headers.get('Sec-Fetch-Dest') !== 'document' || !/Android/i.test(agent) || /; wv\)/i.test(agent))) return null;
     if (!appRequest && !(url.origin + url.pathname === callback && response.status === 400)) return null;
     const target = appRequest ? new URL(response.headers.get('Location') || '/', url) : url;
     if (target.origin + target.pathname !== callback || target.searchParams.get('state') !== url.searchParams.get('state')) return null;
@@ -166,11 +187,13 @@ export default {
             url.hostname = 'supervidplayer.net';
             return Response.redirect(url.href, 308);
         }
-        if (url.hostname === 'supervidplayer.net' && /^\/supervidplayer\/studio(?:\/|$)/.test(url.pathname) && !/\.[a-z0-9]+$/i.test(url.pathname)) {
+        // The apps keep Classic's pages in /supervidplayer/
+        const app = playerWebView(request) || /^\/supervidplayer(?:\/|$)/.test(url.pathname) && fromApp(request);
+        if (app && url.hostname === 'supervidplayer.net' && /^\/supervidplayer\/studio(?:\/|$)/.test(url.pathname) && !/\.[a-z0-9]+$/i.test(url.pathname)) {
             url.hostname = 'studio.supervidplayer.net';
             return Response.redirect(url.href, 308);
         }
-        if (url.hostname === 'studio.supervidplayer.net' && /^\/supervidplayer(?:\/(?:home|watch|search|shorts|channel|games|game\/[^/]+|@[^/]+))?\/?$/.test(url.pathname)) {
+        if (app && url.hostname === 'studio.supervidplayer.net' && /^\/supervidplayer(?:\/(?:home|watch|search|shorts|channel|games|game\/[^/]+|@[^/]+))?\/?$/.test(url.pathname)) {
             url.hostname = 'supervidplayer.net';
             return Response.redirect(url.href, 308);
         }
@@ -202,29 +225,35 @@ export default {
         if (!['GET', 'HEAD'].includes(request.method)) {
             return new Response(null, { status: 405, headers: { ...privateHeaders, Allow: 'GET, HEAD' } });
         }
+        const change = classicSwitch(url, pathname);
+        if (change) return new Response(null, { status: 302, headers: { ...privateHeaders, Location: change.location, 'Set-Cookie': change.cookie } });
+        const location = app ? null : playerAddress(url, pathname, { classic: choseClassic(request.headers.get('Cookie')), inSite: ['same-origin', 'same-site'].includes(request.headers.get('Sec-Fetch-Site')) });
+        if (location) return new Response(null, { status: 302, headers: { ...privateHeaders, Location: location } });
         const alias = '/supervidplayer' + pathname;
         if (!pathname.startsWith('/supervidplayer') && svpPage(alias)) {
             url.pathname = alias;
-            return Response.redirect(url.href, 308);
+            return Response.redirect(url.href, url.hostname.endsWith('supervidplayer.net') ? 302 : 308); // there it depends on the player chosen
         }
         const target = new URL(request.url);
         target.pathname = url.hostname === 'studio.supervidplayer.net' && (pathname === '/' || pathname === '/index.html') ? '/supervidplayer/studio/' : videoAssetPath(pathname);
         const cookies = request.headers.get('Cookie') || '';
         if (['supervidplayer.net', 'studio.supervidplayer.net'].includes(url.hostname) && request.headers.get('Sec-Fetch-Dest') === 'document' && !url.searchParams.has(skipped) &&
-            (target.pathname === '/supervidplayer/' || target.pathname === '/supervidplayer/studio/' || pathname.startsWith('/signin')) &&
+            checksSignIn(target.pathname) &&
             !/(?:^|;\s*)(?:__Secure-munetios-shared-session|munetios_session|__Host-svp-sso-checked)=/.test(cookies)) {
             const start = new URL('/api/auth/svp-sso/start', url);
-            start.searchParams.set('continue', url.pathname + url.search);
+            // It comes back from another site, so Classic says that it was chosen (svp-addresses.mjs)
+            const back = /^\/supervidplayer-classic\//.test(pathname) && !choseClassic(cookies) ? new URL(withChoice(url)) : url;
+            start.searchParams.set('continue', back.pathname + back.search);
             return Response.redirect(start.href, 302);
         }
-        if (/^\/supervidplayer\/(?:$|(?:studio|embed)\/?$)/.test(target.pathname) && await organizationBlocked(request, env, url)) {
+        if (organizationPage(target.pathname) && await organizationBlocked(request, env, url)) {
             return new Response(null, { status: 302, headers: { ...privateHeaders, Location: offPage } });
         }
         const asset = await env.ASSETS.fetch(new Request(target, request));
         const response = new Response(asset.body, asset);
         response.headers.set('X-Content-Type-Options', 'nosniff');
         // The offline worker also covers the root address and short links
-        if (pathname === '/supervidplayer/svp-sw.js') response.headers.set('Service-Worker-Allowed', '/');
+        if (/^\/supervidplayer(?:-classic)?\/svp-sw\.js$/.test(pathname)) response.headers.set('Service-Worker-Allowed', '/');
         if (pathname.endsWith('.apk') && asset.ok) {
             response.headers.set('Content-Type', 'application/vnd.android.package-archive');
             response.headers.set('Content-Disposition', 'attachment; filename="SuperVidPlayer.apk"');

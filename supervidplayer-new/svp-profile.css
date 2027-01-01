@@ -1,0 +1,339 @@
+/* New SuperVidPlayer Profile. It's also a .svp-home, .svp-ex, .svp-pls and .svp-dnl, so its rows and cards look like theirs. */
+.svp-prf-hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 28px;
+  overflow: hidden;
+  padding: 32px;
+  border-radius: 42px;
+}
+.svp-prf-hero::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    radial-gradient(circle at 8% 120%, rgba(255, 150, 90, 0.42), transparent 46%),
+    radial-gradient(circle at 92% -30%, rgba(90, 180, 255, 0.42), transparent 52%),
+    linear-gradient(110deg, rgba(139, 61, 255, 0.4), rgba(224, 64, 143, 0.36));
+  content: "";
+}
+.svp-prf .svp-prf-face {
+  --mx-avatar-size: 148px;
+  overflow: hidden;
+  border: 5px solid rgba(255, 255, 255, 0.5);
+  box-shadow: 0 14px 40px rgba(24, 8, 48, 0.4);
+  font-size: 64px;
+}
+.svp-prf-face img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.svp-prf-who {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  min-width: 0;
+}
+.svp-prf-who > * {
+  margin: 0;
+}
+.svp-prf-who h1 {
+  outline: none;
+  font-size: 42px;
+  font-weight: 300;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+.svp-prf-who > p {
+  overflow-wrap: anywhere;
+}
+.svp-prf-who > p:empty {
+  display: none;
+}
+.svp-prf-who .svp-fl-actions {
+  margin-block-start: 8px;
+}
+.svp-prf-who .mx-btn {
+  text-decoration: none;
+}
+.svp-prf-who .mx-btn .mx-avatar {
+  width: 30px;
+  height: 30px;
+  font-size: 18px;
+}
+.svp-prf-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.svp-prf-corner {
+  display: flex;
+  align-self: start;
+  gap: 4px;
+}
+
+/* ---------------------------------------------------------------- the library's tiles */
+.svp-prf-body,
+.svp-prf-rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 22px;
+}
+.svp-prf-body[hidden] {
+  display: none;
+}
+.svp-prf .svp-prf-heading {
+  margin: 0;
+  padding-inline: 6px;
+  font-size: 28px;
+  font-weight: 300;
+}
+.svp-prf-tiles {
+  display: flex;
+  flex-wrap: wrap; /* the last ones fill their line */
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.svp-prf-tiles > li {
+  flex: 1 1 310px;
+  min-width: 0;
+}
+.svp-prf-tile {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  height: 100%;
+  min-height: 112px;
+  overflow: hidden;
+  padding: 16px 20px;
+  border-radius: 34px;
+  color: inherit;
+  text-decoration: none;
+}
+.svp-prf-tile:hover {
+  background-color: var(--mu-field-hover);
+}
+.svp-prf-tile:focus-visible {
+  outline: 2px solid var(--mu-accent);
+  outline-offset: 2px;
+}
+.svp-prf-icon {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #8b3dff, #e0408f);
+  color: #fff;
+  font-size: 26px;
+}
+.svp-prf-words {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.svp-prf-name {
+  font-size: 22px;
+  font-weight: 300;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+.svp-prf-words .svp-bone {
+  display: block;
+  width: 90px;
+  height: 20px;
+}
+.svp-prf-art {
+  display: flex;
+}
+.svp-prf-art > * {
+  margin-inline-start: -44px;
+  rotate: 6deg;
+  transition: translate 0.35s var(--mx-spring), rotate 0.35s var(--mx-spring);
+}
+.svp-prf-art > :first-child {
+  margin: 0;
+}
+.svp-prf-art > :nth-child(even) {
+  rotate: -6deg;
+}
+.svp-prf-art > :nth-child(3) {
+  display: none;
+}
+.svp-prf-art > span:not(.mx-avatar) {
+  width: 72px;
+  overflow: hidden;
+  aspect-ratio: 16 / 11;
+  border: 2px solid rgba(255, 255, 255, 0.4);
+  border-radius: 14px;
+  box-shadow: 0 6px 16px rgba(24, 8, 48, 0.35);
+}
+.svp-prf-art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.svp-prf-art.is-faces > * {
+  margin-inline-start: -16px;
+  rotate: none;
+}
+.svp-prf-art.is-faces > :first-child {
+  margin: 0;
+}
+@media (hover: hover) {
+  .svp-prf-tile:hover .svp-prf-art > * {
+    translate: 0 -4px;
+    rotate: 0deg;
+  }
+}
+
+/* ---------------------------------------------------------------- the rows */
+.svp-prf-row {
+  min-width: 0;
+}
+.svp-prf-row > ul {
+  margin: 0;
+  list-style: none;
+}
+.svp-prf-row > ul[hidden] {
+  display: none;
+}
+.svp-prf-title-bone {
+  display: block;
+  width: 220px;
+  height: 30px;
+  margin-block-end: 16px;
+}
+.svp-prf .svp-home-resume > .svp-home-card {
+  display: flex;
+  flex-direction: column;
+}
+.svp-prf-download .svp-home-info {
+  grid-template-columns: minmax(0, 1fr);
+}
+.svp-prf-row .is-short .svp-result-thumb img {
+  object-fit: contain;
+}
+.svp-prf .svp-prf-row .svp-dnl-check {
+  display: none;
+}
+.svp-prf-people {
+  display: flex;
+  gap: 10px;
+  padding: 4px 4px 14px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+}
+.svp-prf-people > li {
+  flex: none;
+}
+.svp-prf-person {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  width: 146px;
+  padding: 14px 8px;
+  border-radius: 30px;
+  color: inherit;
+  text-align: center;
+  text-decoration: none;
+}
+.svp-prf-person:hover {
+  background: var(--mu-field);
+}
+.svp-prf-person:focus-visible {
+  outline: 2px solid var(--mu-accent);
+  outline-offset: -2px;
+}
+.svp-prf-person .mx-avatar {
+  --mx-avatar-size: 88px;
+  overflow: hidden;
+}
+.svp-prf-person bdi {
+  display: -webkit-box;
+  max-width: 100%;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.svp-prf-new {
+  position: absolute;
+  inset-block-start: 18px;
+  inset-inline-end: 32px;
+  width: 18px;
+  height: 18px;
+  border: 3px solid rgba(255, 255, 255, 0.5);
+  border-radius: 50%;
+  background: var(--mu-accent);
+}
+.svp-prf-live {
+  position: absolute;
+  inset-block-start: 84px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: #d01148;
+  color: #fff;
+}
+
+/* ---------------------------------------------------------------- small screens */
+@container (width < 760px) {
+  .svp-prf-hero {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    gap: 16px;
+    padding: 24px 16px;
+    border-radius: 34px;
+  }
+  .svp-prf .svp-prf-face {
+    --mx-avatar-size: 116px;
+  }
+  .svp-prf-who {
+    justify-items: center;
+    text-align: center;
+  }
+  .svp-prf-who h1 {
+    font-size: 32px;
+  }
+  .svp-prf-who .svp-fl-actions {
+    justify-content: center;
+  }
+  .svp-prf-corner {
+    position: absolute;
+    inset-block-start: 10px;
+    inset-inline-end: 10px;
+    flex-direction: column;
+  }
+  .svp-prf-tiles {
+    gap: 10px;
+  }
+  .svp-prf-tiles > li {
+    flex-basis: calc(50% - 5px);
+  }
+  .svp-prf-tile {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    justify-items: start;
+    gap: 10px;
+    padding: 16px;
+    border-radius: 30px;
+  }
+  .svp-prf-art {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .svp-prf-art > * {
+    transition: none;
+  }
+}

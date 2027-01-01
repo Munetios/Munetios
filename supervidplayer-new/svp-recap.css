@@ -1,0 +1,269 @@
+/* New SuperVidPlayer Recap */
+/* Guests have no Recaps. svp-settings.js sets this for accounts, and for the last one here while it can't be reached. */
+:root:not([data-svp-signed-in]) [data-svp-recap-open] {
+  display: none;
+}
+.mu-dialog.svp-recap-dialog {
+  width: min(1120px, 100%);
+  height: calc(100vh - 48px);
+  height: calc(100dvh - 48px);
+  overflow: hidden;
+}
+.svp-recap-dialog .mu-dialog-header h2 {
+  font-size: 36px;
+}
+.svp-recap-actions,
+.svp-recap-stepper {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.svp-recap-controls {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.svp-recap-controls[hidden] {
+  display: none;
+}
+.svp-recap-period {
+  min-width: 160px;
+  font-size: 22px;
+  text-align: center;
+}
+.svp-recap-body {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 28px;
+  min-height: 0;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.svp-recap-body > * {
+  flex: none;
+}
+.svp-recap-body :is(p, dl, dd, ul, ol, h3, h4) {
+  margin: 0;
+}
+.svp-recap-body :is(ul, ol) {
+  display: grid;
+  gap: 12px;
+  padding: 0;
+  list-style: none;
+}
+.svp-recap-muted {
+  color: var(--mu-text-muted);
+}
+.svp-recap-heading {
+  margin-block-end: 14px !important;
+  font-size: 28px;
+}
+
+.svp-recap-hero {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 32px 20px;
+  border: 1px solid var(--mu-border);
+  border-radius: 40px;
+  background: linear-gradient(120deg, rgba(143, 92, 255, 0.36), rgba(255, 92, 176, 0.34));
+  font-size: 22px;
+  text-align: center;
+}
+.svp-recap-total {
+  font-size: 48px;
+  font-weight: 300;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+.svp-recap-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+.svp-recap-stat,
+.svp-recap-part {
+  padding: 20px;
+  border: 1px solid var(--mu-border);
+  border-radius: 30px;
+  background: var(--mu-field);
+}
+.svp-recap-stat dt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--mu-text-muted);
+}
+.svp-recap-stat dd {
+  margin-block-start: 6px;
+  font-size: 32px;
+  font-weight: 300;
+}
+.svp-recap-parts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  align-items: start;
+  gap: 12px;
+}
+.svp-recap-part h4 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-block-end: 14px;
+  font-size: 22px;
+}
+.svp-recap-part h4 span {
+  font-size: 18px;
+}
+.svp-recap-list {
+  display: grid;
+  justify-items: start;
+  gap: 14px;
+}
+.svp-recap-list > :is(ul, ol) {
+  width: 100%;
+}
+.svp-recap-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.svp-recap-row bdi,
+.svp-recap-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.svp-recap-bar {
+  display: block;
+  height: 8px;
+  margin-block-start: 6px;
+  border-radius: 999px;
+  background: var(--mu-field-hover);
+  overflow: hidden;
+}
+.svp-recap-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--mx-grad);
+}
+.svp-recap-tops {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  align-items: start;
+  gap: 28px;
+}
+.svp-recap-ranked {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.svp-recap-rank {
+  flex: none;
+  min-width: 26px;
+  font-size: 22px;
+}
+.svp-recap-ranked img {
+  flex: none;
+  width: 96px;
+  aspect-ratio: 16 / 9;
+  border-radius: 14px;
+  object-fit: cover;
+}
+.svp-recap-text {
+  display: grid;
+  flex: 1 1 auto;
+}
+.svp-recap-ranked > .svp-recap-muted {
+  flex: none;
+}
+.svp-recap-table-scroll {
+  margin-block-start: 12px;
+  border: 1px solid var(--mu-border);
+  border-radius: 30px;
+  background: var(--mu-field);
+  overflow-x: auto;
+}
+.svp-recap-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.svp-recap-table :is(th, td) {
+  padding: 14px 20px;
+  font-weight: 400;
+  text-align: start;
+  white-space: nowrap;
+}
+.svp-recap-table th > span {
+  display: block;
+}
+.svp-recap-table tbody tr {
+  border-block-start: 1px solid var(--mu-border);
+}
+
+.svp-recap-message {
+  margin: auto;
+}
+.svp-recap-message h3 {
+  font-size: 28px;
+}
+.svp-recap-message p {
+  max-width: 560px;
+}
+.svp-recap-message-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-block-start: 8px;
+}
+.svp-recap-nothing {
+  padding: 48px 20px;
+  font-size: 22px;
+  text-align: center;
+}
+.svp-recap-loading {
+  color: var(--mu-text-muted);
+}
+.svp-recap-skeleton {
+  height: 160px;
+  border-radius: 36px;
+}
+
+@media (max-width: 760px) {
+  .mu-dialog.svp-recap-dialog {
+    height: 100%;
+    padding: 16px;
+  }
+  .svp-recap-controls {
+    justify-content: center;
+  }
+}
+/* Keeps the page behind from showing through the text */
+.mu-modal:has(> .svp-recap-dialog) {
+  background: var(--mu-backdrop);
+}
+@media (max-width: 480px) {
+  .svp-recap-dialog .mu-dialog-header {
+    gap: 6px;
+  }
+  .svp-recap-dialog .mu-dialog-header h2 {
+    min-width: 0;
+    font-size: 28px;
+  }
+}
+@media (max-width: 380px) {
+  .svp-recap-actions {
+    gap: 0;
+  }
+  .svp-recap-dialog .mu-dialog-header h2 {
+    font-size: 21px;
+  }
+}

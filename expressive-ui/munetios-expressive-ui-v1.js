@@ -166,6 +166,7 @@
       }
     }
     for (const entry of [...panelMenus]) if (!entry.trigger.isConnected || !entry.boundary?.isConnected) closePanelMenu(entry);
+    if (menusStay) dropOrphanMenus();
   });
 
   // Build an icon element in code: MunetiosExpressive.icon("heart", { size: 32, label: "Favorite" })
@@ -503,17 +504,91 @@
   if (wideQuery.addEventListener) wideQuery.addEventListener("change", (e) => { if (e.matches) closeSearchBar(false); });
 
   // ------------------------------------------------------------- menus (split buttons, overflow menus)
-  let openMenu = null;
+  // NotComeOne: an open menu or dropdown only closes with Escape. Choosing an item, clicking outside or on its button,
+  // Tab, scrolling and opening another one all leave it open. It still goes when its button or page does.
+  const menusStay = /notcomeone/i.test(navigator.userAgent);
+  let openMenu = null, menuSequence = 0;
+  const stuckMenus = [], stuckLists = []; // open ones behind openMenu and openListbox (NotComeOne only)
+  // Makes the menu (or list) that holds the target the current one
+  function useMenu(target) {
+    const index = stuckMenus.findIndex(entry => entry.menu.contains(target));
+    if (index < 0) return;
+    const [entry] = stuckMenus.splice(index, 1);
+    if (openMenu) stuckMenus.push(openMenu);
+    openMenu = entry;
+  }
+  function useList(list) {
+    const index = stuckLists.findIndex(entry => entry.list === list);
+    if (index < 0) return;
+    const [entry] = stuckLists.splice(index, 1);
+    if (openListbox) stuckLists.push(openListbox);
+    openListbox = entry;
+  }
+  const singleMenus = () => [...stuckMenus, openMenu].filter(Boolean);
+  const openLists = () => [...stuckLists, openListbox].filter(Boolean);
+  function closeMenusWhere(test) {
+    for (const entry of singleMenus()) if (test(entry.trigger)) { useMenu(entry.menu); closeMenu(false); }
+    for (const entry of openLists()) if (test(entry.box)) { useList(entry.list); closeListbox(false); }
+  }
+  // Closes the menus and lists opened from inside a page or panel that is going away
+  function closeMenusOf(scope) {
+    for (const entry of [...panelMenus]) if (scope.contains(entry.trigger) || scope.contains(entry.boundary)) closePanelMenu(entry);
+    closeMenusWhere(node => scope.contains(node));
+  }
+  const dropOrphanMenus = () => closeMenusWhere(node => !node.isConnected);
+  // Escape closes one at a time: the one with the focus, else the last one opened. First in line, so a dialog behind it stays.
+  if (menusStay) addEventListener("keydown", event => {
+    if (event.key !== "Escape" || event.isComposing) return;
+    const open = [...panelMenus, ...singleMenus(), ...openLists()];
+    if (!open.length) return;
+    const entry = open.find(item => (item.menu || item.list).contains(doc.activeElement)) || open.reduce((last, item) => item.sequence > last.sequence ? item : last);
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    if (entry.list) { useList(entry.list); closeListbox(true); }
+    else if (panelMenus.has(entry)) closePanelMenu(entry, true);
+    else { useMenu(entry.menu); closeMenu(true); }
+  }, true);
   const panelMenus = new Set();
   let panelMenuSequence = 0;
   const boundMenus = new WeakMap();
   const enabledMenuItems = ".mx-menu-item:not([hidden]):not(:disabled)";
+  // Kept menus (opt-in, MunetiosExpressive.keepMenus()): every menu stays in the page, hidden, before it's first
+  // opened and after it closes. A menu whose button left the page goes with it.
+  let keepMenus = false, menuTimer = 0;
+  const waitingMenus = new Set(), keptMenus = new Set();
+  function mountMenus() {
+    menuTimer = 0;
+    for (const entry of [...keptMenus]) {
+      if (entry.trigger.isConnected) continue;
+      keptMenus.delete(entry);
+      if (entry.menu.hidden) entry.menu.remove();
+    }
+    for (const entry of [...waitingMenus]) {
+      const { trigger, menu, portal } = entry;
+      if (!trigger.isConnected || boundMenus.get(trigger)?.menu !== menu) {
+        if (++entry.tries > 20) waitingMenus.delete(entry);
+        continue;
+      }
+      waitingMenus.delete(entry);
+      if (menu.isConnected) continue;
+      menu.hidden = true;
+      (portal ? doc.body : trigger.closest(".mx-menu-anchor") || doc.body).append(menu);
+      scan(menu); translate(menu);
+      keptMenus.add(entry);
+    }
+    if (waitingMenus.size) scheduleMenus(1000);
+  }
+  function scheduleMenus(delay = 200) { if (keepMenus && !menuTimer) menuTimer = setTimeout(mountMenus, delay); }
   function bindMenu(trigger, menu, { portal = false, keepMounted = false, multiple = false, boundary = null, createMenu = null } = {}) {
     boundMenus.set(trigger, { menu, portal, keepMounted, multiple, boundary, createMenu });
+    if (menu) { waitingMenus.add({ trigger, menu, portal, tries: 0 }); scheduleMenus(); }
   }
   function closePanelMenu(entry, focus = false) {
     if (!panelMenus.delete(entry)) return;
-    entry.menu.remove();
+    if (keepMenus && entry.trigger.isConnected && ![...panelMenus].some(item => item.trigger === entry.trigger)) {
+      entry.menu.hidden = true;
+      keptMenus.add(entry);
+    } else entry.menu.remove();
     const siblings = [...panelMenus].filter(item => item.trigger === entry.trigger);
     entry.trigger.setAttribute("aria-expanded", String(siblings.length > 0));
     if (siblings.length) entry.trigger.setAttribute("aria-controls", siblings.map(item => item.menu.id).join(" "));
@@ -551,8 +626,9 @@
         if (!original.dispatchEvent(new CustomEvent("mx-select", { cancelable: true, detail: event.detail }))) event.preventDefault();
       });
     }
+    for (const kept of [...keptMenus]) if (kept.trigger === trigger && kept.menu.hidden && kept.menu.hasAttribute("data-mx-panel-menu")) { kept.menu.remove(); keptMenus.delete(kept); }
     const boundary = typeof bound.boundary === "function" ? bound.boundary() : bound.boundary || trigger.parentElement;
-    const entry = { menu, trigger, boundary };
+    const entry = { menu, trigger, boundary, sequence: ++menuSequence };
     panelMenus.add(entry);
     menu.hidden = false;
     menu.classList.add("mx-menu-fixed");
@@ -568,7 +644,7 @@
     const inside = [...panelMenus].filter(entry => entry.menu.contains(event.target));
     for (const entry of [...panelMenus]) {
       if (!entry.trigger.isConnected || !entry.boundary?.isConnected ||
-          !entry.boundary.contains(event.target) && !inside.some(item => item.boundary === entry.boundary)) closePanelMenu(entry);
+          !menusStay && !entry.boundary.contains(event.target) && !inside.some(item => item.boundary === entry.boundary)) closePanelMenu(entry);
     }
   }, true);
   const repositionPanelMenus = () => {
@@ -584,9 +660,12 @@
     const { menu, trigger } = openMenu;
     menu.hidden = true;
     const bound = boundMenus.get(trigger);
-    if (bound?.menu === menu && !bound.keepMounted) menu.remove();
+    if (bound?.menu === menu && !bound.keepMounted) {
+      if (keepMenus && trigger.isConnected) { if (![...keptMenus].some(item => item.menu === menu)) keptMenus.add({ trigger, menu }); }
+      else menu.remove();
+    }
     trigger.setAttribute("aria-expanded", "false");
-    openMenu = null;
+    openMenu = stuckMenus.pop() || null;
     menu.dispatchEvent(new CustomEvent("mx-menu-close", { detail: { trigger } }));
     if (focusTrigger) trigger.focus();
   }
@@ -595,6 +674,12 @@
     if (bound?.multiple) { showPanelMenu(trigger, bound); return; }
     const menu = bound?.menu || doc.getElementById(trigger.getAttribute("data-mx-menu"));
     if (!menu) return;
+    if (menusStay) {
+      const entry = singleMenus().find(item => item.trigger === trigger);
+      if (entry) { useMenu(entry.menu); entry.menu.querySelector(enabledMenuItems)?.focus(); return; }
+      if (singleMenus().some(item => item.menu === menu)) { useMenu(menu); closeMenu(false); } // one menu shared by many buttons moves to this one
+      if (openMenu) { stuckMenus.push(openMenu); openMenu = null; }
+    }
     if (openMenu && openMenu.trigger === trigger) { closeMenu(false); return; }
     closeMenu(false);
     menu.hidden = false;
@@ -624,12 +709,16 @@
       menu.style.top = top + "px";
     }
     trigger.setAttribute("aria-expanded", "true");
-    openMenu = { menu, trigger };
+    openMenu = { menu, trigger, sequence: ++menuSequence };
     const first = menu.querySelector(`${enabledMenuItems}[aria-checked='true']`) || menu.querySelector(enabledMenuItems);
     if (first) first.focus();
   }
   // A menu placed by coordinates would drift from its trigger, so scrolling or resizing closes it
   const closeFixedMenu = (e) => {
+    if (menusStay) {
+      for (const entry of singleMenus()) if (entry.menu.classList.contains("mx-menu-fixed")) positionPanelMenu(entry);
+      return;
+    }
     if (openMenu && openMenu.menu.classList.contains("mx-menu-fixed") && !(e && e.target && e.target.nodeType === 1 && openMenu.menu.contains(e.target))) closeMenu(false);
   };
   addEventListener("resize", closeFixedMenu);
@@ -646,9 +735,10 @@
       if (checkbox) item.setAttribute("aria-checked", String(item.getAttribute("aria-checked") !== "true"));
       const dismiss = panelEntry.menu.dispatchEvent(new CustomEvent("mx-select", { bubbles: true, cancelable: true, detail: { item, value: item.getAttribute("data-value") || item.textContent.trim() } }));
       // Like a single menu: a choice closes it (so a dialog it opens isn't covered), unless the handler cancels or it's a checkbox
-      if (dismiss && !checkbox) closePanelMenu(panelEntry, true);
+      if (dismiss && !checkbox && !menusStay) closePanelMenu(panelEntry, true);
       return;
     }
+    useMenu(e.target);
     if (!openMenu) return;
     const item = e.target.closest(".mx-menu-item");
     if (item && openMenu.menu.contains(item)) {
@@ -656,10 +746,10 @@
       if (item.getAttribute("role") === "menuitemradio") openMenu.menu.querySelectorAll("[role=menuitemradio]").forEach((i) => i.setAttribute("aria-checked", String(i === item)));
       if (item.getAttribute("role") === "menuitemcheckbox") { item.setAttribute("aria-checked", String(item.getAttribute("aria-checked") !== "true")); return; }
       const dismiss = openMenu.menu.dispatchEvent(new CustomEvent("mx-select", { bubbles: true, cancelable: true, detail: { item, value: item.getAttribute("data-value") || item.textContent.trim() } }));
-      if (dismiss) closeMenu(true);
+      if (dismiss && !menusStay) closeMenu(true);
       return;
     }
-    if (!openMenu.menu.contains(e.target)) closeMenu(false);
+    if (!menusStay && !openMenu.menu.contains(e.target)) closeMenu(false);
   });
 
   // ------------------------------------------------------------- keyboard
@@ -676,6 +766,7 @@
       }
       if (e.key === "Escape") { e.preventDefault(); closePanelMenu(panelEntry, true); return; }
     }
+    useMenu(doc.activeElement);
     if (openMenu && openMenu.menu.contains(doc.activeElement)) {
       const items = [...openMenu.menu.querySelectorAll(enabledMenuItems)];
       const i = items.indexOf(doc.activeElement);
@@ -683,7 +774,7 @@
       else if (e.key === "ArrowUp") { e.preventDefault(); items[(i - 1 + items.length) % items.length]?.focus(); }
       else if (e.key === "Home") { e.preventDefault(); items[0]?.focus(); }
       else if (e.key === "End") { e.preventDefault(); items[items.length - 1]?.focus(); }
-      else if (e.key === "Tab") closeMenu(false);
+      else if (e.key === "Tab" && !menusStay) closeMenu(false);
     }
     if (e.key === "Escape") {
       if (openMenu) { closeMenu(true); return; }
@@ -942,7 +1033,7 @@
       if (on) shown = o;
     });
     const label = box._mxButton.querySelector(".mx-listbox-value");
-    const text = shown ? (shown.querySelector(".mx-listbox-text") || shown).textContent.trim() : box.getAttribute("data-placeholder") || "";
+    const text = shown ? (shown.querySelector(".mx-listbox-text > bdi") || shown.querySelector(".mx-listbox-text") || shown).textContent.trim() : box.getAttribute("data-placeholder") || "";
     label.textContent = text;
     label.classList.toggle("is-placeholder", !shown);
   }
@@ -1002,7 +1093,7 @@
       set: (v) => { button.disabled = Boolean(v); box.classList.toggle("is-disabled", Boolean(v)); },
     });
     if (box.hasAttribute("data-disabled")) box.disabled = true;
-    button.addEventListener("click", () => (openListbox && openListbox.box === box ? closeListbox(true) : showListbox(box)));
+    button.addEventListener("click", () => (!menusStay && openListbox && openListbox.box === box ? closeListbox(true) : showListbox(box)));
     button.addEventListener("keydown", (e) => {
       if (["ArrowDown", "ArrowUp", "Enter", " "].includes(e.key)) { e.preventDefault(); showListbox(box, e.key === "ArrowUp" ? -1 : 0); }
     });
@@ -1012,6 +1103,7 @@
       if (usableOption(o)) pickListbox(o);
     });
     list.addEventListener("pointermove", (e) => {
+      useList(list);
       const o = e.target.closest("[role=option]");
       if (usableOption(o) && openListbox) activateListbox(o, false);
     });
@@ -1024,9 +1116,9 @@
     openListbox.active = o;
     if (o) { list.setAttribute("aria-activedescendant", o.id); if (scroll) o.scrollIntoView({ block: "nearest" }); }
   }
-  function placeListbox() {
-    if (!openListbox) return;
-    const { button, list } = openListbox;
+  function placeListbox(entry = openListbox) {
+    if (!entry) return;
+    const { button, list } = entry;
     const r = button.getBoundingClientRect();
     const vv = window.visualViewport;
     const width = vv ? vv.width : innerWidth, height = vv ? vv.height : innerHeight;
@@ -1038,19 +1130,26 @@
     const rtl = getComputedStyle(button).direction === "rtl";
     const left = rtl ? r.right - list.offsetWidth : r.left;
     list.style.left = Math.max(12, Math.min(left, width - list.offsetWidth - 12)) + "px";
-    list.style.top = (up ? r.top - list.offsetHeight - 8 : r.bottom + 8) + "px";
+    const top = up ? r.top - list.offsetHeight - 8 : r.bottom + 8;
+    // It can outlive a scroll that takes its button away (NotComeOne): keep it on screen
+    list.style.top = (menusStay ? Math.max(8, Math.min(top, height - list.offsetHeight - 8)) : top) + "px";
   }
   function showListbox(box, start = 0) {
     if (box.disabled) return;
-    closeListbox(false);
     const list = box._mxList, button = box._mxButton;
+    if (menusStay) {
+      useList(list);
+      if (openListbox?.box === box) { list.focus({ preventScroll: true }); return; }
+      if (openListbox) { stuckLists.push(openListbox); openListbox = null; }
+    }
+    closeListbox(false);
     // Above dialogs and outside glass parents (a backdrop-filter parent would trap a fixed list)
     const fullscreen = doc.fullscreenElement;
     (fullscreen && fullscreen.contains(box) ? fullscreen : doc.body).append(list);
     list.hidden = false;
     button.setAttribute("aria-expanded", "true");
     button.classList.add("is-open");
-    openListbox = { box, list, button, active: null, typed: "", typedAt: 0 };
+    openListbox = { box, list, button, active: null, typed: "", typedAt: 0, sequence: ++menuSequence };
     placeListbox();
     const usable = listboxOptions(box).filter(usableOption);
     const selected = usable.find((o) => o.getAttribute("aria-selected") === "true");
@@ -1060,7 +1159,7 @@
   function closeListbox(focus) {
     if (!openListbox) return;
     const { box, list, button } = openListbox;
-    openListbox = null;
+    openListbox = stuckLists.pop() || null;
     list.hidden = true;
     list.removeAttribute("aria-activedescendant");
     box.append(list);
@@ -1069,14 +1168,16 @@
     if (focus && button.isConnected) button.focus({ preventScroll: true });
   }
   function pickListbox(o) {
+    useList(o.closest("[role=listbox]"));
     const box = openListbox.box;
     const value = o.getAttribute("data-value");
     const changed = value !== box.value;
     box.value = value;
-    closeListbox(true);
+    if (menusStay) activateListbox(o, false); else closeListbox(true);
     if (changed) box.dispatchEvent(new CustomEvent("change", { bubbles: true, detail: { value } }));
   }
   function listboxKeys(e) {
+    useList(e.currentTarget);
     if (!openListbox) return;
     const usable = listboxOptions(openListbox.box).filter(usableOption);
     const i = usable.indexOf(openListbox.active);
@@ -1088,7 +1189,7 @@
     else if (e.key === "PageUp") { e.preventDefault(); activateListbox(usable[Math.max(0, i - 8)]); }
     else if (e.key === "Enter" || e.key === " ") { e.preventDefault(); if (openListbox.active) pickListbox(openListbox.active); }
     else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeListbox(true); }
-    else if (e.key === "Tab") closeListbox(false);
+    else if (e.key === "Tab") { if (!menusStay) closeListbox(false); }
     else if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
       const now = Date.now();
       openListbox.typed = (now - openListbox.typedAt < 700 ? openListbox.typed : "") + e.key.toLocaleLowerCase(locale);
@@ -1101,10 +1202,10 @@
     }
   }
   doc.addEventListener("pointerdown", (e) => {
-    if (openListbox && !openListbox.list.contains(e.target) && !openListbox.button.contains(e.target)) closeListbox(false);
+    if (!menusStay && openListbox && !openListbox.list.contains(e.target) && !openListbox.button.contains(e.target)) closeListbox(false);
   }, true);
-  addEventListener("resize", () => closeListbox(false));
-  addEventListener("scroll", (e) => { if (openListbox && !(e.target.nodeType === 1 && openListbox.list.contains(e.target))) closeListbox(false); }, { capture: true, passive: true });
+  addEventListener("resize", () => { if (menusStay) openLists().forEach(entry => placeListbox(entry)); else closeListbox(false); });
+  addEventListener("scroll", (e) => { if (menusStay) { openLists().forEach(entry => { if (e.target !== entry.list) placeListbox(entry); }); return; } if (openListbox && !(e.target.nodeType === 1 && openListbox.list.contains(e.target))) closeListbox(false); }, { capture: true, passive: true });
   function setListboxOptions(box, options) {
     const list = box._mxList || box.querySelector(":scope > [role=listbox]");
     list.replaceChildren(...options.map((item) => {
@@ -1232,6 +1333,7 @@
     renderIcons: scan,
     enhance: scan,
     translate,
+    keepMenus() { keepMenus = true; scheduleMenus(); },
     t,
     get locale() { return locale; },
     locales: I18N ? I18N.locales.slice() : ["en-US"],
@@ -1246,9 +1348,9 @@
     closeSearchBar: () => closeSearchBar(false),
     bindMenu,
     containsMenu: (scope, target) => [...panelMenus].some(entry => entry.boundary === scope && entry.menu.contains(target)),
+    closeMenus: closeMenusOf,
     release(scope) {
-      for (const entry of [...panelMenus]) if (scope.contains(entry.trigger) || scope.contains(entry.boundary)) closePanelMenu(entry);
-      if (openMenu && scope.contains(openMenu.trigger)) closeMenu(false);
+      closeMenusOf(scope);
       if (openDrawer && (scope.contains(openDrawer.sb) || scope.contains(openDrawer.trigger))) closeSidebarDrawer(false);
       if (openSearch && scope.contains(openSearch.bar)) closeSearchBar(false);
       scope.querySelectorAll(".mx-tabs, .mx-segmented").forEach(bar => resizeIO?.unobserve(bar));
