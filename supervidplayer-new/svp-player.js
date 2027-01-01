@@ -673,6 +673,11 @@ export class Player {
       retry.addEventListener("click", () => this.on.retry?.(this.media.currentTime || 0));
       buttons.push(retry);
     }
+    if (!actions && code === "offline" && window.SVPPages.page() !== "embed") { // what does play without a connection
+      const downloads = textButton("mx-btn", "download", t("downloads"));
+      downloads.addEventListener("click", () => { window.SVPPages.go(window.SVPPages.downloads()); scrollTo({ top: 0, behavior: "instant" }); });
+      buttons.push(downloads);
+    }
     const [title, reason] = code === "unsafe_video" ? hiddenBySafeVideo() : [code === "safevideo_unknown" ? "svpSafeHiddenTitle" : "playerFailed", key];
     const box = [mark, el("h2", "", t(title)), el("p", "", t(reason)), buttons.length ? el("div", "svp-cover-actions", buttons) : null];
     this.show("error", box);

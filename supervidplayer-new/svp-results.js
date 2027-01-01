@@ -124,9 +124,11 @@ function clearButton() {
 function message(icon, heading, text, action) {
   const mark = el("span", "mx-shape mx-shape-cookie", ui.icon(icon));
   mark.setAttribute("aria-hidden", "true");
-  parts.message.replaceChildren(el("div", "mx-empty", [mark, el("h3", "", heading), text ? el("p", "", text) : null, action || null]));
+  const box = el("div", "mx-empty", [mark, el("h3", "", heading), text ? el("p", "", text) : null, action || null]);
+  if (icon === "cloud-off") window.SVPPages.offline(box);
+  parts.message.replaceChildren(box);
   parts.message.hidden = false;
-  parts.status.textContent = heading;
+  parts.status.textContent = box.querySelector("h3").textContent;
 }
 
 function drawPage(page) {

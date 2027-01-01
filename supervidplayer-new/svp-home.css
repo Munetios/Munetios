@@ -443,6 +443,14 @@
   align-content: center;
 }
 
+/* Without a connection: Downloads and Retry */
+.svp-offline-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
 /* Small screens: the settings button is just its icon, and pulling the page down refreshes it */
 @container (width < 900px) {
   .svp-home-tools {

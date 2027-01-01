@@ -22,6 +22,18 @@ for (const name of ['watch', 'search', 'channel', 'shorts', 'explore', 'follower
   fs.writeFileSync(file, page);
 }
 
+/* Where short addresses go, for sw.js: the same code as on the server, as a script it can load */
+{
+  const [pages, addresses] = ['svp-pages', 'svp-addresses'].map(name => fs.readFileSync(path.join(root, '../developer-beta', name + '.mjs'), 'utf8').replace(/\r\n/g, '\n').replace(/^import .*\n/gm, '').replace(/^export /gm, ''));
+  const code = `// Made from developer-beta/svp-pages.mjs and svp-addresses.mjs by scripts/sync-supervidplayer-new-pages.cjs. Change those instead.\nself.playerAddress = (() => {\n${pages}${addresses}return playerAddress;\n})();\n`;
+  const file = path.join(root, 'sw-addresses.js');
+  if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n') !== code) {
+    old++;
+    if (check) console.error('sw-addresses.js is out of date.');
+    else fs.writeFileSync(file, code);
+  }
+}
+
 /* What the app needs without a connection */
 const { createHash } = require('node:crypto');
 const site = path.resolve(root, '..');
@@ -29,12 +41,13 @@ const at = url => path.join(site, url);
 const base = '/supervidplayer-new/';
 const isFile = url => fs.existsSync(at(url)) && fs.statSync(at(url)).isFile();
 const list = (folder, pattern) => fs.readdirSync(at(folder)).filter(name => pattern.test(name)).map(name => folder + name);
-const files = new Set([...list(base, /\.(?:js|css)$/), ...list(`${base}components/`, /\.html$/), ...list(`${base}assets/`, /\.png$/)].filter(file => file !== `${base}sw.js`));
+const files = new Set([...list(base, /\.(?:js|css)$/), ...list(`${base}components/`, /\.html$/), ...list(`${base}assets/`, /\.png$/)].filter(file => ![`${base}sw.js`, `${base}sw-addresses.js`].includes(file)));
 // Shared files they name (Munetios UI, Expressive UI, fonts...), and the ones those name
 files.add(`${base}index.html`);
 for (const file of files) { // it grows while it runs
   if (!/\.(?:js|css|html)$/.test(file)) continue;
   for (const [, url] of fs.readFileSync(at(file), 'utf8').matchAll(/["'(](\/[^"'()?#\s$]+\.(?:js|css|ttf|woff2|png|svg))["')]/g)) {
+    if (url.startsWith('/fonts/material-symbols/')) continue; // 5 MB that nothing here shows: the icons are Lucide's
     if (!url.startsWith('/expressive-ui/icons/') && !url.startsWith('/supervidplayer/') && isFile(url) && path.basename(url) !== 'sw.js') files.add(url);
   }
 }

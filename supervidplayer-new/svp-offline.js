@@ -598,7 +598,7 @@ async function recover() {
     void pump();
     void revalidate();
     await cleanupWatched();
-    if (items.length) void keepApp();
+    void keepApp(items.length > 0);
     emit();
   } catch (error) { console.error("SuperVidPlayer could not read the downloads", error); }
 }
@@ -619,15 +619,21 @@ if (navigator.onLine !== false && window.indexedDB && window.crypto?.subtle) {
     .then(([key, items]) => { if (!key && items.some(entry => entry.license)) return publicKey(); }).catch(() => {});
 }
 
-// The app itself opens without a connection when there are downloads: sw.js keeps its files
+// The app itself opens without a connection: sw.js keeps its files. On SuperVidPlayer's own addresses it also answers for the
+// short ones (/, /watch, /supervidplayer/…), which lead to this folder's pages, unless someone chose Classic, which has its own.
+// With Data Saver on, it only keeps them when there are downloads.
 let kept = null;
-function keepApp() {
-  if (!("serviceWorker" in navigator) || !isSecureContext) return null;
+function keepApp(downloads = true) {
+  if (!("serviceWorker" in navigator) || !isSecureContext || blocked || window.SVPPages.page() === "embed") return null;
+  if (!downloads && navigator.connection?.saveData) return null;
   return (kept ||= (async () => {
     const registration = await navigator.serviceWorker.register(`${window.SVPPages.base}sw.js`);
     const worker = registration.active || registration.waiting || registration.installing;
     if (worker.state !== "activated") await new Promise((done) => worker.addEventListener("statechange", () => { if (["activated", "redundant"].includes(worker.state)) done(); }));
     registration.active?.postMessage({ type: "svp-save" });
+    if (["supervidplayer.net", "video.munetios.com"].includes(location.hostname) && !/(?:^|;\s*)svp-player=classic(?:;|$)/.test(document.cookie)) {
+      await navigator.serviceWorker.register(`${window.SVPPages.base}sw.js`, { scope: "/" });
+    }
   })().catch((error) => { kept = null; console.error("SuperVidPlayer could not keep the app for offline use", error); }));
 }
 

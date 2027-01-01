@@ -166,7 +166,11 @@ function drawTail() {
   const { tail, tab, failed, ended, slides: all } = feed;
   const again = (icon, text, act) => { const button = textButton("mx-btn mx-btn-filled", icon, text); button.addEventListener("click", act); return button; };
   let box;
-  if (failed) box = note("cloud-off", t("svpPageFailed"), t("svpCheckConnection"), again("refresh-cw", t("svpRetry"), () => void loadMore()));
+  if (failed) {
+    const retry = again("refresh-cw", t("svpRetry"), () => void loadMore());
+    retry.dataset.svpRetry = ""; // svp-pages.js presses it when requests work again
+    box = pages.offline(note("cloud-off", t("svpPageFailed"), t("svpCheckConnection"), retry));
+  }
   else if (!ended) return void tail.replaceChildren(...skeleton().children);
   else if (all.size) box = note("party-popper", t("svpNtfEmptyTitle"), t("svpShEnd"), again("arrow-up", t("svpShAgain"), () => go(0, true)));
   else if (tab === "following") box = note("users", t("svpShNoFollowing"), t("svpShNoFollowingBody"), again("sparkles", t("svpShForYou"), () => changeTab("all")));
@@ -495,6 +499,7 @@ function fail(slide) {
   slide.failed = true;
   slide.media?.pause();
   const retry = textButton("mx-btn mx-btn-filled", "refresh-cw", t("svpRetry"));
+  retry.dataset.svpRetry = "";
   retry.addEventListener("click", () => { slide.wanted = true; detach(slide); uncover(slide); attach(slide); });
   cover(slide, "error", [hero("cloud-off"), el("h2", "", t("svpShortsPlayFailed")), el("p", "", t("svpCheckConnection")), el("div", "svp-cover-actions", retry)]);
   slide.cover.firstChild.setAttribute("role", "alert");

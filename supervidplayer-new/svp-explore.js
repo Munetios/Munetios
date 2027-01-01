@@ -92,13 +92,15 @@ export const isShort = (video) => video.kind === "short";
 export function note(icon, heading, text, action, name = "") {
   const mark = el("span", "mx-shape mx-shape-cookie", ui.icon(icon));
   mark.setAttribute("aria-hidden", "true");
-  return el("div", `mx-empty ${name}`, [mark, el("h3", "", heading), text ? el("p", "", text) : null, action || null]);
+  const box = el("div", `mx-empty ${name}`, [mark, el("h3", "", heading), text ? el("p", "", text) : null, action || null]);
+  return icon === "cloud-off" && text ? window.SVPPages.offline(box) : box; // not each row of a page
 }
 export function link(className, icon, text, address) {
   return goes(el("a", className, [icon && ui.icon(icon), el("span", "", text)]), address);
 }
 export function retryButton(act) {
   const button = textButton("mx-btn mx-btn-filled", "refresh-cw", t("svpRetry"));
+  button.dataset.svpRetry = ""; // svp-pages.js presses it when requests work again
   button.addEventListener("click", act);
   return button;
 }

@@ -253,7 +253,7 @@ export default {
         const response = new Response(asset.body, asset);
         response.headers.set('X-Content-Type-Options', 'nosniff');
         // The offline worker also covers the root address and short links
-        if (/^\/supervidplayer(?:-classic)?\/svp-sw\.js$/.test(pathname)) response.headers.set('Service-Worker-Allowed', '/');
+        if (/^\/supervidplayer(?:(?:-classic)?\/svp-sw|-new\/sw)\.js$/.test(pathname)) response.headers.set('Service-Worker-Allowed', '/');
         if (pathname.endsWith('.apk') && asset.ok) {
             response.headers.set('Content-Type', 'application/vnd.android.package-archive');
             response.headers.set('Content-Disposition', 'attachment; filename="SuperVidPlayer.apk"');

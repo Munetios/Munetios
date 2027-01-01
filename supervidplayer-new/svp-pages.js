@@ -127,6 +127,36 @@
   addEventListener("munetios-test-error-change", () => void recover());
   addEventListener("online", () => void recover());
 
+  /** Without a connection, a page that couldn't load says so and leads to the downloads, which still play. `box` has a heading,
+      a paragraph and its Retry button, which svp-pages.js presses when the connection is back. */
+  function offline(box) {
+    if (navigator.onLine !== false || box.querySelector(".svp-offline-actions")) return box;
+    const ui = window.MunetiosExpressive;
+    box.querySelector(".mx-shape")?.replaceChildren(ui.icon("wifi-off"));
+    box.querySelector("h2, h3").textContent = ui.t("svpDlOfflineTitle");
+    const text = box.querySelector("p");
+    if (text) { text.removeAttribute("data-mx-i18n"); text.textContent = ui.t("svpDlOfflineBody"); }
+    const link = document.createElement("a");
+    link.className = "mx-btn mx-btn-filled";
+    link.href = address("downloads", {});
+    const words = document.createElement("span");
+    words.textContent = ui.t("downloads");
+    link.append(ui.icon("download"), words);
+    link.addEventListener("click", (event) => {
+      if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || page() === "studio") return;
+      event.preventDefault();
+      go(link.getAttribute("href"));
+      scrollTo({ top: 0, behavior: "instant" });
+    });
+    const actions = document.createElement("div");
+    actions.className = "svp-offline-actions";
+    const retry = box.querySelector("button");
+    retry?.replaceWith(actions);
+    retry?.classList.remove("mx-btn-filled");
+    actions.append(link, ...(retry ? [retry] : []));
+    if (!retry) box.append(actions);
+    return box;
+  }
   /** What a page that can't load shows in its place. `retry` gets the button, `key` says what couldn't load. */
   function failed(host, retry, key = "svpPageFailed") {
     const ui = window.MunetiosExpressive;
@@ -141,6 +171,7 @@
     button.addEventListener("click", () => retry(button));
     ui.translate(box);
     box.querySelector("h2").textContent = ui.t(key).replace(/[.。।]$/, "");
+    offline(box);
     host.replaceChildren(box);
     ui.enhance(host);
   }
@@ -274,6 +305,7 @@
     go,
     goHome,
     failed,
+    offline,
     failing, // testError() is on
     reachable,
     refresh,
