@@ -789,6 +789,7 @@
   "stErrSchedule": "Échec de la programmation de votre vidéo. Réessayez.",
   "stErrSettingsSave": "Échec de l’enregistrement des paramètres. Réessayez.",
   "stErrSignOut": "Impossible de se déconnecter. Réessayez.",
+ "stErrSignOutUnavailable": "La déconnexion n’est pas disponible dans ce navigateur.",
   "stErrSignedOut": "Votre session a expiré. Reconnectez-vous pour continuer.",
   "stErrSvRequested": "Un examen a déjà été demandé pour cette vidéo.",
   "stErrSvReviewed": "Une personne a déjà examiné cette version de la vidéo. Modifiez la vidéo pour faire une nouvelle demande.",

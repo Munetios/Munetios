@@ -2,7 +2,7 @@ importScripts("/shared/offline-shell.js");
 
 const scope = new URL(self.registration.scope);
 const root = scope.pathname;
-const cacheName = "omniwrite-cache-v149";
+const cacheName = "omniwrite-cache-v150";
 
 self.addEventListener("install", event => {
   event.waitUntil((async () => {
@@ -45,7 +45,7 @@ self.installMunetiosOfflineShell({
     "sheets-favicon.ico", "sheets-apple-touch-icon.png",
     "sheets/site.webmanifest",
     "https://www.munetios.com/munetios-pronounce.js", "https://api.munetios.com/web-protection/protection.min.js",
-    "https://api.munetios.com/beautiful-css/beautiful.css?v=2026-12-29",
+    "https://api.munetios.com/beautiful-css/beautiful.css?v=2027-01-01",
     "/fonts/google-sans-flex/googlesansflex.ttf",
     "https://api.munetios.com/fonts/google-sans-flex/googlesansflex.woff2",
     "https://api.munetios.com/fonts/inter/inter.woff2",

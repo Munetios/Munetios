@@ -789,6 +789,7 @@
   "stErrSchedule": "Planen deines Videos fehlgeschlagen. Versuche es noch einmal.",
   "stErrSettingsSave": "Speichern der Einstellungen fehlgeschlagen. Versuche es noch einmal.",
   "stErrSignOut": "Abmelden nicht möglich. Versuche es noch einmal.",
+ "stErrSignOutUnavailable": "Die Abmeldung ist in diesem Browser nicht verfügbar.",
   "stErrSignedOut": "Deine Sitzung ist abgelaufen. Melde dich wieder an, um fortzufahren.",
   "stErrSvRequested": "Für dieses Video wurde bereits eine Überprüfung angefordert.",
   "stErrSvReviewed": "Eine Person hat diese Version des Videos bereits geprüft. Ändere das Video, um erneut anzufragen.",

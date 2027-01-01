@@ -6,6 +6,7 @@
  */
 import { closeLayer, near, openLayer, toggle } from "./svp-popover.js";
 import { vote as saveVote } from "./svp-votes.js";
+import { emojiButton } from "./svp-emoji.js";
 import { ownChannels, openDialog, request, search, timeAgo, whatFailed } from "./svp-search.js";
 import { keepChannel, keptChannel } from "./svp-session.js";
 import { avatar, bone, channelAddress, channelLink, channelPicture, choiceChips, confirm, count, el, field, goes, openReport, own, textButton, verified, wordsOf } from "./svp-videos.js";
@@ -250,7 +251,7 @@ function composer({ label, signIn, create, action, send, format = false, value =
       return button;
     }));
     if (tools) { tools.setAttribute("role", "group"); tools.setAttribute("aria-label", t("svpFmtToolbar")); }
-    box.replaceChildren(el("div", "svp-write-box", [channel ? avatar(channel.name, channel.profilePictureUrl, "mx-avatar-sm") : avatar("", "", "mx-avatar-sm"), input]), el("div", "svp-write-end", [tools || null, el("span", "svp-player-space"), stop || null, go]), error);
+    box.replaceChildren(el("div", "svp-write-box", [channel ? avatar(channel.name, channel.profilePictureUrl, "mx-avatar-sm") : avatar("", "", "mx-avatar-sm"), input, emojiButton(input)]), el("div", "svp-write-end", [tools || null, el("span", "svp-player-space"), stop || null, go]), error);
     requestAnimationFrame(fit);
     return input;
   }

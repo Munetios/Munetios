@@ -789,6 +789,7 @@
   "stErrSchedule": "Programmazione del video non riuscita. Riprova.",
   "stErrSettingsSave": "Salvataggio delle impostazioni non riuscito. Riprova.",
   "stErrSignOut": "Impossibile uscire. Riprova.",
+ "stErrSignOutUnavailable": "La disconnessione non è disponibile in questo browser.",
   "stErrSignedOut": "La sessione è terminata. Accedi di nuovo per continuare.",
   "stErrSvRequested": "È già stata richiesta una revisione per questo video.",
   "stErrSvReviewed": "Una persona ha già revisionato questa versione del video. Modifica il video per chiederlo di nuovo.",

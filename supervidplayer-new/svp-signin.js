@@ -312,6 +312,7 @@ function drawSession() {
 }
 /** Also for Account settings. */
 export function signOut(returnTo) {
+  if (/\bNotComeOne\b/i.test(navigator.userAgent)) return ui.toast(words("signOutUnavailable"), { type: "error" }); // the server refuses it too
   confirm({
     id: "svpSignOutModal", icon: "log-out", title: words("signOutConfirmTitle"), body: words("signOutConfirmBody"), action: words("signOut"), returnTo,
     fail: (error) => ui.toast(words(error?.code === "signOutUnavailable" ? "signOutUnavailable" : "signOutFailed"), { type: "error" }),

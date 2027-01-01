@@ -789,6 +789,7 @@
   "stErrSchedule": "Fiascu di a prugrammazione di u video. Pruvate torna.",
   "stErrSettingsSave": "Fiascu di a salvezza di i parametri. Pruvate torna.",
   "stErrSignOut": "Ùn s’hè pussutu scunnettesi. Pruvate torna.",
+ "stErrSignOutUnavailable": "A scunnessione ùn hè micca dispunibule in stu navigatore.",
   "stErrSignedOut": "A vostra sessione hè finita. Cunnettitevi torna per cuntinuà.",
   "stErrSvRequested": "Una rivista hè digià dumandata per stu video.",
   "stErrSvReviewed": "Una persona hà digià rivistu sta versione di u video. Cambiate u video per dumandà torna.",

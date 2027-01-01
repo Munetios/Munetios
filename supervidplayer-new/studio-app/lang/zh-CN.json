@@ -789,6 +789,7 @@
   "stErrSchedule": "预定视频失败。请重试。",
   "stErrSettingsSave": "保存设置失败。请重试。",
   "stErrSignOut": "无法退出登录。请重试。",
+ "stErrSignOutUnavailable": "此浏览器不支持退出登录。",
   "stErrSignedOut": "你的会话已结束。请重新登录以继续。",
   "stErrSvRequested": "已为此视频申请过审核。",
   "stErrSvReviewed": "此版本的视频已经过人工审核。请修改视频后再申请。",

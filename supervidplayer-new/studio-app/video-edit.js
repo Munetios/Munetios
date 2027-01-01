@@ -82,7 +82,7 @@
     for (const overlay of project.overlays) {
       if (overlay.type === "text" || overlay.type === "emoji") {
         const widest = { ...overlay, w: Math.max(overlay.w, ...(overlay.keys || []).map((key) => key.w ?? 0)) };
-        if (overlay.type === "text") try { await document.fonts.load('40px "' + overlay.font + '"', overlay.text); } catch { /* the UI font is used */ }
+        try { await document.fonts.load('40px "' + (overlay.type === "text" ? overlay.font : "Noto Color Emoji") + '"', overlay.text); } catch { /* the UI font, or the device's emojis, are used */ }
         bitmaps[overlay.id] = await createImageBitmap(S.editorStage.textPicture(overlay.keys?.length ? overlay : widest, project.width, project.height));
       } else if (overlay.type === "image") bitmaps[overlay.src] ||= await createImageBitmap(media.get(overlay.src).blob);
     }

@@ -974,6 +974,7 @@ import { request as ask } from "../svp-search.js";
     } catch (error) { console.error("Studio could not switch accounts", error); toast(t("svpAccountSwitchFailed"), "error"); }
   }
   async function signOut() {
+    if (/\bNotComeOne\b/i.test(navigator.userAgent)) { toast(t("stErrSignOutUnavailable"), "error"); return; } // the server refuses it too
     if (!(await leaveAllowed())) return;
     const ok = await confirm({ title: t("stSignOutTitle"), body: t("stSignOutBody"), confirmLabel: t("stSignOut"), icon: "log-out" });
     if (!ok) return;
@@ -981,7 +982,7 @@ import { request as ask } from "../svp-search.js";
       await api("/api/auth/signout", { method: "POST", body: { accountId: state.account?.id } });
       prefs.signedOut();
       location.href = SITE;
-    } catch (error) { toast(errorText(error, "stErrSignOut"), "error"); }
+    } catch (error) { toast(error?.code === "signOutUnavailable" ? t("stErrSignOutUnavailable") : errorText(error, "stErrSignOut"), "error"); }
   }
 
   // ------------------------------------------------------------------ notifications

@@ -789,6 +789,7 @@
   "stErrSchedule": "Falha ao programar seu vídeo. Tente de novo.",
   "stErrSettingsSave": "Falha ao salvar as configurações. Tente de novo.",
   "stErrSignOut": "Não foi possível sair. Tente de novo.",
+ "stErrSignOutUnavailable": "Não é possível sair da conta neste navegador.",
   "stErrSignedOut": "Sua sessão terminou. Faça login de novo para continuar.",
   "stErrSvRequested": "Já foi solicitada uma revisão para este vídeo.",
   "stErrSvReviewed": "Uma pessoa já revisou esta versão do vídeo. Altere o vídeo para pedir novamente.",

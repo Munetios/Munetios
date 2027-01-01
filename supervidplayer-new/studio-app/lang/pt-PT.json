@@ -789,6 +789,7 @@
   "stErrSchedule": "Falha ao agendar o seu vídeo. Tente novamente.",
   "stErrSettingsSave": "Falha ao guardar os ajustes. Tente novamente.",
   "stErrSignOut": "Não foi possível sair. Tente novamente.",
+ "stErrSignOutUnavailable": "Não é possível terminar sessão neste navegador.",
   "stErrSignedOut": "A sua sessão terminou. Inicie sessão de novo para continuar.",
   "stErrSvRequested": "Já foi pedida uma revisão para este vídeo.",
   "stErrSvReviewed": "Uma pessoa já reviu esta versão do vídeo. Altere o vídeo para pedir novamente.",

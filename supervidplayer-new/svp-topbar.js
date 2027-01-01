@@ -7,6 +7,7 @@ import "./svp-create.js";
 import { useChannel } from "./svp-comments.js";
 import { bindGroup, bindTopbarButton } from "./svp-popover.js";
 import { ownChannels, request as ask, whatFailed } from "./svp-search.js";
+import { confirm } from "./svp-videos.js";
 
 const ui = window.MunetiosExpressive;
 
@@ -16,9 +17,11 @@ async function request(url, body, method = "POST") {
     signal: AbortSignal.timeout(12000),
     ...(body && { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
   });
-  if (!response.ok) throw Object.assign(new Error(`${url} returned ${response.status}`), { status: response.status });
+  if (!response.ok) throw Object.assign(new Error(`${url} returned ${response.status}`), { status: response.status, code: (await response.json().catch(() => null))?.error });
   return response.json();
 }
+/** NotComeOne can’t sign out. The server refuses it too, with the same rule (auth/router.js). */
+const noSignOut = /\bNotComeOne\b/i.test(navigator.userAgent);
 
 function el(tag, className, children = []) {
   const node = document.createElement(tag);
@@ -194,15 +197,19 @@ export default function setUpTopbar(host) {
     const signOut = menuItem("log-out", "svpAccountSignOut");
     signOut.classList.add("is-danger");
     signOut.dataset.value = "signout";
-    signOut.addEventListener("click", async () => {
+    signOut.addEventListener("click", () => {
       own.close(true);
-      try {
-        await request("/api/auth/signout", { accountId: account?.id });
-        window.SVPSettings.signedOut();
-        location.reload();
-      } catch {
-        ui.toast(ui.t("svpAccountSignOutFailed"), { type: "error" });
-      }
+      if (noSignOut) return ui.toast(ui.t("svpAccountSignOutBlocked"), { type: "error" });
+      const id = account?.id; // the one the question is about, even if another tab switches meanwhile
+      confirm({
+        id: "svpSignOutModal", icon: "log-out", title: ui.t("svpAccountSignOutTitle"), body: ui.t("svpAccountSignOutBody"), action: ui.t("svpAccountSignOut"), returnTo: document.getElementById("accountBtn"),
+        fail: (error) => ui.toast(ui.t(error?.code === "signOutUnavailable" ? "svpAccountSignOutBlocked" : "svpAccountSignOutFailed"), { type: "error" }),
+        async act() {
+          await request("/api/auth/signout", { accountId: id });
+          window.SVPSettings.signedOut();
+          location.reload();
+        },
+      });
     });
     const title = el("h2", "svp-menu-title", ui.t("svpSettingsChannels"));
     const list = el("div", "svp-account-channels", channelItems());

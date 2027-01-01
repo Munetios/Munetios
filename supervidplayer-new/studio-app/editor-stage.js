@@ -39,7 +39,7 @@
     if (item.type === "emoji") {
       const tall = item.h / 100 * height, size = Math.min(boxWidth, tall) * 0.82;
       canvas.width = Math.ceil(boxWidth); canvas.height = Math.ceil(tall);
-      context.font = size + 'px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", sans-serif';
+      context.font = size + 'px "Noto Color Emoji", "Apple Color Emoji", "Segoe UI Emoji", sans-serif';
       context.textAlign = "center"; context.textBaseline = "middle";
       context.fillText(item.text, canvas.width / 2, canvas.height / 2 + size * 0.05);
       return canvas;
@@ -141,16 +141,17 @@
     }
     // A font is fetched the first time a text uses it; until then the text shows in another one
     const fonts = new Set();
-    function needFont(name) {
-      if (!name || fonts.has(name)) return;
-      fonts.add(name);
-      void document.fonts?.load('40px "' + name + '"').then(() => { if (alive) { pictures.clear(); redraw(); } }, () => {});
+    function needFont(name, text = "") { // emojis come in parts, so the text decides which ones it needs
+      const key = name + (/\p{Extended_Pictographic}|\p{Regional_Indicator}|\u20E3/u.test(text) ? " " + text : "");
+      if (!name || fonts.has(key)) return;
+      fonts.add(key);
+      void document.fonts?.load('40px "' + name + '"', text || undefined).then(() => { if (alive) { pictures.clear(); redraw(); } }, () => {});
     }
     function pictureOf(kind, item) {
       if (item.type === "text" || item.type === "emoji") {
         const width = canvas.width, { start, end, x, y, rotation, opacity, animIn, animOut, animTime, keys, id, ...look } = item, key = JSON.stringify([look, width]);
         let made = pictures.get(id);
-        if (item.type === "text") needFont(item.font);
+        needFont(item.type === "text" ? item.font : "Noto Color Emoji", item.text);
         if (made?.key !== key) { made = { key, canvas: textPicture(item, width, canvas.height) }; pictures.set(id, made); }
         return { width: made.canvas.width, height: made.canvas.height, draw: (target, dx, dy, w, tall) => target.drawImage(made.canvas, dx, dy, w, tall) };
       }

@@ -789,6 +789,7 @@
   "stErrSchedule": "Failed to schedule your video. Try again.",
   "stErrSettingsSave": "Failed to save settings. Try again.",
   "stErrSignOut": "Could not sign out. Try again.",
+ "stErrSignOutUnavailable": "Sign out isn’t available for this browser.",
   "stErrSignedOut": "Your session ended. Sign in again to continue.",
   "stErrSvRequested": "A review is already requested for this video.",
   "stErrSvReviewed": "A person already reviewed this version of the video. Change the video to ask again.",

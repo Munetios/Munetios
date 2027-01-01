@@ -789,6 +789,7 @@
   "stErrSchedule": "影片排程失敗，請再試一次。",
   "stErrSettingsSave": "設定儲存失敗，請再試一次。",
   "stErrSignOut": "無法登出，請再試一次。",
+ "stErrSignOutUnavailable": "此瀏覽器不支援登出。",
   "stErrSignedOut": "你的工作階段已結束。請重新登入以繼續。",
   "stErrSvRequested": "已為這部影片要求過審查。",
   "stErrSvReviewed": "這個版本的影片已經過專人審查。請修改影片後再提出要求。",
