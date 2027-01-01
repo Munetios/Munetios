@@ -2,6 +2,7 @@
  * New SuperVidPlayer Recap: a year or a month of watching, with music.
  * Any [data-svp-recap-open] button opens it. It doesn't need bootstrap.js, so it also works from the fallback top bar.
  * Recaps are for accounts only: svp-recap.css hides the button for guests, or for who used this browser last until the account answers.
+ * Clicking it still opens the dialog for a guest or after the session ended, and the dialog says that the Recap couldn't load.
  */
 const ui = window.MunetiosExpressive;
 // Neon Drive, made from scratch (scripts/build-svp-recap-songs.py)
@@ -223,7 +224,7 @@ function recapView(data, period) {
 let current = null;
 
 function openRecap(opener) {
-  if (!(window.SVPSettings.remembered() || window.SVPSettings.invalid()) || (current?.isConnected && !current.hidden)) return;
+  if (current?.isConnected && !current.hidden) return;
 
   // The song starts from the click that opened this
   const audio = new Audio(SONG);
@@ -313,10 +314,8 @@ function openRecap(opener) {
       }
     } catch (error) {
       if (id !== run) return;
-      if (error.status === 401) { // signed out meanwhile
-        window.MunetiosUI.closeModal(modal);
-        return void window.SVPSettings.refresh();
-      }
+      controls.hidden = true;
+      if (error.status === 401 && window.SVPSettings.remembered() && !window.SVPSettings.invalid()) void window.SVPSettings.refresh(); // signed out meanwhile
       console.error("SuperVidPlayer could not load the Recap", error);
       const retry = el("button", "mx-btn", t("retry"));
       retry.type = "button";
