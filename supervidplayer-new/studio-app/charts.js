@@ -229,9 +229,9 @@
     const grid = Array.from({ length: 7 }, () => Array(24).fill(0));
     for (const row of rows) { const at = (((row.weekday * 24 + row.hour + shift) % 168) + 168) % 168; grid[Math.floor(at / 24)][at % 24] += row.views; }
     const top = Math.max(1, ...grid.flat());
-    const locale = window.MunetiosExpressive.locale;
+    const locale = S.locale();
     const dayName = (day, style) => new Intl.DateTimeFormat(locale, { weekday: style, timeZone: "UTC" }).format(new Date(Date.UTC(2026, 1, 1 + day))); // February 1, 2026 is a Sunday
-    const hourName = (hour) => S.meridiem(new Intl.DateTimeFormat(locale, { hour: "numeric", timeZone: "UTC" }).format(new Date(Date.UTC(2026, 1, 1, hour))));
+    const hourName = (hour) => S.meridiem(new Intl.DateTimeFormat(locale, { hour: "numeric", hour12: true, timeZone: "UTC" }).format(new Date(Date.UTC(2026, 1, 1, hour))));
     const wrap = h("div", { class: "st-chart-wrap" });
     const map = h("div", { class: "st-heat", role: "img", tabindex: "0", "aria-label": t("stWhenWatching") });
     const cells = [];

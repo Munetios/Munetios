@@ -44,7 +44,7 @@
     const top = [...(hours || [])].sort((a, b) => b.views - a.views)[0];
     if (!top?.views) return "";
     const shift = -Math.round(new Date().getTimezoneOffset() / 60), at = (((top.weekday * 24 + top.hour + shift - 1) % 168) + 168) % 168;
-    return S.meridiem(new Intl.DateTimeFormat(window.MunetiosExpressive.locale, { weekday: "long", hour: "numeric", hour12: true, timeZone: "UTC" }).format(new Date(Date.UTC(2026, 1, 1 + Math.floor(at / 24), at % 24))));
+    return S.meridiem(new Intl.DateTimeFormat(S.locale(), { weekday: "long", hour: "numeric", hour12: true, timeZone: "UTC" }).format(new Date(Date.UTC(2026, 1, 1 + Math.floor(at / 24), at % 24))));
   }
 
   // ------------------------------------------------------------------ from being shown to taking part

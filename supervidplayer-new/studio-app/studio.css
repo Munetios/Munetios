@@ -411,7 +411,8 @@ button.st-kpi { border: 1px solid transparent; color: inherit; font: inherit; te
 button.st-kpi:hover { background: var(--mu-field-hover); }
 button.st-kpi[aria-pressed="true"] { border-color: var(--mu-accent); background: color-mix(in srgb, var(--mu-accent) 14%, transparent); }
 button.st-kpi:focus-visible { outline: 3px solid var(--mu-accent); outline-offset: 2px; }
-.st-kpi-label { display: flex; align-items: center; gap: 8px; }
+.st-kpi > * { min-width: 0; }
+.st-kpi-label { display: flex; align-items: center; gap: 8px; overflow-wrap: anywhere; hyphens: auto; }
 .st-sort { display: inline-flex; align-items: center; gap: 6px; min-block-size: 40px; padding: 0 8px; border: 0; border-radius: 12px; background: none; color: inherit; font: inherit; white-space: nowrap; cursor: pointer; }
 .st-sort:hover { background: var(--st-row-hover); color: var(--mu-text); }
 .st-sort:focus-visible { outline: 3px solid var(--mu-accent); outline-offset: 0; }
@@ -1038,3 +1039,8 @@ body:has(.mu-modal:not([hidden]) > .st-dialog) .mu-upload-tray { visibility: hid
 .st-up-side .st-facts > div { display: block; padding-block: 4px; border: 0; }
 .st-up-side .st-facts dd { margin: 0; text-align: start; overflow-wrap: anywhere; }
 .st-savebar { background: linear-gradient(120deg, var(--st-tint-1), var(--st-tint-2)), var(--st-savebar); }
+
+/* A long label goes on two lines when the button doesn’t fit, like in French on a phone */
+@media (max-width: 600px) {
+  .st-view .st-row > .mx-btn { flex-shrink: 1; max-width: 100%; height: auto; white-space: normal; }
+}

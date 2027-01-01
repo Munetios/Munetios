@@ -14,7 +14,7 @@
   const S = window.Studio;
   const { h, icon, t, fmt, api, errorText, clamp, clock } = S;
   const Formats = window.SVPCaptions;
-  const langName = (code) => { try { return new Intl.DisplayNames([window.MunetiosExpressive.locale], { type: "language" }).of(code) || code; } catch { return code; } };
+  const langName = (code) => { try { return new Intl.DisplayNames([S.locale()], { type: "language" }).of(code) || code; } catch { return code; } };
   // Time to read a line: about 15 characters a second, never under 1.2 s or over 7 s
   const readingTime = (text) => clamp(Array.from(text).length / 15, 1.2, 7);
   const PLACES = [["top", "left"], ["top", "center"], ["top", "right"], ["middle", "left"], ["middle", "center"], ["middle", "right"], ["bottom", "left"], ["bottom", "center"], ["bottom", "right"]];

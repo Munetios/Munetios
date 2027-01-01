@@ -23949,6 +23949,9 @@
       return true;
     },
   });
+  /* Expressive UI picks the language when the whole page is ready. Modules can run before that, and Studio gets only the words
+     of the language it starts in, so it's known from here on. */
+  ui.setLocale(few ? nearest(saved() || navigator.language) : saved() || navigator.language || "en-US", { persist: false });
   if (few) {
     const only = () => { const code = nearest(saved() || navigator.language); if (code !== ui.locale) ui.setLocale(code, { persist: false }); };
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", only); else only(); // after Expressive UI picks one

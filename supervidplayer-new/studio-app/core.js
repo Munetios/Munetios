@@ -56,8 +56,9 @@ import { request as ask } from "../svp-search.js";
   const id = (prefix = "st") => prefix + "-" + (++uid).toString(36);
 
   // ------------------------------------------------------------------ formatting (AM / PM)
-  const locale = () => ui.locale || "en-US";
-  const meridiem = (text) => String(text).replace(/\ba\.\s?m\./gi, "AM").replace(/\bp\.\s?m\./gi, "PM");
+  // The language dates, numbers and names of countries are written in. Browsers don't know Corsican: Italian is the closest
+  const locale = () => (ui.locale === "co" ? "it" : ui.locale || "en-US");
+  const meridiem = (text) => String(text).replace(/\ba\.?\s?m\b\.?/gi, "AM").replace(/\bp\.?\s?m\b\.?/gi, "PM").replace(/(^|[^\d:])0(\d(?::|\sh\s)\d\d)/g, "$1$2");
   const fmt = {
     number: (n) => new Intl.NumberFormat(locale()).format(Number(n) || 0),
     compact: (n) => new Intl.NumberFormat(locale(), { notation: "compact", maximumFractionDigits: 1 }).format(Number(n) || 0),
@@ -66,7 +67,7 @@ import { request as ask } from "../svp-search.js";
     decimal: (n) => new Intl.NumberFormat(locale(), { maximumFractionDigits: 1 }).format(Number(n) || 0),
     ratio: (n) => new Intl.NumberFormat(locale(), { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Number(n) || 0),
     date: (value) => { const d = new Date(value); return Number.isFinite(d.getTime()) ? new Intl.DateTimeFormat(locale(), { dateStyle: "medium" }).format(d) : ""; },
-    dateTime: (value) => { const d = new Date(value); return Number.isFinite(d.getTime()) ? meridiem(new Intl.DateTimeFormat(locale(), { dateStyle: "medium", timeStyle: "short" }).format(d)) : ""; },
+    dateTime: (value) => { const d = new Date(value); return Number.isFinite(d.getTime()) ? meridiem(new Intl.DateTimeFormat(locale(), { dateStyle: "medium", timeStyle: "short", hour12: true }).format(d)) : ""; },
     time: (value) => meridiem(new Intl.DateTimeFormat(locale(), { hour: "numeric", minute: "2-digit", hour12: true }).format(new Date(value))),
     day: (iso) => { const [y, m, d] = String(iso).split("-").map(Number); return new Intl.DateTimeFormat(locale(), { month: "short", day: "numeric" }).format(new Date(y, m - 1, d)); },
     duration(seconds) {
@@ -1282,7 +1283,7 @@ import { request as ask } from "../svp-search.js";
   }
 
   window.Studio = {
-    SITE, BASE, h, icon, id, t, fmt, api, errorText, aborted, StudioError, state, on, emit, can, channel, roleKey,
+    SITE, BASE, h, icon, id, t, locale, fmt, api, errorText, aborted, StudioError, state, on, emit, can, channel, roleKey,
     register, navigate, href, parseRoute, replaceUrl, renderRoute, selectChannel, refreshChannels, loadAccess, settings, idle, plain,
     tabs, stateView, actionButton, linkButton, failure, skeleton, field, textInput, select, picker, check, gamePicker, subnav, switchRow, multipleReactionsRow, radios, tagsInput, imageInput, readImage, readThumbnail,
     dialog, confirm, toast, avatar, fillAvatar, status, videoState, deletionNote, visibilityKey, visibilityIcon, publicChannelUrl, paintChrome, signInUrl,

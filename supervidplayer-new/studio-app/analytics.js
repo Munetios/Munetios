@@ -78,7 +78,7 @@
   // Days added up by week or month. An average counts by how many views each day had. Unique viewers can't be added up
   const GROUPED = [...ADDS_UP, "followers", "average", "percentage"];
   function byPart(days, part) {
-    const parts = new Map(), monday = (new Intl.Locale(window.MunetiosExpressive.locale).getWeekInfo?.() || { firstDay: 1 }).firstDay % 7;
+    const parts = new Map(), monday = (new Intl.Locale(S.locale()).getWeekInfo?.() || { firstDay: 1 }).firstDay % 7;
     for (const row of days) {
       const day = new Date(row.day + "T00:00");
       if (part === "month") day.setDate(1); else day.setDate(day.getDate() - (day.getDay() - monday + 7) % 7);
@@ -100,7 +100,7 @@
       before &&= byPart(before, group);
       const span = (row) => row.day === row.last ? fmt.date(row.day + "T00:00") : t("stRangeDates", { start: fmt.date(row.day + "T00:00"), end: fmt.date(row.last + "T00:00") });
       const read = (row) => metric.gaps && metric.get(row) === null ? null : Number(metric.get(row)) || 0;
-      return draw(days.map((row) => ({ tick: group === "month" ? new Intl.DateTimeFormat(window.MunetiosExpressive.locale, { month: "short", year: "2-digit" }).format(new Date(row.day + "T00:00")) : fmt.day(row.day), label: span(row), value: read(row) })), before && { name: earlier.name, values: before.map(read), labels: before.map(span) });
+      return draw(days.map((row) => ({ tick: group === "month" ? new Intl.DateTimeFormat(S.locale(), { month: "short", year: "2-digit" }).format(new Date(row.day + "T00:00")) : fmt.day(row.day), label: span(row), value: read(row) })), before && { name: earlier.name, values: before.map(read), labels: before.map(span) });
     }
     const dayName = (index) => t("stDayN", { n: fmt.number(index + 1) });
     const items = days.map((row, index) => ({ tick: sincePublished ? dayName(index) : fmt.day(row.day), label: (sincePublished ? dayName(index) + " · " : "") + fmt.date(row.day + "T00:00"), value: metric.gaps && metric.get(row) === null ? null : Number(metric.get(row)) || 0 }));
@@ -113,7 +113,7 @@
   // The figures that can be charted by minute
   const BY_MINUTE = ["views", "likes", "dislikes", "likeRatio"];
   function minuteItems(name, minutes) {
-    const metric = METRICS[name], clock = new Intl.DateTimeFormat(window.MunetiosExpressive.locale, { hour: "numeric", minute: "2-digit", hour12: true });
+    const metric = METRICS[name], clock = new Intl.DateTimeFormat(S.locale(), { hour: "numeric", minute: "2-digit", hour12: true });
     return minutes.map((row) => { const at = S.meridiem(clock.format(new Date(row.at))); return { tick: at, label: at, value: metric.get(row) }; });
   }
   function minuteChart(name, minutes) {
@@ -401,7 +401,7 @@
       liveTimer = setTimeout(loadRealtime, REFRESH);
     }
     function paintRealtime() {
-      const hourLabel = (at) => S.meridiem(new Intl.DateTimeFormat(window.MunetiosExpressive.locale, { weekday: "short", hour: "numeric" }).format(new Date(at)));
+      const hourLabel = (at) => S.meridiem(new Intl.DateTimeFormat(S.locale(), { weekday: "short", hour: "numeric", hour12: true }).format(new Date(at)));
       const fact = (key, value) => h("div", {}, [h("dt", { i18n: key }), h("dd", { text: value })]);
       realtime.replaceChildren(
         h("div", { class: "st-card-head" }, [h("h2", { i18n: "stRealtime" })]),

@@ -48,7 +48,7 @@
       };
       frame = requestAnimationFrame(step);
     }
-    const clock = (at, seconds) => S.meridiem(new Intl.DateTimeFormat(window.MunetiosExpressive.locale, { hour: "numeric", minute: "2-digit", ...(seconds ? { second: "2-digit" } : {}) }).format(at));
+    const clock = (at, seconds) => S.meridiem(new Intl.DateTimeFormat(S.locale(), { hour: "numeric", minute: "2-digit", hour12: true, ...(seconds ? { second: "2-digit" } : {}) }).format(at));
     // One point a minute for the last hour, or one a day, ending with the newest count. Who was watching earlier isn't kept anywhere,
     // so that line starts when the counter does
     function points() {

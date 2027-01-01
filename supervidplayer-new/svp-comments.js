@@ -7,7 +7,7 @@
 import { closeLayer, near, openLayer, toggle } from "./svp-popover.js";
 import { vote as saveVote } from "./svp-votes.js";
 import { ownChannels, openDialog, request, search, timeAgo, whatFailed } from "./svp-search.js";
-import { keepChannel } from "./svp-session.js";
+import { keepChannel, keptChannel } from "./svp-session.js";
 import { avatar, bone, channelAddress, channelLink, channelPicture, choiceChips, confirm, count, el, field, goes, openReport, own, textButton, verified, wordsOf } from "./svp-videos.js";
 
 const ui = window.MunetiosExpressive;
@@ -184,12 +184,13 @@ export function createChannel(returnTo) {
 
 /**
  * Where someone writes. It asks a guest to sign in, and someone without a channel to create one.
- * send(text, channel) may throw; what was typed stays then.
+ * send(text, channel) may throw; what was typed stays then. After their session ended, the button still works, and says it failed.
  */
 function composer({ label, signIn, create, action, send, format = false, value = "", limit, cancel, signal, enter = false }) {
   const box = el("div", "svp-write");
   let blocked = ""; // why nothing can be sent now
   let broken = false; // their channel didn't load
+  let ended = false; // their session ended
   let refit = () => {};
   /** The box stays and keeps what's typed, but sends nothing while `why` is set. */
   box.block = (why) => {
@@ -208,11 +209,13 @@ function composer({ label, signIn, create, action, send, format = false, value =
     const go = textButton("mx-btn mx-btn-filled", "send", action);
     const error = el("p", "svp-dialog-error");
     error.setAttribute("role", "alert");
-    const fit = () => { input.style.height = "auto"; input.style.height = `${input.scrollHeight}px`; go.disabled = Boolean(blocked) || !channel || !input.value.trim(); go.title = blocked; };
+    const fit = () => { input.style.height = "auto"; input.style.height = `${input.scrollHeight}px`; go.disabled = !ended && (Boolean(blocked) || !channel || !input.value.trim()); go.title = ended ? "" : blocked; };
     refit = fit;
     const submit = async () => {
       const text = input.value.trim();
-      if (!text || go.disabled) return;
+      if (go.disabled) return;
+      if (ended && (!text || !channel)) return void (error.textContent = t("errCommentProcess")); // their session ended
+      if (!text) return;
       go.disabled = true;
       error.textContent = "";
       try {
@@ -233,6 +236,7 @@ function composer({ label, signIn, create, action, send, format = false, value =
       else if (event.key === "Enter" && (enter ? !event.shiftKey : event.ctrlKey || event.metaKey)) { event.preventDefault(); void submit(); }
       else if (event.key === "Escape" && cancel) { event.preventDefault(); cancel(); }
     });
+    go.addEventListener("mousedown", (event) => event.preventDefault()); // the formatting tools come and go with the focus, which would move it away from the pointer
     go.addEventListener("click", submit);
     const stop = cancel && el("button", "mx-btn", t("svpCancel"));
     if (stop) { stop.type = "button"; stop.addEventListener("click", cancel); }
@@ -254,6 +258,8 @@ function composer({ label, signIn, create, action, send, format = false, value =
     if (!broken) box.replaceChildren(bone("svp-write-bone"));
     broken = false;
     await settings.ready;
+    ended = settings.invalid();
+    if (ended) return void draw(keptChannel()); // it stays as signed in, and sending fails
     if (!settings.signedIn()) {
       const link = el("a", "mx-btn mx-btn-filled", [ui.icon("log-in"), el("span", "", signIn)]);
       link.href = window.SVPPages.signin({ continue: location.pathname + location.search });
@@ -275,6 +281,7 @@ function composer({ label, signIn, create, action, send, format = false, value =
     }
   }
   document.addEventListener("svp-channel-change", start, { signal });
+  document.addEventListener("svp-settings-change", () => { if (ended !== settings.invalid()) void start(); }, { signal }); // their session can end, or come back, while they write
   void start().then(() => { if (cancel) box.querySelector("textarea")?.focus({ preventScroll: true }); });
   return box;
 }

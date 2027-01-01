@@ -6,7 +6,7 @@
   "use strict";
   const S = window.Studio;
   const { h, icon, t, fmt, api, errorText } = S;
-  const langName = (code) => { try { return new Intl.DisplayNames([window.MunetiosExpressive.locale], { type: "language" }).of(code) || code; } catch { return code; } };
+  const langName = (code) => { try { return new Intl.DisplayNames([S.locale()], { type: "language" }).of(code) || code; } catch { return code; } };
 
   async function renderList(ctx) {
     const { view } = ctx;

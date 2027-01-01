@@ -111,7 +111,7 @@
   function sorter(sort) {
     if (sort === "oldest") return (a, b) => String(dateOf(a)).localeCompare(String(dateOf(b)));
     if (sort === "views") return (a, b) => (Number(b.viewCount) || 0) - (Number(a.viewCount) || 0);
-    if (sort === "title") return (a, b) => String(a.title || textOf(a)).localeCompare(String(b.title || textOf(b)), window.MunetiosExpressive.locale, { sensitivity: "base" });
+    if (sort === "title") return (a, b) => String(a.title || textOf(a)).localeCompare(String(b.title || textOf(b)), S.locale(), { sensitivity: "base" });
     return (a, b) => String(dateOf(b)).localeCompare(String(dateOf(a)));
   }
   function setParams(changes) {

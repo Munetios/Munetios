@@ -44,7 +44,7 @@
       submit.replaceChildren(...[icon(scheduled ? "calendar-clock" : editing ? "save" : "send"), h("span", { i18n: editing ? "stSaveChanges" : scheduled ? "stSchedule" : "stPost" })].filter(Boolean));
     }
     function paintPreview() {
-      const head = h("div", { class: "st-post-preview-head" }, [S.avatar(channel?.name, channel?.profilePictureUrl, "md"), h("span", { class: "st-list-text" }, [h("bdi", { class: "st-list-title", text: channel?.name || "" }), h("span", { class: "st-list-sub", text: draft.visibility === "scheduled" && draft.publishAt ? t("stScheduledFor", { date: window.MunetiosUI.formatPickerValue("datetime", draft.publishAt, window.MunetiosExpressive.locale) }) : t(S.visibilityKey(draft.visibility)) })])]);
+      const head = h("div", { class: "st-post-preview-head" }, [S.avatar(channel?.name, channel?.profilePictureUrl, "md"), h("span", { class: "st-list-text" }, [h("bdi", { class: "st-list-title", text: channel?.name || "" }), h("span", { class: "st-list-sub", text: draft.visibility === "scheduled" && draft.publishAt ? t("stScheduledFor", { date: window.MunetiosUI.formatPickerValue("datetime", draft.publishAt, S.locale()) }) : t(S.visibilityKey(draft.visibility)) })])]);
       const parts = [head];
       if (draft.type === "supanote") {
         parts.push(h("h4", { dir: "auto", style: "margin:0;font-size:24px;font-weight:300", text: draft.noteTitle || t("stNoteTitlePlaceholder") }), h("p", { dir: "auto", text: draft.noteText }));

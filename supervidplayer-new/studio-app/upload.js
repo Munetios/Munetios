@@ -20,8 +20,8 @@
   const LANGS = ["ar", "bn", "co", "cs", "da", "de", "el", "en", "es", "fa", "fi", "fil", "fr", "he", "hi", "hu", "id", "it", "ja", "ko", "ms", "nl", "no", "pl", "pt", "ro", "ru", "sv", "sw", "ta", "th", "tr", "uk", "ur", "vi", "zh-Hans", "zh-Hant"];
   function languageItems(list = LANGS, { none = true } = {}) {
     let names;
-    try { names = new Intl.DisplayNames([window.MunetiosExpressive.locale], { type: "language" }); } catch { names = null; }
-    const items = list.map((code) => ({ value: code, label: names?.of(code) || code })).sort((a, b) => a.label.localeCompare(b.label, window.MunetiosExpressive.locale));
+    try { names = new Intl.DisplayNames([S.locale()], { type: "language" }); } catch { names = null; }
+    const items = list.map((code) => ({ value: code, label: names?.of(code) || code })).sort((a, b) => a.label.localeCompare(b.label, S.locale()));
     return none ? [{ value: "", key: "stNotSet" }, ...items] : items;
   }
   const CATEGORIES = ["standard", "film", "autos", "music", "pets", "sports", "travel", "gaming", "people", "comedy", "entertainment", "news", "howto", "education", "science", "nonprofits", "podcasts"];
@@ -74,7 +74,7 @@
   let seq = 0;
   const notify = () => S.emit("uploads", [...sessions.values()]);
   function ensureTray() {
-    tray ||= mu.uploadTray({ title: t("stUploads"), collapseLabel: t("stCollapse"), expandLabel: t("stExpand"), closeLabel: t("stClose") });
+    tray ||= mu.uploadTray({ title: t("stUploads"), collapseLabel: t("stCollapse"), expandLabel: t("stExpand"), closeLabel: t("stClose"), cancelLabel: t("stCancel"), pauseLabel: t("stPause"), resumeLabel: t("stResume"), retryLabel: t("stTryAgain") });
     return tray;
   }
   function paintTray(session) {

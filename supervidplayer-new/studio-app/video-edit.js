@@ -614,7 +614,10 @@
     function colorField(key, read, write) {
       const labelId = S.id("cl"), dot = h("span", { class: "st-ed-dot", "aria-hidden": "true" }), code = h("span", { dir: "ltr" });
       const paint = () => { dot.style.background = read(); code.textContent = read().toUpperCase(); };
-      const button = h("button", { type: "button", class: "mu-picker-field", "aria-labelledby": labelId, "aria-haspopup": "dialog", onClick: () => window.MunetiosUI.pickColor({ anchor: button, value: read(), onPick: (value) => { write(value); paint(); commit(); } }) }, [dot, code]);
+      const button = h("button", { type: "button", class: "mu-picker-field", "aria-labelledby": labelId, "aria-haspopup": "dialog", onClick: () => window.MunetiosUI.pickColor({
+        anchor: button, value: read(), locale: S.locale(), swatchNames: t("svpPickNames").split("|"),
+        labels: { color: t(key), hex: t("svpPickHex"), hue: t("svpPickHue"), area: t("svpPickArea"), eyedropper: t("svpPickScreen") },
+        onPick: (value) => { write(value); paint(); commit(); } }) }, [dot, code]);
       paint(); fields.push(paint);
       return S.field(key, button, { labelId });
     }
@@ -764,7 +767,7 @@
         S.select("stFrameRate", { value: String(project.fps), items: [...new Set([fps, 24, 25, 30, 50, 60])].sort((a, b) => a - b).map((value) => ({ value: String(value), label: fmt.number(value) })), onChange: (value) => { project.fps = Number(value); commit(); paint(); } }),
         colorField("stEdBackdrop", () => project.background, (value) => { project.background = value.toUpperCase(); }),
         heading("stEdShortcuts"),
-        h("dl", { class: "st-ed-shortcuts" }, [["Space", "stEdKeyPlay"], ["S", "stEdSplit"], ["Delete", "stDelete"], ["Ctrl D", "stDuplicate"], ["Ctrl C, Ctrl V", "stEdKeyCopy"], ["Ctrl Z, Ctrl Y", "stEdKeyUndo"], ["← →", "stEdKeyFrame"], ["J, L", "stEdKeyJump"]].map(([keys, key]) => h("div", {}, [h("dt", {}, [h("kbd", { dir: "ltr", text: keys })]), h("dd", { i18n: key })]))),
+        h("dl", { class: "st-ed-shortcuts" }, [[t("stEdKeySpace"), "stEdKeyPlay"], ["S", "stEdSplit"], [t("stEdKeyDelete"), "stDelete"], ["Ctrl D", "stDuplicate"], ["Ctrl C, Ctrl V", "stEdKeyCopy"], ["Ctrl Z, Ctrl Y", "stEdKeyUndo"], ["← →", "stEdKeyFrame"], ["J, L", "stEdKeyJump"]].map(([keys, key]) => h("div", {}, [h("dt", {}, [h("kbd", { dir: "ltr", text: keys })]), h("dd", { i18n: key })]))),
       ];
     }
     const nameOfFound = ({ type, item }) => (type === "overlay" ? nameOf(item) : type === "sound" ? item.name : media.get(item.src)?.name || "");
@@ -860,7 +863,7 @@
         const state = { level: 6, gap: 0.6, pad: 0.12 }, result = h("p", { class: "st-muted", role: "status" }), cut = action("stEdSilenceCut", "scissors", () => { const quiet = silences(state); if (!quiet.length) return; stage.pause(); ripple(() => { project.clips = cutQuiet(quiet); }); after({ reselect: null }); S.toast(t("stEdSilenceDone", { time: clock(quiet.reduce((sum, item) => sum + item.length, 0), 1) }), "success"); count(); });
         const count = () => { const quiet = silences(state), some = project.clips.some((clip) => clip.kind === "video" && !clip.muted && waves.get(clip.src)); result.textContent = !some ? t("stEdSilenceWait") : quiet.length ? t("stEdSilenceFound", { n: fmt.number(quiet.length), time: clock(quiet.reduce((sum, item) => sum + item.length, 0), 1) }) : t("stEdSilenceNone"); cut.disabled = !quiet.length; };
         const tracks = (video.captions || []).filter((track) => track.status !== "draft" || track.kind !== "auto");
-        const language = tracks.length ? S.select("stCaptionLanguage", { value: tracks[0].language + "|" + tracks[0].kind, items: tracks.map((track) => ({ value: track.language + "|" + track.kind, label: new Intl.DisplayNames([window.MunetiosExpressive.locale], { type: "language" }).of(track.language) + (track.kind === "auto" ? " (" + t("stCaptionAuto") + ")" : "") })) }) : null;
+        const language = tracks.length ? S.select("stCaptionLanguage", { value: tracks[0].language + "|" + tracks[0].kind, items: tracks.map((track) => ({ value: track.language + "|" + track.kind, label: new Intl.DisplayNames([S.locale()], { type: "language" }).of(track.language) + (track.kind === "auto" ? " (" + t("stCaptionAuto") + ")" : "") })) }) : null;
         const burn = action("stEdBurn", "captions", () => void busyWhile(burn, async () => {
           try {
             const [code, kind] = language.box.value.split("|"), { cues = [] } = await api("videos", { query: { id: video.id, captions: code, kind }, signal: ctx.signal });
