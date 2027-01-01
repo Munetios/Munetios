@@ -29,7 +29,7 @@ export function endItem(item) {
     node = link("playlist", window.SVPPages.playlists({ list: item.playlist.id }), [ui.icon("list-video"), label(item.playlist.title)]);
   } else if (item.channel) {
     const { id, name, username, avatar: face, following, own: mine } = item.channel;
-    const about = link("channel", channelAddress(id, username), [avatar(name, safeMedia(face), "mx-avatar-md"), label(name)]);
+    const about = link("channel", channelAddress(id, username), [avatar(name, face, "mx-avatar-md"), label(name)]);
     if (item.type === "follow" && !mine) {
       const [button] = followControls(followState({ id, name, following: following || guestFollowing(id) }));
       about.className = "svp-end-who";
