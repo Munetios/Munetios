@@ -53,7 +53,7 @@
     "pt-BR": {
       uploadVideo: "Enviar vídeo", goLive: "Fazer transmissão ao vivo", createPlaylist: "Criar playlist", createPost: "Criar postagem",
       shorts: "Shorts", trending: "Ranking", followers: "Seguidores",
-      yourChannel: "Seu canal", history: "Histórico", playlists: "Playlists", clips: "Clipes", downloads: "Downloads", notifications: "Notificações", signIn: "Fazer login", accountFor: "Conta: {name}",
+      yourChannel: "Seu canal", history: "Histórico", playlists: "Playlists", clips: "Clipes", downloads: "Downloads", notifications: "Notificações", signIn: "Entrar", accountFor: "Conta: {name}",
       watchLater: "Assistir mais tarde", likedDisliked: "Gostei e Não gostei",
       music: "Música", gaming: "Jogos", live: "Ao vivo", podcasts: "Podcasts", learning: "Aprendizado", news: "Notícias",
       reportHistory: "Histórico de denúncias",
@@ -1204,7 +1204,7 @@
     "fr-FR": ["Déplacer le mini-lecteur","Redimensionner le mini-lecteur","Le mode image dans l’image du navigateur est indisponible.","Voici à quoi ressemblent les sous-titres","Connectez-vous pour signaler","Personnaliser l’accueil","Cette vidéo peut ne pas convenir à tout le monde","Si des enfants ou des adolescents sont à proximité, nous vous recommandons de ne pas regarder cette vidéo.","Confirmez votre date de naissance pour regarder cette vidéo","Choisissez votre date de naissance","Continuer quand même"],
     "de": ["Miniplayer verschieben","Größe des Miniplayers ändern","Die Bild-in-Bild-Funktion des Browsers ist nicht verfügbar.","So sehen Untertitel aus","Zum Melden anmelden","Startseite anpassen","Dieses Video ist möglicherweise nicht für alle geeignet","Wenn Kinder oder Jugendliche in der Nähe sind, empfehlen wir, dieses Video zu überspringen.","Bestätige dein Geburtsdatum, um dieses Video anzusehen","Wähle dein Geburtsdatum aus","Trotzdem fortfahren"],
     "it": ["Sposta il miniplayer","Ridimensiona il miniplayer","Il picture-in-picture del browser non è disponibile.","Ecco come appaiono i sottotitoli","Accedi per segnalare","Personalizza la Home","Questo video potrebbe non essere adatto a tutti","Se ci sono bambini o adolescenti nelle vicinanze, ti consigliamo di saltare il video.","Conferma la data di nascita per guardare questo video","Scegli la tua data di nascita","Continua comunque"],
-    "pt-BR": ["Mover o miniplayer","Redimensionar o miniplayer","O picture-in-picture do navegador está indisponível.","As legendas aparecem assim","Faça login para denunciar","Personalizar a página inicial","Este vídeo pode ser impróprio para algumas pessoas","Se houver crianças ou adolescentes por perto, recomendamos pular este vídeo.","Confirme sua data de nascimento para assistir a este vídeo","Escolha sua data de nascimento","Continuar mesmo assim"],
+    "pt-BR": ["Mover o miniplayer","Redimensionar o miniplayer","O picture-in-picture do navegador está indisponível.","As legendas aparecem assim","Entre para denunciar","Personalizar a página inicial","Este vídeo pode ser impróprio para algumas pessoas","Se houver crianças ou adolescentes por perto, recomendamos pular este vídeo.","Confirme sua data de nascimento para assistir a este vídeo","Escolha sua data de nascimento","Continuar mesmo assim"],
     "pt-PT": ["Mover o minileitor","Redimensionar o minileitor","O modo imagem na imagem do navegador está indisponível.","As legendas são apresentadas assim","Inicie sessão para denunciar","Personalizar a página inicial","Este vídeo pode ser impróprio para algumas pessoas","Se houver crianças ou adolescentes por perto, recomendamos que não veja este vídeo.","Confirme a sua data de nascimento para ver este vídeo","Escolha a sua data de nascimento","Continuar mesmo assim"],
     "zh-CN": ["移动迷你播放器","调整迷你播放器大小","浏览器的画中画功能不可用。","字幕显示效果","登录后举报","自定义首页","此视频可能不适合部分用户","如果有儿童或青少年在场，建议跳过此视频。","请确认出生日期后观看此视频","选择出生日期","仍要继续"],
     "zh-TW": ["移動迷你播放器","調整迷你播放器大小","瀏覽器的子母畫面功能無法使用。","字幕顯示效果","登入後檢舉","自訂首頁","這部影片可能不適合部分使用者","如果有孩童或青少年在場，建議略過這部影片。","請確認出生日期後觀看這部影片","選擇出生日期","仍要繼續"],
@@ -1254,7 +1254,7 @@
     "fr-FR": ["Votre session a expiré. Reconnectez-vous pour utiliser votre compte.", "Se reconnecter", "Se déconnecter de ce compte Munetios dans ce navigateur ?"],
     de: ["Deine Sitzung ist abgelaufen. Melde dich erneut an, um dein Konto zu verwenden.", "Erneut anmelden", "Möchtest du dich in diesem Browser von diesem Munetios-Konto abmelden?"],
     it: ["La sessione è scaduta. Accedi di nuovo per usare il tuo account.", "Accedi di nuovo", "Vuoi uscire da questo account Munetios in questo browser?"],
-    "pt-BR": ["Sua sessão expirou. Faça login novamente para usar sua conta.", "Fazer login novamente", "Quer sair desta conta Munetios neste navegador?"],
+    "pt-BR": ["Sua sessão expirou. Entre novamente para usar sua conta.", "Entrar novamente", "Quer sair desta conta Munetios neste navegador?"],
     "pt-PT": ["A tua sessão expirou. Inicia sessão novamente para usares a tua conta.", "Iniciar sessão novamente", "Queres terminar sessão nesta conta Munetios neste navegador?"],
     "zh-CN": ["会话已失效。请重新登录以使用你的账号。", "重新登录", "要在此浏览器中退出此 Munetios 账号吗？"],
     "zh-TW": ["工作階段已失效。請重新登入以使用你的帳戶。", "重新登入", "要在此瀏覽器中登出此 Munetios 帳戶嗎？"],
@@ -1348,7 +1348,7 @@
   ],
   "pt-BR": [
     "Sua sessão é inválida.",
-    "Faça login novamente ou saia da conta antes de seguir canais."
+    "Entre novamente ou saia da conta antes de seguir canais."
   ],
   "pt-PT": [
     "A tua sessão é inválida.",

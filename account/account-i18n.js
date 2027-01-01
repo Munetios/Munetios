@@ -262,7 +262,7 @@
     deleteAccountWrong: "Impossibile eliminare l’account perché la password non è corretta.", accountDeleted: "Account eliminato"
   };
   const ptBR = {
-    accountMenu: "Menu da conta", signIn: "Fazer login", synced: "Sincronizado", e2e: "Criptografia de ponta a ponta", syncing: "Sincronizando…",
+    accountMenu: "Menu da conta", signIn: "Entrar", synced: "Sincronizado", e2e: "Criptografia de ponta a ponta", syncing: "Sincronizando…",
     syncFailed: "Não foi possível sincronizar. Salvo neste dispositivo", syncLocked: "A sincronização está pausada neste dispositivo", unlockSync: "Ativar a sincronização",
     workspaces: "Espaços de trabalho", personal: "Pessoal", switchAccounts: "Trocar de conta", noOtherAccounts: "Nenhuma outra conta está conectada",
     addAccount: "Adicionar conta", accountSettings: "Configurações da conta", signOut: "Sair",

@@ -67,10 +67,48 @@
       someone uses its tabs. It stays with the page in the browser's history, so Back and reloading don't lose it. */
   const openedFrom = () => history.state?.svpFrom || "";
   const leaving = () => (page() === "explore" && params().get("topic") === "game" ? openedFrom() : page());
+  /* NotComeOne waits 30 seconds before another page opens. What's there stays until then, and choosing something else starts
+     over. Tabs and filters of the same page don't wait, and neither does Studio, where someone could still be changing something. */
+  const slow = /notcomeone/i.test(navigator.userAgent);
+  const WAIT = 30;
+  let waiting = null;
+  const elsewhere = (link) => {
+    const to = new URL(link, location.href), now = params();
+    return to.pathname !== location.pathname || ["v", "c", "q", "list", "game"].some((name) => (to.searchParams.get(name) || "") !== (now.get(name) || ""));
+  };
+  function stopWaiting() {
+    if (!waiting) return;
+    clearTimeout(waiting.timer);
+    waiting.bar.remove();
+    waiting = null;
+  }
+  function wait(link) {
+    const ui = window.MunetiosExpressive, top = scrollY;
+    queueMicrotask(() => scrollTo({ top, behavior: "instant" })); // whoever asked goes to the top of the new page, which isn't here yet
+    const text = ui.t("svpNavWait", { n: new Intl.NumberFormat(ui.locale).format(WAIT) });
+    const bar = document.createElement("div");
+    bar.className = "svp-nav-wait";
+    bar.setAttribute("role", "progressbar");
+    bar.setAttribute("aria-label", text);
+    document.body.append(bar);
+    ui.toast(text, { icon: "hourglass" });
+    waiting = { bar, timer: setTimeout(() => {
+      stopWaiting();
+      arrive(link);
+      scrollTo({ top: 0, behavior: "instant" });
+    }, WAIT * 1000) };
+  }
+  addEventListener("popstate", stopWaiting);
+
   /** Goes to an address without loading the site again, except to Studio and back from it: Studio is a page of its own. */
   function go(link) {
     if (page() === "embed") return void window.open(link, "_blank", "noopener");
+    stopWaiting();
     if (isStudio(new URL(link, location.href).pathname) !== (page() === "studio")) return location.assign(link);
+    if (slow && page() !== "studio" && elsewhere(link)) return wait(link);
+    arrive(link);
+  }
+  function arrive(link) {
     if (link !== location.pathname + location.search) history.pushState({ svpFrom: leaving() }, "", link);
     document.dispatchEvent(new Event("svp-route-change"));
   }

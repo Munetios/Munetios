@@ -110,7 +110,7 @@
       svpWtNoTranscript: "Este vídeo ainda não tem transcrição.", svpWtVideoDetails: "Detalhes do vídeo", svpWtWatching: "{n} assistindo agora",
       svpWtDuration: "Duração", svpWtLikes: "Gostei", svpWtDislikes: "Não gostei", svpWtWeek: "Semana {n}", svpWtHashtags: "Hashtags",
       svpChatTitle: "Chat ao vivo", svpChatPlaceholder: "Diga algo…", svpChatSend: "Enviar", svpChatEmpty: "Nenhuma mensagem ainda. Diga oi!",
-      svpChatEnded: "Este chat terminou.", svpChatOff: "O chat está desativado neste vídeo.", svpChatSignIn: "Faça login para conversar",
+      svpChatEnded: "Este chat terminou.", svpChatOff: "O chat está desativado neste vídeo.", svpChatSignIn: "Entre para conversar",
       svpChatCreateChannel: "Crie um canal para conversar", svpChatSendFailed: "Não foi possível enviar sua mensagem. Tente de novo.",
       svpChatLoadFailed: "Não foi possível atualizar o chat. Tentando de novo…", svpChatHeld: "Aguardando revisão", svpChatDelete: "Excluir mensagem",
       svpChatNewMessages: "Novas mensagens",

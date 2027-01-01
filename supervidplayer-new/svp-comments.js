@@ -6,10 +6,11 @@
  */
 import { closeLayer, near, openLayer, toggle } from "./svp-popover.js";
 import { vote as saveVote } from "./svp-votes.js";
+import { commentName } from "./svp-comment-card.js";
 import { emojiButton } from "./svp-emoji.js";
 import { ownChannels, openDialog, request, search, timeAgo, whatFailed } from "./svp-search.js";
 import { keepChannel, keptChannel } from "./svp-session.js";
-import { avatar, bone, channelAddress, channelLink, channelPicture, choiceChips, confirm, count, el, field, goes, openReport, own, textButton, verified, wordsOf } from "./svp-videos.js";
+import { avatar, bone, channelAddress, channelPicture, choiceChips, confirm, count, el, field, goes, openReport, own, textButton, verified, wordsOf } from "./svp-videos.js";
 
 const ui = window.MunetiosExpressive;
 const settings = window.SVPSettings;
@@ -453,7 +454,7 @@ export function openComments(panel, video, { seek = null, signal, target = "vide
     item.append(
       channelPicture(comment.authorChannelId, comment.authorName, comment.authorHandle, comment.authorAvatar, "mx-avatar-sm"),
       el("div", "svp-comment-body", [
-        el("div", "svp-comment-head", [channelLink(comment.authorChannelId, comment.authorName, comment.authorHandle), comment.authorVerified ? verified() : null, comment.creator ? el("span", "svp-result-badge is-creator", t("svpChatCreator")) : null, when, edited]),
+        el("div", "svp-comment-head", [commentName(comment, { channelId: video.channelId, channelName: video.channelName || video.channel?.name, target: video.id }), comment.authorVerified ? verified() : null, comment.creator ? el("span", "svp-result-badge is-creator", t("svpChatCreator")) : null, when, edited]),
         flags, text,
         el("div", "svp-comment-actions", [...votes.map(({ button }) => button), reply]),
         place,

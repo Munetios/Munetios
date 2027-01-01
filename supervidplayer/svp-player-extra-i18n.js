@@ -100,7 +100,7 @@
       "Taxa de quadros", "{n} Mbps", "{n} s", "{dropped} de {total}", "Indisponível", "Aumento de volume",
       "O aumento de volume não está disponível neste navegador", "Modo ambiente", "Picture-in-picture (sistema)", "Pausado pelo timer de sono", "Ações do Short", "Remixar",
       "Mais", "Remixar como clipe", "Título", "Início (segundos)", "Fim (segundos)", "Usar o tempo atual",
-      "Canal", "Visibilidade", "Criar clipe", "Clipe criado. Ele ficará pronto após o processamento.", "Faça login para remixar este vídeo", "Crie um canal para fazer clipes",
+      "Canal", "Visibilidade", "Criar clipe", "Clipe criado. Ele ficará pronto após o processamento.", "Entre para remixar este vídeo", "Crie um canal para fazer clipes",
       "Adicione um título", "O fim precisa ser pelo menos 1 segundo depois do início", "Não foi possível criar o clipe.", "O criador desativou os clipes deste vídeo",
       "Espaço", "Início", "Fim", "Shift",
     ],

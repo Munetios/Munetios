@@ -589,3 +589,28 @@
 [data-svp-block-live-chat] :is(#svpTabChat, #svpPanelChat) {
   display: none !important;
 }
+
+/* NotComeOne waits before another page opens (svp-pages.js) */
+.svp-nav-wait {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 3000;
+  height: 6px;
+  pointer-events: none;
+}
+.svp-nav-wait::after {
+  content: "";
+  display: block;
+  height: 100%;
+  border-radius: 0 999px 999px 0;
+  background: var(--mx-grad);
+  transform-origin: left;
+  animation: svp-nav-wait 30s linear both;
+}
+.svp-nav-wait:dir(rtl)::after {
+  border-radius: 999px 0 0 999px;
+  transform-origin: right;
+}
+@keyframes svp-nav-wait {
+  from { transform: scaleX(0); }
+}
