@@ -317,16 +317,17 @@ function drawComments({ video, comments }) { comments.say(Number.isFinite(video.
 
 /* Likes */
 const rated = ({ likeCount, dislikeCount }) => likeCount !== null && likeCount !== undefined && dislikeCount !== null;
+// Counts on the buttons, whatever the percentage setting says; the percentage is in About
 function drawRatings({ video, like, dislike, removers }) {
   for (const [value, one] of [["like", like], ["dislike", dislike]]) {
-    const [amount, all] = [Number(video[`${value}Count`]) || 0, (Number(video.likeCount) || 0) + (Number(video.dislikeCount) || 0)];
-    one.say(!rated(video) ? null : settings.get().reactionPercent && all ? new Intl.NumberFormat(ui.locale, { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(amount / all) : compact(amount));
+    one.say(rated(video) ? compact(Number(video[`${value}Count`]) || 0) : null);
     const mine = video.multipleReactions ? ownOf(video, value) : 0, remover = removers[Number(value === "dislike")];
     one.button.setAttribute("aria-pressed", String(video.multipleReactions ? mine > 0 : video.selectedReaction === value));
     if (!mine && remover.button === document.activeElement) one.button.focus(); // the keyboard keeps its place
     remover.button.hidden = !mine;
     remover.say(mine ? compact(mine) : null);
   }
+  if (side?.slide.video === video) side.rate?.();
 }
 function pop({ mark }, on = true) {
   mark.classList.remove("is-popping");
@@ -771,8 +772,19 @@ function drawAbout(panel, video, seek) {
   facts.append(...[
     date ? fact("svpPublishedOn", fullDate(date)) : [],
     video.durationSeconds ? fact("svpWtDuration", clock(video.durationSeconds)) : [],
-    rated(video) ? [...fact("svpWtLikes", exact(video.likeCount || 0)), ...fact("svpWtDislikes", exact(video.dislikeCount || 0))] : [],
   ].flat());
+  // Likes, dislikes, and the share of likes, kept right while someone rates the Short
+  let ratings = [];
+  side.rate = () => {
+    for (const node of ratings) node.remove();
+    const [likes, all] = [Number(video.likeCount) || 0, (Number(video.likeCount) || 0) + (Number(video.dislikeCount) || 0)];
+    ratings = !rated(video) ? [] : [
+      ...fact("svpWtLikes", exact(likes)), ...fact("svpWtDislikes", exact(all - likes)),
+      ...(all ? fact("svpShLikeRatio", new Intl.NumberFormat(ui.locale, { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(likes / all)) : []),
+    ];
+    facts.append(...ratings);
+  };
+  side.rate();
   const tags = (Array.isArray(video.tags) ? video.tags : []).filter((tag) => typeof tag === "string" && tag.trim()).map((tag) => {
     const chip = el("button", "mx-chip", own(tag));
     chip.type = "button";
