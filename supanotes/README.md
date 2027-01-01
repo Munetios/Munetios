@@ -45,5 +45,5 @@ See [LICENSE](LICENSE) for full terms.
 
 ---
 
-© 2026 Munetios.
+© 2027 Munetios.
 "SupaNotes" and "Munetios" are trademarks of Munetios.
