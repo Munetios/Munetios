@@ -215,10 +215,11 @@
     const { view, route } = ctx;
     const filters = { q: route.params.get("q") || "", genre: route.params.get("genre") || "", mood: route.params.get("mood") || "", length: route.params.get("length") || "" };
     view.append(h("header", { class: "st-page-head" }, [h("div", {}, [h("h1", { i18n: "stAudioTitle" }), h("p", { i18n: "stAudioBody" })])]));
-    const setParam = (key, value) => { filters[key] = value; const url = new URL(location.href); if (value) url.searchParams.set(key, value); else url.searchParams.delete(key); S.replaceUrl(url.pathname + url.search); paint(); };
+    const setParam = (key, value) => { filters[key] = value; const url = new URL(location.href); if (value) url.searchParams.set(key, value); else url.searchParams.delete(key); S.replaceUrl(url.pathname + url.search, ctx); paint(); };
     const search = S.textInput("stSearchAudio", { value: filters.q, type: "search" });
     let debounce = 0;
     search.input.addEventListener("input", () => { clearTimeout(debounce); debounce = setTimeout(() => setParam("q", search.input.value.trim()), 200); });
+    ctx.onHide(() => { clearTimeout(debounce); search.input.value = filters.q; }); // a search that didn't start yet isn't for the next page
     const toolbar = h("div", { class: "st-toolbar" }, [
       search,
       S.select("stGenre", { value: filters.genre, items: [{ value: "", key: "stAllGenres" }, ...GENRES.map((value) => ({ value, key: "stGenre_" + value }))], onChange: (value) => setParam("genre", value) }),

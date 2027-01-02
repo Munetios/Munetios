@@ -114,10 +114,10 @@
     if (sort === "title") return (a, b) => String(a.title || textOf(a)).localeCompare(String(b.title || textOf(b)), S.locale(), { sensitivity: "base" });
     return (a, b) => String(dateOf(b)).localeCompare(String(dateOf(a)));
   }
-  function setParams(changes) {
+  function setParams(ctx, changes) {
     const url = new URL(location.href);
     for (const [key, value] of Object.entries(changes)) { if (value) url.searchParams.set(key, value); else url.searchParams.delete(key); }
-    S.replaceUrl(url.pathname + url.search);
+    S.replaceUrl(url.pathname + url.search, ctx);
   }
 
   async function render(ctx) {
@@ -151,11 +151,12 @@
 
     const search = S.textInput("stSearchContent", { value: filters.q, type: "search" });
     search.classList.add("is-search");
-    const sort = S.select("stSortBy", { value: filters.sort, items: sortItems(), onChange: (value) => { filters.sort = value; setParams({ sort: value }); paint(true); } });
-    const status = S.select("stStatus", { value: filters.status, items: tab === "posts" ? postStatusItems() : videoStatusItems(), onChange: (value) => { filters.status = value; setParams({ status: value }); paint(true); } });
-    const visibility = S.select("stVisibility", { value: filters.visibility, items: visibilityItems(), onChange: (value) => { filters.visibility = value; setParams({ visibility: value }); paint(true); } });
+    const sort = S.select("stSortBy", { value: filters.sort, items: sortItems(), onChange: (value) => { filters.sort = value; setParams(ctx, { sort: value }); paint(true); } });
+    const status = S.select("stStatus", { value: filters.status, items: tab === "posts" ? postStatusItems() : videoStatusItems(), onChange: (value) => { filters.status = value; setParams(ctx, { status: value }); paint(true); } });
+    const visibility = S.select("stVisibility", { value: filters.visibility, items: visibilityItems(), onChange: (value) => { filters.visibility = value; setParams(ctx, { visibility: value }); paint(true); } });
     let debounce = 0;
-    search.input.addEventListener("input", () => { clearTimeout(debounce); debounce = setTimeout(() => { filters.q = search.input.value.trim(); setParams({ q: filters.q }); paint(true); }, 200); });
+    search.input.addEventListener("input", () => { clearTimeout(debounce); debounce = setTimeout(() => { filters.q = search.input.value.trim(); setParams(ctx, { q: filters.q }); paint(true); }, 200); });
+    ctx.onHide(() => { clearTimeout(debounce); search.input.value = filters.q; }); // a search that didn't start yet isn't for the next tab
     const topSearch = document.querySelector("[data-st-search] input");
     if (topSearch && filters.q) topSearch.value = filters.q;
     const card = h("section", { class: "st-card", "aria-label": t({ videos: "stTabVideos", shorts: "stTabShorts", posts: "stTabPosts" }[tab]) }, [h("div", { class: "st-toolbar" }, [search, sort, status, visibility])]);

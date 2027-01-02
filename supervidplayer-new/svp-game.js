@@ -258,6 +258,11 @@ export function drawGame(view, kit) {
     tabs.append(tab);
     return tab;
   });
+  // The arrow keys move the shared tabs; the page follows
+  tabs.addEventListener("keyup", (event) => {
+    const tab = event.target.closest?.('[role="tab"]');
+    if (/^(Arrow|Home|End)/.test(event.key) && tab && tab.value !== view.state.show) tab.click();
+  });
   function choose() {
     const { show } = view.state;
     let panel = panels.get(show);

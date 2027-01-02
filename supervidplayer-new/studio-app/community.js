@@ -18,20 +18,22 @@
   // The list with its tabs and tools; with videoId, only that video's comments (the video's Edit page)
   async function mount(ctx, view, { videoId = "" } = {}) {
     const { route } = ctx;
-    let state = videoId ? "published" : STATES.some((item) => item.value === route.params.get("state")) ? route.params.get("state") : "held";
+    let state = STATES.some((item) => item.value === route.params.get("state")) ? route.params.get("state") : videoId ? "published" : "held";
     const filters = { q: route.params.get("q") || "", videoId: videoId || route.params.get("video") || "" };
-    const tabBar = S.tabs(STATES.map((item) => (videoId ? item : { ...item, href: S.BASE + "/community?" + new URLSearchParams({ state: item.value }) })), state, { label: "stCommentQueues", onSelect: (value) => { state = value; for (const tab of tabBar.querySelectorAll('[role="tab"]')) tab.setAttribute("aria-selected", String(tab.dataset.value === value)); window.MunetiosExpressive.enhance(tabBar); void load(true); } });
+    const tabBar = S.tabs(STATES.map((item) => (videoId ? item : { ...item, href: S.BASE + "/community?" + new URLSearchParams({ state: item.value }) })), state, { label: "stCommentQueues", onSelect: (value) => { state = value; remember("state", value === "published" ? "" : value); for (const tab of tabBar.querySelectorAll('[role="tab"]')) tab.setAttribute("aria-selected", String(tab.dataset.value === value)); window.MunetiosExpressive.enhance(tabBar); void load(true); } });
     view.append(tabBar);
     const search = S.textInput("stSearchComments", { value: filters.q, type: "search" });
     search.classList.add("is-search");
     const videoFilter = S.select("stFilterVideo", { value: filters.videoId, items: [{ value: "", key: "stAllVideos" }] , onChange: (value) => { filters.videoId = value; setParam("video", value); void load(true); } });
     let debounce = 0;
     search.input.addEventListener("input", () => { clearTimeout(debounce); debounce = setTimeout(() => { filters.q = search.input.value.trim(); setParam("q", filters.q); void load(true); }, 300); });
+    ctx.onHide(() => { clearTimeout(debounce); search.input.value = filters.q; }); // a search that didn't start yet isn't for the next tab
     const bulk = h("div", { class: "st-bulkbar", hidden: true, role: "region", "aria-label": t("stBulkActions") });
     const list = h("div", { class: "st-stack", style: "gap:4px", "aria-live": "polite" });
     const more = h("button", { type: "button", class: "mx-btn mx-btn-glass st-more", hidden: true }, [h("span", { i18n: "stLoadMore" })]);
     view.append(h("section", { class: "st-card" }, [h("div", { class: "st-toolbar" }, [search, videoFilter]), bulk, list, more]));
-    function setParam(key, value) { if (videoId) return; const url = new URL(location.href); if (value) url.searchParams.set(key, value); else url.searchParams.delete(key); S.replaceUrl(url.pathname + url.search); }
+    function setParam(key, value) { if (!videoId) remember(key, value); }
+    function remember(key, value) { const url = new URL(location.href); if (value) url.searchParams.set(key, value); else url.searchParams.delete(key); S.replaceUrl(url.pathname + url.search, ctx); }
 
     // Videos for the filter (needs Content rights; moderators without them filter by search only)
     if (S.can("content") && !videoId) {

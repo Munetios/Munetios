@@ -554,14 +554,20 @@ function clear() {
   picked = "";
   parts.picked.replaceChildren();
 }
+let renewing = false;
+/** Gets something newer, if there's a way to. Until then, what's here stays. */
+async function renew() {
+  if (renewing) return;
+  renewing = true;
+  const up = await pages.reachable();
+  renewing = false;
+  if (up && stale && isOpen()) restart();
+}
 async function show() {
   if (!isOpen()) return;
   document.title = `${t("followers")} - SuperVidPlayer`;
-  if (stale && current) { // something newer, if there's a way to get it. Until then, what's here stays
-    const up = await pages.reachable();
-    if (!isOpen()) return;
-    if (up && stale) clear();
-  } else if (stale) clear();
+  if (stale && current) void renew(); // the chosen tab doesn't wait for the server
+  else if (stale) clear();
   const fresh = !hub;
   hub ||= loadHub();
   const mine = hub;

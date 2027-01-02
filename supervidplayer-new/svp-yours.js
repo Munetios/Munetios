@@ -540,6 +540,7 @@ async function show() {
   here = true;
   const { channel } = readAddress();
   if (loading) return;
+  if (current && (!channel || channel === current.id) && !settings.invalid()) void drawTab(); // the chosen tab doesn't wait for the server
   if (!current || channel && channel !== current.id || came && settings.invalid()) return void load();
   if (came && await pages.reachable()) { // something may have changed since: it's asked for again, except a layout that isn't published yet
     await settings.refresh();

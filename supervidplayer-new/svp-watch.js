@@ -1055,6 +1055,8 @@ export default function setup(host) {
   for (const tab of parts.tabs.children) tab.title = tab.textContent.trim();
   // After the click that selects it, so the panel shows already
   parts.tabs.addEventListener("click", (event) => { const tab = event.target.closest("[role=tab]"); if (tab) requestAnimationFrame(() => { fitTabs(); openTab(tab.id.slice(6)); }); });
+  // The arrow keys show another panel, too, so it needs what belongs in it
+  parts.tabs.addEventListener("keyup", (event) => { const tab = event.target.closest("[role=tab]"); if (tab && /^(Arrow|Home|End)/.test(event.key) && tab.getAttribute("aria-selected") === "true") { fitTabs(); openTab(tab.id.slice(6)); } });
   new ResizeObserver(fitTabs).observe(parts.tabs);
   document.fonts.ready.then(fitTabs);
   document.addEventListener("mx-locale", fitTabs);

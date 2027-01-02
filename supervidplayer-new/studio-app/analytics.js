@@ -130,7 +130,7 @@
   const liveButton = (options) => h("button", { type: "button", class: "mx-btn mx-btn-glass", onClick: () => S.liveCount.open(options) }, [icon("radio"), h("span", { i18n: "stOpenLiveCount" })]);
 
   async function mount(ctx, holder, { videoId = "", actions = null, onVideo = null } = {}) {
-    const params = new URLSearchParams(location.search);
+    const { params } = ctx.route; // not the address: another tab may be open by now
     const names = Object.keys(VIEWS).filter((name) => !["content", "compare"].includes(name) || !videoId);
     let preset = "28";
     try { preset = (await S.settings())?.settings?.general?.analyticsRange || "28"; } catch { /* default stays */ }
@@ -147,7 +147,7 @@
     function remember(changes) {
       const url = new URL(location.href);
       for (const [key, value] of Object.entries(changes)) if (value) url.searchParams.set(key, value); else url.searchParams.delete(key);
-      S.replaceUrl(url.pathname + url.search);
+      S.replaceUrl(url.pathname + url.search, ctx);
     }
 
     const exportButton = h("button", { type: "button", class: "mx-btn mx-btn-glass" }, [icon("download"), h("span", { i18n: "stExportCsv" })]);

@@ -484,6 +484,7 @@ async function playlistsTab(life) {
   parts.panel.replaceChildren(cardBones("videos"));
   try {
     page.playlists ||= (await request(`/playlists?${new URLSearchParams({ channel: page.channel.id })}`, { signal: AbortSignal.any([life.signal, AbortSignal.timeout(60000)]) })).playlists || [];
+    if (life.signal.aborted) return; // another tab is open by now
     if (!state.list) {
       if (!page.playlists.length) return message("list-video", t("playlistsEmpty"));
       parts.status.textContent = t("playlists");

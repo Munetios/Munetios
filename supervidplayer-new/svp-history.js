@@ -638,7 +638,8 @@ export default function setup(host) {
 
   document.addEventListener("svp-route-change", async () => {
     if (!isOpen() || !stale || !view) return void show();
-    if (await pages.reachable()) { if (isOpen()) restart(); } else void show(); // what's here stays
+    void show(); // the chosen tab doesn't wait for the server
+    if (await pages.reachable() && stale && isOpen()) restart(); // otherwise what's here stays
   });
   addEventListener("popstate", () => { if (isOpen()) stale = false; void show(); }); // Back and Forward keep what was there
   document.addEventListener("svp-preferences-change", restart);

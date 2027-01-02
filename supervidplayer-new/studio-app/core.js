@@ -292,12 +292,16 @@ import { request as ask } from "../svp-search.js";
     view.next?.controller.abort(); // it loads again the next time
     if (view.keep) view.node.hidden = true; else drop(view);
   }
-  /** Changes the address of the page that shows, for a filter or a tab it drew itself. */
-  function replaceUrl(address) {
+  /** Changes the address of the page that shows, for a filter or a tab it drew itself. With `ctx`, only while that page is the
+      one that shows: an answer or a search that comes late can't change the address of the tab someone went to. */
+  function replaceUrl(address, ctx) {
+    if (ctx && (asleep || current?.ctx !== ctx)) return;
     history.replaceState(history.state, "", address);
     if (!current) return;
     if (views.get(current.key) === current) views.delete(current.key);
     current.key = lastUrl = here();
+    const other = views.get(current.key);
+    if (other) drop(other); // it was at this address before
     views.set(current.key, current);
   }
   async function leaveAllowed() {
@@ -499,7 +503,8 @@ import { request as ask } from "../svp-search.js";
     while (next.ctx.alive() && Date.now() < until && next.node.querySelector(".mx-skeleton, [aria-busy=true]")) await new Promise((resolve) => setTimeout(resolve, 60));
     old.renewing = false;
     old.next = null;
-    const failed = Boolean(broken(next.node)) || Boolean(next.node.querySelector(".mx-skeleton, [aria-busy=true]"));
+    const moved = old.key !== next.key; // another tab or filter was chosen in it meanwhile
+    const failed = moved || Boolean(broken(next.node)) || Boolean(next.node.querySelector(".mx-skeleton, [aria-busy=true]"));
     if (failed || !next.ctx.alive() || views.get(old.key) !== old || dirty(old) || old.hold?.() || old.node.contains(doc.activeElement) && doc.activeElement.matches("input, textarea")) { next.controller.abort(); next.node.remove(); return; }
     const shows = current === old, top = scrollY;
     next.node.removeAttribute("data-st-loading");
@@ -798,9 +803,23 @@ import { request as ask } from "../svp-search.js";
   function tabs(items, active, { label, onSelect } = {}) {
     const bar = h("div", { class: "mx-tabs", role: "tablist", "aria-label": label ? t(label) : null }, items.map((item) => {
       const tab = h("button", { type: "button", role: "tab", id: item.id || null, "aria-selected": String(item.value === active), "aria-controls": item.panel || null, "data-value": item.value }, [item.icon ? icon(item.icon) : null, h("span", { i18n: item.key }), item.count !== undefined ? h("span", { class: "mx-badge mx-badge-tonal", text: fmt.number(item.count) }) : null]);
-      tab.addEventListener("click", () => { if (item.href) void navigate(item.href, { keepFocus: true }); else onSelect?.(item.value); });
+      tab.addEventListener("click", () => {
+        if (!item.href) return onSelect?.(item.value);
+        const keyboard = bar.contains(doc.activeElement) && doc.activeElement.matches(":focus-visible");
+        // The other tab is a page of its own. This one stays and comes back later, so its own tab stays the chosen one
+        setTimeout(() => { const own = bar.querySelector(`[data-value="${CSS.escape(active)}"]`); if (own) ui.selectTab(own); });
+        if (item.value === active) return;
+        void navigate(item.href, { keepFocus: true }).then(() => { if (keyboard && !bar.checkVisibility()) current?.node.querySelector('.mx-tabs [aria-selected="true"]')?.focus({ preventScroll: true }); });
+      });
       return tab;
     }));
+    // The arrow keys move the shared tabs; the page follows
+    bar.addEventListener("keydown", (event) => { if (/^(ArrowLeft|ArrowRight|Home|End)$/.test(event.key)) bar.dataset.moving = ""; });
+    bar.addEventListener("keyup", (event) => {
+      if (!("moving" in bar.dataset) || !/^(ArrowLeft|ArrowRight|Home|End)$/.test(event.key)) return;
+      delete bar.dataset.moving;
+      event.target.closest?.('[role="tab"]')?.click();
+    });
     const wrap = h("div", { class: "st-tabs-scroll" }, [bar]);
     // The chosen tab is in view even when the bar is wider than the screen
     requestAnimationFrame(() => { ui.enhance(wrap); const chosen = bar.querySelector('[aria-selected="true"]'); if (chosen && wrap.scrollWidth > wrap.clientWidth) { const a = chosen.getBoundingClientRect(), b = wrap.getBoundingClientRect(); wrap.scrollLeft += a.left - b.left - (b.width - a.width) / 2; } });
